@@ -148,7 +148,8 @@ fn suite1_and_stack_effect_symbols() {
         .expect("stack floor");
     assert!(
         stack.contains("MirOp::Neg { .. }")
-            && (stack.contains("Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot")
+            && (stack.contains("Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast")
+                || stack.contains("Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot")
                 || stack.contains("MirOp::Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } => Some((1, 1))")
                 || stack.contains("MirOp::Neg { .. } => Some((1, 1))")),
         "C-3d stack_effect must treat Neg as (1,1)"

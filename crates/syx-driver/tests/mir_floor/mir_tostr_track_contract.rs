@@ -148,7 +148,8 @@ fn suite1_and_stack_effect_symbols() {
         .expect("stack floor");
     assert!(
         stack.contains("MirOp::ToStr")
-            && (stack.contains("Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot")
+            && (stack.contains("Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast")
+                || stack.contains("Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot")
                 || stack.contains("MirOp::Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } => Some((1, 1))")
                 || stack.contains("MirOp::Print | MirOp::ToStr | MirOp::Not => Some((1, 1))")
                 || stack.contains("MirOp::Print | MirOp::ToStr => Some((1, 1))")

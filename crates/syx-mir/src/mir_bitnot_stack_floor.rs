@@ -37,6 +37,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
     match op {
         // pop1 push1 (VM NumericBitNot); kind does not affect height.
         MirOp::BitNot { .. } => Some((1, 1)),
+        MirOp::NumericCast { .. } => Some((1, 1)),
         MirOp::ConstI32(_)
         | MirOp::ConstStr(_)
         | MirOp::ConstBool(_)
@@ -63,6 +64,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
 fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::BitNot { .. } => "BitNot",
+        MirOp::NumericCast { .. } => "NumericCast",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",

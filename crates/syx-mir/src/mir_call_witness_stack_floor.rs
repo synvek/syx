@@ -51,6 +51,7 @@ fn stack_effect(
         MirOp::Not => Some((1, 1)),
         MirOp::Neg { .. } => Some((1, 1)),
         MirOp::BitNot { .. } => Some((1, 1)),
+        MirOp::NumericCast { .. } => Some((1, 1)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -81,6 +82,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Not => "Not",
         MirOp::Neg { .. } => "Neg",
         MirOp::BitNot { .. } => "BitNot",
+        MirOp::NumericCast { .. } => "NumericCast",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",

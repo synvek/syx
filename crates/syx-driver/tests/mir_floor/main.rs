@@ -72,6 +72,7 @@ mod mir_tostr_track_contract;
 mod mir_not_track_contract;
 mod mir_neg_track_contract;
 mod mir_bitnot_track_contract;
+mod mir_numeric_cast_track_contract;
 mod mir_call_host_arity_pilot_expand_contract;
 mod mir_call_host_arity_pilot_expand2_contract;
 mod mir_call_host_arity_pilot_expand3_contract;

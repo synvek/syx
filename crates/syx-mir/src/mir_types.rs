@@ -297,6 +297,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3cv: BitNot Δ=(1,1) like Print/ToStr/Not/Neg (VM NumericBitNot; track-through).
             // Empty-stack underflow reuses MIR036 (C-3d special-case; ≠ MIR004).
             | MirOp::BitNot { .. }
+            // C-3cw: NumericCast Δ=(1,1) like Print/ToStr/Not/Neg/BitNot (VM cast; track-through).
+            // Empty-stack underflow reuses MIR037 (C-3d special-case; ≠ MIR004).
+            | MirOp::NumericCast { .. }
             | MirOp::Add { .. }
             | MirOp::Sub { .. }
             | MirOp::Mul { .. }
