@@ -884,6 +884,8 @@ pub fn build_unified_mir(
     )?;
     // C-3ch: BindResult mid-block successor floor (MIR083) after Def↔Fn.
     syx_mir::verify_mir_bind_result_succ_floor(&mir)?;
+    // C-3ci: mid-block JumpIfFalse/JumpIfNil successor floor (MIR084) after BindResult succ.
+    syx_mir::verify_mir_jump_if_succ_floor(&mir)?;
     Ok(mir)
 }
 
