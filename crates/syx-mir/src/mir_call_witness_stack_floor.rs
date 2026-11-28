@@ -49,6 +49,7 @@ fn stack_effect(
         MirOp::Dup => Some((1, 2)),
         MirOp::ToStr => Some((1, 1)),
         MirOp::Not => Some((1, 1)),
+        MirOp::Neg { .. } => Some((1, 1)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -77,6 +78,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Dup => "Dup",
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",
+        MirOp::Neg { .. } => "Neg",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",

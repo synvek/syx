@@ -87,11 +87,12 @@ fn c3aj_empty_ok() {
 
 #[test]
 fn c3aj_abandon_non_trackable() {
+    // C-3cu: Neg is suite1 track-through; use Catch as abandon sentinel.
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
             vec![
-                MirOp::Neg { kind: 0 },
+                MirOp::Catch,
                 MirOp::BitNot { kind: 0 },
                 MirOp::Return,
             ],
