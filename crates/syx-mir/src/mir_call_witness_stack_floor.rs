@@ -45,7 +45,7 @@ fn stack_effect(
         | MirOp::ConstBool(_)
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
-        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) => Some((1, 0)),
+        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -70,6 +70,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::LoadGlobal(_) => "LoadGlobal",
         MirOp::StoreLocal(_) => "StoreLocal",
         MirOp::StoreGlobal(_) => "StoreGlobal",
+        MirOp::Pop => "Pop",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",

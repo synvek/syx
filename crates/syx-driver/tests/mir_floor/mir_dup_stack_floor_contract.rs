@@ -9,7 +9,7 @@ use syx_mir::{
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3af"),
+        name: SmolStr::new("dup_stack"),
         decls: vec![],
     }
 }
@@ -38,7 +38,7 @@ fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
 }
 
 #[test]
-fn c3af_rejects_dup_underflow() {
+fn rejects_dup_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn("bad", vec![MirOp::Dup, MirOp::Return])],
         ..Default::default()
@@ -53,7 +53,7 @@ fn c3af_rejects_dup_underflow() {
 }
 
 #[test]
-fn c3af_dup_ok() {
+fn dup_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -65,7 +65,7 @@ fn c3af_dup_ok() {
 }
 
 #[test]
-fn c3af_no_dup_ok() {
+fn no_dup_ok() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
@@ -74,16 +74,17 @@ fn c3af_no_dup_ok() {
 }
 
 #[test]
-fn c3af_empty_ok() {
+fn empty_ok() {
     verify_mir_dup_stack_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3af_abandon_non_trackable() {
+fn abandon_non_trackable() {
+    // C-3cq: Pop is suite1 track-through; Catch remains abandon sentinel.
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::Pop, MirOp::Dup, MirOp::Return],
+            vec![MirOp::Catch, MirOp::Dup, MirOp::Return],
         )],
         ..Default::default()
     };
@@ -91,7 +92,7 @@ fn c3af_abandon_non_trackable() {
 }
 
 #[test]
-fn c3af_abandon_store_local_underflow() {
+fn abandon_store_local_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -103,7 +104,7 @@ fn c3af_abandon_store_local_underflow() {
 }
 
 #[test]
-fn c3af_compile_from_mir_rejects_dup_underflow() {
+fn compile_from_mir_rejects_dup_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Dup, MirOp::Return])],
         ..Default::default()
@@ -115,7 +116,7 @@ fn c3af_compile_from_mir_rejects_dup_underflow() {
 }
 
 #[test]
-fn c3af_compile_from_mir_accepts_dup() {
+fn compile_from_mir_accepts_dup() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
@@ -129,7 +130,7 @@ fn c3af_compile_from_mir_accepts_dup() {
 }
 
 #[test]
-fn c3af_hooks_after_local_names_empty() {
+fn hooks_after_local_names_empty() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()

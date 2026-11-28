@@ -19,7 +19,7 @@ fn pilot_stack_effect(
         | MirOp::ConstBool(_)
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
-        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) => Some((1, 0)),
+        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -49,6 +49,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::LoadGlobal(_) => "LoadGlobal",
         MirOp::StoreLocal(_) => "StoreLocal",
         MirOp::StoreGlobal(_) => "StoreGlobal",
+        MirOp::Pop => "Pop",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",
@@ -102,6 +103,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR063",
+                ));
+            }
+            // C-3cq: Pop underflow reuses MIR024 (C-3x), not MIR004 —
+            // codegen runs this floor before pop_stack_floor.
+            if matches!(op, MirOp::Pop) {
+                return Err(mir_error(
+                    format!(
+                        "MIR pop-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3cq/C-3x",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR024",
                 ));
             }
             return Err(mir_error(

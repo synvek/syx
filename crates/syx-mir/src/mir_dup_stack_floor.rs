@@ -42,7 +42,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         | MirOp::ConstBool(_)
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
-        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) => Some((1, 0)),
+        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -67,6 +67,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::LoadGlobal(_) => "LoadGlobal",
         MirOp::StoreLocal(_) => "StoreLocal",
         MirOp::StoreGlobal(_) => "StoreGlobal",
+        MirOp::Pop => "Pop",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",
@@ -247,11 +248,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir032() {
-        // Pop is not trackable here → abandon before a later would-be underflow Dup.
+        // Catch is not trackable → abandon before a later would-be underflow Dup.
+        // (C-3cq: Pop is suite1 track-through; use Catch as sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::Pop, MirOp::Dup, MirOp::Return],
+                vec![MirOp::Catch, MirOp::Dup, MirOp::Return],
             )],
             ..Default::default()
         };

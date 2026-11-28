@@ -178,7 +178,8 @@ fn suite1_and_stack_effect_symbols() {
     let stack = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_stack_floor.rs"))
         .expect("stack floor");
     assert!(
-        stack.contains("MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) => Some((1, 0))"),
+        stack.contains("MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0))")
+            || stack.contains("MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) => Some((1, 0))"),
         "C-3d stack_effect must treat StoreGlobal as (1,0)"
     );
     assert!(
