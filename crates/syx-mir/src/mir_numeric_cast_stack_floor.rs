@@ -47,6 +47,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::ToStr => Some((1, 1)),
         MirOp::Not => Some((1, 1)),
         MirOp::Neg { .. } => Some((1, 1)),
+        MirOp::BitNot { .. } => Some((1, 1)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -76,6 +77,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",
         MirOp::Neg { .. } => "Neg",
+        MirOp::BitNot { .. } => "BitNot",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",
@@ -256,11 +258,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir037() {
-        // BitNot is not trackable here → abandon before a later would-be underflow NumericCast.
+        // Catch is not trackable → abandon before a later would-be underflow NumericCast.
+        // (C-3cv: BitNot is suite1 track-through; use Catch as sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::BitNot { kind: 0 }, MirOp::NumericCast { from: 0, to: 0 }, MirOp::Return],
+                vec![MirOp::Catch, MirOp::NumericCast { from: 0, to: 0 }, MirOp::Return],
             )],
             ..Default::default()
         };

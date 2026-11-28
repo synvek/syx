@@ -47,6 +47,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::ToStr => Some((1, 1)),
         MirOp::Not => Some((1, 1)),
         MirOp::Neg { .. } => Some((1, 1)),
+        MirOp::BitNot { .. } => Some((1, 1)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -76,6 +77,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",
         MirOp::Neg { .. } => "Neg",
+        MirOp::BitNot { .. } => "BitNot",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",
@@ -274,8 +276,6 @@ mod tests {
     }
 
     #[test]
-
-    #[test]
     fn object_set_two_value_underflow_mir061() {
         let mir = MirModule {
             functions: vec![flat_fn(
@@ -293,6 +293,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR061"));
     }
 
+    #[test]
     fn abandon_on_non_trackable_no_false_mir061() {
         // CallIndirect is not trackable here → abandon before a later would-be underflow ObjectSet.
         let mir = MirModule {

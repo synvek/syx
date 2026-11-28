@@ -147,10 +147,12 @@ fn suite1_and_stack_effect_symbols() {
     let stack = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_stack_floor.rs"))
         .expect("stack floor");
     assert!(
-        stack.contains("MirOp::Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } => Some((1, 1))")
-            || stack.contains("MirOp::Print | MirOp::ToStr | MirOp::Not => Some((1, 1))")
-            || stack.contains("MirOp::Print | MirOp::ToStr => Some((1, 1))")
-            || stack.contains("MirOp::ToStr => Some((1, 1))"),
+        stack.contains("MirOp::ToStr")
+            && (stack.contains("Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot")
+                || stack.contains("MirOp::Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } => Some((1, 1))")
+                || stack.contains("MirOp::Print | MirOp::ToStr | MirOp::Not => Some((1, 1))")
+                || stack.contains("MirOp::Print | MirOp::ToStr => Some((1, 1))")
+                || stack.contains("MirOp::ToStr => Some((1, 1))")),
         "C-3d stack_effect must treat ToStr as (1,1)"
     );
     assert!(

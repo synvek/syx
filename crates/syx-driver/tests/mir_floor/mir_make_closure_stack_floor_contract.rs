@@ -101,11 +101,12 @@ fn c3al_empty_ok() {
 
 #[test]
 fn c3al_abandon_non_trackable() {
+    // C-3cv: BitNot is suite1 track-through; use Catch as abandon sentinel.
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
             vec![
-                MirOp::BitNot { kind: 0 },
+                MirOp::Catch,
                 MirOp::MakeClosure(SmolStr::new("f"), 1),
                 MirOp::Return,
             ],
