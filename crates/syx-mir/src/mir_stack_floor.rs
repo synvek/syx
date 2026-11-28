@@ -25,8 +25,8 @@ fn pilot_stack_effect(
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
-        // mir-run: pop then push back → Δ 0
-        MirOp::Print => Some((1, 1)),
+        // mir-run: pop then push back → Δ 0; ToStr same pop1 push1.
+        MirOp::Print | MirOp::ToStr => Some((1, 1)),
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
         MirOp::JumpIfFalse(_) => Some((1, 0)),
         // Return handled in verify_instr_stream (mir-run Nil pad when empty).
@@ -58,6 +58,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Mul { .. } => "Mul",
         MirOp::Div { .. } => "Div",
         MirOp::Print => "Print",
+        MirOp::ToStr => "ToStr",
         MirOp::Jump(_) => "Jump",
         MirOp::AwaitPoll => "AwaitPoll",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
@@ -130,6 +131,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR032",
+                ));
+            }
+            // C-3cs: ToStr underflow reuses MIR033 (C-3ag), not MIR004 —
+            // codegen runs this floor before tostr_stack_floor.
+            if matches!(op, MirOp::ToStr) {
+                return Err(mir_error(
+                    format!(
+                        "MIR tostr-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3cs/C-3ag",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR033",
                 ));
             }
             return Err(mir_error(

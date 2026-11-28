@@ -83,7 +83,8 @@ fn c3ah_abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::ToStr, MirOp::Not, MirOp::Return],
+            // C-3cs: ToStr is suite1 track-through; Catch remains abandon sentinel.
+            vec![MirOp::Catch, MirOp::Not, MirOp::Return],
         )],
         ..Default::default()
     };
