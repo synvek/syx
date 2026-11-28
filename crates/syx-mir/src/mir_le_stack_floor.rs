@@ -49,7 +49,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::Neg { .. } => Some((1, 1)),
         MirOp::BitNot { .. } => Some((1, 1)),
         MirOp::NumericCast { .. } => Some((1, 1)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } => {
+        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Gt { .. } => {
             Some((2, 1))
         }
         MirOp::Print => Some((1, 1)),
@@ -65,6 +65,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
 fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::Le { .. } => "Le",
+        MirOp::Gt { .. } => "Gt",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",
@@ -282,11 +283,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir048() {
-        // Gt is not trackable here → abandon before a later would-be underflow Le.
+        // Catch is not trackable → abandon before a later would-be underflow Le.
+        // (C-3dc: Gt is suite1 track-through; use Catch as sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::Gt { kind: 0 }, MirOp::Le { kind: 0 }, MirOp::Return],
+                vec![MirOp::Catch, MirOp::Le { kind: 0 }, MirOp::Return],
             )],
             ..Default::default()
         };

@@ -175,6 +175,8 @@ fn suite1_and_stack_effect_symbols() {
     assert!(
         stack.contains("MirOp::Le")
             && (stack.contains(
+                "Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt"
+            ) || stack.contains(
                 "Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le"
             ) || stack.contains("MirOp::Le { .. } => Some((2, 1))")),
         "C-3d stack_effect must treat Le as (2,1)"
