@@ -4024,6 +4024,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         // File* / Dir* — path-only pop1 push1
         HostFnId::FileRead
         | HostFnId::FileReadLines
+        | HostFnId::FileReadBytes
         | HostFnId::FileExists
         | HostFnId::FileDelete
         | HostFnId::FileStat
@@ -4033,8 +4034,23 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         // File* — two paths / path+content pop2 push1
         HostFnId::FileWrite
         | HostFnId::FileAppend
+        | HostFnId::FileWriteBytes
         | HostFnId::FileCopy
         | HostFnId::FileMove => (2, 1),
+        // Path* (C-3cl)
+        HostFnId::PathNormalize | HostFnId::PathExists | HostFnId::PathExtension => (1, 1),
+        HostFnId::PathJoin => (2, 1),
+        // Env* (C-3cl)
+        HostFnId::EnvGet => (1, 1),
+        HostFnId::EnvSet => (2, 1),
+        // Log* (C-3cl; Fields / zero-pop Log* excluded)
+        HostFnId::LogDebug
+        | HostFnId::LogInfo
+        | HostFnId::LogWarn
+        | HostFnId::LogError
+        | HostFnId::LogSetMinLevel => (1, 1),
+        // Time* (C-3cl; TimeNowMs zero-pop excluded)
+        HostFnId::TimeSleepMs => (1, 1),
         // Json* — pop1 push1
         HostFnId::JsonEncode | HostFnId::JsonDecode => (1, 1),
         // Regex*
@@ -4043,13 +4059,16 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         // Hasher* (C-3cg; HasherNew (0,1) intentionally excluded)
         HostFnId::HasherFinalize => (1, 1),
         HostFnId::HasherCombine => (2, 1),
-        // Http* (C-3cg; Serve/Shutdown/RequestAsync excluded)
+        // Http* (C-3cg + C-3cl headers; Serve/Shutdown/RequestAsync excluded)
         HostFnId::HttpGet
         | HostFnId::HttpResponseJson
         | HostFnId::HttpResponseStatus
         | HostFnId::HttpResponseText
-        | HostFnId::HttpResponseOk => (1, 1),
-        HostFnId::HttpPost | HostFnId::HttpRequest => (2, 1),
+        | HostFnId::HttpResponseOk
+        | HostFnId::HttpResponseHeaders => (1, 1),
+        HostFnId::HttpPost
+        | HostFnId::HttpRequest
+        | HostFnId::HttpResponseHeader => (2, 1),
         _ => return None,
     })
 }
