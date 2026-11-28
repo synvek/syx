@@ -47,7 +47,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
             Some((2, 1))
         }
         MirOp::Print => Some((1, 1)),
-        MirOp::Jump(_) => Some((0, 0)),
+        MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
         MirOp::JumpIfFalse(_) => Some((1, 0)),
         MirOp::Return => None, // handled inline (Nil pad)
         MirOp::Call(name) => callees.get(name).map(|&n| (n, 1)),
@@ -240,14 +240,28 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir076() {
+        // C-3ck: AwaitPoll is now suite1 Δ=(0,0); use Catch as still-non-trackable sentinel.
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::AwaitPoll, MirOp::CallClosure, MirOp::Return],
+                vec![MirOp::Catch, MirOp::CallClosure, MirOp::Return],
             )],
             ..Default::default()
         };
         verify_mir_call_closure_stack_floor(&mir).expect("abandon");
+    }
+
+    #[test]
+    fn await_poll_track_through_then_call_closure_mir079() {
+        let mir = MirModule {
+            functions: vec![flat_fn(
+                "bad",
+                vec![MirOp::AwaitPoll, MirOp::CallClosure, MirOp::Return],
+            )],
+            ..Default::default()
+        };
+        let err = verify_mir_call_closure_stack_floor(&mir).expect_err("track-through");
+        assert_eq!(err.code.as_deref(), Some("MIR079"));
     }
 
     #[test]

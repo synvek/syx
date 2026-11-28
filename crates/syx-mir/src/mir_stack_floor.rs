@@ -25,7 +25,7 @@ fn pilot_stack_effect(
         }
         // mir-run: pop then push back → Δ 0
         MirOp::Print => Some((1, 1)),
-        MirOp::Jump(_) => Some((0, 0)),
+        MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
         MirOp::JumpIfFalse(_) => Some((1, 0)),
         // Return handled in verify_instr_stream (mir-run Nil pad when empty).
         MirOp::Return => None,
@@ -53,6 +53,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Div { .. } => "Div",
         MirOp::Print => "Print",
         MirOp::Jump(_) => "Jump",
+        MirOp::AwaitPoll => "AwaitPoll",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
         MirOp::Call(_) => "Call",
         MirOp::Return => "Return",

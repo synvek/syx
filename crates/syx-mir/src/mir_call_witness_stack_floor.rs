@@ -50,7 +50,7 @@ fn stack_effect(
             Some((2, 1))
         }
         MirOp::Print => Some((1, 1)),
-        MirOp::Jump(_) => Some((0, 0)),
+        MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
         MirOp::JumpIfFalse(_) => Some((1, 0)),
         MirOp::Return => None,
         MirOp::Call(name) => callees.get(name).map(|&n| (n, 1)),

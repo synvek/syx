@@ -280,6 +280,8 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             | MirOp::Div { .. }
             | MirOp::Print
             | MirOp::Jump(_)
+            // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).
+            | MirOp::AwaitPoll
             | MirOp::JumpIfFalse(_)
             | MirOp::Call(_)
             | MirOp::Return
