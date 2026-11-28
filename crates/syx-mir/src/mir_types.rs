@@ -276,6 +276,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3co: LoadGlobal Δ=(0,1) like LoadLocal (VM push; track-through).
             | MirOp::LoadGlobal(_)
             | MirOp::StoreLocal(_)
+            // C-3cp: StoreGlobal Δ=(1,0) like StoreLocal (VM pop; track-through).
+            // Empty-stack underflow reuses MIR063 (C-3d special-case; ≠ MIR004).
+            | MirOp::StoreGlobal(_)
             | MirOp::Add { .. }
             | MirOp::Sub { .. }
             | MirOp::Mul { .. }

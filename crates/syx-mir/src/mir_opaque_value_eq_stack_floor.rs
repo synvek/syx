@@ -1,5 +1,5 @@
 //! C-3bj: thin MIR OpaqueValueEq stack-height floor (fail-closed).
-//! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not StoreGlobal/Call · Not MakeClosure
+//! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not Call · Not MakeClosure
 //! · Not CallHost arity · Not ConstFnIndex (R-33).
 //!
 //! Floor rules (MIR062):
@@ -42,7 +42,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         | MirOp::ConstBool(_)
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
-        MirOp::StoreLocal(_) => Some((1, 0)),
+        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) => Some((1, 0)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -66,6 +66,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::LoadLocal(_) => "LoadLocal",
         MirOp::LoadGlobal(_) => "LoadGlobal",
         MirOp::StoreLocal(_) => "StoreLocal",
+        MirOp::StoreGlobal(_) => "StoreGlobal",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",
@@ -264,11 +265,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir062() {
-        // StoreGlobal is not trackable here → abandon before a later would-be underflow OpaqueValueEq.
+        // Catch is not trackable → abandon before a later would-be underflow OpaqueValueEq.
+        // (C-3cp: StoreGlobal is suite1 track-through; use Catch as sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::StoreGlobal(0), MirOp::OpaqueValueEq, MirOp::Return],
+                vec![MirOp::Catch, MirOp::OpaqueValueEq, MirOp::Return],
             )],
             ..Default::default()
         };

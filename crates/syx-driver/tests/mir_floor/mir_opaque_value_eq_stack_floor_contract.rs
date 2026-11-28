@@ -9,7 +9,7 @@ use syx_mir::{
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3bj"),
+        name: SmolStr::new("opaque_value_eq_stack"),
         decls: vec![],
     }
 }
@@ -38,7 +38,7 @@ fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
 }
 
 #[test]
-fn c3bj_rejects_opaque_value_eq_underflow() {
+fn rejects_opaque_value_eq_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "bad",
@@ -56,7 +56,7 @@ fn c3bj_rejects_opaque_value_eq_underflow() {
 }
 
 #[test]
-fn c3bj_rejects_opaque_value_eq_single_value() {
+fn rejects_opaque_value_eq_single_value() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "bad",
@@ -69,7 +69,7 @@ fn c3bj_rejects_opaque_value_eq_single_value() {
 }
 
 #[test]
-fn c3bj_opaque_value_eq_ok() {
+fn opaque_value_eq_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -86,7 +86,7 @@ fn c3bj_opaque_value_eq_ok() {
 }
 
 #[test]
-fn c3bj_no_opaque_value_eq_ok() {
+fn no_opaque_value_eq_ok() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
@@ -95,17 +95,18 @@ fn c3bj_no_opaque_value_eq_ok() {
 }
 
 #[test]
-fn c3bj_empty_ok() {
+fn empty_ok() {
     verify_mir_opaque_value_eq_stack_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3bj_abandon_non_trackable() {
+fn abandon_non_trackable() {
+    // C-3cp: StoreGlobal is suite1 track-through; Catch remains abandon sentinel.
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
             vec![
-                MirOp::StoreGlobal(0),
+                MirOp::Catch,
                 MirOp::OpaqueValueEq,
                 MirOp::Return,
             ],
@@ -116,7 +117,7 @@ fn c3bj_abandon_non_trackable() {
 }
 
 #[test]
-fn c3bj_abandon_store_local_underflow() {
+fn abandon_store_local_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -132,7 +133,7 @@ fn c3bj_abandon_store_local_underflow() {
 }
 
 #[test]
-fn c3bj_compile_from_mir_rejects_opaque_value_eq_underflow() {
+fn compile_from_mir_rejects_opaque_value_eq_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
@@ -147,7 +148,7 @@ fn c3bj_compile_from_mir_rejects_opaque_value_eq_underflow() {
 }
 
 #[test]
-fn c3bj_compile_from_mir_accepts_opaque_value_eq() {
+fn compile_from_mir_accepts_opaque_value_eq() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
@@ -166,7 +167,7 @@ fn c3bj_compile_from_mir_accepts_opaque_value_eq() {
 }
 
 #[test]
-fn c3bj_hooks_after_object_set_stack() {
+fn hooks_after_object_set_stack() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
