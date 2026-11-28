@@ -48,7 +48,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
         MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) => Some((1, 0)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } => {
+        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq => {
             Some((2, 1))
         }
         MirOp::Print => Some((1, 1)),
@@ -83,6 +83,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Mul { .. } => "Mul",
         MirOp::Div { .. } => "Div",
         MirOp::Mod { .. } => "Mod",
+        MirOp::Eq => "Eq",
         MirOp::Print => "Print",
         MirOp::Jump(_) => "Jump",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
