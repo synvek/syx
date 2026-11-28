@@ -4004,6 +4004,8 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
     Some(match id {
         // Fmt* — pop1 push1 (stdlib_core_hosts)
         HostFnId::FmtPrint | HostFnId::FmtPrintLine | HostFnId::FmtDebug => (1, 1),
+        // FmtFormat — template + replacements pop2 push1 (C-3cm)
+        HostFnId::FmtFormat => (2, 1),
         // Unary f64 math — pop1 push1 (C-3ce + C-3cg expand)
         HostFnId::MathFloatSin
         | HostFnId::MathFloatCos
@@ -4028,6 +4030,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::FileExists
         | HostFnId::FileDelete
         | HostFnId::FileStat
+        | HostFnId::FileClose
         | HostFnId::DirCreate
         | HostFnId::DirList
         | HostFnId::DirExists => (1, 1),
@@ -4051,11 +4054,25 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::LogSetMinLevel => (1, 1),
         // Time* (C-3cl; TimeNowMs zero-pop excluded)
         HostFnId::TimeSleepMs => (1, 1),
+        // Url* (C-3cm; UrlBuild (3,1) deferred)
+        HostFnId::UrlParse
+        | HostFnId::UrlEncode
+        | HostFnId::UrlDecode
+        | HostFnId::UrlEncodeQuery => (1, 1),
+        // Crypto* (C-3cm)
+        HostFnId::CryptoSha256 | HostFnId::CryptoSha512 => (1, 1),
+        HostFnId::CryptoHmacSha256 => (2, 1),
+        // Tcp* (C-3cm; TcpReadAsync excluded)
+        HostFnId::TcpHandleRelease => (1, 1),
+        HostFnId::TcpConnect
+        | HostFnId::TcpRead
+        | HostFnId::TcpWrite
+        | HostFnId::TcpListen => (2, 1),
         // Json* — pop1 push1
         HostFnId::JsonEncode | HostFnId::JsonDecode => (1, 1),
         // Regex*
         HostFnId::RegexCompile => (1, 1),
-        HostFnId::RegexMatch => (2, 1),
+        HostFnId::RegexMatch | HostFnId::RegexFindAll => (2, 1),
         // Hasher* (C-3cg; HasherNew (0,1) intentionally excluded)
         HostFnId::HasherFinalize => (1, 1),
         HostFnId::HasherCombine => (2, 1),
