@@ -20,6 +20,8 @@ fn pilot_stack_effect(
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
         MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
+        // Peek + push copy: need ≥1, net +1 → (1, 2).
+        MirOp::Dup => Some((1, 2)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -50,6 +52,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::StoreLocal(_) => "StoreLocal",
         MirOp::StoreGlobal(_) => "StoreGlobal",
         MirOp::Pop => "Pop",
+        MirOp::Dup => "Dup",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",
@@ -115,6 +118,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR024",
+                ));
+            }
+            // C-3cr: Dup underflow reuses MIR032 (C-3af), not MIR004 —
+            // codegen runs this floor before dup_stack_floor.
+            if matches!(op, MirOp::Dup) {
+                return Err(mir_error(
+                    format!(
+                        "MIR dup-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3cr/C-3af",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR032",
                 ));
             }
             return Err(mir_error(

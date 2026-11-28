@@ -1,15 +1,15 @@
-//! C-3bx: MIR IteratorNext stack-height floor fail-closed (MIR076).
+//! C-3x: MIR Pop stack-height floor fail-closed (MIR024).
 
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
 use syx_mir::{
-    verify_mir_iterator_next_stack_floor, MirFunction, MirInstr, MirModule, MirOp,
+    verify_mir_pop_stack_floor, MirFunction, MirInstr, MirModule, MirOp,
 };
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3bx"),
+        name: SmolStr::new("c3x"),
         decls: vec![],
     }
 }
@@ -38,88 +38,89 @@ fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
 }
 
 #[test]
-fn c3bx_rejects_iterator_next_underflow() {
+fn c3x_rejects_pop_underflow() {
     let mir = MirModule {
-        functions: vec![flat_fn("bad", vec![MirOp::IteratorNext, MirOp::Return])],
+        functions: vec![flat_fn("bad", vec![MirOp::Pop, MirOp::Return])],
         ..Default::default()
     };
-    let err = verify_mir_iterator_next_stack_floor(&mir).expect_err("underflow");
-    assert_eq!(err.code.as_deref(), Some("MIR076"), "{err}");
+    let err = verify_mir_pop_stack_floor(&mir).expect_err("underflow");
+    assert_eq!(err.code.as_deref(), Some("MIR024"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("before IteratorNext") && text.contains("C-3bx") && text.contains("underflow"),
+        text.contains("Pop") && text.contains("C-3x") && text.contains("underflow"),
         "{text}"
     );
 }
 
 #[test]
-fn c3bx_iterator_next_ok() {
+fn c3x_pop_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::ConstI32(1), MirOp::IteratorNext, MirOp::Return],
+            vec![MirOp::ConstI32(1), MirOp::Pop, MirOp::Return],
         )],
         ..Default::default()
     };
-    verify_mir_iterator_next_stack_floor(&mir).expect("ok");
+    verify_mir_pop_stack_floor(&mir).expect("ok");
 }
 
 #[test]
-fn c3bx_no_iterator_next_ok() {
+fn c3x_no_pop_ok() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
     };
-    verify_mir_iterator_next_stack_floor(&mir).expect("no IteratorNext");
+    verify_mir_pop_stack_floor(&mir).expect("no Pop");
 }
 
 #[test]
-fn c3bx_empty_ok() {
-    verify_mir_iterator_next_stack_floor(&MirModule::default()).expect("empty");
+fn c3x_empty_ok() {
+    verify_mir_pop_stack_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3bx_abandon_non_trackable() {
+fn c3x_abandon_non_trackable() {
+    // C-3cr: Dup is suite1 track-through; Catch remains abandon sentinel.
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::AwaitPoll, MirOp::IteratorNext, MirOp::Return],
+            vec![MirOp::Catch, MirOp::Pop, MirOp::Return],
         )],
         ..Default::default()
     };
-    verify_mir_iterator_next_stack_floor(&mir).expect("abandon");
+    verify_mir_pop_stack_floor(&mir).expect("abandon");
 }
 
 #[test]
-fn c3bx_abandon_store_local_underflow() {
+fn c3x_abandon_store_local_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::StoreLocal(0), MirOp::IteratorNext, MirOp::Return],
+            vec![MirOp::StoreLocal(0), MirOp::Pop, MirOp::Return],
         )],
         ..Default::default()
     };
-    verify_mir_iterator_next_stack_floor(&mir).expect("StoreLocal abandon");
+    verify_mir_pop_stack_floor(&mir).expect("StoreLocal abandon");
 }
 
 #[test]
-fn c3bx_compile_from_mir_rejects_iterator_next_underflow() {
+fn c3x_compile_from_mir_rejects_pop_underflow() {
     let mir = MirModule {
-        functions: vec![flat_fn("main", vec![MirOp::IteratorNext, MirOp::Return])],
+        functions: vec![flat_fn("main", vec![MirOp::Pop, MirOp::Return])],
         ..Default::default()
     };
     let mut program = CompiledProgram::default();
     let err = CodeGenerator::compile_from_mir(&mir, &empty_module(), &mut program)
         .expect_err("underflow via codegen");
-    assert_eq!(err.code.as_deref(), Some("MIR076"), "{err}");
+    assert_eq!(err.code.as_deref(), Some("MIR024"), "{err}");
 }
 
 #[test]
-fn c3bx_compile_from_mir_accepts_iterator_next() {
+fn c3x_compile_from_mir_accepts_pop() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
-            vec![MirOp::ConstI32(1), MirOp::IteratorNext, MirOp::Return],
+            vec![MirOp::ConstI32(1), MirOp::Pop, MirOp::Return],
         )],
         ..Default::default()
     };
@@ -129,7 +130,7 @@ fn c3bx_compile_from_mir_accepts_iterator_next() {
 }
 
 #[test]
-fn c3bx_hooks_after_actor_call_stack() {
+fn c3x_hooks_after_succ_term() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
@@ -137,15 +138,15 @@ fn c3bx_hooks_after_actor_call_stack() {
 
     let unify = std::fs::read_to_string(root.join("crates/syx-driver/src/mir_unify.rs"))
         .expect("mir_unify.rs");
-    let prev = unify
-        .find("verify_mir_actor_call_stack_floor")
-        .expect("actor-call-stack unify");
-    let cur = unify
-        .find("verify_mir_iterator_next_stack_floor")
-        .expect("iterator-next-stack unify");
+    let succ_u = unify
+        .find("verify_mir_succ_term_floor")
+        .expect("succ-term unify");
+    let pop_u = unify
+        .find("verify_mir_pop_stack_floor")
+        .expect("pop-stack unify");
     assert!(
-        cur > prev,
-        "unify iterator-next-stack floor must follow actor-call-stack floor"
+        pop_u > succ_u,
+        "unify pop-stack floor must follow succ-term floor"
     );
 
     let codegen = std::fs::read_to_string(root.join("crates/syx-codegen/src/lib.rs"))
@@ -156,26 +157,24 @@ fn c3bx_hooks_after_actor_call_stack() {
     let after = &codegen[start + 1..];
     let rel = after.find("\n    pub fn ").unwrap_or(5000);
     let body = &codegen[start..start + 1 + rel];
-    let prev_c = body
-        .find("verify_mir_actor_call_stack_floor_functions")
-        .expect("actor-call-stack codegen");
-    let cur_c = body
-        .find("verify_mir_iterator_next_stack_floor_functions")
-        .expect("iterator-next-stack codegen");
+    let succ_c = body
+        .find("verify_mir_succ_term_floor_functions")
+        .expect("succ-term codegen");
+    let pop_c = body
+        .find("verify_mir_pop_stack_floor_functions")
+        .expect("pop-stack codegen");
     assert!(
-        cur_c > prev_c,
-        "codegen iterator-next-stack floor must follow actor-call-stack floor"
+        pop_c > succ_c,
+        "codegen pop-stack floor must follow succ-term floor"
     );
 
-    let api =
-        std::fs::read_to_string(root.join("crates/syx-mir/src/mir_iterator_next_stack_floor.rs"))
-            .expect("mir_iterator_next_stack_floor.rs");
+    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_pop_stack_floor.rs"))
+        .expect("mir_pop_stack_floor.rs");
     assert!(
-        api.contains("MIR076")
-            && api.contains("C-3bx")
+        api.contains("MIR024")
+            && api.contains("C-3x")
             && api.contains("Not a change to `is_suite1_pilot_mir_op`")
-            && api.contains("verify_mir_iterator_next_stack_floor")
-            && api.contains("MirOp::IteratorNext")
-            && api.contains("Some((1, 1))")
+            && api.contains("Pop")
+            && api.contains("verify_mir_pop_stack_floor")
     );
 }

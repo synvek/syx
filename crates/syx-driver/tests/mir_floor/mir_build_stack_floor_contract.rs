@@ -101,10 +101,11 @@ fn c3q_empty_ok() {
 
 #[test]
 fn c3q_abandon_non_trackable() {
+    // C-3cr: Dup is suite1 track-through; Catch remains abandon sentinel.
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::Dup, MirOp::ArrayBuild(9), MirOp::Return],
+            vec![MirOp::Catch, MirOp::ArrayBuild(9), MirOp::Return],
         )],
         ..Default::default()
     };
