@@ -48,6 +48,7 @@ fn stack_effect(
         MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
         MirOp::Dup => Some((1, 2)),
         MirOp::ToStr => Some((1, 1)),
+        MirOp::Not => Some((1, 1)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
@@ -75,6 +76,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Pop => "Pop",
         MirOp::Dup => "Dup",
         MirOp::ToStr => "ToStr",
+        MirOp::Not => "Not",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",

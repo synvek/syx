@@ -86,7 +86,8 @@ fn c3ai_abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::Not, MirOp::Neg { kind: 0 }, MirOp::Return],
+            // C-3ct: Not is suite1 track-through; Catch remains abandon sentinel.
+            vec![MirOp::Catch, MirOp::Neg { kind: 0 }, MirOp::Return],
         )],
         ..Default::default()
     };

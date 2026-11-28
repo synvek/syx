@@ -288,6 +288,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3cs: ToStr Δ=(1,1) like Print (VM to_string; track-through).
             // Empty-stack underflow reuses MIR033 (C-3d special-case; ≠ MIR004).
             | MirOp::ToStr
+            // C-3ct: Not Δ=(1,1) like Print/ToStr (VM BoolNot; track-through).
+            // Empty-stack underflow reuses MIR034 (C-3d special-case; ≠ MIR004).
+            | MirOp::Not
             | MirOp::Add { .. }
             | MirOp::Sub { .. }
             | MirOp::Mul { .. }

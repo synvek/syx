@@ -25,8 +25,8 @@ fn pilot_stack_effect(
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
             Some((2, 1))
         }
-        // mir-run: pop then push back → Δ 0; ToStr same pop1 push1.
-        MirOp::Print | MirOp::ToStr => Some((1, 1)),
+        // mir-run: pop then push back → Δ 0; ToStr/Not same pop1 push1.
+        MirOp::Print | MirOp::ToStr | MirOp::Not => Some((1, 1)),
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
         MirOp::JumpIfFalse(_) => Some((1, 0)),
         // Return handled in verify_instr_stream (mir-run Nil pad when empty).
@@ -59,6 +59,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Div { .. } => "Div",
         MirOp::Print => "Print",
         MirOp::ToStr => "ToStr",
+        MirOp::Not => "Not",
         MirOp::Jump(_) => "Jump",
         MirOp::AwaitPoll => "AwaitPoll",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
@@ -143,6 +144,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR033",
+                ));
+            }
+            // C-3ct: Not underflow reuses MIR034 (C-3ah), not MIR004 —
+            // codegen runs this floor before not_stack_floor.
+            if matches!(op, MirOp::Not) {
+                return Err(mir_error(
+                    format!(
+                        "MIR not-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3ct/C-3ah",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR034",
                 ));
             }
             return Err(mir_error(
