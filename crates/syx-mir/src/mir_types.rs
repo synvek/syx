@@ -322,6 +322,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3dc: Gt Δ=(2,1) like Add/Mod/Eq/Ne/Lt/Le (VM Gt; track-through).
             // Empty-stack underflow reuses MIR049 (C-3d special-case; ≠ MIR004).
             | MirOp::Gt { .. }
+            // C-3dd: Ge Δ=(2,1) like Add/Mod/Eq/Ne/Lt/Le/Gt (VM Ge; track-through).
+            // Empty-stack underflow reuses MIR050 (C-3d special-case; ≠ MIR004).
+            | MirOp::Ge { .. }
             | MirOp::Print
             | MirOp::Jump(_)
             // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).

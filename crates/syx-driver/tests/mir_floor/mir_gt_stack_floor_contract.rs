@@ -101,11 +101,12 @@ fn c3aw_empty_ok() {
 
 #[test]
 fn c3aw_abandon_non_trackable() {
+    // C-3dd: Ge is suite1 track-through; Catch remains abandon sentinel.
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
             vec![
-                MirOp::Ge { kind: 0 },
+                MirOp::Catch,
                 MirOp::Gt { kind: 0 },
                 MirOp::Return,
             ],

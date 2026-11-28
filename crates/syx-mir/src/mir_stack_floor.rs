@@ -22,7 +22,7 @@ fn pilot_stack_effect(
         MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
         // Peek + push copy: need ≥1, net +1 → (1, 2).
         MirOp::Dup => Some((1, 2)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } => {
+        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } => {
             Some((2, 1))
         }
         // mir-run: pop then push back → Δ 0; ToStr/Not/Neg/BitNot/NumericCast same pop1 push1.
@@ -65,6 +65,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Lt { .. } => "Lt",
         MirOp::Le { .. } => "Le",
         MirOp::Gt { .. } => "Gt",
+        MirOp::Ge { .. } => "Ge",
         MirOp::Print => "Print",
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",
@@ -275,6 +276,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR049",
+                ));
+            }
+            // C-3dd: Ge underflow reuses MIR050 (C-3ax), not MIR004 —
+            // codegen runs this floor before ge_stack_floor.
+            if matches!(op, MirOp::Ge { .. }) {
+                return Err(mir_error(
+                    format!(
+                        "MIR ge-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3dd/C-3ax",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR050",
                 ));
             }
             return Err(mir_error(
