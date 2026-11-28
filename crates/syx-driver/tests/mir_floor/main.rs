@@ -64,6 +64,7 @@ mod mir_call_host_arity_floor_contract;
 mod mir_jump_if_succ_floor_contract;
 mod mir_begin_try_succ_floor_contract;
 mod mir_await_poll_track_contract;
+mod mir_load_global_track_contract;
 mod mir_call_host_arity_pilot_expand_contract;
 mod mir_call_host_arity_pilot_expand2_contract;
 mod mir_call_host_arity_pilot_expand3_contract;

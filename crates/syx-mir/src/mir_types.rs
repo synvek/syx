@@ -273,6 +273,8 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             | MirOp::ConstBool(_)
             | MirOp::ConstNil
             | MirOp::LoadLocal(_)
+            // C-3co: LoadGlobal Δ=(0,1) like LoadLocal (VM push; track-through).
+            | MirOp::LoadGlobal(_)
             | MirOp::StoreLocal(_)
             | MirOp::Add { .. }
             | MirOp::Sub { .. }
