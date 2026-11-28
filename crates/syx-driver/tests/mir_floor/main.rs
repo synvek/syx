@@ -83,6 +83,7 @@ mod mir_ge_track_contract;
 mod mir_and_track_contract;
 mod mir_or_track_contract;
 mod mir_concat_str_track_contract;
+mod mir_value_eq_track_contract;
 mod mir_call_host_arity_pilot_expand_contract;
 mod mir_call_host_arity_pilot_expand2_contract;
 mod mir_call_host_arity_pilot_expand3_contract;
