@@ -49,7 +49,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::Neg { .. } => Some((1, 1)),
         MirOp::BitNot { .. } => Some((1, 1)),
         MirOp::NumericCast { .. } => Some((1, 1)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } => {
+        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } => {
             Some((2, 1))
         }
         MirOp::Print => Some((1, 1)),
@@ -84,6 +84,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",
         MirOp::Div { .. } => "Div",
+        MirOp::Mod { .. } => "Mod",
         MirOp::Print => "Print",
         MirOp::Jump(_) => "Jump",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
@@ -278,11 +279,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir043() {
-        // Mod is not trackable here → abandon before a later would-be underflow Shr.
+        // Catch is not trackable → abandon before a later would-be underflow Shr.
+        // (C-3cx: Mod is suite1 track-through; use Catch as sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::Mod { kind: 0 }, MirOp::Shr { kind: 0 }, MirOp::Return],
+                vec![MirOp::Catch, MirOp::Shr { kind: 0 }, MirOp::Return],
             )],
             ..Default::default()
         };
