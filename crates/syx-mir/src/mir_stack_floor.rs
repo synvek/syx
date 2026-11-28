@@ -22,7 +22,7 @@ fn pilot_stack_effect(
         MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
         // Peek + push copy: need ≥1, net +1 → (1, 2).
         MirOp::Dup => Some((1, 2)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq => {
+        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe => {
             Some((2, 1))
         }
         // mir-run: pop then push back → Δ 0; ToStr/Not/Neg/BitNot/NumericCast same pop1 push1.
@@ -70,6 +70,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Or => "Or",
         MirOp::ConcatStr => "ConcatStr",
         MirOp::ValueEq => "ValueEq",
+        MirOp::ValueNe => "ValueNe",
         MirOp::Print => "Print",
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",
@@ -340,6 +341,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR054",
+                ));
+            }
+            // C-3di: ValueNe underflow reuses MIR055 (C-3bc), not MIR004 —
+            // codegen runs this floor before value_ne_stack_floor.
+            if matches!(op, MirOp::ValueNe) {
+                return Err(mir_error(
+                    format!(
+                        "MIR value-ne-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3di/C-3bc",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR055",
                 ));
             }
             return Err(mir_error(

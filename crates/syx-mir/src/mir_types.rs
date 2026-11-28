@@ -337,6 +337,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3dh: ValueEq Δ=(2,1) like Add/Mod/…/ConcatStr (VM ValueEq; track-through).
             // Empty-stack underflow reuses MIR054 (C-3d special-case; ≠ MIR004).
             | MirOp::ValueEq
+            // C-3di: ValueNe Δ=(2,1) like Add/Mod/…/ValueEq (VM ValueNe; track-through).
+            // Empty-stack underflow reuses MIR055 (C-3d special-case; ≠ MIR004).
+            | MirOp::ValueNe
             | MirOp::Print
             | MirOp::Jump(_)
             // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).
