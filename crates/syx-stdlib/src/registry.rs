@@ -4006,7 +4006,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::FmtPrint | HostFnId::FmtPrintLine | HostFnId::FmtDebug => (1, 1),
         // FmtFormat — template + replacements pop2 push1 (C-3cm)
         HostFnId::FmtFormat => (2, 1),
-        // Unary f64 math — pop1 push1 (C-3ce + C-3cg expand)
+        // Unary f64 math — pop1 push1 (C-3ce + C-3cg + C-3cn expand)
         HostFnId::MathFloatSin
         | HostFnId::MathFloatCos
         | HostFnId::MathFloatTan
@@ -4016,13 +4016,32 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::MathFloatRound
         | HostFnId::MathFloatLog
         | HostFnId::MathFloatExp
+        | HostFnId::MathFloatExp2
+        | HostFnId::MathFloatLog2
+        | HostFnId::MathFloatLog10
+        | HostFnId::MathFloatCbrt
         | HostFnId::MathFloatTrunc
         | HostFnId::MathFloatAbs
         | HostFnId::MathFloatAsin
         | HostFnId::MathFloatAcos
-        | HostFnId::MathFloatAtan => (1, 1),
-        // Binary f64 — pop2 push1 (C-3ce + C-3cg expand)
-        HostFnId::MathFloatPow | HostFnId::MathFloatAtan2 | HostFnId::MathFloatHypot => (2, 1),
+        | HostFnId::MathFloatAtan
+        | HostFnId::MathFloatSinh
+        | HostFnId::MathFloatCosh
+        | HostFnId::MathFloatTanh
+        | HostFnId::MathFloatIsNan
+        | HostFnId::MathFloatIsInfinite
+        | HostFnId::MathFloatIsFinite => (1, 1),
+        // Binary f64 — pop2 push1 (C-3ce + C-3cg + C-3cn expand)
+        HostFnId::MathFloatPow
+        | HostFnId::MathFloatAtan2
+        | HostFnId::MathFloatHypot
+        | HostFnId::MathFloatFmod
+        | HostFnId::MathFloatCopysign => (2, 1),
+        // Codec* (C-3cn)
+        HostFnId::Base64Encode
+        | HostFnId::Base64Decode
+        | HostFnId::HexEncode
+        | HostFnId::HexDecode => (1, 1),
         // File* / Dir* — path-only pop1 push1
         HostFnId::FileRead
         | HostFnId::FileReadLines
