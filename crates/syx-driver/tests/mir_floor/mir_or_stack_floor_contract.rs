@@ -101,11 +101,12 @@ fn c3az_empty_ok() {
 
 #[test]
 fn c3az_abandon_non_trackable() {
+    // C-3dg: ConcatStr is suite1 track-through; Catch remains abandon sentinel.
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
             vec![
-                MirOp::ConcatStr,
+                MirOp::Catch,
                 MirOp::Or,
                 MirOp::Return,
             ],
