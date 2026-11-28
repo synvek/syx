@@ -1,5 +1,6 @@
 //! C-3w: thin MIR successor⊇terminator jump-target floor (fail-closed).
-//! Not succ==term · Not mid-block BeginTry ∈ successors · Not dense ids · Not ConstFnIndex.
+//! Not succ==term · Not dense ids · Not ConstFnIndex.
+//! BeginTry∈successors → C-3cj / MIR085（本地板不扫 mid-block BeginTry）。
 //!
 //! Floor rules (MIR023):
 //! - empty `blocks` → OK

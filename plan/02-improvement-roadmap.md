@@ -4,7 +4,7 @@
 > **状态叙事：** [`01-project-status.md`](01-project-status.md)  
 > **外部审计输入：** [`syx-status-final-report.md`](syx-status-final-report.md)  
 > **上期详账（只读）：** [`archive/02-improvement-roadmap-sa-r-u-ledger.md`](archive/02-improvement-roadmap-sa-r-u-ledger.md)（SA-0…R-49 + U-0…U-40）  
-> **最近更新：** 2026-11-28 · **C-3ci `[x]`**（JumpIf* succ **MIR084**）· C-3ch…C-3cc/C-0v4 `[x]`；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 明示 park C-0e**，或 BeginTry succ / AwaitPoll track-through（不宣称 C-3/C-5 `[x]`）。
+> **最近更新：** 2026-11-28 · **C-3cj `[x]`**（BeginTry succ **MIR085** + Try 入口→catch link）· C-3ci…C-3cc/C-0v4 `[x]`；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 明示 park C-0e**，或 AwaitPoll track-through（不宣称 C-3/C-5 `[x]`）。
 
 ## 0. 时代切换
 
@@ -229,6 +229,7 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 | **C-3cg** | `[x]` | 扩 HostFn arity pilot：`host_fn_arity` +Dir/FileCopy·Move/Json/Regex/Hasher/Http*/MathFloat 扩批（复用 **MIR081**；未知 abandon；≠ 全量 GA / HasherNew / HttpServe）；census [`c-3cg-mir-call-host-arity-pilot-expand-census`](harness/census-docs/c-3cg-mir-call-host-arity-pilot-expand-census.md)；**C-3 仍 `[~]`** |
 | **C-3ch** | `[x]` | 薄 BindResult 中块 successor：`verify_mir_bind_result_succ_floor` → **MIR083**（`BindResult(t)` ∈ successors；扁平 abandon；≠ C-3w terminator / C-3b OOB / AwaitPoll）；挂钩 Def↔Fn 之后；census [`c-3ch-mir-bind-result-succ-floor-census`](harness/census-docs/c-3ch-mir-bind-result-succ-floor-census.md)；**C-3 仍 `[~]`** |
 | **C-3ci** | `[x]` | 薄中块 JumpIf* successor：`verify_mir_jump_if_succ_floor` → **MIR084**（`JumpIfFalse`/`JumpIfNil` ∈ successors；扁平 abandon；≠ C-3w terminator-only / AwaitPoll）；挂钩 BindResult succ 之后；census [`c-3ci-mir-jump-if-succ-floor-census`](harness/census-docs/c-3ci-mir-jump-if-succ-floor-census.md)；**C-3 仍 `[~]`** |
+| **C-3cj** | `[x]` | 薄 BeginTry successor：`Stmt::Try` 入口→catch link + `verify_mir_begin_try_succ_floor` → **MIR085**（`BeginTry(t)` ∈ successors；扁平 abandon；≠ C-3i 配对 / 完整 exception）；挂钩 JumpIf succ 之后；census [`c-3cj-mir-begin-try-succ-floor-census`](harness/census-docs/c-3cj-mir-begin-try-succ-floor-census.md)；**C-3 仍 `[~]`** |
 
 **验收（C-3h）：** dup/unknown/stem 撞名 → MIR008；空单文件不破；负向钉绿；硬 KPI 不破；**不**宣称 C-3 `[x]`。全量 MirOp / exception / DefId / Call(ModuleId) IR 继续 park。默认下一 → **C-5c+**。  
 **验收（C-3i）：** 失衡 EndTry / 未闭合 BeginTry / orphan·excess Catch → **MIR009**；合法 try/`?`/传播 Throw 不破；硬 KPI 不破；**C-3i `[x]`**；**C-3 仍 `[~]`**（不宣称 `[x]`）。默认下一 → **跨轴**（P0 Unknown 实参 / 或 DefId 薄窗；**不**宣称 C-3/C-5 `[x]`）。  
@@ -308,7 +309,8 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 **验收（C-3cf）：** owned def 与陈旧/错槽 `MirFnIndex` → **MIR082**；合法 owned+匹配 / 全 None / 空不破；C-3j/C-3ce/C-3cd/`s004` 不破；硬 KPI 不破；**C-3cf `[x]`**；**C-3 仍 `[~]`**。  
 **验收（C-3cg）：** 扩批后 pilot ≥41；`HttpGet`/`FileCopy`/`RegexMatch` 等空栈 → **MIR081**；未知/排除 id abandon；C-3ce/C-3cf/C-3m/`s004` 不破；硬 KPI 不破；**C-3cg `[x]`**；**C-3 仍 `[~]`**。  
 **验收（C-3ch）：** 中块 `BindResult(t)∉successors` → **MIR083**；合法 ∈ / 无 BindResult / 扁平 abandon 不破；C-3w/C-3b/C-3cg/`s004` 不破；硬 KPI 不破；**C-3ch `[x]`**；**C-3 仍 `[~]`**。  
-**验收（C-3ci）：** 中块 `JumpIfFalse`/`JumpIfNil`∉successors → **MIR084**；合法 ∈ / 无 JumpIf* / 扁平 abandon 不破；C-3w/C-3ch/`s004` 不破；硬 KPI 不破；**C-3ci `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或 BeginTry succ / AwaitPoll track-through（**不**宣称 C-3/C-5 `[x]`）。  
+**验收（C-3ci）：** 中块 `JumpIfFalse`/`JumpIfNil`∉successors → **MIR084**；合法 ∈ / 无 JumpIf* / 扁平 abandon 不破；C-3w/C-3ch/`s004` 不破；硬 KPI 不破；**C-3ci `[x]`**；**C-3 仍 `[~]`**。  
+**验收（C-3cj）：** `BeginTry(t)∉successors` → **MIR085**；入口→catch link 后多块 try / unary `?` 不破；合法 ∈ / 无 BeginTry / 扁平 abandon 不破；C-3i/C-3w/C-3ci/`s004` 不破；硬 KPI 不破；**C-3cj `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或 AwaitPoll track-through（**不**宣称 C-3/C-5 `[x]`）。  
 **C-3cb（Wasm W001 If underflow）：** 2026-11-27 复测 `fixtures/test_guard.sy` `syx build --wasm` **绿** → **不插队**；路径敏感 JumpIfNil / emit tracker 仍 park（≠ MIR074 空栈）。
 
 ### C-4 · Package 默认可复现（P1） — `[x]`
@@ -407,7 +409,7 @@ formatter CST lossless；Ch15 隐式 `super.init` MD 诚实；语言书与 parse
 | **C-9f** | `[x]` | 公开 `docs/census` 窗账本迁私有；留能力摘要/stub |
 | **C-9g2** | `[x]` | 清跨轴阶段回灌的 `docs/census/c-8a…f`；lang `c8c`/`c8e` 改 `tests/lang/fixtures/`；公开 census 仅 README |
 
-**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **明示 park C-0e**，或 BeginTry succ / AwaitPoll track-through（C-3ci 后）。
+**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **明示 park C-0e**，或 AwaitPoll track-through（C-3cj 后）。
 
 ## 3. 显式 park（非默认下一）
 

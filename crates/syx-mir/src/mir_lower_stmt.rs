@@ -728,6 +728,9 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     span: None,
                 },
             );
+            // C-3cj / R-30: exception edge from BeginTry's block (align unary `?`).
+            // Multi-block try bodies previously only linked body_end→catch.
+            ctx.link(block, catch_block);
             for s in body {
                 lower_stmt(s, ctx, ctx.active_block);
             }

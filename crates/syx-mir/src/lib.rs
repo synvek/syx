@@ -308,6 +308,10 @@ mod mir_jump_if_succ_floor;
 pub use mir_jump_if_succ_floor::{
     verify_mir_jump_if_succ_floor, verify_mir_jump_if_succ_floor_functions,
 };
+mod mir_begin_try_succ_floor;
+pub use mir_begin_try_succ_floor::{
+    verify_mir_begin_try_succ_floor, verify_mir_begin_try_succ_floor_functions,
+};
 pub use mir_codec::{
     aot_embed_execution_omitted, decode_module, decode_module_dual_blob_package,
     decode_module_metadata_sidecar, dual_blob_package_execution_bytes,
