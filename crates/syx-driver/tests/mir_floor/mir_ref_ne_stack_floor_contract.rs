@@ -101,11 +101,12 @@ fn c3be_empty_ok() {
 
 #[test]
 fn c3be_abandon_non_trackable() {
+    // Catch abandon (ArrayGet entered suite1 in C-3dl; cannot use as sentinel).
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
             vec![
-                MirOp::ArrayGet,
+                MirOp::Catch,
                 MirOp::RefNe,
                 MirOp::Return,
             ],
