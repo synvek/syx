@@ -194,7 +194,8 @@ fn suite1_and_stack_effect_symbols() {
         stack.contains("MirOp::ActorSend")
             && (stack.contains(
                 "MirOp::Call(name) | MirOp::ActorCall(name) | MirOp::ActorSend(name)"
-            ) || stack.contains("MirOp::ActorSend(name) =>")),
+            ) || stack.contains("| MirOp::ActorSend(name)")
+                || stack.contains("MirOp::ActorSend(name) =>")),
         "C-3d stack_effect must treat ActorSend as (n,1) via callees"
     );
     assert!(

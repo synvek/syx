@@ -64,7 +64,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
         MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
         MirOp::Return => None,
-        MirOp::Call(name) | MirOp::ActorCall(name) => callees.get(name).map(|&n| (n, 1)),
+        MirOp::Call(name) | MirOp::ActorCall(name) | MirOp::TaskSpawn(name) => callees.get(name).map(|&n| (n, 1)),
         MirOp::CallHost(_) => None,
         _ => None,
 
@@ -74,6 +74,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
 fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::ActorSend(_) => "ActorSend",
+        MirOp::TaskSpawn(_) => "TaskSpawn",
 
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
@@ -360,7 +361,7 @@ mod tests {
                 flat_fn(
                     "ok",
                     vec![
-                        MirOp::TaskSpawn(SmolStr::new("g")),
+                        MirOp::Catch,
                         MirOp::ActorSend(SmolStr::new("f")),
                         MirOp::Return,
                     ],

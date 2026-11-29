@@ -35,7 +35,10 @@ fn pilot_stack_effect(
         MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
         // Return handled in verify_instr_stream (mir-run Nil pad when empty).
         MirOp::Return => None,
-        MirOp::Call(name) | MirOp::ActorCall(name) | MirOp::ActorSend(name) => match callees.get(name) {
+        MirOp::Call(name)
+        | MirOp::ActorCall(name)
+        | MirOp::ActorSend(name)
+        | MirOp::TaskSpawn(name) => match callees.get(name) {
             Some(&n) => Some((n, 1)),
             None => None, // unknown: skip (MIR003/MIR016 own missing callee; stack floor abandons)
         },
@@ -107,6 +110,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Call(_) => "Call",
         MirOp::ActorCall(_) => "ActorCall",
         MirOp::ActorSend(_) => "ActorSend",
+        MirOp::TaskSpawn(_) => "TaskSpawn",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
         _ => "Op",
@@ -223,6 +227,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR072",
+                ));
+            }
+            // C-3eh: TaskSpawn underflow reuses MIR073 (C-3bu), not MIR004 —
+            // codegen runs this floor before task_spawn_stack_floor. ≠ MIR016.
+            if matches!(op, MirOp::TaskSpawn(_)) {
+                return Err(mir_error(
+                    format!(
+                        "MIR task-spawn-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3eh/C-3bu",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR073",
                 ));
             }
             // C-3cr: Dup underflow reuses MIR032 (C-3af), not MIR004 —
