@@ -1,15 +1,15 @@
-//! C-3br: MIR Throw stack-height floor fail-closed (MIR070).
+//! C-3bs: MIR ReturnErr stack-height floor fail-closed (MIR071).
 
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
 use syx_mir::{
-    verify_mir_throw_stack_floor, MirFunction, MirInstr, MirModule, MirOp,
+    verify_mir_return_err_stack_floor, MirFunction, MirInstr, MirModule, MirOp,
 };
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3br"),
+        name: SmolStr::new("return_err"),
         decls: vec![],
     }
 }
@@ -38,88 +38,92 @@ fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
 }
 
 #[test]
-fn c3br_rejects_throw_underflow() {
+fn rejects_return_err_underflow() {
     let mir = MirModule {
-        functions: vec![flat_fn("bad", vec![MirOp::Throw, MirOp::Return])],
+        functions: vec![flat_fn("bad", vec![MirOp::ReturnErr, MirOp::Return])],
         ..Default::default()
     };
-    let err = verify_mir_throw_stack_floor(&mir).expect_err("underflow");
-    assert_eq!(err.code.as_deref(), Some("MIR070"), "{err}");
+    let err = verify_mir_return_err_stack_floor(&mir).expect_err("underflow");
+    assert_eq!(err.code.as_deref(), Some("MIR071"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("before Throw") && text.contains("C-3br") && text.contains("underflow"),
+        text.contains("before ReturnErr") && text.contains("C-3bs") && text.contains("underflow"),
         "{text}"
     );
 }
 
 #[test]
-fn c3br_throw_ok() {
+fn return_err_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::ConstI32(1), MirOp::Throw, MirOp::Return],
+            vec![MirOp::ConstI32(1), MirOp::ReturnErr, MirOp::Return],
         )],
         ..Default::default()
     };
-    verify_mir_throw_stack_floor(&mir).expect("ok");
+    verify_mir_return_err_stack_floor(&mir).expect("ok");
 }
 
 #[test]
-fn c3br_no_throw_ok() {
+fn no_return_err_ok() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
     };
-    verify_mir_throw_stack_floor(&mir).expect("no Throw");
+    verify_mir_return_err_stack_floor(&mir).expect("no ReturnErr");
 }
 
 #[test]
-fn c3br_empty_ok() {
-    verify_mir_throw_stack_floor(&MirModule::default()).expect("empty");
+fn empty_ok() {
+    verify_mir_return_err_stack_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3br_abandon_non_trackable() {
+fn abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::ReturnErr, MirOp::Throw, MirOp::Return],
+            vec![
+                MirOp::Catch,
+                MirOp::ReturnErr,
+                MirOp::Return,
+            ],
         )],
         ..Default::default()
     };
-    verify_mir_throw_stack_floor(&mir).expect("abandon");
+    verify_mir_return_err_stack_floor(&mir).expect("abandon");
 }
 
 #[test]
-fn c3br_abandon_store_local_underflow() {
+fn abandon_store_local_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::StoreLocal(0), MirOp::Throw, MirOp::Return],
+            vec![MirOp::StoreLocal(0), MirOp::ReturnErr, MirOp::Return],
         )],
         ..Default::default()
     };
-    verify_mir_throw_stack_floor(&mir).expect("StoreLocal abandon");
+    verify_mir_return_err_stack_floor(&mir).expect("StoreLocal abandon");
 }
 
 #[test]
-fn c3br_compile_from_mir_rejects_throw_underflow() {
+fn compile_from_mir_rejects_return_err_underflow() {
     let mir = MirModule {
-        functions: vec![flat_fn("main", vec![MirOp::Throw, MirOp::Return])],
+        functions: vec![flat_fn("main", vec![MirOp::ReturnErr, MirOp::Return])],
         ..Default::default()
     };
     let mut program = CompiledProgram::default();
     let err = CodeGenerator::compile_from_mir(&mir, &empty_module(), &mut program)
         .expect_err("underflow via codegen");
-    assert_eq!(err.code.as_deref(), Some("MIR070"), "{err}");
+    assert_eq!(err.code.as_deref(), Some("MIR071"), "{err}");
 }
 
 #[test]
-fn c3br_compile_from_mir_accepts_throw() {
+fn compile_from_mir_accepts_return_err() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
-            vec![MirOp::ConstI32(1), MirOp::Throw, MirOp::Return],
+            vec![MirOp::ConstI32(1), MirOp::ReturnErr, MirOp::Return],
         )],
         ..Default::default()
     };
@@ -129,7 +133,7 @@ fn c3br_compile_from_mir_accepts_throw() {
 }
 
 #[test]
-fn c3br_hooks_after_await_suspend_stack() {
+fn hooks_after_throw_stack() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
@@ -138,14 +142,14 @@ fn c3br_hooks_after_await_suspend_stack() {
     let unify = std::fs::read_to_string(root.join("crates/syx-driver/src/mir_unify.rs"))
         .expect("mir_unify.rs");
     let prev = unify
-        .find("verify_mir_await_suspend_stack_floor")
-        .expect("await-suspend-stack unify");
-    let cur = unify
         .find("verify_mir_throw_stack_floor")
         .expect("throw-stack unify");
+    let cur = unify
+        .find("verify_mir_return_err_stack_floor")
+        .expect("return-err-stack unify");
     assert!(
         cur > prev,
-        "unify throw-stack floor must follow await-suspend-stack floor"
+        "unify return-err-stack floor must follow throw-stack floor"
     );
 
     let codegen = std::fs::read_to_string(root.join("crates/syx-codegen/src/lib.rs"))
@@ -157,24 +161,24 @@ fn c3br_hooks_after_await_suspend_stack() {
     let rel = after.find("\n    pub fn ").unwrap_or(5000);
     let body = &codegen[start..start + 1 + rel];
     let prev_c = body
-        .find("verify_mir_await_suspend_stack_floor_functions")
-        .expect("await-suspend-stack codegen");
-    let cur_c = body
         .find("verify_mir_throw_stack_floor_functions")
         .expect("throw-stack codegen");
+    let cur_c = body
+        .find("verify_mir_return_err_stack_floor_functions")
+        .expect("return-err-stack codegen");
     assert!(
         cur_c > prev_c,
-        "codegen throw-stack floor must follow await-suspend-stack floor"
+        "codegen return-err-stack floor must follow throw-stack floor"
     );
 
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_throw_stack_floor.rs"))
-        .expect("mir_throw_stack_floor.rs");
+    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_return_err_stack_floor.rs"))
+        .expect("mir_return_err_stack_floor.rs");
     assert!(
-        api.contains("MIR070")
-            && api.contains("C-3br")
+        api.contains("MIR071")
+            && api.contains("C-3bs")
             && api.contains("Not a change to `is_suite1_pilot_mir_op`")
-            && api.contains("verify_mir_throw_stack_floor")
-            && api.contains("MirOp::Throw")
+            && api.contains("verify_mir_return_err_stack_floor")
+            && api.contains("MirOp::ReturnErr")
             && api.contains("Some((1, 0))")
     );
 }

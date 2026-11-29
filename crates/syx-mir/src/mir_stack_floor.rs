@@ -19,7 +19,7 @@ fn pilot_stack_effect(
         | MirOp::ConstBool(_)
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
-        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop | MirOp::Throw => Some((1, 0)),
+        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop | MirOp::Throw | MirOp::ReturnErr => Some((1, 0)),
         // Peek + push copy: need ≥1, net +1 → (1, 2).
         MirOp::Dup => Some((1, 2)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } | MirOp::Shr { .. } => {
@@ -57,6 +57,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::StoreGlobal(_) => "StoreGlobal",
         MirOp::Pop => "Pop",
         MirOp::Throw => "Throw",
+        MirOp::ReturnErr => "ReturnErr",
         MirOp::Dup => "Dup",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
@@ -171,6 +172,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR070",
+                ));
+            }
+            // C-3ed: ReturnErr underflow reuses MIR071 (C-3bs), not MIR004 —
+            // codegen runs this floor before return_err_stack_floor. ≠ MIR009.
+            if matches!(op, MirOp::ReturnErr) {
+                return Err(mir_error(
+                    format!(
+                        "MIR return-err-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3ed/C-3bs",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR071",
                 ));
             }
             // C-3cr: Dup underflow reuses MIR032 (C-3af), not MIR004 —

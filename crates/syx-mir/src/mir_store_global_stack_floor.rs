@@ -36,7 +36,7 @@ fn is_trackable(op: &MirOp) -> bool {
 
 fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u32)> {
     match op {
-        MirOp::StoreGlobal(_) | MirOp::StoreLocal(_) | MirOp::Pop | MirOp::Throw => Some((1, 0)),
+        MirOp::StoreGlobal(_) | MirOp::StoreLocal(_) | MirOp::Pop | MirOp::Throw | MirOp::ReturnErr => Some((1, 0)),
         MirOp::Dup => Some((1, 2)),
         MirOp::ArraySet => Some((3, 1)),
         MirOp::ObjectSet => Some((3, 1)),
@@ -75,6 +75,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::StoreGlobal(_) => "StoreGlobal",
         MirOp::Pop => "Pop",
         MirOp::Throw => "Throw",
+        MirOp::ReturnErr => "ReturnErr",
         MirOp::Dup => "Dup",
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",

@@ -316,7 +316,7 @@ mod tests {
             functions: vec![flat_fn(
                 "ok",
                 vec![
-                    MirOp::ActorSend(SmolStr::new("f")),
+                    MirOp::Catch,
                     MirOp::ReturnErr,
                     MirOp::Return,
                 ],

@@ -285,6 +285,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3ec: Throw Δ=(1,0) like StoreLocal/Pop (VM pop error; track-through).
             // Empty-stack underflow reuses MIR070 (C-3d special-case; ≠ MIR004). ≠ MIR009.
             | MirOp::Throw
+            // C-3ed: ReturnErr Δ=(1,0) like StoreLocal/Pop/Throw (VM pop error; track-through).
+            // Empty-stack underflow reuses MIR071 (C-3d special-case; ≠ MIR004). ≠ MIR009.
+            | MirOp::ReturnErr
             // C-3cr: Dup Δ=(1,2) (VM peek/copy; track-through).
             // Empty-stack underflow reuses MIR032 (C-3d special-case; ≠ MIR004).
             | MirOp::Dup

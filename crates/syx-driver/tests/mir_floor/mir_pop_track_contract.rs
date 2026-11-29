@@ -148,7 +148,7 @@ fn suite1_and_stack_effect_symbols() {
         .expect("stack floor");
     assert!(
         stack.contains(
-            "MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop | MirOp::Throw => Some((1, 0))"
+            "MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop | MirOp::Throw | MirOp::ReturnErr => Some((1, 0))"
         ) || stack.contains(
             "MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0))"
         ),

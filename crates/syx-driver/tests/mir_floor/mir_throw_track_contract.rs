@@ -150,7 +150,7 @@ fn suite1_and_stack_effect_symbols() {
     assert!(
         stack.contains("MirOp::Throw")
             && (stack.contains(
-                "MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop | MirOp::Throw => Some((1, 0))"
+                "MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop | MirOp::Throw | MirOp::ReturnErr => Some((1, 0))"
             ) || stack.contains("MirOp::Throw => Some((1, 0))")),
         "C-3d stack_effect must treat Throw as (1,0)"
     );

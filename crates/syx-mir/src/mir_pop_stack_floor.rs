@@ -56,7 +56,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         | MirOp::ConstBool(_)
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
-        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Throw => Some((1, 0)),
+        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Throw | MirOp::ReturnErr => Some((1, 0)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } | MirOp::Shr { .. } => {
             Some((2, 1))
         }
@@ -74,6 +74,7 @@ fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::Pop => "Pop",
         MirOp::Throw => "Throw",
+        MirOp::ReturnErr => "ReturnErr",
         MirOp::Dup => "Dup",
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",
