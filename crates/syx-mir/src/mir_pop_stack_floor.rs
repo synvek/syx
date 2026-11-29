@@ -48,7 +48,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
         MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) => Some((1, 0)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } => {
+        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } => {
             Some((2, 1))
         }
         MirOp::Print => Some((1, 1)),
@@ -101,6 +101,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::OpaqueValueEq => "OpaqueValueEq",
         MirOp::BitAnd { .. } => "BitAnd",
         MirOp::BitOr { .. } => "BitOr",
+        MirOp::BitXor { .. } => "BitXor",
         MirOp::Print => "Print",
         MirOp::Jump(_) => "Jump",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
