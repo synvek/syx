@@ -358,6 +358,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3do: BitAnd Δ=(2,1) like Add/Mod/…/OpaqueValueEq (VM BitAnd; track-through).
             // Empty-stack underflow reuses MIR039 (C-3d special-case; ≠ MIR004).
             | MirOp::BitAnd { .. }
+            // C-3dp: BitOr Δ=(2,1) like Add/Mod/…/BitAnd (VM BitOr; track-through).
+            // Empty-stack underflow reuses MIR040 (C-3d special-case; ≠ MIR004).
+            | MirOp::BitOr { .. }
             | MirOp::Print
             | MirOp::Jump(_)
             // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).
