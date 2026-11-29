@@ -1,6 +1,7 @@
 //! C-3bq: thin MIR AwaitSuspend stack-height floor (fail-closed).
 //! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not CallIndirect/Call · Not MakeClosure
 //! · Not CallHost arity · Not ConstFnIndex (R-33) · Not MIR015 resume_fn OOB.
+//! · Throw is suite1 (C-3ec); abandon sentinel uses Catch.
 //!
 //! Floor rules (MIR069):
 //! - track suite1/pilot ops **plus** `AwaitSuspend`
@@ -43,7 +44,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         | MirOp::ConstBool(_)
         | MirOp::ConstNil
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
-        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
+        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop | MirOp::Throw => Some((1, 0)),
         MirOp::Dup => Some((1, 2)),
         MirOp::ArraySet => Some((3, 1)),
         MirOp::ObjectSet => Some((3, 1)),
@@ -83,6 +84,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::StoreLocal(_) => "StoreLocal",
         MirOp::StoreGlobal(_) => "StoreGlobal",
         MirOp::Pop => "Pop",
+        MirOp::Throw => "Throw",
         MirOp::Dup => "Dup",
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",
@@ -251,7 +253,9 @@ mod tests {
     }
 
     fn abandon_op() -> MirOp {
-        MirOp::Throw
+        // Catch is not trackable → abandon before a later would-be underflow AwaitSuspend.
+        // (Throw entered suite1 in C-3ec; no longer a valid abandon sentinel.)
+        MirOp::Catch
     }
 
     #[test]

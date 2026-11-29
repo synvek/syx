@@ -9,7 +9,7 @@ use syx_mir::{
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3bq"),
+        name: SmolStr::new("await_suspend"),
         decls: vec![],
     }
 }
@@ -45,7 +45,7 @@ fn await_suspend() -> MirOp {
 }
 
 #[test]
-fn c3bq_rejects_await_suspend_underflow() {
+fn rejects_await_suspend_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn("bad", vec![await_suspend(), MirOp::Return])],
         ..Default::default()
@@ -60,7 +60,7 @@ fn c3bq_rejects_await_suspend_underflow() {
 }
 
 #[test]
-fn c3bq_await_suspend_ok() {
+fn await_suspend_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -72,7 +72,7 @@ fn c3bq_await_suspend_ok() {
 }
 
 #[test]
-fn c3bq_no_await_suspend_ok() {
+fn no_await_suspend_ok() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
@@ -81,16 +81,17 @@ fn c3bq_no_await_suspend_ok() {
 }
 
 #[test]
-fn c3bq_empty_ok() {
+fn empty_ok() {
     verify_mir_await_suspend_stack_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3bq_abandon_non_trackable() {
+fn abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::Throw, await_suspend(), MirOp::Return],
+            // Throw entered suite1 in C-3ec; abandon uses Catch.
+            vec![MirOp::Catch, await_suspend(), MirOp::Return],
         )],
         ..Default::default()
     };
@@ -98,7 +99,7 @@ fn c3bq_abandon_non_trackable() {
 }
 
 #[test]
-fn c3bq_abandon_store_local_underflow() {
+fn abandon_store_local_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -110,7 +111,7 @@ fn c3bq_abandon_store_local_underflow() {
 }
 
 #[test]
-fn c3bq_compile_from_mir_rejects_await_suspend_underflow() {
+fn compile_from_mir_rejects_await_suspend_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![await_suspend(), MirOp::Return])],
         ..Default::default()
@@ -122,7 +123,7 @@ fn c3bq_compile_from_mir_rejects_await_suspend_underflow() {
 }
 
 #[test]
-fn c3bq_compile_from_mir_accepts_await_suspend() {
+fn compile_from_mir_accepts_await_suspend() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
@@ -136,7 +137,7 @@ fn c3bq_compile_from_mir_accepts_await_suspend() {
 }
 
 #[test]
-fn c3bq_hooks_after_task_join_stack() {
+fn hooks_after_task_join_stack() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
