@@ -49,7 +49,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::Neg { .. } => Some((1, 1)),
         MirOp::BitNot { .. } => Some((1, 1)),
         MirOp::NumericCast { .. } => Some((1, 1)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet => {
+        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet => {
             Some((2, 1))
         }
         MirOp::Print => Some((1, 1)),
@@ -79,6 +79,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::RefEq => "RefEq",
         MirOp::RefNe => "RefNe",
         MirOp::ArrayGet => "ArrayGet",
+        MirOp::ObjectGet => "ObjectGet",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",
