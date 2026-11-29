@@ -1,6 +1,7 @@
 //! C-3bn: thin MIR ActorRegister stack-height floor (fail-closed).
 //! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not CallIndirect/Call · Not MakeClosure
 //! · Not CallHost arity · Not ConstFnIndex (R-33).
+//! · MakeIterator is suite1 (C-3dw); abandon sentinel uses Catch.
 //!
 //! Floor rules (MIR066):
 //! - track suite1/pilot ops **plus** `ActorRegister`
@@ -52,6 +53,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::BitNot { .. } => Some((1, 1)),
         MirOp::NumericCast { .. } => Some((1, 1)),
         MirOp::ArrSorted => Some((1, 1)),
+        MirOp::MakeIterator => Some((1, 1)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } | MirOp::Shr { .. } => {
             Some((2, 1))
         }
@@ -84,6 +86,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::BitNot { .. } => "BitNot",
         MirOp::NumericCast { .. } => "NumericCast",
         MirOp::ArrSorted => "ArrSorted",
+        MirOp::MakeIterator => "MakeIterator",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",
@@ -283,10 +286,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir066() {
+        // Catch is not trackable → abandon before a later would-be underflow ActorRegister.
+        // (MakeIterator entered suite1 in C-3dw; no longer a valid abandon sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::MakeIterator, MirOp::ActorRegister, MirOp::Return],
+                vec![MirOp::Catch, MirOp::ActorRegister, MirOp::Return],
             )],
             ..Default::default()
         };

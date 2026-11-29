@@ -83,7 +83,7 @@ fn c3bn_abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::MakeIterator, MirOp::ActorRegister, MirOp::Return],
+            vec![MirOp::Catch, MirOp::ActorRegister, MirOp::Return],
         )],
         ..Default::default()
     };
