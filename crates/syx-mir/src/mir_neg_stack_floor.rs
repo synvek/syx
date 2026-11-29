@@ -65,6 +65,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>, by_index: &[u32]) 
         MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
         MirOp::Return => None, // handled inline (Nil pad)
         MirOp::Call(name) | MirOp::ActorCall(name) | MirOp::ActorSend(name) | MirOp::TaskSpawn(name) | MirOp::CallSuper(name) => callees.get(name).map(|&n| (n, 1)),
+        MirOp::MakeClosure(_, cap) => Some((*cap, 1)),
         MirOp::CallIndirect(n) => Some((*n + 1, 1)),
         MirOp::CallWitness(_, method) => by_index.get(*method as usize).copied().map(|n| (n, 1)),
         MirOp::CallHost(_) => None,
@@ -137,6 +138,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::CallSuper(_) => "CallSuper",
         MirOp::CallWitness(_, _) => "CallWitness",
         MirOp::CallIndirect(_) => "CallIndirect",
+        MirOp::MakeClosure(_, _) => "MakeClosure",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
         _ => "Op",

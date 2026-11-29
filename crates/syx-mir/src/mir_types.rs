@@ -433,6 +433,10 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3ek: CallIndirect Δ=(n+1,1) via immediate n (fn-idx + n args; track-through).
             // Empty/underflow reuses MIR065 (C-3d special-case; ≠ MIR004). ≠ full arity / ObjectGet→fn.
             | MirOp::CallIndirect(_)
+            // C-3el: MakeClosure Δ=(cap,1) via immediate cap (track-through).
+            // Empty/underflow reuses MIR038 (C-3d special-case; ≠ MIR004). ≠ MIR016 name resolve.
+            // ≠ CallClosure full arity.
+            | MirOp::MakeClosure(_, _)
             | MirOp::Return
             | MirOp::CallHost(_)
     )

@@ -48,6 +48,8 @@ fn pilot_stack_effect(
         MirOp::CallWitness(_, method) => by_index.get(*method as usize).copied().map(|n| (n, 1)),
         // C-3ek: CallIndirect Δ=(n+1,1) via immediate (fn-idx + n args; ≠ by_index / callees).
         MirOp::CallIndirect(n) => Some((*n + 1, 1)),
+        // C-3el: MakeClosure Δ=(cap,1) via immediate (≠ MIR016 name resolve; ≠ CallClosure arity).
+        MirOp::MakeClosure(_, cap) => Some((*cap, 1)),
         // Host arity not in MIR immediates — skip even though pilot-listed.
         MirOp::CallHost(_) => None,
         _ => None,
@@ -120,6 +122,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::CallSuper(_) => "CallSuper",
         MirOp::CallWitness(_, _) => "CallWitness",
         MirOp::CallIndirect(_) => "CallIndirect",
+        MirOp::MakeClosure(_, _) => "MakeClosure",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
         _ => "Op",
@@ -285,6 +288,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR065",
+                ));
+            }
+            // C-3el: MakeClosure underflow reuses MIR038 (C-3al), not MIR004 —
+            // codegen runs this floor before make_closure_stack_floor. ≠ MIR016.
+            if matches!(op, MirOp::MakeClosure(_, _)) {
+                return Err(mir_error(
+                    format!(
+                        "MIR make-closure-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3el/C-3al",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR038",
                 ));
             }
             // C-3cr: Dup underflow reuses MIR032 (C-3af), not MIR004 —
