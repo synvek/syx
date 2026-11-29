@@ -46,6 +46,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::NumericCast { .. } => Some((1, 1)),
         MirOp::ArrSorted => Some((1, 1)),
         MirOp::MakeIterator => Some((1, 1)),
+        MirOp::ActorRegister => Some((1, 1)),
         MirOp::ConstI32(_)
         | MirOp::ConstStr(_)
         | MirOp::ConstBool(_)
@@ -75,6 +76,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::NumericCast { .. } => "NumericCast",
         MirOp::ArrSorted => "ArrSorted",
         MirOp::MakeIterator => "MakeIterator",
+        MirOp::ActorRegister => "ActorRegister",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",

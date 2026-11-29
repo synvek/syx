@@ -27,8 +27,8 @@ fn pilot_stack_effect(
         }
         // C-3dt/C-3du: ArraySet/ObjectSet Δ=(3,1); independent arms (≠ (2,1) ladder).
         MirOp::ArraySet | MirOp::ObjectSet => Some((3, 1)),
-        // mir-run: pop then push back → Δ 0; ToStr/Not/Neg/BitNot/NumericCast/ArrSorted/MakeIterator same pop1 push1.
-        MirOp::Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast { .. } | MirOp::ArrSorted | MirOp::MakeIterator => {
+        // mir-run: pop then push back → Δ 0; ToStr/Not/Neg/BitNot/NumericCast/ArrSorted/MakeIterator/ActorRegister same pop1 push1.
+        MirOp::Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast { .. } | MirOp::ArrSorted | MirOp::MakeIterator | MirOp::ActorRegister => {
             Some((1, 1))
         }
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
@@ -93,6 +93,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::NumericCast { .. } => "NumericCast",
         MirOp::ArrSorted => "ArrSorted",
         MirOp::MakeIterator => "MakeIterator",
+        MirOp::ActorRegister => "ActorRegister",
         MirOp::Jump(_) => "Jump",
         MirOp::AwaitPoll => "AwaitPoll",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
@@ -249,6 +250,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR067",
+                ));
+            }
+            // C-3dx: ActorRegister underflow reuses MIR066 (C-3bn), not MIR004 —
+            // codegen runs this floor before actor_register_stack_floor.
+            if matches!(op, MirOp::ActorRegister) {
+                return Err(mir_error(
+                    format!(
+                        "MIR actor-register-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3dx/C-3bn",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR066",
                 ));
             }
             // C-3cx: Mod underflow reuses MIR044 (C-3ar), not MIR004 —
