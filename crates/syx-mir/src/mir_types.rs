@@ -388,6 +388,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3dy: TaskJoin Δ=(1,1) like Print/ToStr/…/ActorRegister (VM TaskJoin; track-through).
             // Empty-stack underflow reuses MIR068 (C-3d special-case; ≠ MIR004).
             | MirOp::TaskJoin
+            // C-3dz: AwaitSuspend Δ=(1,1) like Print/ToStr/…/TaskJoin (VM AwaitSuspend; track-through).
+            // Empty-stack underflow reuses MIR069 (C-3d special-case; ≠ MIR004). ≠ MIR015 resume_fn OOB.
+            | MirOp::AwaitSuspend { .. }
             | MirOp::Print
             | MirOp::Jump(_)
             // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).

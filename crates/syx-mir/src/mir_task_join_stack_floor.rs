@@ -1,6 +1,7 @@
 //! C-3bp: thin MIR TaskJoin stack-height floor (fail-closed).
 //! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not CallIndirect/Call · Not MakeClosure
 //! · Not CallHost arity · Not ConstFnIndex (R-33) · Not MIR015.
+//! · AwaitSuspend is suite1 (C-3dz); abandon sentinel uses Catch.
 //!
 //! Floor rules (MIR068):
 //! - track suite1/pilot ops **plus** `TaskJoin`
@@ -36,6 +37,7 @@ fn is_trackable(op: &MirOp) -> bool {
 fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u32)> {
     match op {
         MirOp::TaskJoin => Some((1, 1)),
+        MirOp::AwaitSuspend { .. } => Some((1, 1)),
         MirOp::ConstI32(_)
         | MirOp::ConstStr(_)
         | MirOp::ConstBool(_)
@@ -69,6 +71,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
 fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::TaskJoin => "TaskJoin",
+        MirOp::AwaitSuspend { .. } => "AwaitSuspend",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",
@@ -245,7 +248,9 @@ mod tests {
     }
 
     fn abandon_op() -> MirOp {
-        MirOp::AwaitSuspend { resume_fn: 0, state: 0 }
+        // Catch is not trackable → abandon before a later would-be underflow TaskJoin.
+        // (AwaitSuspend entered suite1 in C-3dz; no longer a valid abandon sentinel.)
+        MirOp::Catch
     }
 
     #[test]

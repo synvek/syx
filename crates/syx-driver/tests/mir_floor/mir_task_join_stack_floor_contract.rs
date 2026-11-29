@@ -37,11 +37,9 @@ fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
     }
 }
 
-fn await_suspend() -> MirOp {
-    MirOp::AwaitSuspend {
-        resume_fn: 0,
-        state: 0,
-    }
+fn abandon_sentinel() -> MirOp {
+    // AwaitSuspend entered suite1 in C-3dz; abandon uses Catch.
+    MirOp::Catch
 }
 
 #[test]
@@ -90,7 +88,7 @@ fn c3bp_abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![await_suspend(), MirOp::TaskJoin, MirOp::Return],
+            vec![abandon_sentinel(), MirOp::TaskJoin, MirOp::Return],
         )],
         ..Default::default()
     };

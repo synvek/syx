@@ -116,10 +116,13 @@ fn c3o_empty_ok() {
 
 #[test]
 fn c3o_compile_from_mir_rejects_await_oob() {
+    // C-3dz: AwaitSuspend is suite1 Δ=(1,1); empty stack hits MIR069 before MIR015.
+    // Supply a value so stack floor passes; resume_fn OOB remains MIR015 (orthogonal).
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
             vec![
+                MirOp::ConstI32(1),
                 MirOp::AwaitSuspend {
                     resume_fn: 5,
                     state: 0,
