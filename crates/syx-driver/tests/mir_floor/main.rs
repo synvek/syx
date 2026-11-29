@@ -89,6 +89,7 @@ mod mir_ref_eq_track_contract;
 mod mir_ref_ne_track_contract;
 mod mir_array_get_track_contract;
 mod mir_object_get_track_contract;
+mod mir_opaque_value_eq_track_contract;
 mod mir_call_host_arity_pilot_expand_contract;
 mod mir_call_host_arity_pilot_expand2_contract;
 mod mir_call_host_arity_pilot_expand3_contract;
