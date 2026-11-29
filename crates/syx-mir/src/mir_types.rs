@@ -416,6 +416,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3ef: ActorCall Δ=(n,1) like Call (VM actor invoke; track-through).
             // Empty/underflow reuses MIR075 (C-3d special-case; ≠ MIR004). ≠ MIR016.
             | MirOp::ActorCall(_)
+            // C-3eg: ActorSend Δ=(n,1) like Call/ActorCall (VM actor send; track-through).
+            // Empty/underflow reuses MIR072 (C-3d special-case; ≠ MIR004). ≠ MIR016.
+            | MirOp::ActorSend(_)
             | MirOp::Return
             | MirOp::CallHost(_)
     )
