@@ -184,7 +184,8 @@ fn suite1_and_stack_effect_symbols() {
     let stack = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_stack_floor.rs"))
         .expect("stack floor");
     assert!(
-        stack.contains("MirOp::ArraySet => Some((3, 1))"),
+        stack.contains("MirOp::ArraySet => Some((3, 1))")
+            || stack.contains("MirOp::ArraySet | MirOp::ObjectSet => Some((3, 1))"),
         "C-3d stack_effect must treat ArraySet as (3,1) independent arm"
     );
     assert!(

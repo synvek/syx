@@ -1,5 +1,6 @@
 //! C-3bh: thin MIR ArraySet stack-height floor (fail-closed).
-//! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not ObjectSet/Call · Not MakeClosure
+//! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not Call · Not MakeClosure
+//! C-3du: ObjectSet entered suite1 — abandon sentinel is Catch (not ObjectSet).
 //! · Not CallHost arity · Not ConstFnIndex (R-33).
 //!
 //! Floor rules (MIR060):
@@ -37,6 +38,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
     match op {
         // pop3 push1 (VM ArraySet); unit op.
         MirOp::ArraySet => Some((3, 1)),
+        MirOp::ObjectSet => Some((3, 1)),
         MirOp::ConstI32(_)
         | MirOp::ConstStr(_)
         | MirOp::ConstBool(_)
@@ -65,6 +67,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
 fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::ArraySet => "ArraySet",
+        MirOp::ObjectSet => "ObjectSet",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",
@@ -319,11 +322,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir060() {
-        // ObjectSet is not trackable here → abandon before a later would-be underflow ArraySet.
+        // Catch is not trackable here → abandon before a later would-be underflow ArraySet.
+        // (ObjectSet entered suite1 in C-3du; cannot use as abandon sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::ObjectSet, MirOp::ArraySet, MirOp::Return],
+                vec![MirOp::Catch, MirOp::ArraySet, MirOp::Return],
             )],
             ..Default::default()
         };

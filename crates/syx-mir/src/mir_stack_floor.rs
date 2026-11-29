@@ -25,8 +25,8 @@ fn pilot_stack_effect(
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } | MirOp::Shr { .. } => {
             Some((2, 1))
         }
-        // C-3dt: ArraySet Δ=(3,1); independent arm (≠ (2,1) ladder).
-        MirOp::ArraySet => Some((3, 1)),
+        // C-3dt/C-3du: ArraySet/ObjectSet Δ=(3,1); independent arms (≠ (2,1) ladder).
+        MirOp::ArraySet | MirOp::ObjectSet => Some((3, 1)),
         // mir-run: pop then push back → Δ 0; ToStr/Not/Neg/BitNot/NumericCast same pop1 push1.
         MirOp::Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast { .. } => {
             Some((1, 1))
@@ -84,6 +84,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Shl { .. } => "Shl",
         MirOp::Shr { .. } => "Shr",
         MirOp::ArraySet => "ArraySet",
+        MirOp::ObjectSet => "ObjectSet",
         MirOp::Print => "Print",
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",
@@ -498,6 +499,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR060",
+                ));
+            }
+            // C-3du: ObjectSet underflow reuses MIR061 (C-3bi), not MIR004 —
+            // codegen runs this floor before object_set_stack_floor.
+            if matches!(op, MirOp::ObjectSet) {
+                return Err(mir_error(
+                    format!(
+                        "MIR object-set-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3du/C-3bi",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR061",
                 ));
             }
             return Err(mir_error(

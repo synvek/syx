@@ -373,6 +373,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3dt: ArraySet Δ=(3,1) (VM ArraySet; track-through; ≠ (2,1) ladder).
             // Empty-stack underflow reuses MIR060 (C-3d special-case; ≠ MIR004).
             | MirOp::ArraySet
+            // C-3du: ObjectSet Δ=(3,1) (VM ObjectSet; track-through; ≠ (2,1) ladder).
+            // Empty-stack underflow reuses MIR061 (C-3d special-case; ≠ MIR004).
+            | MirOp::ObjectSet
             | MirOp::Print
             | MirOp::Jump(_)
             // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).
