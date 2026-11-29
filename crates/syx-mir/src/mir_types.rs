@@ -367,6 +367,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3dr: Shl Δ=(2,1) like Add/Mod/…/BitXor (VM Shl; track-through).
             // Empty-stack underflow reuses MIR042 (C-3d special-case; ≠ MIR004).
             | MirOp::Shl { .. }
+            // C-3ds: Shr Δ=(2,1) like Add/Mod/…/Shl (VM Shr; track-through).
+            // Empty-stack underflow reuses MIR043 (C-3d special-case; ≠ MIR004).
+            | MirOp::Shr { .. }
             | MirOp::Print
             | MirOp::Jump(_)
             // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).

@@ -1,5 +1,6 @@
 //! C-3ap: thin MIR Shl stack-height floor (fail-closed).
-//! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not Shr · Not MakeClosure
+//! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not MakeClosure
+//! C-3ds: Shr entered suite1 — abandon sentinel is Catch (not Shr).
 //! · Not CallHost arity · Not ConstFnIndex (R-33).
 //!
 //! Floor rules (MIR042):
@@ -49,7 +50,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::Neg { .. } => Some((1, 1)),
         MirOp::BitNot { .. } => Some((1, 1)),
         MirOp::NumericCast { .. } => Some((1, 1)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } => {
+        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shr { .. } => {
             Some((2, 1))
         }
         MirOp::Print => Some((1, 1)),
@@ -65,6 +66,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
 fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::Shl { .. } => "Shl",
+        MirOp::Shr { .. } => "Shr",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",
@@ -298,11 +300,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir042() {
-        // Shr is not trackable here → abandon before a later would-be underflow Shl.
+        // Catch is not trackable here → abandon before a later would-be underflow Shl.
+        // (Shr entered suite1 in C-3ds; cannot use as abandon sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::Shr { kind: 0 }, MirOp::Shl { kind: 0 }, MirOp::Return],
+                vec![MirOp::Catch, MirOp::Shl { kind: 0 }, MirOp::Return],
             )],
             ..Default::default()
         };

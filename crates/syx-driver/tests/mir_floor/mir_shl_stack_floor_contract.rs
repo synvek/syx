@@ -101,11 +101,12 @@ fn c3ap_empty_ok() {
 
 #[test]
 fn c3ap_abandon_non_trackable() {
+    // Catch abandon (Shr entered suite1 in C-3ds; cannot use as sentinel).
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
             vec![
-                MirOp::Shr { kind: 0 },
+                MirOp::Catch,
                 MirOp::Shl { kind: 0 },
                 MirOp::Return,
             ],
