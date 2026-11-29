@@ -1,6 +1,7 @@
 //! C-3bo: thin MIR MakeIterator stack-height floor (fail-closed).
 //! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not CallIndirect/Call · Not MakeClosure
 //! · Not CallHost arity · Not ConstFnIndex (R-33).
+//! · TaskJoin is suite1 (C-3dy); abandon sentinel uses Catch.
 //!
 //! Floor rules (MIR067):
 //! - track suite1/pilot ops **plus** `MakeIterator`
@@ -38,6 +39,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         // pop1 push1 (VM MakeIterator).
         MirOp::MakeIterator => Some((1, 1)),
         MirOp::ActorRegister => Some((1, 1)),
+        MirOp::TaskJoin => Some((1, 1)),
         MirOp::ConstI32(_)
         | MirOp::ConstStr(_)
         | MirOp::ConstBool(_)
@@ -70,6 +72,7 @@ fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::MakeIterator => "MakeIterator",
         MirOp::ActorRegister => "ActorRegister",
+        MirOp::TaskJoin => "TaskJoin",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",
@@ -285,10 +288,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir067() {
+        // Catch is not trackable → abandon before a later would-be underflow MakeIterator.
+        // (TaskJoin entered suite1 in C-3dy; no longer a valid abandon sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::TaskJoin, MirOp::MakeIterator, MirOp::Return],
+                vec![MirOp::Catch, MirOp::MakeIterator, MirOp::Return],
             )],
             ..Default::default()
         };
