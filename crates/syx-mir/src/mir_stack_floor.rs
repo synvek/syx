@@ -27,8 +27,8 @@ fn pilot_stack_effect(
         }
         // C-3dt/C-3du: ArraySet/ObjectSet Δ=(3,1); independent arms (≠ (2,1) ladder).
         MirOp::ArraySet | MirOp::ObjectSet => Some((3, 1)),
-        // mir-run: pop then push back → Δ 0; ToStr/Not/Neg/BitNot/NumericCast/ArrSorted/MakeIterator/ActorRegister/TaskJoin/AwaitSuspend/IteratorNext same pop1 push1 (IteratorNext nominal; ≠ VM +3).
-        MirOp::Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast { .. } | MirOp::ArrSorted | MirOp::MakeIterator | MirOp::ActorRegister | MirOp::TaskJoin | MirOp::AwaitSuspend { .. } | MirOp::IteratorNext => {
+        // mir-run: pop then push back → Δ 0; ToStr/Not/Neg/BitNot/NumericCast/ArrSorted/MakeIterator/ActorRegister/TaskJoin/AwaitSuspend/IteratorNext/CallClosure same pop1 push1 (IteratorNext/CallClosure nominal; ≠ VM +3 / (1+n,1)).
+        MirOp::Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast { .. } | MirOp::ArrSorted | MirOp::MakeIterator | MirOp::ActorRegister | MirOp::TaskJoin | MirOp::AwaitSuspend { .. } | MirOp::IteratorNext | MirOp::CallClosure => {
             Some((1, 1))
         }
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
@@ -97,6 +97,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::TaskJoin => "TaskJoin",
         MirOp::AwaitSuspend { .. } => "AwaitSuspend",
         MirOp::IteratorNext => "IteratorNext",
+        MirOp::CallClosure => "CallClosure",
         MirOp::Jump(_) => "Jump",
         MirOp::AwaitPoll => "AwaitPoll",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
@@ -301,6 +302,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR076",
+                ));
+            }
+            // C-3eb: CallClosure underflow reuses MIR079 (C-3ca), not MIR004 —
+            // codegen runs this floor before call_closure_stack_floor. ≠ VM (1+n,1).
+            if matches!(op, MirOp::CallClosure) {
+                return Err(mir_error(
+                    format!(
+                        "MIR call-closure-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3eb/C-3ca",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR079",
                 ));
             }
             // C-3cx: Mod underflow reuses MIR044 (C-3ar), not MIR004 —

@@ -1,6 +1,7 @@
 //! C-3bz: thin MIR CallSuper stack-height floor (fail-closed).
 //! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not CallIndirect full arity
 //! · Not CallHost arity · Not ConstFnIndex (R-33) · Not MIR016 name-only · Not _init self+args path · Not full arity.
+//! · CallClosure is suite1 (C-3eb); abandon sentinel uses Catch.
 //!
 //! Floor rules (MIR078):
 //! - track suite1/pilot ops **plus** `CallSuper`
@@ -56,6 +57,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::TaskJoin => Some((1, 1)),
         MirOp::AwaitSuspend { .. } => Some((1, 1)),
         MirOp::IteratorNext => Some((1, 1)),
+        MirOp::CallClosure => Some((1, 1)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } | MirOp::Shr { .. } => {
             Some((2, 1))
         }
@@ -95,6 +97,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::TaskJoin => "TaskJoin",
         MirOp::AwaitSuspend { .. } => "AwaitSuspend",
         MirOp::IteratorNext => "IteratorNext",
+        MirOp::CallClosure => "CallClosure",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",
@@ -354,7 +357,9 @@ mod tests {
                 flat_fn(
                     "ok",
                     vec![
-                        MirOp::CallClosure,
+                        // Catch is not trackable → abandon before a later would-be underflow CallSuper.
+                        // (CallClosure entered suite1 in C-3eb; no longer a valid abandon sentinel.)
+                        MirOp::Catch,
                         MirOp::CallSuper(SmolStr::new("f")),
                         MirOp::Return,
                     ],

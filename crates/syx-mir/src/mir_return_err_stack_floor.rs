@@ -57,6 +57,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::TaskJoin => Some((1, 1)),
         MirOp::AwaitSuspend { .. } => Some((1, 1)),
         MirOp::IteratorNext => Some((1, 1)),
+        MirOp::CallClosure => Some((1, 1)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } | MirOp::Shr { .. } => {
             Some((2, 1))
         }
@@ -96,6 +97,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::TaskJoin => "TaskJoin",
         MirOp::AwaitSuspend { .. } => "AwaitSuspend",
         MirOp::IteratorNext => "IteratorNext",
+        MirOp::CallClosure => "CallClosure",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",

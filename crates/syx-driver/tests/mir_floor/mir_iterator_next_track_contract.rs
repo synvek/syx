@@ -153,6 +153,8 @@ fn suite1_and_stack_effect_symbols() {
     assert!(
         stack.contains("MirOp::IteratorNext")
             && (stack.contains(
+                "Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast { .. } | MirOp::ArrSorted | MirOp::MakeIterator | MirOp::ActorRegister | MirOp::TaskJoin | MirOp::AwaitSuspend { .. } | MirOp::IteratorNext | MirOp::CallClosure"
+            ) || stack.contains(
                 "Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast { .. } | MirOp::ArrSorted | MirOp::MakeIterator | MirOp::ActorRegister | MirOp::TaskJoin | MirOp::AwaitSuspend { .. } | MirOp::IteratorNext"
             ) || stack.contains("MirOp::IteratorNext => Some((1, 1))")),
         "C-3d stack_effect must treat IteratorNext as (1,1)"

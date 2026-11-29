@@ -9,7 +9,7 @@ use syx_mir::{
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3bz"),
+        name: SmolStr::new("call_super"),
         decls: vec![],
     }
 }
@@ -61,7 +61,7 @@ fn flat_fn_params(name: &str, param_count: u32, ops: Vec<MirOp>) -> MirFunction 
 }
 
 #[test]
-fn c3bz_rejects_call_super_underflow() {
+fn rejects_call_super_underflow() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -82,7 +82,7 @@ fn c3bz_rejects_call_super_underflow() {
 }
 
 #[test]
-fn c3bz_call_super_ok() {
+fn call_super_ok() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -101,7 +101,7 @@ fn c3bz_call_super_ok() {
 }
 
 #[test]
-fn c3bz_no_call_super_ok() {
+fn no_call_super_ok() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
@@ -110,19 +110,20 @@ fn c3bz_no_call_super_ok() {
 }
 
 #[test]
-fn c3bz_empty_ok() {
+fn empty_ok() {
     verify_mir_call_super_stack_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3bz_abandon_non_trackable() {
+fn abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
             flat_fn(
                 "ok",
                 vec![
-                    MirOp::CallClosure,
+                    // CallClosure entered suite1 in C-3eb; abandon uses Catch.
+                    MirOp::Catch,
                     MirOp::CallSuper(SmolStr::new("f")),
                     MirOp::Return,
                 ],
@@ -134,7 +135,7 @@ fn c3bz_abandon_non_trackable() {
 }
 
 #[test]
-fn c3bz_abandon_store_local_underflow() {
+fn abandon_store_local_underflow() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -153,7 +154,7 @@ fn c3bz_abandon_store_local_underflow() {
 }
 
 #[test]
-fn c3bz_compile_from_mir_rejects_call_super_underflow() {
+fn compile_from_mir_rejects_call_super_underflow() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -171,7 +172,7 @@ fn c3bz_compile_from_mir_rejects_call_super_underflow() {
 }
 
 #[test]
-fn c3bz_compile_from_mir_accepts_call_super() {
+fn compile_from_mir_accepts_call_super() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -192,7 +193,7 @@ fn c3bz_compile_from_mir_accepts_call_super() {
 }
 
 #[test]
-fn c3bz_hooks_after_call_witness_stack() {
+fn hooks_after_call_witness_stack() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()

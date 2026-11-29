@@ -394,6 +394,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3ea: IteratorNext Δ=(1,1) like Print/ToStr/…/AwaitSuspend (nominal; ≠ VM success +3).
             // Empty-stack underflow reuses MIR076 (C-3d special-case; ≠ MIR004).
             | MirOp::IteratorNext
+            // C-3eb: CallClosure Δ=(1,1) like Print/ToStr/…/IteratorNext (nominal; ≠ VM (1+n,1) full arity).
+            // Empty-stack underflow reuses MIR079 (C-3d special-case; ≠ MIR004).
+            | MirOp::CallClosure
             | MirOp::Print
             | MirOp::Jump(_)
             // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).

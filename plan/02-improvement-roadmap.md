@@ -4,7 +4,7 @@
 > **状态叙事：** [`01-project-status.md`](01-project-status.md)  
 > **外部审计输入：** [`syx-status-final-report.md`](syx-status-final-report.md)  
 > **上期详账（只读）：** [`archive/02-improvement-roadmap-sa-r-u-ledger.md`](archive/02-improvement-roadmap-sa-r-u-ledger.md)（SA-0…R-49 + U-0…U-40）  
-> **最近更新：** 2026-11-29 · **C-3ea `[x]`**（IteratorNext 名义 Δ=(1,1) track-through；复用 MIR076；≠ VM +3；(1,1) 非 Print 族续片）· C-3dz…C-3cc/C-0v4 `[x]`；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 明示 park C-0e**，或薄 **C-3eb CallClosure**（不宣称 C-3/C-5 `[x]`）。
+> **最近更新：** 2026-11-29 · **C-3eb `[x]`**（CallClosure 名义 Δ=(1,1) track-through；复用 MIR079；≠ VM (1+n,1)；(1,1) 非 Print 族收口）· C-3ea…C-3cc/C-0v4 `[x]`；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 明示 park C-0e**，或薄 **C-3ec Throw**（不宣称 C-3/C-5 `[x]`）。
 
 ## 0. 时代切换
 
@@ -273,6 +273,7 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 | **C-3dy** | `[x]` | TaskJoin Δ=(1,1) track-through：suite1 + `Print\|…\|ActorRegister\|TaskJoin => (1,1)` 臂；C-3d 空栈特判 **MIR068**（≠ MIR004）；MakeIterator/c3bo abandon→Catch；真红 MIR068/MIR017；(1,1) 非 Print 族续片；census [`c-3dy-mir-task-join-track-census`](harness/census-docs/c-3dy-mir-task-join-track-census.md)；**C-3 仍 `[~]`** |
 | **C-3dz** | `[x]` | AwaitSuspend Δ=(1,1) track-through：suite1 + `Print\|…\|TaskJoin\|AwaitSuspend { .. } => (1,1)` 臂；C-3d 空栈特判 **MIR069**（≠ MIR004；≠ MIR015）；TaskJoin/c3bp abandon→Catch；真红 MIR069/MIR017；(1,1) 非 Print 族续片；census [`c-3dz-mir-await-suspend-track-census`](harness/census-docs/c-3dz-mir-await-suspend-track-census.md)；**C-3 仍 `[~]`** |
 | **C-3ea** | `[x]` | IteratorNext 名义 Δ=(1,1) track-through：suite1 + `Print\|…\|AwaitSuspend { .. }\|IteratorNext => (1,1)` 臂；C-3d 空栈特判 **MIR076**（≠ MIR004；≠ VM +3）；ActorCall/c3bw abandon→Catch；真红 MIR076/MIR017；(1,1) 非 Print 族续片；census [`c-3ea-mir-iterator-next-track-census`](harness/census-docs/c-3ea-mir-iterator-next-track-census.md)；**C-3 仍 `[~]`** |
+| **C-3eb** | `[x]` | CallClosure 名义 Δ=(1,1) track-through：suite1 + `Print\|…\|IteratorNext\|CallClosure => (1,1)` 臂；C-3d 空栈特判 **MIR079**（≠ MIR004；≠ VM (1+n,1)）；CallSuper/c3bz abandon→Catch；真红 MIR079/MIR017；(1,1) 非 Print 族收口；census [`c-3eb-mir-call-closure-track-census`](harness/census-docs/c-3eb-mir-call-closure-track-census.md)；**C-3 仍 `[~]`** |
 
 **验收（C-3h）：** dup/unknown/stem 撞名 → MIR008；空单文件不破；负向钉绿；硬 KPI 不破；**不**宣称 C-3 `[x]`。全量 MirOp / exception / DefId / Call(ModuleId) IR 继续 park。默认下一 → **C-5c+**。  
 **验收（C-3i）：** 失衡 EndTry / 未闭合 BeginTry / orphan·excess Catch → **MIR009**；合法 try/`?`/传播 Throw 不破；硬 KPI 不破；**C-3i `[x]`**；**C-3 仍 `[~]`**（不宣称 `[x]`）。默认下一 → **跨轴**（P0 Unknown 实参 / 或 DefId 薄窗；**不**宣称 C-3/C-5 `[x]`）。  
@@ -396,7 +397,8 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 **验收（C-3dx）：** 空栈 `ActorRegister` → **MIR066**（C-3d 特判 ≠ MIR004）；`Const; ActorRegister; ArrayBuild(3)` → **MIR017**；合法 `Const; ActorRegister` OK；CallIndirect/c3bm Catch abandon 哨兵不破；C-3d/C-3bn/C-3bm/C-3dw/C-3q/`s004` 不破；硬 KPI 不破；**C-3dx `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3dy TaskJoin** / 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。
 **验收（C-3dy）：** 空栈 `TaskJoin` → **MIR068**（C-3d 特判 ≠ MIR004）；`Const; TaskJoin; ArrayBuild(3)` → **MIR017**；合法 `Const; TaskJoin` OK；MakeIterator/c3bo Catch abandon 哨兵不破；C-3d/C-3bp/C-3bo/C-3dx/C-3q/`s004` 不破；硬 KPI 不破；**C-3dy `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3dz AwaitSuspend** / 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。
 **验收（C-3dz）：** 空栈 `AwaitSuspend` → **MIR069**（C-3d 特判 ≠ MIR004）；`Const; AwaitSuspend; ArrayBuild(3)` → **MIR017**；合法 `Const; AwaitSuspend` OK；TaskJoin/c3bp Catch abandon 哨兵不破；C-3d/C-3bq/C-3bp/C-3dy/C-3o/C-3q/`s004` 不破；硬 KPI 不破；**C-3dz `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3ea IteratorNext**（名义 Δ=(1,1)；≠ VM 成功 +3）/ 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。
-**验收（C-3ea）：** 空栈 `IteratorNext` → **MIR076**（C-3d 特判 ≠ MIR004）；`Const; IteratorNext; ArrayBuild(3)` → **MIR017**；合法 `Const; IteratorNext` OK；ActorCall/c3bw Catch abandon 哨兵不破；C-3d/C-3bx/C-3bw/C-3dz/C-3ck/C-3q/`s004` 不破；硬 KPI 不破；**C-3ea `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3eb CallClosure**（名义 Δ=(1,1)；C-3ca / MIR079；≠ VM 完整 arity）/ 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。  
+**验收（C-3ea）：** 空栈 `IteratorNext` → **MIR076**（C-3d 特判 ≠ MIR004）；`Const; IteratorNext; ArrayBuild(3)` → **MIR017**；合法 `Const; IteratorNext` OK；ActorCall/c3bw Catch abandon 哨兵不破；C-3d/C-3bx/C-3bw/C-3dz/C-3ck/C-3q/`s004` 不破；硬 KPI 不破；**C-3ea `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3eb CallClosure**（名义 Δ=(1,1)；C-3ca / MIR079；≠ VM 完整 arity）/ 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。
+**验收（C-3eb）：** 空栈 `CallClosure` → **MIR079**（C-3d 特判 ≠ MIR004）；`Const; CallClosure; ArrayBuild(3)` → **MIR017**；合法 `Const; CallClosure` OK；CallSuper/c3bz Catch abandon 哨兵不破；C-3d/C-3ca/C-3bz/C-3ea/C-3ck/C-3q/`s004` 不破；硬 KPI 不破；**C-3eb `[x]`**；**C-3 仍 `[~]`**；(1,1) 非 Print 族收口。默认下一 → **明示 park C-0e**，或薄 **C-3ec Throw**（Δ=(1,0)；C-3br / MIR070）/ 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。  
 **C-3cb（Wasm W001 If underflow）：** 2026-11-27 复测 `fixtures/test_guard.sy` `syx build --wasm` **绿** → **不插队**；路径敏感 JumpIfNil / emit tracker 仍 park（≠ MIR074 空栈）。
 
 ### C-4 · Package 默认可复现（P1） — `[x]`
@@ -495,7 +497,7 @@ formatter CST lossless；Ch15 隐式 `super.init` MD 诚实；语言书与 parse
 | **C-9f** | `[x]` | 公开 `docs/census` 窗账本迁私有；留能力摘要/stub |
 | **C-9g2** | `[x]` | 清跨轴阶段回灌的 `docs/census/c-8a…f`；lang `c8c`/`c8e` 改 `tests/lang/fixtures/`；公开 census 仅 README |
 
-**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **明示 park C-0e**，或薄 **C-3eb CallClosure**（C-3ea 后；(1,1) 非 Print 族续片）。
+**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **明示 park C-0e**，或薄 **C-3ec Throw**（C-3eb 后；(1,1) 非 Print 族收口；可开 (1,0) 新梯）。
 
 ## 3. 显式 park（非默认下一）
 
