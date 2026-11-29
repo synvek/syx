@@ -46,6 +46,8 @@ fn pilot_stack_effect(
         },
         // C-3ej: CallWitness Δ=(n,1) via method index (≠ callees name table; ≠ MIR015).
         MirOp::CallWitness(_, method) => by_index.get(*method as usize).copied().map(|n| (n, 1)),
+        // C-3ek: CallIndirect Δ=(n+1,1) via immediate (fn-idx + n args; ≠ by_index / callees).
+        MirOp::CallIndirect(n) => Some((*n + 1, 1)),
         // Host arity not in MIR immediates — skip even though pilot-listed.
         MirOp::CallHost(_) => None,
         _ => None,
@@ -117,6 +119,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::TaskSpawn(_) => "TaskSpawn",
         MirOp::CallSuper(_) => "CallSuper",
         MirOp::CallWitness(_, _) => "CallWitness",
+        MirOp::CallIndirect(_) => "CallIndirect",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
         _ => "Op",
@@ -270,6 +273,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR077",
+                ));
+            }
+            // C-3ek: CallIndirect underflow reuses MIR065 (C-3bm), not MIR004 —
+            // codegen runs this floor before call_indirect_stack_floor. ≠ full arity.
+            if matches!(op, MirOp::CallIndirect(_)) {
+                return Err(mir_error(
+                    format!(
+                        "MIR call-indirect-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3ek/C-3bm",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR065",
                 ));
             }
             // C-3cr: Dup underflow reuses MIR032 (C-3af), not MIR004 —

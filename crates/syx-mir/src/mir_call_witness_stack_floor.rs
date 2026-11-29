@@ -39,6 +39,7 @@ fn stack_effect(
     by_index: &[u32],
 ) -> Option<(u32, u32)> {
     match op {
+        MirOp::CallIndirect(n) => Some((*n + 1, 1)),
         MirOp::CallWitness(_, method) => by_index.get(*method as usize).copied().map(|n| (n, 1)),
         MirOp::ConstI32(_)
         | MirOp::ConstStr(_)
@@ -77,6 +78,7 @@ fn stack_effect(
 fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::CallWitness(_, _) => "CallWitness",
+        MirOp::CallIndirect(_) => "CallIndirect",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",

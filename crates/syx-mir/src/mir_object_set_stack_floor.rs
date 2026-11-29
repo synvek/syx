@@ -65,6 +65,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>, by_index: &[u32]) 
         MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
         MirOp::Return => None, // handled inline (Nil pad)
         MirOp::Call(name) | MirOp::ActorCall(name) | MirOp::ActorSend(name) | MirOp::TaskSpawn(name) | MirOp::CallSuper(name) => callees.get(name).map(|&n| (n, 1)),
+        MirOp::CallIndirect(n) => Some((*n + 1, 1)),
         MirOp::CallWitness(_, method) => by_index.get(*method as usize).copied().map(|n| (n, 1)),
         MirOp::CallHost(_) => None,
         _ => None,
@@ -135,6 +136,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::TaskSpawn(_) => "TaskSpawn",
         MirOp::CallSuper(_) => "CallSuper",
         MirOp::CallWitness(_, _) => "CallWitness",
+        MirOp::CallIndirect(_) => "CallIndirect",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
         _ => "Op",
@@ -352,11 +354,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir061() {
-        // CallIndirect is not trackable here → abandon before a later would-be underflow ObjectSet.
+        // Catch is not trackable → abandon before a later would-be underflow ObjectSet.
+        // (C-3ek: CallIndirect entered suite1; do not use it as non-trackable sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::CallIndirect(0), MirOp::ObjectSet, MirOp::Return],
+                vec![MirOp::Catch, MirOp::ObjectSet, MirOp::Return],
             )],
             ..Default::default()
         };

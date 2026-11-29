@@ -9,7 +9,7 @@ use syx_mir::{
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3bi"),
+        name: SmolStr::new("object_set"),
         decls: vec![],
     }
 }
@@ -38,7 +38,7 @@ fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
 }
 
 #[test]
-fn c3bi_rejects_object_set_underflow() {
+fn rejects_object_set_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "bad",
@@ -56,7 +56,7 @@ fn c3bi_rejects_object_set_underflow() {
 }
 
 #[test]
-fn c3bi_rejects_object_set_single_value() {
+fn rejects_object_set_single_value() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "bad",
@@ -70,7 +70,7 @@ fn c3bi_rejects_object_set_single_value() {
 
 
 #[test]
-fn c3bi_rejects_object_set_two_value() {
+fn rejects_object_set_two_value() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "bad",
@@ -88,7 +88,7 @@ fn c3bi_rejects_object_set_two_value() {
 }
 
 #[test]
-fn c3bi_object_set_ok() {
+fn object_set_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -106,7 +106,7 @@ fn c3bi_object_set_ok() {
 }
 
 #[test]
-fn c3bi_no_object_set_ok() {
+fn no_object_set_ok() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
@@ -115,17 +115,17 @@ fn c3bi_no_object_set_ok() {
 }
 
 #[test]
-fn c3bi_empty_ok() {
+fn empty_ok() {
     verify_mir_object_set_stack_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3bi_abandon_non_trackable() {
+fn abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
             vec![
-                MirOp::CallIndirect(0),
+                MirOp::Catch,
                 MirOp::ObjectSet,
                 MirOp::Return,
             ],
@@ -136,7 +136,7 @@ fn c3bi_abandon_non_trackable() {
 }
 
 #[test]
-fn c3bi_abandon_store_local_underflow() {
+fn abandon_store_local_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -152,7 +152,7 @@ fn c3bi_abandon_store_local_underflow() {
 }
 
 #[test]
-fn c3bi_compile_from_mir_rejects_object_set_underflow() {
+fn compile_from_mir_rejects_object_set_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
@@ -167,7 +167,7 @@ fn c3bi_compile_from_mir_rejects_object_set_underflow() {
 }
 
 #[test]
-fn c3bi_compile_from_mir_accepts_object_set() {
+fn compile_from_mir_accepts_object_set() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
@@ -187,7 +187,7 @@ fn c3bi_compile_from_mir_accepts_object_set() {
 }
 
 #[test]
-fn c3bi_hooks_after_array_set_stack() {
+fn hooks_after_array_set_stack() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()

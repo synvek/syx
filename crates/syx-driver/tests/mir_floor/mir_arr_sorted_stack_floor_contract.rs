@@ -9,7 +9,7 @@ use syx_mir::{
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3bl"),
+        name: SmolStr::new("arr_sorted"),
         decls: vec![],
     }
 }
@@ -38,7 +38,7 @@ fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
 }
 
 #[test]
-fn c3bl_rejects_arr_sorted_underflow() {
+fn rejects_arr_sorted_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn("bad", vec![MirOp::ArrSorted, MirOp::Return])],
         ..Default::default()
@@ -53,7 +53,7 @@ fn c3bl_rejects_arr_sorted_underflow() {
 }
 
 #[test]
-fn c3bl_arr_sorted_ok() {
+fn arr_sorted_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -65,7 +65,7 @@ fn c3bl_arr_sorted_ok() {
 }
 
 #[test]
-fn c3bl_no_arr_sorted_ok() {
+fn no_arr_sorted_ok() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
@@ -74,16 +74,16 @@ fn c3bl_no_arr_sorted_ok() {
 }
 
 #[test]
-fn c3bl_empty_ok() {
+fn empty_ok() {
     verify_mir_arr_sorted_stack_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3bl_abandon_non_trackable() {
+fn abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![MirOp::CallIndirect(0), MirOp::ArrSorted, MirOp::Return],
+            vec![MirOp::Catch, MirOp::ArrSorted, MirOp::Return],
         )],
         ..Default::default()
     };
@@ -91,7 +91,7 @@ fn c3bl_abandon_non_trackable() {
 }
 
 #[test]
-fn c3bl_abandon_store_local_underflow() {
+fn abandon_store_local_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -103,7 +103,7 @@ fn c3bl_abandon_store_local_underflow() {
 }
 
 #[test]
-fn c3bl_compile_from_mir_rejects_arr_sorted_underflow() {
+fn compile_from_mir_rejects_arr_sorted_underflow() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::ArrSorted, MirOp::Return])],
         ..Default::default()
@@ -115,7 +115,7 @@ fn c3bl_compile_from_mir_rejects_arr_sorted_underflow() {
 }
 
 #[test]
-fn c3bl_compile_from_mir_accepts_arr_sorted() {
+fn compile_from_mir_accepts_arr_sorted() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
@@ -129,7 +129,7 @@ fn c3bl_compile_from_mir_accepts_arr_sorted() {
 }
 
 #[test]
-fn c3bl_hooks_after_store_global_stack() {
+fn hooks_after_store_global_stack() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
