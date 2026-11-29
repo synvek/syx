@@ -47,6 +47,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
         MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
         MirOp::Dup => Some((1, 2)),
+        MirOp::ArraySet => Some((3, 1)),
         MirOp::ToStr => Some((1, 1)),
         MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } | MirOp::Shr { .. } => {
             Some((2, 1))
@@ -104,6 +105,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::BitXor { .. } => "BitXor",
         MirOp::Shl { .. } => "Shl",
         MirOp::Shr { .. } => "Shr",
+        MirOp::ArraySet => "ArraySet",
         MirOp::Print => "Print",
         MirOp::Jump(_) => "Jump",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",

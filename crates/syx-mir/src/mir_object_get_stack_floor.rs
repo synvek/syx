@@ -1,5 +1,6 @@
 //! C-3bg: thin MIR ObjectGet stack-height floor (fail-closed).
-//! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not ArraySet/Call · Not MakeClosure
+//! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not Call · Not MakeClosure
+//! C-3dt: ArraySet entered suite1 — abandon sentinel is Catch (not ArraySet).
 //! · Not CallHost arity · Not ConstFnIndex (R-33).
 //!
 //! Floor rules (MIR059):
@@ -44,6 +45,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
         MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
         MirOp::Dup => Some((1, 2)),
+        MirOp::ArraySet => Some((3, 1)),
         MirOp::ToStr => Some((1, 1)),
         MirOp::Not => Some((1, 1)),
         MirOp::Neg { .. } => Some((1, 1)),
@@ -71,6 +73,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::BitXor { .. } => "BitXor",
         MirOp::Shl { .. } => "Shl",
         MirOp::Shr { .. } => "Shr",
+        MirOp::ArraySet => "ArraySet",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",
@@ -299,11 +302,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir059() {
-        // ArraySet is not trackable here → abandon before a later would-be underflow ObjectGet.
+        // Catch is not trackable here → abandon before a later would-be underflow ObjectGet.
+        // (ArraySet entered suite1 in C-3dt; cannot use as abandon sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::ArraySet, MirOp::ObjectGet, MirOp::Return],
+                vec![MirOp::Catch, MirOp::ObjectGet, MirOp::Return],
             )],
             ..Default::default()
         };

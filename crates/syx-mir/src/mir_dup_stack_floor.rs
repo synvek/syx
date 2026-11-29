@@ -37,6 +37,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
     match op {
         // Peek + push copy: need ≥1, net +1 → (1, 2).
         MirOp::Dup => Some((1, 2)),
+        MirOp::ArraySet => Some((3, 1)),
         MirOp::ToStr => Some((1, 1)),
         MirOp::Not => Some((1, 1)),
         MirOp::Neg { .. } => Some((1, 1)),
@@ -104,6 +105,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::BitXor { .. } => "BitXor",
         MirOp::Shl { .. } => "Shl",
         MirOp::Shr { .. } => "Shr",
+        MirOp::ArraySet => "ArraySet",
         MirOp::Print => "Print",
         MirOp::Jump(_) => "Jump",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
