@@ -160,6 +160,8 @@ fn suite1_and_stack_effect_symbols() {
     assert!(
         stack.contains("MirOp::AwaitSuspend { .. }")
             && (stack.contains(
+                "Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast { .. } | MirOp::ArrSorted | MirOp::MakeIterator | MirOp::ActorRegister | MirOp::TaskJoin | MirOp::AwaitSuspend { .. } | MirOp::IteratorNext"
+            ) || stack.contains(
                 "Print | MirOp::ToStr | MirOp::Not | MirOp::Neg { .. } | MirOp::BitNot { .. } | MirOp::NumericCast { .. } | MirOp::ArrSorted | MirOp::MakeIterator | MirOp::ActorRegister | MirOp::TaskJoin | MirOp::AwaitSuspend { .. }"
             ) || stack.contains("MirOp::AwaitSuspend { .. } => Some((1, 1))")),
         "C-3d stack_effect must treat AwaitSuspend as (1,1)"

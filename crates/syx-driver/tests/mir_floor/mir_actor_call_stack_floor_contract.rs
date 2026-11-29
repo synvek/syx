@@ -122,7 +122,8 @@ fn c3bw_abandon_non_trackable() {
             flat_fn(
                 "ok",
                 vec![
-                    MirOp::IteratorNext,
+                    // IteratorNext entered suite1 in C-3ea; abandon uses Catch.
+                    MirOp::Catch,
                     MirOp::ActorCall(SmolStr::new("f")),
                     MirOp::Return,
                 ],

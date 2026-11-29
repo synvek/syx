@@ -38,6 +38,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
     match op {
         MirOp::TaskJoin => Some((1, 1)),
         MirOp::AwaitSuspend { .. } => Some((1, 1)),
+        MirOp::IteratorNext => Some((1, 1)),
         MirOp::ConstI32(_)
         | MirOp::ConstStr(_)
         | MirOp::ConstBool(_)
@@ -72,6 +73,7 @@ fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::TaskJoin => "TaskJoin",
         MirOp::AwaitSuspend { .. } => "AwaitSuspend",
+        MirOp::IteratorNext => "IteratorNext",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",
