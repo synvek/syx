@@ -37,6 +37,8 @@ fn is_trackable(op: &MirOp) -> bool {
 fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>, by_index: &[u32]) -> Option<(u32, u32)> {
     match op {
         // pop n+1 push1 (VM CallIndirect: fn-idx + n args).
+        MirOp::ArrayBuild(n) | MirOp::SetBuild(n) => Some((*n, 1)),
+        MirOp::DictBuild(n) => Some((n.saturating_mul(2), 1)),
         MirOp::MakeClosure(_, cap) => Some((*cap, 1)),
         MirOp::CallIndirect(n) => Some((*n + 1, 1)),
         MirOp::ConstI32(_)
@@ -77,6 +79,9 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>, by_index: &[u32]) 
 fn op_label(op: &MirOp) -> &'static str {
     match op {
         MirOp::CallIndirect(_) => "CallIndirect",
+                MirOp::ArrayBuild(_) => "ArrayBuild",
+        MirOp::DictBuild(_) => "DictBuild",
+        MirOp::SetBuild(_) => "SetBuild",
         MirOp::MakeClosure(_, _) => "MakeClosure",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",

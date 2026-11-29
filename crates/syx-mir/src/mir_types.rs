@@ -437,6 +437,11 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // Empty/underflow reuses MIR038 (C-3d special-case; ≠ MIR004). ≠ MIR016 name resolve.
             // ≠ CallClosure full arity.
             | MirOp::MakeClosure(_, _)
+            // C-3em: Array/Dict/SetBuild Δ via immediates (track-through).
+            // Empty/underflow reuses MIR017 (C-3d special-case; ≠ MIR004). Align C-3q.
+            | MirOp::ArrayBuild(_)
+            | MirOp::DictBuild(_)
+            | MirOp::SetBuild(_)
             | MirOp::Return
             | MirOp::CallHost(_)
     )

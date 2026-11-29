@@ -107,6 +107,7 @@ mod mir_call_super_track_contract;
 mod mir_call_witness_track_contract;
 mod mir_call_indirect_track_contract;
 mod mir_make_closure_track_contract;
+mod mir_build_track_contract;
 mod mir_object_get_track_contract;
 mod mir_opaque_value_eq_track_contract;
 mod mir_bitand_track_contract;
