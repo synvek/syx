@@ -65,7 +65,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
         MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
         MirOp::Return => None,
-        MirOp::Call(name) => callees.get(name).map(|&n| (n, 1)),
+        MirOp::Call(name) | MirOp::ActorCall(name) => callees.get(name).map(|&n| (n, 1)),
         MirOp::CallHost(_) => None,
         _ => None,
 
@@ -132,6 +132,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
         MirOp::JumpIfNil(_) => "JumpIfNil",
         MirOp::Call(_) => "Call",
+        MirOp::ActorCall(_) => "ActorCall",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
         _ => "Op",

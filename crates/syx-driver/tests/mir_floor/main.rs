@@ -100,6 +100,7 @@ mod mir_call_closure_track_contract;
 mod mir_throw_track_contract;
 mod mir_return_err_track_contract;
 mod mir_jump_if_nil_track_contract;
+mod mir_actor_call_track_contract;
 mod mir_object_get_track_contract;
 mod mir_opaque_value_eq_track_contract;
 mod mir_bitand_track_contract;

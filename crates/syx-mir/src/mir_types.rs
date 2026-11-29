@@ -413,6 +413,9 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // ≠ MIR007 tag / path-sensitive JumpIfNil height / VM non-nil leave-stack.
             | MirOp::JumpIfNil(_)
             | MirOp::Call(_)
+            // C-3ef: ActorCall Δ=(n,1) like Call (VM actor invoke; track-through).
+            // Empty/underflow reuses MIR075 (C-3d special-case; ≠ MIR004). ≠ MIR016.
+            | MirOp::ActorCall(_)
             | MirOp::Return
             | MirOp::CallHost(_)
     )
