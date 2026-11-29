@@ -4,7 +4,7 @@
 > **状态叙事：** [`01-project-status.md`](01-project-status.md)  
 > **外部审计输入：** [`syx-status-final-report.md`](syx-status-final-report.md)  
 > **上期详账（只读）：** [`archive/02-improvement-roadmap-sa-r-u-ledger.md`](archive/02-improvement-roadmap-sa-r-u-ledger.md)（SA-0…R-49 + U-0…U-40）  
-> **最近更新：** 2026-11-29 · **C-3dq `[x]`**（BitXor Δ=(2,1) track-through；复用 MIR041；同形 (2,1) 位运算梯续跑）· C-3dp…C-3cc/C-0v4 `[x]`；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 明示 park C-0e**，或薄 **C-3dr Shl** / 厚 MIR 余片（不宣称 C-3/C-5 `[x]`）。
+> **最近更新：** 2026-11-29 · **C-3dr `[x]`**（Shl Δ=(2,1) track-through；复用 MIR042；同形 (2,1) 位运算梯续跑）· C-3dq…C-3cc/C-0v4 `[x]`；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 明示 park C-0e**，或薄 **C-3ds Shr** / 厚 MIR 余片（不宣称 C-3/C-5 `[x]`）。
 
 ## 0. 时代切换
 
@@ -263,6 +263,7 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 | **C-3do** | `[x]` | BitAnd Δ=(2,1) track-through：suite1 + `Add\|Sub\|Mul\|Div\|Mod\|Eq\|Ne\|Lt\|Le\|Gt\|Ge\|And\|Or\|ConcatStr\|ValueEq\|ValueNe\|RefEq\|RefNe\|ArrayGet\|ObjectGet\|OpaqueValueEq\|BitAnd` 栈效；C-3d 空栈特判 **MIR039**（≠ MIR004）；消专用 floor abandon 假绿；真红 MIR039/MIR017；同形 (2,1) 位运算梯起跑；census [`c-3do-mir-bitand-track-census`](harness/census-docs/c-3do-mir-bitand-track-census.md)；**C-3 仍 `[~]`** |
 | **C-3dp** | `[x]` | BitOr Δ=(2,1) track-through：suite1 + `Add\|Sub\|Mul\|Div\|Mod\|Eq\|Ne\|Lt\|Le\|Gt\|Ge\|And\|Or\|ConcatStr\|ValueEq\|ValueNe\|RefEq\|RefNe\|ArrayGet\|ObjectGet\|OpaqueValueEq\|BitAnd\|BitOr` 栈效；C-3d 空栈特判 **MIR040**（≠ MIR004）；消专用 floor abandon 假绿；真红 MIR040/MIR017；同形 (2,1) 位运算梯续跑；census [`c-3dp-mir-bitor-track-census`](harness/census-docs/c-3dp-mir-bitor-track-census.md)；**C-3 仍 `[~]`** |
 | **C-3dq** | `[x]` | BitXor Δ=(2,1) track-through：suite1 + `Add\|Sub\|Mul\|Div\|Mod\|Eq\|Ne\|Lt\|Le\|Gt\|Ge\|And\|Or\|ConcatStr\|ValueEq\|ValueNe\|RefEq\|RefNe\|ArrayGet\|ObjectGet\|OpaqueValueEq\|BitAnd\|BitOr\|BitXor` 栈效；C-3d 空栈特判 **MIR041**（≠ MIR004）；消专用 floor abandon 假绿；真红 MIR041/MIR017；同形 (2,1) 位运算梯续跑；census [`c-3dq-mir-bitxor-track-census`](harness/census-docs/c-3dq-mir-bitxor-track-census.md)；**C-3 仍 `[~]`** |
+| **C-3dr** | `[x]` | Shl Δ=(2,1) track-through：suite1 + `Add\|Sub\|Mul\|Div\|Mod\|Eq\|Ne\|Lt\|Le\|Gt\|Ge\|And\|Or\|ConcatStr\|ValueEq\|ValueNe\|RefEq\|RefNe\|ArrayGet\|ObjectGet\|OpaqueValueEq\|BitAnd\|BitOr\|BitXor\|Shl` 栈效；C-3d 空栈特判 **MIR042**（≠ MIR004）；消专用 floor abandon 假绿；真红 MIR042/MIR017；同形 (2,1) 位运算梯续跑；census [`c-3dr-mir-shl-track-census`](harness/census-docs/c-3dr-mir-shl-track-census.md)；**C-3 仍 `[~]`** |
 
 **验收（C-3h）：** dup/unknown/stem 撞名 → MIR008；空单文件不破；负向钉绿；硬 KPI 不破；**不**宣称 C-3 `[x]`。全量 MirOp / exception / DefId / Call(ModuleId) IR 继续 park。默认下一 → **C-5c+**。  
 **验收（C-3i）：** 失衡 EndTry / 未闭合 BeginTry / orphan·excess Catch → **MIR009**；合法 try/`?`/传播 Throw 不破；硬 KPI 不破；**C-3i `[x]`**；**C-3 仍 `[~]`**（不宣称 `[x]`）。默认下一 → **跨轴**（P0 Unknown 实参 / 或 DefId 薄窗；**不**宣称 C-3/C-5 `[x]`）。  
@@ -376,7 +377,8 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 **验收（C-3dn）：** 空栈/单值 `OpaqueValueEq` → **MIR062**（C-3d 特判 ≠ MIR004）；`Const×2; OpaqueValueEq; ArrayBuild(3)` → **MIR017**；合法 `Const×2; OpaqueValueEq` OK；Catch abandon 哨兵不破；C-3d/C-3bj/C-3dm/C-3q/pop·store_global MIR062 探针/`s004` 不破；硬 KPI 不破；**C-3dn `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3do BitAnd** / 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。
 **验收（C-3do）：** 空栈/单值 `BitAnd` → **MIR039**（C-3d 特判 ≠ MIR004）；`Const×2; BitAnd; ArrayBuild(3)` → **MIR017**；合法 `Const×2; BitAnd` OK；BitOr abandon 哨兵不破；C-3d/C-3am/C-3dn/C-3q/`s004` 不破；硬 KPI 不破；**C-3do `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3dp BitOr** / 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。
 **验收（C-3dp）：** 空栈/单值 `BitOr` → **MIR040**（C-3d 特判 ≠ MIR004）；`Const×2; BitOr; ArrayBuild(3)` → **MIR017**；合法 `Const×2; BitOr` OK；Catch abandon 哨兵不破；C-3d/C-3an/C-3am/C-3do/C-3q/`s004` 不破；硬 KPI 不破；**C-3dp `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3dq BitXor** / 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。
-**验收（C-3dq）：** 空栈/单值 `BitXor` → **MIR041**（C-3d 特判 ≠ MIR004）；`Const×2; BitXor; ArrayBuild(3)` → **MIR017**；合法 `Const×2; BitXor` OK；Catch abandon 哨兵不破；C-3d/C-3ao/C-3an/C-3dp/C-3q/`s004` 不破；硬 KPI 不破；**C-3dq `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3dr Shl** / 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。  
+**验收（C-3dq）：** 空栈/单值 `BitXor` → **MIR041**（C-3d 特判 ≠ MIR004）；`Const×2; BitXor; ArrayBuild(3)` → **MIR017**；合法 `Const×2; BitXor` OK；Catch abandon 哨兵不破；C-3d/C-3ao/C-3an/C-3dp/C-3q/`s004` 不破；硬 KPI 不破；**C-3dq `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3dr Shl** / 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。
+**验收（C-3dr）：** 空栈/单值 `Shl` → **MIR042**（C-3d 特判 ≠ MIR004）；`Const×2; Shl; ArrayBuild(3)` → **MIR017**；合法 `Const×2; Shl` OK；Catch abandon 哨兵不破；C-3d/C-3ap/C-3ao/C-3dq/C-3q/`s004` 不破；硬 KPI 不破；**C-3dr `[x]`**；**C-3 仍 `[~]`**。默认下一 → **明示 park C-0e**，或薄 **C-3ds Shr** / 厚 MIR 余片（**不**宣称 C-3/C-5 `[x]`）。  
 **C-3cb（Wasm W001 If underflow）：** 2026-11-27 复测 `fixtures/test_guard.sy` `syx build --wasm` **绿** → **不插队**；路径敏感 JumpIfNil / emit tracker 仍 park（≠ MIR074 空栈）。
 
 ### C-4 · Package 默认可复现（P1） — `[x]`
@@ -475,7 +477,7 @@ formatter CST lossless；Ch15 隐式 `super.init` MD 诚实；语言书与 parse
 | **C-9f** | `[x]` | 公开 `docs/census` 窗账本迁私有；留能力摘要/stub |
 | **C-9g2** | `[x]` | 清跨轴阶段回灌的 `docs/census/c-8a…f`；lang `c8c`/`c8e` 改 `tests/lang/fixtures/`；公开 census 仅 README |
 
-**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **明示 park C-0e**，或厚 MIR 余片 / 薄 **C-3dr Shl**（C-3dq 后）。
+**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **明示 park C-0e**，或厚 MIR 余片 / 薄 **C-3ds Shr**（C-3dr 后）。
 
 ## 3. 显式 park（非默认下一）
 

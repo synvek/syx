@@ -22,7 +22,7 @@ fn pilot_stack_effect(
         MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop => Some((1, 0)),
         // Peek + push copy: need ≥1, net +1 → (1, 2).
         MirOp::Dup => Some((1, 2)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } => {
+        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } => {
             Some((2, 1))
         }
         // mir-run: pop then push back → Δ 0; ToStr/Not/Neg/BitNot/NumericCast same pop1 push1.
@@ -79,6 +79,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::BitAnd { .. } => "BitAnd",
         MirOp::BitOr { .. } => "BitOr",
         MirOp::BitXor { .. } => "BitXor",
+        MirOp::Shl { .. } => "Shl",
         MirOp::Print => "Print",
         MirOp::ToStr => "ToStr",
         MirOp::Not => "Not",
@@ -457,6 +458,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR041",
+                ));
+            }
+            // C-3dr: Shl underflow reuses MIR042 (C-3ap), not MIR004 —
+            // codegen runs this floor before shl_stack_floor.
+            if matches!(op, MirOp::Shl { .. }) {
+                return Err(mir_error(
+                    format!(
+                        "MIR shl-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3dr/C-3ap",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR042",
                 ));
             }
             return Err(mir_error(
