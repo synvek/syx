@@ -15,7 +15,7 @@ fn suite1_pilot_predicate_covers_arith_call_string() {
     assert!(is_suite1_pilot_mir_op(&MirOp::Call("main".into())));
     assert!(is_suite1_pilot_mir_op(&MirOp::Jump(0)));
     assert!(is_suite1_pilot_mir_op(&MirOp::Return));
-    assert!(!is_suite1_pilot_mir_op(&MirOp::ArrSorted));
+    assert!(is_suite1_pilot_mir_op(&MirOp::ArrSorted));
 }
 
 #[test]

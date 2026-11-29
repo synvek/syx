@@ -1,6 +1,7 @@
 //! C-3bk: thin MIR StoreGlobal stack-height floor (fail-closed).
 //! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not Dup/MakeClosure
-//! · Not ArrSorted/Call · Not CallHost arity · Not ConstFnIndex (R-33).
+//! · Not Call · Not CallHost arity · Not ConstFnIndex (R-33).
+//! · ArrSorted is suite1 (C-3dv); abandon sentinel uses Catch.
 //!
 //! Floor rules (MIR063):
 //! - track suite1/pilot ops **plus** `StoreGlobal`
@@ -44,6 +45,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::Neg { .. } => Some((1, 1)),
         MirOp::BitNot { .. } => Some((1, 1)),
         MirOp::NumericCast { .. } => Some((1, 1)),
+        MirOp::ArrSorted => Some((1, 1)),
         MirOp::ConstI32(_)
         | MirOp::ConstStr(_)
         | MirOp::ConstBool(_)
@@ -72,6 +74,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Neg { .. } => "Neg",
         MirOp::BitNot { .. } => "BitNot",
         MirOp::NumericCast { .. } => "NumericCast",
+        MirOp::ArrSorted => "ArrSorted",
         MirOp::ConstI32(_) => "ConstI32",
         MirOp::ConstStr(_) => "ConstStr",
         MirOp::ConstBool(_) => "ConstBool",
@@ -283,11 +286,12 @@ mod tests {
 
     #[test]
     fn abandon_on_non_trackable_no_false_mir063() {
-        // ArrSorted is not trackable → abandon before a later would-be underflow StoreGlobal.
+        // Catch is not trackable → abandon before a later would-be underflow StoreGlobal.
+        // (ArrSorted entered suite1 in C-3dv; no longer a valid abandon sentinel.)
         let mir = MirModule {
             functions: vec![flat_fn(
                 "ok",
-                vec![MirOp::ArrSorted, MirOp::StoreGlobal(0), MirOp::Return],
+                vec![MirOp::Catch, MirOp::StoreGlobal(0), MirOp::Return],
             )],
             ..Default::default()
         };
