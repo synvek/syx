@@ -32,7 +32,7 @@ fn pilot_stack_effect(
             Some((1, 1))
         }
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
-        MirOp::JumpIfFalse(_) => Some((1, 0)),
+        MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
         // Return handled in verify_instr_stream (mir-run Nil pad when empty).
         MirOp::Return => None,
         MirOp::Call(name) => match callees.get(name) {
@@ -103,6 +103,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::Jump(_) => "Jump",
         MirOp::AwaitPoll => "AwaitPoll",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",
+        MirOp::JumpIfNil(_) => "JumpIfNil",
         MirOp::Call(_) => "Call",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
@@ -184,6 +185,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR071",
+                ));
+            }
+            // C-3ee: JumpIfNil underflow reuses MIR074 (C-3bv), not MIR004 —
+            // codegen runs this floor before jump_if_nil_stack_floor. ≠ MIR007.
+            if matches!(op, MirOp::JumpIfNil(_)) {
+                return Err(mir_error(
+                    format!(
+                        "MIR jump-if-nil-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3ee/C-3bv",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR074",
                 ));
             }
             // C-3cr: Dup underflow reuses MIR032 (C-3af), not MIR004 —

@@ -408,6 +408,10 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).
             | MirOp::AwaitPoll
             | MirOp::JumpIfFalse(_)
+            // C-3ee: JumpIfNil Δ=(1,0) like JumpIfFalse (conservative pop; track-through).
+            // Empty-stack underflow reuses MIR074 (C-3d special-case; ≠ MIR004).
+            // ≠ MIR007 tag / path-sensitive JumpIfNil height / VM non-nil leave-stack.
+            | MirOp::JumpIfNil(_)
             | MirOp::Call(_)
             | MirOp::Return
             | MirOp::CallHost(_)

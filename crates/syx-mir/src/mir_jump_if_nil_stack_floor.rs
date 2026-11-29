@@ -255,7 +255,8 @@ mod tests {
     }
 
     fn abandon_op() -> MirOp {
-        MirOp::ActorCall(SmolStr::new("f"))
+        // C-3ee: unify non-trackable abandon sentinel on Catch.
+        MirOp::Catch
     }
 
     #[test]
