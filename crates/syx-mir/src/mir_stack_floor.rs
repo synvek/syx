@@ -38,7 +38,8 @@ fn pilot_stack_effect(
         MirOp::Call(name)
         | MirOp::ActorCall(name)
         | MirOp::ActorSend(name)
-        | MirOp::TaskSpawn(name) => match callees.get(name) {
+        | MirOp::TaskSpawn(name)
+        | MirOp::CallSuper(name) => match callees.get(name) {
             Some(&n) => Some((n, 1)),
             None => None, // unknown: skip (MIR003/MIR016 own missing callee; stack floor abandons)
         },
@@ -111,6 +112,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::ActorCall(_) => "ActorCall",
         MirOp::ActorSend(_) => "ActorSend",
         MirOp::TaskSpawn(_) => "TaskSpawn",
+        MirOp::CallSuper(_) => "CallSuper",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
         _ => "Op",
@@ -239,6 +241,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR073",
+                ));
+            }
+            // C-3ei: CallSuper underflow reuses MIR078 (C-3bz), not MIR004 —
+            // codegen runs this floor before call_super_stack_floor. ≠ MIR016 / ≠ _init.
+            if matches!(op, MirOp::CallSuper(_)) {
+                return Err(mir_error(
+                    format!(
+                        "MIR call-super-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3ei/C-3bz",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR078",
                 ));
             }
             // C-3cr: Dup underflow reuses MIR032 (C-3af), not MIR004 —

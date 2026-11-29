@@ -422,6 +422,10 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // C-3eh: TaskSpawn Δ=(n,1) like Call/ActorCall/ActorSend (VM task spawn; track-through).
             // Empty/underflow reuses MIR073 (C-3d special-case; ≠ MIR004). ≠ MIR016.
             | MirOp::TaskSpawn(_)
+            // C-3ei: CallSuper Δ=(n,1) like Call/…/TaskSpawn (nominal via callees; track-through).
+            // Empty/underflow reuses MIR078 (C-3d special-case; ≠ MIR004). ≠ MIR016.
+            // ≠ _init self+args path / true implicit CallSuper.
+            | MirOp::CallSuper(_)
             | MirOp::Return
             | MirOp::CallHost(_)
     )

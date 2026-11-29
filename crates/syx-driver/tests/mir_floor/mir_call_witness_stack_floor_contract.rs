@@ -61,7 +61,7 @@ fn flat_fn_params(name: &str, param_count: u32, ops: Vec<MirOp>) -> MirFunction 
 }
 
 #[test]
-fn c3by_rejects_call_witness_underflow() {
+fn rejects_call_witness_underflow() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -82,7 +82,7 @@ fn c3by_rejects_call_witness_underflow() {
 }
 
 #[test]
-fn c3by_call_witness_ok() {
+fn call_witness_ok() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -101,7 +101,7 @@ fn c3by_call_witness_ok() {
 }
 
 #[test]
-fn c3by_no_call_witness_ok() {
+fn no_call_witness_ok() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
@@ -110,19 +110,19 @@ fn c3by_no_call_witness_ok() {
 }
 
 #[test]
-fn c3by_empty_ok() {
+fn empty_ok() {
     verify_mir_call_witness_stack_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3by_abandon_non_trackable() {
+fn abandon_non_trackable() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
             flat_fn(
                 "ok",
                 vec![
-                    MirOp::CallSuper(SmolStr::new("f")),
+                    MirOp::Catch,
                     MirOp::CallWitness(0, 0),
                     MirOp::Return,
                 ],
@@ -134,7 +134,7 @@ fn c3by_abandon_non_trackable() {
 }
 
 #[test]
-fn c3by_abandon_store_local_underflow() {
+fn abandon_store_local_underflow() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -153,7 +153,7 @@ fn c3by_abandon_store_local_underflow() {
 }
 
 #[test]
-fn c3by_compile_from_mir_rejects_call_witness_underflow() {
+fn compile_from_mir_rejects_call_witness_underflow() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -171,7 +171,7 @@ fn c3by_compile_from_mir_rejects_call_witness_underflow() {
 }
 
 #[test]
-fn c3by_compile_from_mir_accepts_call_witness() {
+fn compile_from_mir_accepts_call_witness() {
     let mir = MirModule {
         functions: vec![
             flat_fn_params("f", 1, vec![MirOp::Return]),
@@ -192,7 +192,7 @@ fn c3by_compile_from_mir_accepts_call_witness() {
 }
 
 #[test]
-fn c3by_hooks_after_iterator_next_stack() {
+fn hooks_after_iterator_next_stack() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
