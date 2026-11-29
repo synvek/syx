@@ -1445,3 +1445,55 @@ func main() { wrap(1) }
 "#,
     );
 }
+
+/// C-0e-0: S008 is cross-actor field access (≠ integer narrowing; narrowing → R003).
+#[test]
+fn c0e0_cross_actor_field_access_s008() {
+    let code = compile_fail_code(
+        r#"
+actor Counter {
+    var value: Int
+    init(value: Int) { self.value = value }
+}
+func main() {
+    let c = Counter(value: 0)
+    let _ = c.value
+}
+"#,
+    );
+    assert_eq!(code.as_deref(), Some("S008"), "got={code:?}");
+    let msg = compile_fail_message(
+        r#"
+actor Counter {
+    var value: Int
+    init(value: Int) { self.value = value }
+}
+func main() {
+    let c = Counter(value: 0)
+    let _ = c.value
+}
+"#,
+    )
+    .expect("message");
+    assert!(
+        msg.contains("Cross-actor") && msg.contains("value"),
+        "msg={msg}"
+    );
+}
+
+#[test]
+fn c0e0_same_actor_self_field_ok() {
+    compile_ok(
+        r#"
+actor Counter {
+    var value: Int
+    init(value: Int) { self.value = value }
+    func get() -> Int { return self.value }
+}
+func main() {
+    let c = Counter(value: 0)
+    print(c.get())
+}
+"#,
+    );
+}

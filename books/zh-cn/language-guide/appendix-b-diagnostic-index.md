@@ -15,7 +15,7 @@
 | S005 | 跨模块访问 internal / private / fileprivate 符号 |
 | S006 | `Iterator` 协议缺少 `next()` |
 | S007 | Sealed / exhaustiveness 相关（switch 缺 case） |
-| S008 | 类型窄化（如 `Int64 → Int8`） |
+| S008 | 跨 actor 直接访问实例字段 |
 | S009 | 有符号/无符号混合（部分） |
 | S010 | 协议不符合 / 泛型 where 约束不满足 |
 | S011 | 借用 / 变异违规 |

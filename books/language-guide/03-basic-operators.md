@@ -232,12 +232,12 @@ For the complete grammar, precedence groups, and custom infix / prefix / postfix
 |------|------|------|
 | **S003** | Assignment to `let` | Change it to `var` |
 | **S004** | Incompatible operand types | Add an explicit conversion / change the type |
-| **S008** | Narrowing (`Int64 → Int8`) | Explicit truncation / range check |
+| **S008** | Direct cross-actor access to instance fields | Go through messaging / isolation APIs |
 | **S014** | Mixed signed/unsigned | Explicit cast |
 | **R007** | `!` unwrapping `nil` | Use `?.` / `??` / `if let` |
 | **R011** | Integer overflow Display (**not delivered**; the current behavior is wrapping) | Check bounds; you can move to a wider type; the same code may be reused by other domains (e.g. the HTTP client) |
 | **R012** | Integer division by zero | Check the divisor |
-| **R003** | Array / string subscript out of bounds | Explicit range check |
+| **R003** | Array / string subscript out of bounds; integer narrowing out of range | Explicit range check / keep the value in range |
 
 For complete diagnostics, see [Appendix B: Diagnostic Code Index](appendix-b-diagnostic-index.md).
 

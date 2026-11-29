@@ -15,7 +15,7 @@ A user-facing cheat sheet of diagnostic codes. For compiler implementation detai
 | S005 | Cross-module access to an internal / private / fileprivate symbol |
 | S006 | `Iterator` protocol missing `next()` |
 | S007 | Sealed / exhaustiveness related (switch missing a case) |
-| S008 | Type narrowing (e.g. `Int64 → Int8`) |
+| S008 | Direct cross-actor access to instance fields |
 | S009 | Signed/unsigned mixing (partial) |
 | S010 | Does not conform to the protocol / generic where constraint not satisfied |
 | S011 | Borrow / mutation violation |

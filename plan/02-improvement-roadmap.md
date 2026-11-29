@@ -4,7 +4,7 @@
 > **状态叙事：** [`01-project-status.md`](01-project-status.md)  
 > **外部审计输入：** [`syx-status-final-report.md`](syx-status-final-report.md)  
 > **上期详账（只读）：** [`archive/02-improvement-roadmap-sa-r-u-ledger.md`](archive/02-improvement-roadmap-sa-r-u-ledger.md)（SA-0…R-49 + U-0…U-40）  
-> **最近更新：** 2026-11-29 · **C-3ee `[x]`**（JumpIfNil Δ=(1,0) track-through；复用 MIR074；≠ MIR007；(1,0) 薄专用梯收口）· C-3ed…C-3cc/C-0v4 `[x]`；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 明示 park C-0e**（不宣称 C-3/C-5 `[x]`）。
+> **最近更新：** 2026-11-29 · **C-0e-0 `[x]`**（明示 park C-0e + S008 书/码对齐 prep；实现 S008=跨 actor；窄化→R003；**C-0e 仍 `[-]`**）· C-3ee…C-3cc/C-0v4 `[x]`；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 仍 park C-0e**，或跨回薄 **C-3ef ActorCall**（不宣称 C-3/C-0e/C-5 `[x]`）。
 
 ## 0. 时代切换
 
@@ -71,9 +71,11 @@
 | **C-0v3** | `[x]` | 删除 `(_, Named("Object"))`；Object→地面 → S004；保留 expected-Object←Dictionary |
 | **C-0v4** | `[x]` | RetypeGround：三 HostFn→Dictionary；删 Dictionary←Object carve-out（依赖 C-3cc） |
 | **C-0v** | `[x]` | HostFn Object 诚实（全局软臂关 + RetypeGround）— census 同上 |
-| **C-0e** | `[-]` park | integer narrowing / 书 S008 对齐 |
+| **C-0e** | `[-]` park | integer narrowing GA / 真 unpark（实现 S008=actor；窄化=R003/NumericCast；书侧冲突已由 C-0e-0 prep 对齐） |
+| **C-0e-0** | `[x]` | 明示 park C-0e + 薄 prep：S008 inventory；appendix-b/03/30（en+zh）对齐跨 actor；20-type-casting 核对；`c0e0_cross_actor_field_access_s008`；census [`c-0e-0-s008-park-prep-census`](harness/census-docs/c-0e-0-s008-park-prep-census.md)；**C-0e 仍 `[-]`** |
 
 **验收：** 新负向用例进 gate；正向回归不破硬 KPI；census 写清「拒收面」而非「多了多少通过」。  
+**验收（C-0e-0）：** 书侧 appendix-b/03/30 S008 ≠ 窄化；与 20-type-casting + 码一致；跨 actor 字段 → **S008** 钉绿；**C-0e-0 `[x]`**；**C-0e 仍 `[-]`**；不宣称 C-3/C-0e `[x]`。默认下一 → **仍 park C-0e**（真 unpark 厚窗），或跨回薄 **C-3ef ActorCall**（Δ=(n,1)；MIR075）。  
 **验收（C-0f）：** `wrap(_ x) { take(x) }`（`take` 形参 Int）→ **S004**；`Any`/`Object`/字面量不破；硬 KPI 不破；**C-0f `[x]`**；**C-0a+ 仍 park**；默认下一 → **跨轴**（C-3 DefId / 或 P0 余债；**不**宣称 C-3/C-5 `[x]`）。
 **验收（C-0g）：** `bump(_ x) { var n: Int = 0; n += x }` → **S004**；字面量/`Any` 不破；软臂保留；硬 KPI 不破；**C-0g `[x]`**；**C-0a+ 仍 park**；默认下一 → **跨轴**（C-0a+ prep / C-0e / 或 MirOp 厚余片；**不**宣称 C-3/C-5 `[x]`）。  
 **验收（C-0h）：** `put(_ x) { var c = Cell(); c.n = x }`（`n: Int`）→ **S004**；字面量/`Any` 不破；软臂保留；硬 KPI 不破；**C-0h `[x]`**；**C-0a+ 仍 `[-]`**；默认下一 → **跨轴**（IndexAssign tip / C-0a+ prep / C-0e；**不**宣称 C-3/C-5 `[x]`）。  
@@ -503,14 +505,14 @@ formatter CST lossless；Ch15 隐式 `super.init` MD 诚实；语言书与 parse
 | **C-9f** | `[x]` | 公开 `docs/census` 窗账本迁私有；留能力摘要/stub |
 | **C-9g2** | `[x]` | 清跨轴阶段回灌的 `docs/census/c-8a…f`；lang `c8c`/`c8e` 改 `tests/lang/fixtures/`；公开 census 仅 README |
 
-**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **明示 park C-0e**（C-3ee 后；(1,0) 薄专用梯收口）。
+**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **仍 park C-0e**（C-0e-0 prep 后），或跨回薄 **C-3ef ActorCall**。
 
 ## 3. 显式 park（非默认下一）
 
 | 项 | 原因 |
 |----|------|
 | U-41+ 新语法表面 | 收敛期优先 soundness；表面增长冻结除非 unblock P0 |
-| **C-0e** integer narrowing / 书 S008 | 与实现 S008（actor）冲突；独立窗 |
+| **C-0e** integer narrowing GA | C-0e-0 已对齐书侧 S008=actor；真 narrowing 静闸 / unpark 仍独立厚窗 |
 | **C-3cb** Wasm W001 / JumpIfNil 路径敏感高度 | 现 tip 不复现 emit 红；厚项 ≠ 薄 MIR074 |
 | Ch15 隐式 `super.init` / 真 `CallSuper` | 厚语义；需独立 ADR |
 | CST postfix 深刀 / codegen Break | 高成本；非 P0 |

@@ -261,7 +261,7 @@ func main() {
 | Code | Trigger | Fix |
 |------|------|------|
 | **S004** | Operand types mismatch on both sides | Fix the types |
-| **S008** | Narrowing (e.g. `Int64 → Int8`) | Check the range |
+| **S008** | Direct cross-actor access to instance fields | Go through messaging / isolation APIs |
 | **S027** | `guard let` `else` does not exit | Add return / throw |
 | **R007** | `!` unwrapping nil | Use `?.` / `??` |
 
