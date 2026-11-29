@@ -34,7 +34,7 @@ fn is_trackable(op: &MirOp) -> bool {
     is_bitxor_op(op) || is_suite1_pilot_mir_op(op)
 }
 
-fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u32)> {
+fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>, by_index: &[u32]) -> Option<(u32, u32)> {
     match op {
         // pop2 push1 (VM BitXor); kind does not affect height.
         MirOp::BitXor { .. } => Some((2, 1)),
@@ -67,6 +67,7 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>) -> Option<(u32, u3
         MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
         MirOp::Return => None, // handled inline (Nil pad)
         MirOp::Call(name) | MirOp::ActorCall(name) | MirOp::ActorSend(name) | MirOp::TaskSpawn(name) | MirOp::CallSuper(name) => callees.get(name).map(|&n| (n, 1)),
+        MirOp::CallWitness(_, method) => by_index.get(*method as usize).copied().map(|n| (n, 1)),
         MirOp::CallHost(_) => None,
         _ => None,
     }
@@ -135,6 +136,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::ActorSend(_) => "ActorSend",
         MirOp::TaskSpawn(_) => "TaskSpawn",
         MirOp::CallSuper(_) => "CallSuper",
+        MirOp::CallWitness(_, _) => "CallWitness",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
         _ => "Op",
@@ -145,6 +147,7 @@ fn verify_instr_stream(
     func_name: &SmolStr,
     instructions: &[MirInstr],
     callees: &IndexMap<SmolStr, u32>,
+    by_index: &[u32],
     is_entry: bool,
 ) -> SyxResult<()> {
     let mut height: i32 = 0;
@@ -161,7 +164,7 @@ fn verify_instr_stream(
             }
             continue;
         }
-        let Some((pops, pushes)) = stack_effect(op, callees) else {
+        let Some((pops, pushes)) = stack_effect(op, callees, by_index) else {
             return Ok(());
         };
         if height < pops as i32 {
@@ -194,15 +197,16 @@ fn verify_instr_stream(
 fn verify_function_bitxor_stack_floor(
     func: &MirFunction,
     callees: &IndexMap<SmolStr, u32>,
+    by_index: &[u32],
 ) -> SyxResult<()> {
     if !func.blocks.is_empty() {
         for block in &func.blocks {
             let is_entry = block.id == func.entry;
-            verify_instr_stream(&func.name, &block.instructions, callees, is_entry)?;
+            verify_instr_stream(&func.name, &block.instructions, callees, by_index, is_entry)?;
         }
         return Ok(());
     }
-    verify_instr_stream(&func.name, &func.instructions, callees, true)
+    verify_instr_stream(&func.name, &func.instructions, callees, by_index, true)
 }
 
 fn callee_param_counts<'a>(
@@ -213,6 +217,11 @@ fn callee_param_counts<'a>(
         map.entry(f.name.clone()).or_insert(f.param_count);
     }
     map
+}
+
+
+fn param_counts_by_index<'a>(functions: &[&'a MirFunction]) -> Vec<u32> {
+    functions.iter().map(|f| f.param_count).collect()
 }
 
 /// C-3ao thin floor: BitXor (+pilot) stack height; BitXor underflow → MIR041.
@@ -226,8 +235,9 @@ pub fn verify_mir_bitxor_stack_floor_functions<'a>(
 ) -> SyxResult<()> {
     let funcs: Vec<&MirFunction> = functions.into_iter().collect();
     let callees = callee_param_counts(funcs.iter().copied());
+    let by_index = param_counts_by_index(&funcs);
     for func in funcs {
-        verify_function_bitxor_stack_floor(func, &callees)?;
+        verify_function_bitxor_stack_floor(func, &callees, &by_index)?;
     }
     Ok(())
 }

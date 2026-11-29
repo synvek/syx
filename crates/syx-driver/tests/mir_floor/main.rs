@@ -104,6 +104,7 @@ mod mir_actor_call_track_contract;
 mod mir_actor_send_track_contract;
 mod mir_task_spawn_track_contract;
 mod mir_call_super_track_contract;
+mod mir_call_witness_track_contract;
 mod mir_object_get_track_contract;
 mod mir_opaque_value_eq_track_contract;
 mod mir_bitand_track_contract;

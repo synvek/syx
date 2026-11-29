@@ -8,10 +8,11 @@ use indexmap::IndexMap;
 use smol_str::SmolStr;
 use syx_diagnostics::SyxResult;
 
-/// pops / pushes for a pilot op. `None` = skip (CallHost or unknown Call).
+/// pops / pushes for a pilot op. `None` = skip (CallHost, unknown Call, or CallWitness OOB).
 fn pilot_stack_effect(
     op: &MirOp,
     callees: &IndexMap<SmolStr, u32>,
+    by_index: &[u32],
 ) -> Option<(u32, u32)> {
     match op {
         MirOp::ConstI32(_)
@@ -43,6 +44,8 @@ fn pilot_stack_effect(
             Some(&n) => Some((n, 1)),
             None => None, // unknown: skip (MIR003/MIR016 own missing callee; stack floor abandons)
         },
+        // C-3ej: CallWitness Δ=(n,1) via method index (≠ callees name table; ≠ MIR015).
+        MirOp::CallWitness(_, method) => by_index.get(*method as usize).copied().map(|n| (n, 1)),
         // Host arity not in MIR immediates — skip even though pilot-listed.
         MirOp::CallHost(_) => None,
         _ => None,
@@ -113,6 +116,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::ActorSend(_) => "ActorSend",
         MirOp::TaskSpawn(_) => "TaskSpawn",
         MirOp::CallSuper(_) => "CallSuper",
+        MirOp::CallWitness(_, _) => "CallWitness",
         MirOp::Return => "Return",
         MirOp::CallHost(_) => "CallHost",
         _ => "Op",
@@ -123,6 +127,7 @@ fn verify_instr_stream(
     func_name: &SmolStr,
     instructions: &[MirInstr],
     callees: &IndexMap<SmolStr, u32>,
+    by_index: &[u32],
 ) -> SyxResult<()> {
     let mut height: i32 = 0;
     for instr in instructions {
@@ -142,7 +147,7 @@ fn verify_instr_stream(
             }
             continue;
         }
-        let Some((pops, pushes)) = pilot_stack_effect(op, callees) else {
+        let Some((pops, pushes)) = pilot_stack_effect(op, callees, by_index) else {
             // e.g. Call(name) with unknown callee — abandon stream.
             return Ok(());
         };
@@ -253,6 +258,18 @@ fn verify_instr_stream(
                         func_name
                     ),
                     "MIR078",
+                ));
+            }
+            // C-3ej: CallWitness underflow reuses MIR077 (C-3by), not MIR004 —
+            // codegen runs this floor before call_witness_stack_floor. ≠ MIR015.
+            if matches!(op, MirOp::CallWitness(_, _)) {
+                return Err(mir_error(
+                    format!(
+                        "MIR call-witness-stack floor: stack underflow before {} in '{}'; height={height} pops={pops}; C-3ej/C-3by",
+                        op_label(op),
+                        func_name
+                    ),
+                    "MIR077",
                 ));
             }
             // C-3cr: Dup underflow reuses MIR032 (C-3af), not MIR004 —
@@ -716,6 +733,7 @@ fn verify_instr_stream(
 fn verify_function_stack_floor(
     func: &MirFunction,
     callees: &IndexMap<SmolStr, u32>,
+    by_index: &[u32],
 ) -> SyxResult<()> {
     if !func.blocks.is_empty() {
         // Thin floor: no cross-block join φ. Non-entry blocks have unknown
@@ -724,11 +742,11 @@ fn verify_function_stack_floor(
             if block.id != func.entry {
                 continue;
             }
-            verify_instr_stream(&func.name, &block.instructions, callees)?;
+            verify_instr_stream(&func.name, &block.instructions, callees, by_index)?;
         }
         return Ok(());
     }
-    verify_instr_stream(&func.name, &func.instructions, callees)
+    verify_instr_stream(&func.name, &func.instructions, callees, by_index)
 }
 
 fn callee_param_counts<'a>(
@@ -742,6 +760,10 @@ fn callee_param_counts<'a>(
     map
 }
 
+fn param_counts_by_index<'a>(functions: &[&'a MirFunction]) -> Vec<u32> {
+    functions.iter().map(|f| f.param_count).collect()
+}
+
 /// C-3d thin floor: suite1/pilot value-stack height; underflow → MIR004.
 pub fn verify_mir_stack_floor(module: &MirModule) -> SyxResult<()> {
     verify_mir_stack_floor_functions(module.functions.iter())
@@ -753,8 +775,9 @@ pub fn verify_mir_stack_floor_functions<'a>(
 ) -> SyxResult<()> {
     let funcs: Vec<&MirFunction> = functions.into_iter().collect();
     let callees = callee_param_counts(funcs.iter().copied());
+    let by_index = param_counts_by_index(&funcs);
     for func in funcs {
-        verify_function_stack_floor(func, &callees)?;
+        verify_function_stack_floor(func, &callees, &by_index)?;
     }
     Ok(())
 }

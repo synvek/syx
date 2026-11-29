@@ -4,7 +4,7 @@
 > **状态叙事：** [`01-project-status.md`](01-project-status.md)  
 > **外部审计输入：** [`syx-status-final-report.md`](syx-status-final-report.md)  
 > **上期详账（只读）：** [`archive/02-improvement-roadmap-sa-r-u-ledger.md`](archive/02-improvement-roadmap-sa-r-u-ledger.md)（SA-0…R-49 + U-0…U-40）  
-> **最近更新：** 2026-11-29 · **C-3ei `[x]`**（CallSuper 名义 Δ=(n,1) track-through；复用 MIR078；≠ MIR016；≠ `_init`；变元梯续片）· C-3eh/C-3eg/C-3ef/C-0e-0/C-3ee…C-3cc/C-0v4 `[x]`；**C-0e 仍 `[-]`**；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 薄 C-3ej CallWitness**，或仍 park C-0e（不宣称 C-3/C-0e/C-5 `[x]`）。
+> **最近更新：** 2026-11-29 · **C-3ej `[x]`**（CallWitness 索引 Δ=(n,1) track-through；复用 MIR077；≠ MIR015；变元梯索引轨关片）· C-3ei…C-3ef/C-0e-0/C-3ee…C-3cc/C-0v4 `[x]`；**C-0e 仍 `[-]`**；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = 仍 park C-0e**，或厚余片（CallIndirect track / HostFn expand / JumpIfNil 路径敏感）（不宣称 C-3/C-0e/C-5 `[x]`）。
 
 ## 0. 时代切换
 
@@ -75,7 +75,7 @@
 | **C-0e-0** | `[x]` | 明示 park C-0e + 薄 prep：S008 inventory；appendix-b/03/30（en+zh）对齐跨 actor；20-type-casting 核对；`c0e0_cross_actor_field_access_s008`；census [`c-0e-0-s008-park-prep-census`](harness/census-docs/c-0e-0-s008-park-prep-census.md)；**C-0e 仍 `[-]`** |
 
 **验收：** 新负向用例进 gate；正向回归不破硬 KPI；census 写清「拒收面」而非「多了多少通过」。  
-**验收（C-0e-0）：** 书侧 appendix-b/03/30 S008 ≠ 窄化；与 20-type-casting + 码一致；跨 actor 字段 → **S008** 钉绿；**C-0e-0 `[x]`**；**C-0e 仍 `[-]`**；不宣称 C-3/C-0e `[x]`。默认下一 → **仍 park C-0e**（真 unpark 厚窗），或跨回薄 **C-3ej CallWitness**（Δ=(n,1)；MIR077）— **C-3ei CallSuper 已 `[x]`**。  
+**验收（C-0e-0）：** 书侧 appendix-b/03/30 S008 ≠ 窄化；与 20-type-casting + 码一致；跨 actor 字段 → **S008** 钉绿；**C-0e-0 `[x]`**；**C-0e 仍 `[-]`**；不宣称 C-3/C-0e `[x]`。默认下一 → **仍 park C-0e**（真 unpark 厚窗），或厚 MIR 余片 — **C-3ej CallWitness 已 `[x]`**。  
 **验收（C-0f）：** `wrap(_ x) { take(x) }`（`take` 形参 Int）→ **S004**；`Any`/`Object`/字面量不破；硬 KPI 不破；**C-0f `[x]`**；**C-0a+ 仍 park**；默认下一 → **跨轴**（C-3 DefId / 或 P0 余债；**不**宣称 C-3/C-5 `[x]`）。
 **验收（C-0g）：** `bump(_ x) { var n: Int = 0; n += x }` → **S004**；字面量/`Any` 不破；软臂保留；硬 KPI 不破；**C-0g `[x]`**；**C-0a+ 仍 park**；默认下一 → **跨轴**（C-0a+ prep / C-0e / 或 MirOp 厚余片；**不**宣称 C-3/C-5 `[x]`）。  
 **验收（C-0h）：** `put(_ x) { var c = Cell(); c.n = x }`（`n: Int`）→ **S004**；字面量/`Any` 不破；软臂保留；硬 KPI 不破；**C-0h `[x]`**；**C-0a+ 仍 `[-]`**；默认下一 → **跨轴**（IndexAssign tip / C-0a+ prep / C-0e；**不**宣称 C-3/C-5 `[x]`）。  
@@ -283,6 +283,7 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 | **C-3eg** | `[x]` | ActorSend Δ=(n,1) track-through：suite1 + `Call\|ActorCall\|ActorSend => (n,1)` via callees；C-3d 空栈特判 **MIR072**（≠ MIR004；≠ MIR016）；真红 MIR072/MIR017；变元 (n,1) 梯续片；census [`c-3eg-mir-actor-send-track-census`](harness/census-docs/c-3eg-mir-actor-send-track-census.md)；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`** |
 | **C-3eh** | `[x]` | TaskSpawn Δ=(n,1) track-through：suite1 + `Call\|ActorCall\|ActorSend\|TaskSpawn => (n,1)` via callees；C-3d 空栈特判 **MIR073**（≠ MIR004；≠ MIR016）；真红 MIR073/MIR017；变元 (n,1) 梯续片；census [`c-3eh-mir-task-spawn-track-census`](harness/census-docs/c-3eh-mir-task-spawn-track-census.md)；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`** |
 | **C-3ei** | `[x]` | CallSuper 名义 Δ=(n,1) track-through：suite1 + 名臂 `…\|CallSuper => (n,1)` via callees；C-3d 空栈特判 **MIR078**（≠ MIR004；≠ MIR016；≠ `_init`）；真红 MIR078/MIR017；变元 (n,1) 梯续片；census [`c-3ei-mir-call-super-track-census`](harness/census-docs/c-3ei-mir-call-super-track-census.md)；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`** |
+| **C-3ej** | `[x]` | CallWitness 索引 Δ=(n,1) track-through：suite1 + `CallWitness(_, m) => (n,1)` via `by_index`；C-3d 空栈特判 **MIR077**（≠ MIR004；≠ MIR015）；真红 MIR077/MIR017；变元 (n,1) 索引轨关片；census [`c-3ej-mir-call-witness-track-census`](harness/census-docs/c-3ej-mir-call-witness-track-census.md)；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`** |
 
 **验收（C-3h）：** dup/unknown/stem 撞名 → MIR008；空单文件不破；负向钉绿；硬 KPI 不破；**不**宣称 C-3 `[x]`。全量 MirOp / exception / DefId / Call(ModuleId) IR 继续 park。默认下一 → **C-5c+**。  
 **验收（C-3i）：** 失衡 EndTry / 未闭合 BeginTry / orphan·excess Catch → **MIR009**；合法 try/`?`/传播 Throw 不破；硬 KPI 不破；**C-3i `[x]`**；**C-3 仍 `[~]`**（不宣称 `[x]`）。默认下一 → **跨轴**（P0 Unknown 实参 / 或 DefId 薄窗；**不**宣称 C-3/C-5 `[x]`）。  
@@ -415,6 +416,7 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 **验收（C-3eg）：** 空栈 `ActorSend(n=1)` → **MIR072**（C-3d 特判 ≠ MIR004）；`ActorSend(n=0); ArrayBuild(3)` → **MIR017**；合法 `Const; ActorSend(n=1)` OK；Catch abandon 不破；C-3d/C-3bt/C-3p/C-3ef/C-3q/`s004` 不破；硬 KPI 不破；**C-3eg `[x]`**；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`**；变元 (n,1) 梯续片。默认下一 → 薄 **C-3eh TaskSpawn**（Δ=(n,1)；C-3bu / MIR073）/ 仍 park C-0e（**不**宣称 C-3/C-0e/C-5 `[x]`）。
 **验收（C-3eh）：** 空栈 `TaskSpawn(n=1)` → **MIR073**（C-3d 特判 ≠ MIR004）；`TaskSpawn(n=0); ArrayBuild(3)` → **MIR017**；合法 `Const; TaskSpawn(n=1)` OK；Catch abandon 不破；C-3d/C-3bu/C-3p/C-3eg/C-3q/C-3bt/`s004` 不破；硬 KPI 不破；**C-3eh `[x]`**；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`**；变元 (n,1) 梯续片。默认下一 → 薄 **C-3ei CallSuper**（Δ=(n,1)；C-3bz / MIR078；注意 `_init`）/ 仍 park C-0e（**不**宣称 C-3/C-0e/C-5 `[x]`）。
 **验收（C-3ei）：** 空栈 `CallSuper(n=1)` → **MIR078**（C-3d 特判 ≠ MIR004）；`CallSuper(n=0); ArrayBuild(3)` → **MIR017**；合法 `Const; CallSuper(n=1)` OK；Catch abandon 不破；C-3d/C-3bz/C-3p/C-3eh/C-3q/C-3by/`s004` 不破；硬 KPI 不破；**C-3ei `[x]`**；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`**；变元 (n,1) 梯续片；≠ `_init`。默认下一 → 薄 **C-3ej CallWitness**（Δ=(n,1)；C-3by / MIR077；method 索引）/ 仍 park C-0e（**不**宣称 C-3/C-0e/C-5 `[x]`）。  
+**验收（C-3ej）：** 空栈 `CallWitness(n=1)` → **MIR077**（C-3d 特判 ≠ MIR004）；`CallWitness(n=0); ArrayBuild(3)` → **MIR017**；合法 `Const; CallWitness(n=1)` OK；Catch abandon 不破；C-3d/C-3by/C-3o/C-3p/C-3ei/C-3q/`s004` 不破；硬 KPI 不破；**C-3ej `[x]`**；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`**；变元 (n,1) 索引轨关片；≠ MIR015。默认下一 → **仍 park C-0e** / 厚 MIR 余片（CallIndirect track / HostFn expand5 / JumpIfNil 路径敏感；**不**宣称 C-3/C-0e/C-5 `[x]`）。  
 **C-3cb（Wasm W001 If underflow）：** 2026-11-27 复测 `fixtures/test_guard.sy` `syx build --wasm` **绿** → **不插队**；路径敏感 JumpIfNil / emit tracker 仍 park（≠ MIR074 空栈）。
 
 ### C-4 · Package 默认可复现（P1） — `[x]`
@@ -513,7 +515,7 @@ formatter CST lossless；Ch15 隐式 `super.init` MD 诚实；语言书与 parse
 | **C-9f** | `[x]` | 公开 `docs/census` 窗账本迁私有；留能力摘要/stub |
 | **C-9g2** | `[x]` | 清跨轴阶段回灌的 `docs/census/c-8a…f`；lang `c8c`/`c8e` 改 `tests/lang/fixtures/`；公开 census 仅 README |
 
-**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = 薄 **C-3ej CallWitness**（C-3ei 后；变元梯续片；method 索引），或仍 park C-0e。
+**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **仍 park C-0e**，或厚余片（C-3ej 后；名表+索引 (n,1) 薄轨已齐）。
 
 ## 3. 显式 park（非默认下一）
 

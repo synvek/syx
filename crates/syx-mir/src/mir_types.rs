@@ -426,6 +426,10 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // Empty/underflow reuses MIR078 (C-3d special-case; ≠ MIR004). ≠ MIR016.
             // ≠ _init self+args path / true implicit CallSuper.
             | MirOp::CallSuper(_)
+            // C-3ej: CallWitness Δ=(n,1) via method index (functions[method].param_count; track-through).
+            // Empty/underflow reuses MIR077 (C-3d special-case; ≠ MIR004). ≠ MIR015 index OOB.
+            // ≠ full witness arity semantics.
+            | MirOp::CallWitness(_, _)
             | MirOp::Return
             | MirOp::CallHost(_)
     )
