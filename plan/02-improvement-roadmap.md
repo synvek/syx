@@ -4,7 +4,7 @@
 > **状态叙事：** [`01-project-status.md`](01-project-status.md)  
 > **外部审计输入：** [`syx-status-final-report.md`](syx-status-final-report.md)  
 > **上期详账（只读）：** [`archive/02-improvement-roadmap-sa-r-u-ledger.md`](archive/02-improvement-roadmap-sa-r-u-ledger.md)（SA-0…R-49 + U-0…U-40）  
-> **最近更新：** 2026-11-30 · **C-3em `[x]`**（Array/Dict/SetBuild 立即数 Δ track-through；复用 MIR017；≠ MIR004；≠ 删 C-3q）· C-3el…C-3ef/C-0e-0/C-3ee…C-3cc/C-0v4 `[x]`；**C-0e 仍 `[-]`**；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = HostFn expand5**，或仍 park C-0e（不宣称 C-3/C-0e/C-5 `[x]`）。
+> **最近更新：** 2026-11-30 · **C-3en `[x]`**（HostFn arity pilot expand5：Str*/DateTime*/Random；复用 MIR081；pilot **113**/632）· C-3em…C-3ef/C-0e-0/C-3ee…C-3cc/C-0v4 `[x]`；**C-0e 仍 `[-]`**；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-3 仍 `[~]`**；C-5/C-7/C-8 `[~]`；**C-6/C-4 `[x]`**；**产品默认下一 = HostFn expand6**，或仍 park C-0e（不宣称 C-3/C-0e/C-5 `[x]`）。
 
 ## 0. 时代切换
 
@@ -75,7 +75,7 @@
 | **C-0e-0** | `[x]` | 明示 park C-0e + 薄 prep：S008 inventory；appendix-b/03/30（en+zh）对齐跨 actor；20-type-casting 核对；`c0e0_cross_actor_field_access_s008`；census [`c-0e-0-s008-park-prep-census`](harness/census-docs/c-0e-0-s008-park-prep-census.md)；**C-0e 仍 `[-]`** |
 
 **验收：** 新负向用例进 gate；正向回归不破硬 KPI；census 写清「拒收面」而非「多了多少通过」。  
-**验收（C-0e-0）：** 书侧 appendix-b/03/30 S008 ≠ 窄化；与 20-type-casting + 码一致；跨 actor 字段 → **S008** 钉绿；**C-0e-0 `[x]`**；**C-0e 仍 `[-]`**；不宣称 C-3/C-0e `[x]`。默认下一 → **仍 park C-0e**（真 unpark 厚窗），或 HostFn expand5 — **C-3em Build track 已 `[x]`**。  
+**验收（C-0e-0）：** 书侧 appendix-b/03/30 S008 ≠ 窄化；与 20-type-casting + 码一致；跨 actor 字段 → **S008** 钉绿；**C-0e-0 `[x]`**；**C-0e 仍 `[-]`**；不宣称 C-3/C-0e `[x]`。默认下一 → **仍 park C-0e**（真 unpark 厚窗），或 HostFn expand6 — **C-3en expand5 已 `[x]`**。  
 **验收（C-0f）：** `wrap(_ x) { take(x) }`（`take` 形参 Int）→ **S004**；`Any`/`Object`/字面量不破；硬 KPI 不破；**C-0f `[x]`**；**C-0a+ 仍 park**；默认下一 → **跨轴**（C-3 DefId / 或 P0 余债；**不**宣称 C-3/C-5 `[x]`）。
 **验收（C-0g）：** `bump(_ x) { var n: Int = 0; n += x }` → **S004**；字面量/`Any` 不破；软臂保留；硬 KPI 不破；**C-0g `[x]`**；**C-0a+ 仍 park**；默认下一 → **跨轴**（C-0a+ prep / C-0e / 或 MirOp 厚余片；**不**宣称 C-3/C-5 `[x]`）。  
 **验收（C-0h）：** `put(_ x) { var c = Cell(); c.n = x }`（`n: Int`）→ **S004**；字面量/`Any` 不破；软臂保留；硬 KPI 不破；**C-0h `[x]`**；**C-0a+ 仍 `[-]`**；默认下一 → **跨轴**（IndexAssign tip / C-0a+ prep / C-0e；**不**宣称 C-3/C-5 `[x]`）。  
@@ -287,6 +287,7 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 | **C-3ek** | `[x]` | CallIndirect Δ=(n+1,1) track-through：suite1 + `CallIndirect(n) => (n+1,1)`；C-3d 空栈特判 **MIR065**（≠ MIR004；≠ 完整 arity）；真红 MIR065/MIR017；间接调用薄轨关片；census [`c-3ek-mir-call-indirect-track-census`](harness/census-docs/c-3ek-mir-call-indirect-track-census.md)；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`** |
 | **C-3el** | `[x]` | MakeClosure Δ=(cap,1) track-through：suite1 + `MakeClosure(_, cap) => (cap,1)`；C-3d 不足特判 **MIR038**（≠ MIR004；≠ MIR016）；真红 MIR038/MIR017；cap=0 空栈 OK；闭包捕获薄轨关片；census [`c-3el-mir-make-closure-track-census`](harness/census-docs/c-3el-mir-make-closure-track-census.md)；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`** |
 | **C-3em** | `[x]` | Array/Dict/SetBuild 立即数 Δ track-through：suite1 + `Array/Set (n,1)` / `Dict (2n,1)`；C-3d 不足特判 **MIR017**（≠ MIR004）；真红 MIR017；`ArrayBuild(0)` 空栈 OK；专用 floor 主 op 全进 suite1；census [`c-3em-mir-build-track-census`](harness/census-docs/c-3em-mir-build-track-census.md)；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`** |
+| **C-3en** | `[x]` | HostFn arity pilot expand5：`host_fn_arity` +Str*/DateTime*/Random（pop≥1；复用 **MIR081**；未知 abandon；≠ 全量 GA / DateTimeNow / RandomNextUInt64 / FormatWithTimezone）；pilot **113**/632；census [`c-3en-mir-call-host-arity-pilot-expand5-census`](harness/census-docs/c-3en-mir-call-host-arity-pilot-expand5-census.md)；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`** |
 
 **验收（C-3h）：** dup/unknown/stem 撞名 → MIR008；空单文件不破；负向钉绿；硬 KPI 不破；**不**宣称 C-3 `[x]`。全量 MirOp / exception / DefId / Call(ModuleId) IR 继续 park。默认下一 → **C-5c+**。  
 **验收（C-3i）：** 失衡 EndTry / 未闭合 BeginTry / orphan·excess Catch → **MIR009**；合法 try/`?`/传播 Throw 不破；硬 KPI 不破；**C-3i `[x]`**；**C-3 仍 `[~]`**（不宣称 `[x]`）。默认下一 → **跨轴**（P0 Unknown 实参 / 或 DefId 薄窗；**不**宣称 C-3/C-5 `[x]`）。  
@@ -423,6 +424,7 @@ DefId / 稳定 identity；MIR verifier；删除或降级 quality heuristic 作�
 **验收（C-3ek）：** 空栈 `CallIndirect(0)` → **MIR065**（C-3d 特判 ≠ MIR004）；`Const; CallIndirect(0); ArrayBuild(3)` → **MIR017**；合法 `Const; CallIndirect(0)` OK；Catch abandon 不破；c3bl/c3bi Catch 哨兵不破；C-3d/C-3bm/C-3ej/C-3q/`s004` 不破；硬 KPI 不破；**C-3ek `[x]`**；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`**；间接调用薄轨关片；≠ 完整 arity。默认下一 → 薄 **C-3el MakeClosure**（Δ=(cap,1)；C-3al / MIR038）/ 仍 park C-0e（**不**宣称 C-3/C-0e/C-5 `[x]`）。  
 **验收（C-3el）：** 空栈 `MakeClosure(_,1)` → **MIR038**（C-3d 特判 ≠ MIR004）；`MakeClosure(_,0); ArrayBuild(3)` → **MIR017**；合法 `Const; MakeClosure(_,1)` 与空栈 `MakeClosure(_,0)` OK；Catch abandon 不破；C-3d/C-3al/C-3ek/C-3q/`s004` 不破；硬 KPI 不破；**C-3el `[x]`**；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`**；闭包捕获薄轨关片；≠ MIR016。默认下一 → 薄 **C-3em Build**（Δ 对齐 C-3q；MIR017）/ 仍 park C-0e（**不**宣称 C-3/C-0e/C-5 `[x]`）。  
 **验收（C-3em）：** 空栈 `ArrayBuild(3)` → **MIR017**（C-3d 特判 ≠ MIR004）；`ArrayBuild(0); ArrayBuild(3)` → **MIR017**；合法 `Const×n; ArrayBuild(n)` 与空栈 `ArrayBuild(0)` OK；Dict/Set 同形；Catch abandon 不破；C-3d/C-3q/C-3el/既有 track MIR017/`s004` 不破；硬 KPI 不破；**C-3em `[x]`**；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`**；专用 floor 主 op 全进 suite1；≠ 删 C-3q。默认下一 → **HostFn expand5**（复用 MIR081）/ 仍 park C-0e（**不**宣称 C-3/C-0e/C-5 `[x]`）。  
+**验收（C-3en）：** 扩批后 pilot ≥109（实得 **113**）；`StrInstLength`/`DateTimeParse`/`RandomFillBytes` 空栈 → **MIR081**；`StrInstSplit` 单值不足 → **MIR081**；`DateTimeNow`/`RandomNextUInt64`/`DateTimeFormatWithTimezone`/`UrlBuild` 仍 `None`；未知 abandon；C-3ce/cg/cl/cm/cn/C-3m/C-3em/`s004` 不破；硬 KPI 不破；**C-3en `[x]`**；**C-3 仍 `[~]`**；**C-0e 仍 `[-]`**；≠ 全量 GA。默认下一 → **HostFn expand6**（C-3eo）/ 仍 park C-0e（**不**宣称 C-3/C-0e/C-5 `[x]`）。  
 **C-3cb（Wasm W001 If underflow）：** 2026-11-27 复测 `fixtures/test_guard.sy` `syx build --wasm` **绿** → **不插队**；路径敏感 JumpIfNil / emit tracker 仍 park（≠ MIR074 空栈）。
 
 ### C-4 · Package 默认可复现（P1） — `[x]`
@@ -521,7 +523,7 @@ formatter CST lossless；Ch15 隐式 `super.init` MD 诚实；语言书与 parse
 | **C-9f** | `[x]` | 公开 `docs/census` 窗账本迁私有；留能力摘要/stub |
 | **C-9g2** | `[x]` | 清跨轴阶段回灌的 `docs/census/c-8a…f`；lang `c8c`/`c8e` 改 `tests/lang/fixtures/`；公开 census 仅 README |
 
-**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **HostFn expand5**，或仍 park C-0e（C-3em 后；专用 floor 主 op 薄轨已齐）。
+**验收（C-9）：** 整理 `plan/01`/`02` 叙事不红公开 CI；fingerprint 闸不计 meta；贡献者默认路径无 docs 字符串合约。**C-9 `[x]`**（a–f + **g2** 真收口）；产品默认下一现 = **HostFn expand6**，或仍 park C-0e（C-3en 后；HostFn arity pilot 113/632）。
 
 ## 3. 显式 park（非默认下一）
 

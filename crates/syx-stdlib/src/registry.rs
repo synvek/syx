@@ -3994,7 +3994,7 @@ pub fn host_fn_index(id: HostFnId) -> u32 {
     HostFnId::all().iter().position(|h| *h == id).unwrap_or(0) as u32
 }
 
-/// C-3ce + C-3cg pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
+/// C-3ce + C-3cg…C-3en pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
 ///
 /// Returns `Some((pop, push))` only for a **pilot subset** whose pops match VM host
 /// implementations (`hosts.rs` / `stdlib_core_hosts.rs` / http-impl). Unknown / non-pilot
@@ -4105,6 +4105,27 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::HttpPost
         | HostFnId::HttpRequest
         | HostFnId::HttpResponseHeader => (2, 1),
+        // Str* unary (C-3en; receiver-only / unicode normalize)
+        HostFnId::StrInstTrim
+        | HostFnId::StrInstLowercased
+        | HostFnId::StrInstUppercased
+        | HostFnId::StrInstLength
+        | HostFnId::StrUnicodeScalarCount
+        | HostFnId::StrUnicodeScalars
+        | HostFnId::StrUtf8Count
+        | HostFnId::StrUtf8Bytes
+        | HostFnId::StrNormalizedNFC
+        | HostFnId::StrNormalizedNFD
+        | HostFnId::StrCaseFolded => (1, 1),
+        // Str* binary (C-3en; receiver+arg)
+        HostFnId::StrInstHasPrefix
+        | HostFnId::StrInstSplit
+        | HostFnId::StrInstMatches => (2, 1),
+        // DateTime* (C-3en; DateTimeNow zero-pop / FormatWithTimezone (3,1) excluded)
+        HostFnId::DateTimeParse | HostFnId::DateTimeParseIso8601 => (1, 1),
+        HostFnId::DateTimeFormat | HostFnId::DateTimeTimezoneOffset => (2, 1),
+        // Random* (C-3en; RandomNextUInt64 zero-pop excluded)
+        HostFnId::RandomNextInt64 | HostFnId::RandomFillBytes => (1, 1),
         _ => return None,
     })
 }
