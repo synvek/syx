@@ -3994,7 +3994,7 @@ pub fn host_fn_index(id: HostFnId) -> u32 {
     HostFnId::all().iter().position(|h| *h == id).unwrap_or(0) as u32
 }
 
-/// C-3ce + C-3cg…C-3eo pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
+/// C-3ce + C-3cg…C-3ep pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
 ///
 /// Returns `Some((pop, push))` only for a **pilot subset** whose pops match VM host
 /// implementations (`hosts.rs` / `stdlib_core_hosts.rs` / http-impl). Unknown / non-pilot
@@ -4136,14 +4136,34 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::ChannelSend | HostFnId::ChannelTrySend => (2, 1),
         // Os* disk paths (C-3eo; zero-pop OsCpuCount etc. excluded)
         HostFnId::OsDiskTotal | HostFnId::OsDiskAvailable => (1, 1),
-        // Process* (C-3eo; Args/ExitCode zero-pop; BuilderEnv (3,1); ExecOutput deferred)
+        // Process* (C-3eo + C-3ep ExecOutput; Args/ExitCode zero-pop; BuilderEnv (3,1) excluded)
         HostFnId::ProcessEnv
         | HostFnId::ProcessWait
         | HostFnId::ProcessBuilderSpawn => (1, 1),
         HostFnId::ProcessExec
         | HostFnId::ProcessSpawn
         | HostFnId::ProcessBuilderCwd
-        | HostFnId::ProcessBuilderCreate => (2, 1),
+        | HostFnId::ProcessBuilderCreate
+        | HostFnId::ProcessExecOutput => (2, 1),
+        // MathFloat rematch (C-3ep; MulAdd (3,1) / Tgamma / Lgamma deferred)
+        HostFnId::MathFloatExpm1
+        | HostFnId::MathFloatLog1p
+        | HostFnId::MathFloatAsinh
+        | HostFnId::MathFloatAcosh
+        | HostFnId::MathFloatAtanh
+        | HostFnId::MathFloatNextUp
+        | HostFnId::MathFloatNextDown
+        | HostFnId::MathFloatErf
+        | HostFnId::MathFloatErfc => (1, 1),
+        HostFnId::MathFloatRemainder => (2, 1),
+        // File* rematch (C-3ep)
+        HostFnId::FileReadLink => (1, 1),
+        HostFnId::FileOpen => (2, 1),
+        // Mutex* / Semaphore* (C-3ep; Create/Policy/Quiet zero-pop or deferred excluded)
+        HostFnId::MutexLock
+        | HostFnId::MutexUnlock
+        | HostFnId::SemaphoreCreate
+        | HostFnId::SemaphoreWait => (1, 1),
         _ => return None,
     })
 }
