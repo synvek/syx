@@ -120,6 +120,7 @@ mod mir_call_host_arity_pilot_expand2_contract;
 mod mir_call_host_arity_pilot_expand3_contract;
 mod mir_call_host_arity_pilot_expand4_contract;
 mod mir_call_host_arity_pilot_expand5_contract;
+mod mir_call_host_arity_pilot_expand6_contract;
 mod mir_const_fn_index_floor_contract;
 mod mir_def_fn_consistency_floor_contract;
 mod c3d_mir_stack_floor_contract;

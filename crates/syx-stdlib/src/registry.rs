@@ -3994,7 +3994,7 @@ pub fn host_fn_index(id: HostFnId) -> u32 {
     HostFnId::all().iter().position(|h| *h == id).unwrap_or(0) as u32
 }
 
-/// C-3ce + C-3cg…C-3en pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
+/// C-3ce + C-3cg…C-3eo pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
 ///
 /// Returns `Some((pop, push))` only for a **pilot subset** whose pops match VM host
 /// implementations (`hosts.rs` / `stdlib_core_hosts.rs` / http-impl). Unknown / non-pilot
@@ -4126,6 +4126,24 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::DateTimeFormat | HostFnId::DateTimeTimezoneOffset => (2, 1),
         // Random* (C-3en; RandomNextUInt64 zero-pop excluded)
         HostFnId::RandomNextInt64 | HostFnId::RandomFillBytes => (1, 1),
+        // Channel* (C-3eo; Select*/RecvAsync excluded)
+        HostFnId::ChannelCreate
+        | HostFnId::ChannelTryRecv
+        | HostFnId::ChannelRecv
+        | HostFnId::ChannelClose
+        | HostFnId::ChannelLength
+        | HostFnId::ChannelCapacity => (1, 1),
+        HostFnId::ChannelSend | HostFnId::ChannelTrySend => (2, 1),
+        // Os* disk paths (C-3eo; zero-pop OsCpuCount etc. excluded)
+        HostFnId::OsDiskTotal | HostFnId::OsDiskAvailable => (1, 1),
+        // Process* (C-3eo; Args/ExitCode zero-pop; BuilderEnv (3,1); ExecOutput deferred)
+        HostFnId::ProcessEnv
+        | HostFnId::ProcessWait
+        | HostFnId::ProcessBuilderSpawn => (1, 1),
+        HostFnId::ProcessExec
+        | HostFnId::ProcessSpawn
+        | HostFnId::ProcessBuilderCwd
+        | HostFnId::ProcessBuilderCreate => (2, 1),
         _ => return None,
     })
 }
