@@ -3994,7 +3994,7 @@ pub fn host_fn_index(id: HostFnId) -> u32 {
     HostFnId::all().iter().position(|h| *h == id).unwrap_or(0) as u32
 }
 
-/// C-3ce + C-3cg…C-3ep pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
+/// C-3ce + C-3cg…C-3eq pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
 ///
 /// Returns `Some((pop, push))` only for a **pilot subset** whose pops match VM host
 /// implementations (`hosts.rs` / `stdlib_core_hosts.rs` / http-impl). Unknown / non-pilot
@@ -4145,7 +4145,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::ProcessBuilderCwd
         | HostFnId::ProcessBuilderCreate
         | HostFnId::ProcessExecOutput => (2, 1),
-        // MathFloat rematch (C-3ep; MulAdd (3,1) / Tgamma / Lgamma deferred)
+        // MathFloat rematch (C-3ep + C-3eq Tgamma/Lgamma; MulAdd (3,1) excluded)
         HostFnId::MathFloatExpm1
         | HostFnId::MathFloatLog1p
         | HostFnId::MathFloatAsinh
@@ -4154,16 +4154,33 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::MathFloatNextUp
         | HostFnId::MathFloatNextDown
         | HostFnId::MathFloatErf
-        | HostFnId::MathFloatErfc => (1, 1),
+        | HostFnId::MathFloatErfc
+        | HostFnId::MathFloatTgamma
+        | HostFnId::MathFloatLgamma => (1, 1),
         HostFnId::MathFloatRemainder => (2, 1),
-        // File* rematch (C-3ep)
-        HostFnId::FileReadLink => (1, 1),
-        HostFnId::FileOpen => (2, 1),
-        // Mutex* / Semaphore* (C-3ep; Create/Policy/Quiet zero-pop or deferred excluded)
+        // File* rematch (C-3ep + C-3eq)
+        HostFnId::FileReadLink | HostFnId::FileCloseQuiet => (1, 1),
+        HostFnId::FileOpen
+        | HostFnId::FileSeek
+        | HostFnId::FileSymlink
+        | HostFnId::FileChmod => (2, 1),
+        // Mutex* / Semaphore* (C-3ep + C-3eq; Create/Policy/Quiet zero-pop excluded)
         HostFnId::MutexLock
         | HostFnId::MutexUnlock
+        | HostFnId::MutexLockWait
         | HostFnId::SemaphoreCreate
-        | HostFnId::SemaphoreWait => (1, 1),
+        | HostFnId::SemaphoreWait
+        | HostFnId::SemaphoreTryWait
+        | HostFnId::SemaphoreSignal => (1, 1),
+        // MathFloat32 unary slice1 (C-3eq; MulAdd (3,1) / binary batch deferred)
+        HostFnId::MathFloat32Sqrt
+        | HostFnId::MathFloat32Sin
+        | HostFnId::MathFloat32Cos
+        | HostFnId::MathFloat32Tan
+        | HostFnId::MathFloat32Exp
+        | HostFnId::MathFloat32Log
+        | HostFnId::MathFloat32Abs
+        | HostFnId::MathFloat32Floor => (1, 1),
         _ => return None,
     })
 }
