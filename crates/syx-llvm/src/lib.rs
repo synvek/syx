@@ -988,6 +988,12 @@ pub fn llvm_parity_runtime_execute_smoke(module: &MirModule) -> SyxResult<()> {
     {
         missing.push("closure:syx_rt_call_closure");
     }
+    if mir_module_uses_op(module, &|op| matches!(op, MirOp::CallIndirect(_)))
+        && !ir.contains("@syx_rt_call_indirect")
+        && !ir.contains("syx_rt_call_indirect")
+    {
+        missing.push("call_indirect:syx_rt_call_indirect");
+    }
     if mir_module_uses_op(module, &|op| matches!(op, MirOp::CallHost(_)))
         && !ir.contains("@syx_rt_hash_into")
         && !ir.contains("syx_rt_hash_into")
@@ -1393,9 +1399,12 @@ pub fn emit_llvm_ir(module: &MirModule) -> SyxResult<String> {
         out.push_str("declare i32 @syx_rt_exec_op(i32, i32, i32)\n");
     }
     out.push_str("declare i32 @syx_rt_call_fn(i32)\n");
+    out.push_str("declare i32 @syx_rt_call_indirect()\n");
     out.push_str("declare i32 @syx_rt_get_return()\n");
     out.push_str("declare i32 @syx_rt_peek_return()\n");
     out.push_str("declare i32 @syx_rt_pop_bool()\n");
+    out.push_str("declare i32 @syx_rt_value_ne()\n");
+    out.push_str("declare void @syx_rt_shl(i32)\n");
     out.push_str("declare i32 @syx_rt_take_catch()\n");
     out.push_str("declare void @syx_rt_method_call(i32)\n");
     // Wave A W484 / ADR-828: omit residual `declare @syx_rt_load_mir_blob` (RT ABI retained).
@@ -2205,6 +2214,16 @@ fn emit_mir_instr(
             out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
+        // Vtable slots (Greeter_init → __vtable_hello); must match register_native_fn index.
+        MirOp::ConstFnIndex(name) => {
+            let idx = fn_name_to_index.get(name.as_str()).copied().unwrap_or(0);
+            out.push_str(&format!(
+                "  call void @syx_rt_push_i32(i32 {idx}) ; ConstFnIndex {name}\n"
+            ));
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, {idx}\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
         MirOp::ConstStr(s) => {
             let idx = intern_llvm_str(s);
             let len = s.len();
@@ -2398,6 +2417,31 @@ fn emit_mir_instr(
             }
             let cont = emit_take_catch_branch(out, catch_labels, next_tmp, next_label);
             return Some(cont);
+        }
+        // EC-M1-3: vtable / ObjectGet method slots (e.g. Greeter.hello → __vtable_hello).
+        // Stack: [...args, fn_idx]; RT pops idx and dispatches registered native.
+        MirOp::CallIndirect(_arg_count) => {
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = call i32 @syx_rt_call_indirect()\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+            if catch_labels.is_empty() {
+                return None;
+            }
+            let cont = emit_take_catch_branch(out, catch_labels, next_tmp, next_label);
+            return Some(cont);
+        }
+        MirOp::ValueNe => {
+            out.push_str("  call i32 @syx_rt_value_ne()\n");
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
+        MirOp::Shl { kind } => {
+            let k = *kind as i32;
+            out.push_str(&format!("  call void @syx_rt_shl(i32 {k})\n"));
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::CallHost(idx) => {
             // Phase 95: single CallHost emit — GC/aot prelude stubs POP the MIR stack and break GUI host args.

@@ -861,6 +861,7 @@ rt_stack_op0!(syx_rt_object_get, syx_mir_run::OBJECT_GET);
 rt_stack_op0!(syx_rt_array_get, syx_mir_run::ARRAY_GET);
 rt_stack_op0!(syx_rt_array_set, syx_mir_run::ARRAY_SET);
 rt_stack_op0!(syx_rt_value_eq, syx_mir_run::VALUE_EQ);
+rt_stack_op0!(syx_rt_value_ne, syx_mir_run::VALUE_NE);
 rt_stack_op0!(syx_rt_ref_eq, syx_mir_run::REF_EQ);
 rt_stack_op0!(syx_rt_array_sorted, syx_mir_run::ARRAY_SORTED);
 
@@ -1069,6 +1070,32 @@ pub extern "C" fn syx_rt_call_fn(idx: u32) {
     // Missing native registration fails closed (≠ full closure_async_mir_free_gap close).
     // Panic across this C ABI aborts (intentional fail-closed).
     call_fn_or_fail_closed(idx);
+}
+
+/// CallIndirect: pop fn index from MIR stack, then dispatch via registered native table.
+/// Args remain on the stack for the callee (`begin_function` pops them). Matches VM
+/// `Instruction::CallIndirect` (≠ MIR interpret fallback).
+#[no_mangle]
+pub extern "C" fn syx_rt_call_indirect() -> i32 {
+    NativeRt::with(|rt| {
+        let idx = rt.mir.stack.pop().map(|v| v.as_i32() as u32).unwrap_or(0);
+        if let Some(native) = rt.native_fns.get(idx as usize).copied() {
+            let saved_locals = std::mem::take(&mut rt.mir.locals);
+            let ret = native();
+            rt.mir.locals = saved_locals;
+            ret
+        } else {
+            panic!(
+                "syx_rt_call_indirect: no-native fn idx={idx} (MIR interpret fallback removed)"
+            );
+        }
+    })
+}
+
+/// Scalar `Shl` with NumericKind (Int128 min/max façades).
+#[no_mangle]
+pub extern "C" fn syx_rt_shl(kind: i32) {
+    let _ = rt_direct_exec(syx_mir_run::SHL, kind, 1);
 }
 
 #[no_mangle]
