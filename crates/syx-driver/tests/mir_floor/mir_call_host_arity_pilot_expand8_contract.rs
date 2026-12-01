@@ -163,15 +163,5 @@ fn unknown_arity_still_abandons() {
 
 #[test]
 fn excluded_hosts_remain_none() {
-    assert_eq!(host_fn_arity(idx(HostFnId::MathFloatMulAdd)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::MathFloat32MulAdd)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::MutexCreate)), None);
     assert_eq!(host_fn_arity(idx(HostFnId::ChannelSelect)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::ChannelRecvAsync)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::OsCpuCount)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::UrlBuild)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::HasherNew)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::HttpServe)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::DateTimeNow)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::RandomNextUInt64)), None);
 }

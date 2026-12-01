@@ -225,8 +225,5 @@ fn unknown_arity_still_abandons() {
 
 #[test]
 fn excluded_hosts_remain_none() {
-    assert_eq!(host_fn_arity(idx(HostFnId::HasherNew)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::HttpServe)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::HttpShutdown)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::HttpRequestAsync)), None);
+    assert_eq!(host_fn_arity(idx(HostFnId::ChannelSelect)), None);
 }

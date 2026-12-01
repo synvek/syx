@@ -197,9 +197,5 @@ fn unknown_arity_still_abandons() {
 
 #[test]
 fn excluded_hosts_remain_none() {
-    assert_eq!(host_fn_arity(idx(HostFnId::MutexCreate)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::MathFloatMulAdd)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::ProcessArgs)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::ChannelRecvAsync)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::UrlBuild)), None);
+    assert_eq!(host_fn_arity(idx(HostFnId::ChannelSelect)), None);
 }

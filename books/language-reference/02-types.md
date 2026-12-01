@@ -237,7 +237,7 @@ inference ::= bidirectional | unidirectional
 - A later incompatible assignment → **S004**
 - Contextual types (`let arr: Array<Int> = [1, 2]`) infer the element type backwards
 
-**Diagnostics:** S004, S008 (narrowing)
+**Diagnostics:** S004 (incompatible assignment); **S008** = cross-actor field access (≠ narrowing); same-sign integer narrowing OOR → runtime **R003** (see [Type Casting](../language-guide/20-type-casting.md))
 
 ## Type Nesting
 

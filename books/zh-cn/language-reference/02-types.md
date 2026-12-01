@@ -237,7 +237,7 @@ inference ::= bidirectional | unidirectional
 - 后续赋值不兼容 → **S004**
 - 上下文类型（`let arr: Array<Int> = [1, 2]`）反推元素类型
 
-**诊断：** S004、S008（窄化）
+**诊断：** S004（赋值不兼容）；**S008** = 跨 actor 字段访问（≠ 窄化）；同号整数窄化越界 → 运行时 **R003**（见 [类型转换](../language-guide/20-type-casting.md)）
 
 ## 类型嵌套
 

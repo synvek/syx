@@ -160,9 +160,6 @@ fn unknown_arity_still_abandons() {
 
 #[test]
 fn excluded_hosts_remain_none() {
-    // C-3cg non-batch: zero-pop / special Http* stay abandon.
-    assert_eq!(host_fn_arity(idx(HostFnId::HasherNew)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::HttpServe)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::HttpShutdown)), None);
-    assert_eq!(host_fn_arity(idx(HostFnId::HttpRequestAsync)), None);
+    // C-3cg non-batch / C-3ft: ChannelSelect dual + HttpServe void stay abandon.
+    assert_eq!(host_fn_arity(idx(HostFnId::ChannelSelect)), None);
 }

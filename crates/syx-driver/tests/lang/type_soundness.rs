@@ -1497,3 +1497,30 @@ func main() {
 "#,
     );
 }
+
+/// C-0e-1: same-sign integer narrowing still allowed at compile time (park; ≠ C-0e GA).
+#[test]
+fn c0e1_integer_narrow_int_to_int8_still_ok() {
+    compile_ok(
+        r#"
+func main() {
+    let a: Int = 8
+    let b: Int8 = a
+    print(b)
+}
+"#,
+    );
+}
+
+/// C-0e-1: wrong suffix remains S004 (boundary regression; ≠ expand narrowing GA).
+#[test]
+fn c0e1_int8_wrong_suffix_still_s004() {
+    let code = compile_fail_code(
+        r#"
+func main() {
+    let x: Int8 = 8i16
+}
+"#,
+    );
+    assert_eq!(code.as_deref(), Some("S004"), "got={code:?}");
+}

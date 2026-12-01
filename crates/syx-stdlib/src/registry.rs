@@ -3994,7 +3994,7 @@ pub fn host_fn_index(id: HostFnId) -> u32 {
     HostFnId::all().iter().position(|h| *h == id).unwrap_or(0) as u32
 }
 
-/// C-3ce + C-3cg…C-3eq pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
+/// C-3ce + C-3cg…C-3fo pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
 ///
 /// Returns `Some((pop, push))` only for a **pilot subset** whose pops match VM host
 /// implementations (`hosts.rs` / `stdlib_core_hosts.rs` / http-impl). Unknown / non-pilot
@@ -4158,21 +4158,35 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::MathFloatTgamma
         | HostFnId::MathFloatLgamma => (1, 1),
         HostFnId::MathFloatRemainder => (2, 1),
-        // File* rematch (C-3ep + C-3eq)
-        HostFnId::FileReadLink | HostFnId::FileCloseQuiet => (1, 1),
+        // File* rematch (C-3ep…C-3ey thick Stream/Watcher/Mmap; WithOpen (3,1) deferred)
+        HostFnId::FileReadLink
+        | HostFnId::FileCloseQuiet
+        | HostFnId::FileMmapRead
+        | HostFnId::FileWatch
+        | HostFnId::FileStreamClose
+        | HostFnId::FileWatcherOpen
+        | HostFnId::FileWatcherPoll
+        | HostFnId::FileWatcherClose
+        | HostFnId::FileReadAsync => (1, 1),
         HostFnId::FileOpen
         | HostFnId::FileSeek
         | HostFnId::FileSymlink
-        | HostFnId::FileChmod => (2, 1),
-        // Mutex* / Semaphore* (C-3ep + C-3eq; Create/Policy/Quiet zero-pop excluded)
+        | HostFnId::FileChmod
+        | HostFnId::FileReadChunk
+        | HostFnId::FileWriteChunk
+        | HostFnId::FileStreamOpen
+        | HostFnId::FileStreamReadChunk => (2, 1),
+        // Mutex* / Semaphore* (C-3ep…C-3ew; Create/Policy zero-pop excluded)
         HostFnId::MutexLock
         | HostFnId::MutexUnlock
         | HostFnId::MutexLockWait
+        | HostFnId::MutexUnlockQuiet
         | HostFnId::SemaphoreCreate
         | HostFnId::SemaphoreWait
         | HostFnId::SemaphoreTryWait
-        | HostFnId::SemaphoreSignal => (1, 1),
-        // MathFloat32 unary slice1 (C-3eq; MulAdd (3,1) / binary batch deferred)
+        | HostFnId::SemaphoreSignal
+        | HostFnId::SemaphoreSignalQuiet => (1, 1),
+        // MathFloat32 unary (C-3eq…C-3et; MulAdd (3,1) deferred)
         HostFnId::MathFloat32Sqrt
         | HostFnId::MathFloat32Sin
         | HostFnId::MathFloat32Cos
@@ -4180,7 +4194,479 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::MathFloat32Exp
         | HostFnId::MathFloat32Log
         | HostFnId::MathFloat32Abs
-        | HostFnId::MathFloat32Floor => (1, 1),
+        | HostFnId::MathFloat32Floor
+        | HostFnId::MathFloat32Ceil
+        | HostFnId::MathFloat32Round
+        | HostFnId::MathFloat32Trunc
+        | HostFnId::MathFloat32Asin
+        | HostFnId::MathFloat32Acos
+        | HostFnId::MathFloat32Atan
+        | HostFnId::MathFloat32Log2
+        | HostFnId::MathFloat32Log10
+        | HostFnId::MathFloat32Exp2
+        | HostFnId::MathFloat32Cbrt
+        | HostFnId::MathFloat32Sinh
+        | HostFnId::MathFloat32Cosh
+        | HostFnId::MathFloat32Tanh
+        | HostFnId::MathFloat32Expm1
+        | HostFnId::MathFloat32Log1p
+        | HostFnId::MathFloat32Asinh
+        | HostFnId::MathFloat32Acosh
+        | HostFnId::MathFloat32Atanh
+        | HostFnId::MathFloat32Erf
+        | HostFnId::MathFloat32Erfc
+        | HostFnId::MathFloat32Tgamma
+        | HostFnId::MathFloat32Lgamma
+        | HostFnId::MathFloat32IsNan
+        | HostFnId::MathFloat32IsInfinite
+        | HostFnId::MathFloat32IsFinite
+        | HostFnId::MathFloat32NextUp
+        | HostFnId::MathFloat32NextDown => (1, 1),
+        // MathFloat32 binary (C-3er…C-3et)
+        HostFnId::MathFloat32Pow
+        | HostFnId::MathFloat32Hypot
+        | HostFnId::MathFloat32Atan2
+        | HostFnId::MathFloat32Fmod
+        | HostFnId::MathFloat32Copysign
+        | HostFnId::MathFloat32Remainder => (2, 1),
+        // Simd core + typed lanes (C-3et…C-3ew; Load/Store/Replace (3,1) deferred)
+        HostFnId::SimdReduceAdd
+        | HostFnId::SimdNot
+        | HostFnId::SimdI8Not
+        | HostFnId::SimdI8Abs
+        | HostFnId::SimdI8Neg
+        | HostFnId::SimdI8Popcnt
+        | HostFnId::SimdI8Bitmask
+        | HostFnId::SimdI8AllTrue
+        | HostFnId::SimdI8AnyTrue => (1, 1),
+        HostFnId::SimdAnd
+        | HostFnId::SimdOr
+        | HostFnId::SimdXor
+        | HostFnId::SimdMin
+        | HostFnId::SimdMax
+        | HostFnId::SimdShl
+        | HostFnId::SimdShr
+        | HostFnId::SimdF32Add
+        | HostFnId::SimdF32Sub
+        | HostFnId::SimdF32Mul
+        | HostFnId::SimdF32Div
+        | HostFnId::SimdF64Add
+        | HostFnId::SimdF64Sub
+        | HostFnId::SimdF64Mul
+        | HostFnId::SimdF64Div
+        | HostFnId::SimdI16Add
+        | HostFnId::SimdI16Sub
+        | HostFnId::SimdI16Mul
+        | HostFnId::SimdI8Add
+        | HostFnId::SimdI8Sub
+        | HostFnId::SimdI8Mul
+        | HostFnId::SimdI8And
+        | HostFnId::SimdI8Or
+        | HostFnId::SimdI8Xor
+        | HostFnId::SimdI8Shl
+        | HostFnId::SimdI8Shr
+        | HostFnId::SimdI8Min
+        | HostFnId::SimdI8Max
+        | HostFnId::SimdI8UMin
+        | HostFnId::SimdI8UMax
+        | HostFnId::SimdI8Eq
+        | HostFnId::SimdI8Ne
+        | HostFnId::SimdI8Lt
+        | HostFnId::SimdI8Gt
+        | HostFnId::SimdI8Le
+        | HostFnId::SimdI8Ge
+        | HostFnId::SimdI64Add
+        | HostFnId::SimdI8AddSat
+        | HostFnId::SimdI8SubSat
+        | HostFnId::SimdI8AvgrU
+        | HostFnId::SimdI8Extract
+        | HostFnId::SimdI8Shuffle
+        | HostFnId::SimdFromArray
+        | HostFnId::SimdShuffle => (2, 1),
+        // Metrics / Profiler / Trace (C-3ew + C-3ex; Snapshot/Policy zero-pop / IncLabels (3,1) deferred)
+        HostFnId::MetricsCounterGet
+        | HostFnId::MetricsCounterReset
+        | HostFnId::MetricsGaugeGet
+        | HostFnId::ProfilerStart
+        | HostFnId::ProfilerStop
+        | HostFnId::ProfilerElapsed
+        | HostFnId::ProfilerReset
+        | HostFnId::ProfilerCpuStart
+        | HostFnId::ProfilerCpuStop
+        | HostFnId::ProfilerCpuElapsed
+        | HostFnId::TraceStart => (1, 1),
+        HostFnId::MetricsCounterInc
+        | HostFnId::MetricsGaugeSet
+        | HostFnId::MetricsCounterGetLabels
+        | HostFnId::LogInfoFields
+        | HostFnId::LogDebugFields
+        | HostFnId::LogWarnFields
+        | HostFnId::LogErrorFields => (2, 1),
+        // Value / Object / Character thin fill (C-3ex)
+        HostFnId::ValueDescription
+        | HostFnId::ValueDebugDescription
+        | HostFnId::ObjectIdentifier
+        | HostFnId::CharacterIsSingleScalar => (1, 1),
+        HostFnId::ValueCompare => (2, 1),
+        // Bytes / Tcp listener·stream fill (C-3ey; BytesSlice (3,1) / TcpReadAsync deferred)
+        HostFnId::BytesFromArray
+        | HostFnId::TcpListenerClose
+        | HostFnId::TcpListenerAccept
+        | HostFnId::TcpStream
+        | HostFnId::TcpStreamTls
+        | HostFnId::TcpStreamHandle => (1, 1),
+        HostFnId::BytesConcat => (2, 1),
+        // StringBuilder / Deque / OrderedSet / Json thin (C-3ez; New/Open* zero-pop / Write (3,1) deferred)
+        HostFnId::StringBuilderToString
+        | HostFnId::DequePopBack
+        | HostFnId::DequePopFront
+        | HostFnId::DequeCount
+        | HostFnId::DequeIsEmpty
+        | HostFnId::JsonStreamFinishWriter
+        | HostFnId::JsonStreamCloseReader => (1, 1),
+        HostFnId::StringBuilderAppend
+        | HostFnId::DequePushBack
+        | HostFnId::DequePushFront
+        | HostFnId::OrderedSetInsert
+        | HostFnId::OrderedSetContains
+        | HostFnId::JsonEncoderEncode
+        | HostFnId::JsonDecoderDecode
+        | HostFnId::JsonStreamFeed
+        | HostFnId::JsonStreamDecodeNext => (2, 1),
+        // Child / Encoding Gzip·Zstd / Dns (C-3fa; New/Open* zero-pop / JsonStreamWrite (3,1) deferred)
+        HostFnId::ChildWait
+        | HostFnId::ChildKill
+        | HostFnId::ChildStdout
+        | HostFnId::ChildStderr
+        | HostFnId::ChildStdin
+        | HostFnId::ChildPipeClose
+        | HostFnId::EncodingGzipCompress
+        | HostFnId::EncodingGzipDecompress
+        | HostFnId::EncodingZstdCompress
+        | HostFnId::EncodingZstdDecompress
+        | HostFnId::DnsResolve
+        | HostFnId::DnsResolveIp => (1, 1),
+        HostFnId::ChildWaitTimeout
+        | HostFnId::ChildSignal
+        | HostFnId::ChildPipeReadChunk
+        | HostFnId::ChildPipeWrite => (2, 1),
+        // Weak / Array thin / HttpBodyStream / CharAt·IntFrom·TcpRef (C-3fb; ArraySetAt (3,1) deferred)
+        HostFnId::WeakFrom
+        | HostFnId::WeakLoad
+        | HostFnId::WeakAlive
+        | HostFnId::HttpBodyStreamOpen
+        | HostFnId::HttpBodyStreamClose
+        | HostFnId::IntFromString
+        | HostFnId::TcpHandleRefcount => (1, 1),
+        HostFnId::ArrayAppend
+        | HostFnId::ArrayBinarySearch
+        | HostFnId::ArrayChunked
+        | HostFnId::ArrayZip
+        | HostFnId::ArraySortBy
+        | HostFnId::ArrayFlatMap
+        | HostFnId::HttpBodyStreamOpenOpts
+        | HostFnId::HttpBodyStreamReadChunk
+        | HostFnId::StringCharAt => (2, 1),
+        // Type / Xml·Reflect / Udp / scalar / Ws thin (C-3fc; UdpSendTo (4,1) / Verify (3,1) deferred)
+        HostFnId::XmlParse
+        | HostFnId::ReflectType
+        | HostFnId::HeapSlotUniquify
+        | HostFnId::LeadingZeros128
+        | HostFnId::TcpSockbuf
+        | HostFnId::WsRecv
+        | HostFnId::WsClose => (1, 1),
+        HostFnId::TypeIs
+        | HostFnId::TypeCast
+        | HostFnId::AsOptional
+        | HostFnId::RuntimeCast
+        | HostFnId::XmlXPath
+        | HostFnId::UdpBind
+        | HostFnId::UdpRecvFrom
+        | HostFnId::CryptoEd25519Sign
+        | HostFnId::HttpMakeResponse => (2, 1),
+        // Ws rem / Net thin / AsyncIter / Gc·Wasm·Kvo·Test (C-3fd; NetSetsockopt (3,1) deferred)
+        HostFnId::WsConnect
+        | HostFnId::WsConnectAsync
+        | HostFnId::NetBackpressure
+        | HostFnId::NetRingBuffer
+        | HostFnId::AsyncIterFrom
+        | HostFnId::AsyncIterNext
+        | HostFnId::VmNativeGcMark
+        | HostFnId::WasmSabNew
+        | HostFnId::GcChurnHeap => (1, 1),
+        HostFnId::WsSend
+        | HostFnId::WsSendAsync
+        | HostFnId::WsSendProd
+        | HostFnId::NetFlowControl
+        | HostFnId::NetSocketWindow
+        | HostFnId::KvoObserve
+        | HostFnId::TestingAssert => (2, 1),
+        // TestingTest / Grpc / ResultBuilder / ActorSet / Blocking / Service / ChannelRecvAsync (C-3fe; Select* / AssertEq deferred)
+        HostFnId::ResultBuilderBuildArray
+        | HostFnId::ActorSetMaxActors
+        | HostFnId::ActorSetMailboxCapacity
+        | HostFnId::ActorSetSharedPoolEnabled
+        | HostFnId::ActorSetSharedPoolSize
+        | HostFnId::BlockingSleep
+        | HostFnId::BlockingPoolSetSize
+        | HostFnId::ServiceResolve
+        | HostFnId::ServiceResolveDynamic
+        | HostFnId::ServiceLazyProxy
+        | HostFnId::ChannelRecvAsync => (1, 1),
+        HostFnId::TestingTest
+        | HostFnId::GrpcUnary
+        | HostFnId::GrpcStreamClient
+        | HostFnId::GrpcStreamServer
+        | HostFnId::ResultBuilderBuildBlock => (2, 1),
+        // HttpRequestAsync + Task thin set/local/life/group (C-3ff; TaskDetach varadic / Select* / HttpServe deferred)
+        HostFnId::TaskSetWorkerCount
+        | HostFnId::TaskSetQueueCapacity
+        | HostFnId::TaskSetRejectPolicy
+        | HostFnId::TaskSetCorePoolSize
+        | HostFnId::TaskSetMaximumPoolSize
+        | HostFnId::TaskSetKeepAliveMs
+        | HostFnId::TaskSetDeadlineMs
+        | HostFnId::TaskLocalGet
+        | HostFnId::TaskJoin
+        | HostFnId::TaskCancel
+        | HostFnId::TaskSleep
+        | HostFnId::AwaitTask
+        | HostFnId::TaskGroupWait => (1, 1),
+        HostFnId::HttpRequestAsync
+        | HostFnId::TaskLocalSet
+        | HostFnId::TaskGroupAdd => (2, 1),
+        // MainActor / TaskGroupCancel / Orm thin / Sql Row·Pool·Open·Prepare (C-3fg; Sql Exec/Query/Bind deferred)
+        HostFnId::MainActorRun
+        | HostFnId::TaskGroupCancel
+        | HostFnId::OrmFind
+        | HostFnId::SqlRowColumnNames
+        | HostFnId::SqlPoolAcquire
+        | HostFnId::SqlPoolClose
+        | HostFnId::SqlOpen
+        | HostFnId::SqlPrepare => (1, 1),
+        HostFnId::OrmSave
+        | HostFnId::SqlRowGetString
+        | HostFnId::SqlRowGetInt
+        | HostFnId::SqlRowGetFloat
+        | HostFnId::SqlRowGetBlob
+        | HostFnId::SqlRowIsNull
+        | HostFnId::SqlPoolCreate
+        | HostFnId::SqlPoolRelease => (2, 1),
+        // Sql Exec/Query/On/Migrate/Bind + Synui Signal/Label/Button thin (C-3fh; SqlClose (1,0) / Gui wholesale deferred)
+        HostFnId::SqlExec
+        | HostFnId::SqlQuery
+        | HostFnId::SqlMigrate
+        | HostFnId::SqlBindMulti
+        | HostFnId::SynuiSignalNew
+        | HostFnId::SynuiSignalGet
+        | HostFnId::SynuiSignalBoolGet
+        | HostFnId::SynuiLabel
+        | HostFnId::SynuiButton
+        | HostFnId::SynuiButtonClick => (1, 1),
+        HostFnId::SqlExecOn
+        | HostFnId::SqlQueryOn
+        | HostFnId::SqlPrepareOn
+        | HostFnId::SqlBindStep
+        | HostFnId::SynuiSignalSet
+        | HostFnId::SynuiButtonOnClick => (2, 1),
+        // Synui layout/widgets + Gui retired thin (C-3fi; SqlClose (1,0) / Synui Bind·zero-pop / Gui wholesale deferred)
+        HostFnId::SynuiColumn
+        | HostFnId::SynuiRow
+        | HostFnId::SynuiTextField
+        | HostFnId::SynuiSwitch
+        | HostFnId::SynuiProgress
+        | HostFnId::SynuiTextArea
+        | HostFnId::SynuiList
+        | HostFnId::SynuiImage
+        | HostFnId::SynuiScrollView
+        | HostFnId::SynuiDivider
+        | HostFnId::SynuiStack
+        | HostFnId::SynuiSignalBoolNew
+        | HostFnId::GuiWindowCreate
+        | HostFnId::GuiEventPump
+        | HostFnId::GuiRunLoopOnce => (1, 1),
+        HostFnId::GuiLabelCreate => (2, 1),
+        // Synui Bind/Checkbox rem + Gui Button/Winit thin (C-3fj; SqlClose (1,0) / Synui zero-pop·Slider / Gui wholesale deferred)
+        HostFnId::SynuiSignalNumberNew
+        | HostFnId::SynuiSignalNumberGet
+        | HostFnId::GuiWinitWindowCreate => (1, 1),
+        HostFnId::SynuiCheckbox
+        | HostFnId::SynuiRadio
+        | HostFnId::SynuiPicker
+        | HostFnId::SynuiSpacer
+        | HostFnId::SynuiSignalNumberSet
+        | HostFnId::SynuiSignalBoolSet
+        | HostFnId::SynuiBindTextField
+        | HostFnId::SynuiBindCheckbox
+        | HostFnId::SynuiBindSwitch
+        | HostFnId::SynuiBindRadio
+        | HostFnId::GuiButtonCreate
+        | HostFnId::GuiTextFieldCreate
+        | HostFnId::GuiLayoutCreate => (2, 1),
+        // Synui Bind rem + Tab/Nav + Gui Canvas/WinitEvent/Mobile thin (C-3fk; SqlClose (1,0) / Gui Mobile rem / Synui zero-pop deferred)
+        HostFnId::GuiWinitEventPump | HostFnId::GuiMobileWindowCreate => (1, 1),
+        HostFnId::SynuiBindSlider
+        | HostFnId::SynuiBindProgress
+        | HostFnId::SynuiBindPicker
+        | HostFnId::SynuiBindTextArea
+        | HostFnId::SynuiBindList
+        | HostFnId::SynuiBindImage
+        | HostFnId::SynuiBindScrollView
+        | HostFnId::SynuiBindTabView
+        | HostFnId::SynuiBindNavigation
+        | HostFnId::SynuiTabView
+        | HostFnId::SynuiNavigation
+        | HostFnId::GuiCanvasDraw
+        | HostFnId::GuiWidgetGetText
+        | HostFnId::GuiClickInject => (2, 1),
+        // Gui Mobile/Pixel/KeyInject + Codable L4/L14 + Gui (3,1) thin (C-3fl; zero-pop / SqlClose / CodableEncode·Decode dual / TouchEvent deferred)
+        HostFnId::GuiMobileEventPump
+        | HostFnId::GuiMobileRunLoopOnce
+        | HostFnId::GuiMobilePixelRead
+        | HostFnId::GuiPixelRead => (1, 1),
+        HostFnId::GuiMobileCanvasDraw
+        | HostFnId::GuiWinitCanvasDraw
+        | HostFnId::GuiKeyInject
+        | HostFnId::CodableEncodeL4
+        | HostFnId::CodableDecodeL4
+        | HostFnId::CodableSchemaRegister
+        | HostFnId::CodableL14RegisterMigration
+        | HostFnId::CodableEncodeL14
+        | HostFnId::CodableDecodeL14 => (2, 1),
+        HostFnId::GuiOnClick
+        | HostFnId::GuiLayoutConfigure
+        | HostFnId::GuiWidgetSetText => (3, 1),
+        // Codable rem + Orm thin + GuiTouch/SynuiSlider + deferred (2,1)/(3,1) (C-3fm; zero-pop / SqlClose / Orm (4,1)+ / Codable dual deferred)
+        HostFnId::StrInstSubstring => (2, 1),
+        HostFnId::CodableL14RegisterRename
+        | HostFnId::OrmSaveOn
+        | HostFnId::OrmFindWhere
+        | HostFnId::OrmDeleteWhere
+        | HostFnId::GuiTouchEvent
+        | HostFnId::SynuiSlider
+        | HostFnId::RegexReplaceAll
+        | HostFnId::ArraySetAt
+        | HostFnId::BytesSlice
+        | HostFnId::NetSetsockopt
+        | HostFnId::JsonStreamWrite
+        | HostFnId::CryptoEd25519Verify
+        | HostFnId::CryptoAesGcmEncrypt
+        | HostFnId::MetricsCounterIncLabels
+        | HostFnId::TestingAssertEq => (3, 1),
+        // Orm (4,1)+ + rem (3,1)/(4,1)/(6,1) (C-3fn; zero-pop / SqlClose / SelectTag / TcpReadAsync deferred)
+        HostFnId::SqlBindStepOn
+        | HostFnId::SqlBindPreparedOn
+        | HostFnId::TestingExpectEqual
+        | HostFnId::ResultBuilderBuildEither
+        | HostFnId::ResultBuilderBuildOptional
+        | HostFnId::SimdStoreToArray
+        | HostFnId::SimdI8Replace
+        | HostFnId::WasmAtomicAddI32 => (3, 1),
+        HostFnId::OrmFindWhereOn
+        | HostFnId::OrmDeleteWhereOn
+        | HostFnId::UdpSendTo
+        | HostFnId::CryptoPbkdf2
+        | HostFnId::KeyPathGet => (4, 1),
+        HostFnId::OrmUpdateWhere => (5, 1),
+        HostFnId::OrmUpdateWhereOn | HostFnId::TlsServe => (6, 1),
+        // Graduate push=1 pins + SelectTag/TcpReadAsync (C-3fo; zero-pop / ChannelSelect dual / HttpServe void deferred)
+        HostFnId::TcpReadAsync => (2, 1),
+        HostFnId::FileWithOpen
+        | HostFnId::MathFloatMulAdd
+        | HostFnId::MathFloat32MulAdd
+        | HostFnId::UrlBuild
+        | HostFnId::DateTimeFormatWithTimezone
+        | HostFnId::ProcessBuilderEnv
+        | HostFnId::SimdLoadFromArray
+        | HostFnId::SelectTag => (3, 1),
+        // Zero-pop shape window (C-3fp; ChannelSelect dual / HttpServe void / remaining zero-pop deferred)
+        HostFnId::HasherNew
+        | HostFnId::MutexCreate
+        | HostFnId::StringBuilderNew
+        | HostFnId::DateTimeNow
+        | HostFnId::RandomNextUInt64
+        | HostFnId::ProcessArgs
+        | HostFnId::OsCpuCount
+        | HostFnId::ReadLine
+        | HostFnId::TaskGroupCreate
+        | HostFnId::SynuiAppCreate
+        | HostFnId::SynuiPump
+        | HostFnId::SynuiRun
+        | HostFnId::JsonStreamOpenWriter
+        | HostFnId::JsonStreamOpenReader
+        | HostFnId::SqlBeginTransaction
+        | HostFnId::SqlCommitTransaction => (0, 1),
+        // Continue zero-pop shape window (C-3fq; ChannelSelect dual / HttpServe void / remaining zero-pop deferred)
+        HostFnId::SqlRollback
+        | HostFnId::DequeNew
+        | HostFnId::OrderedSetNew
+        | HostFnId::TimeNowMs
+        | HostFnId::InstantNowMs
+        | HostFnId::OsHomeDir
+        | HostFnId::OsHostname
+        | HostFnId::OsMemoryTotal
+        | HostFnId::OsMemoryAvailable
+        | HostFnId::OsUptimeMs
+        | HostFnId::ProcessExitCode
+        | HostFnId::SynuiFingerprint
+        | HostFnId::TestingRunAll
+        | HostFnId::MetricsSnapshot
+        | HostFnId::LogTakeLast
+        | HostFnId::TraceEnd => (0, 1),
+        // Continue zero-pop shape window (C-3fr; ChannelSelect dual / HttpServe void / void-shape deferred)
+        HostFnId::TraceCurrent
+        | HostFnId::TraceContextLine
+        | HostFnId::LogMinLevel
+        | HostFnId::LogPolicy
+        | HostFnId::MetricsPolicy
+        | HostFnId::TracePolicy
+        | HostFnId::ProfilerSnapshot
+        | HostFnId::ProfilerPolicy
+        | HostFnId::SyncPolicy
+        | HostFnId::SemaphorePolicy
+        | HostFnId::OsUserName
+        | HostFnId::OsLoadAverage
+        | HostFnId::OsPrimaryIpv4
+        | HostFnId::SynuiRenderFingerprint
+        | HostFnId::VmNativeGcCount
+        | HostFnId::VmNativeGcCollect => (0, 1),
+        // Close leftover zero-pop getters (C-3fs; void/dual deferred to expand37+)
+        HostFnId::TaskWorkerCount
+        | HostFnId::TaskQueueCapacity
+        | HostFnId::TaskRejectPolicy
+        | HostFnId::TaskCorePoolSize
+        | HostFnId::TaskMaximumPoolSize
+        | HostFnId::TaskKeepAliveMs
+        | HostFnId::TaskLiveWorkerCount
+        | HostFnId::TaskLiveCount
+        | HostFnId::ActorMaxActors
+        | HostFnId::ActorMailboxCapacity
+        | HostFnId::ActorSharedPoolEnabled
+        | HostFnId::ActorSharedPoolSize
+        | HostFnId::ActorReentrancyPolicy
+        | HostFnId::IsolationPolicy
+        | HostFnId::BlockingPoolSize
+        | HostFnId::IoAdapterPolicy => (0, 1),
+        // Void shape window (C-3ft; duals deferred)
+        HostFnId::HttpShutdown
+        | HostFnId::ServiceBoot
+        | HostFnId::ServiceSeal
+        | HostFnId::ServiceReset
+        | HostFnId::ServiceDestroy
+        | HostFnId::ServiceBeginRequest
+        | HostFnId::ServiceEndRequest => (0, 0),
+        HostFnId::SqlClose
+        | HostFnId::SqlBeginTransactionOn
+        | HostFnId::SqlCommitTransactionOn
+        | HostFnId::SqlRollbackTransactionOn
+        | HostFnId::ServiceRunInRequest
+        | HostFnId::ServiceSetProfile => (1, 0),
+        HostFnId::ServiceRegister
+        | HostFnId::ServiceAddDep
+        | HostFnId::ServicePut => (2, 0),
+        // Close remaining clean voids (C-3fu; dual/variable still deferred)
+        HostFnId::HttpServe => (3, 0),
+        HostFnId::ServiceRegisterWitness => (4, 0),
         _ => return None,
     })
 }
