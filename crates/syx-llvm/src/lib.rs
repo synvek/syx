@@ -2047,7 +2047,20 @@ fn emit_function(func: &MirFunction, out: &mut String, fn_name_to_index: &HashMa
             .any(|b| b.instructions.iter().any(|i| is_throw(&i.op)))
             || func.instructions.iter().any(|i| is_throw(&i.op))
     };
-    let skip_register_phis = has_try || has_throw;
+    // JumpIfFalse/Nil open fresh then-continuation labels (mid-block), so MIR-pred
+    // register PHIs no longer match LLVM predecessors. Skip SSA phis whenever the
+    // function can split blocks — try/throw already did; branches do too now.
+    let has_branch = {
+        let is_br = |op: &MirOp| {
+            matches!(op, MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_))
+        };
+        func.blocks
+            .iter()
+            .any(|b| b.instructions.iter().any(|i| is_br(&i.op)))
+            || func.instructions.iter().any(|i| is_br(&i.op))
+    };
+    let skip_register_phis = has_try || has_throw || has_branch;
+    let _ = (has_try, has_throw);
 
     // Phase 98: GC preamble stubs historically `POP` the MIR stack. Emitting them at
     // every callee entry destroys string-interp prefixes left under Call args
@@ -2361,57 +2374,58 @@ fn emit_mir_instr(
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Eq => {
+            // Leave Bool on RT stack for JumpIfFalse / ToStr (mir-run parity).
             out.push_str("  call void @syx_rt_eq()\n");
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Ne => {
             out.push_str("  call void @syx_rt_ne()\n");
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Lt { .. } => {
             out.push_str("  call void @syx_rt_lt()\n");
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Le { .. } => {
             out.push_str("  call void @syx_rt_le()\n");
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Gt { .. } => {
             out.push_str("  call void @syx_rt_gt()\n");
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Ge { .. } => {
             out.push_str("  call void @syx_rt_ge()\n");
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::And => {
             out.push_str("  call void @syx_rt_and()\n");
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Or => {
             out.push_str("  call void @syx_rt_or()\n");
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Not => {
             out.push_str("  call void @syx_rt_not()\n");
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Neg { .. } => {
@@ -2547,41 +2561,33 @@ fn emit_mir_instr(
                 .get(target)
                 .cloned()
                 .unwrap_or_else(|| format!("b{target}"));
-            // Wave A W11: HashMap::values().last() is unordered — use last written SSA.
-            let cond = last_value.clone().unwrap_or_else(|| "%0".into());
+            // mir-run parity: pop RT stack Bool (not SSA last_value).
+            let cond = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {cond} = call i32 @syx_rt_pop_bool()\n"));
             let cmp = fresh_tmp(next_tmp);
             out.push_str(&format!("  {cmp} = icmp eq i32 {cond}, 0\n"));
-            return match fallthrough {
-                Some(ft) => {
-                    out.push_str(&format!("  br i1 {cmp}, label %{taken}, label %{ft}\n"));
-                    None
-                }
-                None => {
-                    let ft = fresh_block_label(next_label);
-                    out.push_str(&format!("  br i1 {cmp}, label %{taken}, label %{ft}\n"));
-                    Some(ft)
-                }
-            };
+            let _ = last_value;
+            // True path must continue in *this* MIR block (often `Jump then` right
+            // after JumpIfFalse). Using the next MIR block as fallthrough miswired
+            // while+if so `if true` jumped to the while-exit ("miss") instead of then.
+            let ft = fresh_block_label(next_label);
+            out.push_str(&format!("  br i1 {cmp}, label %{taken}, label %{ft}\n"));
+            let _ = fallthrough;
+            return Some(ft);
         }
         MirOp::JumpIfNil(target) => {
             let taken = labels
                 .get(target)
                 .cloned()
                 .unwrap_or_else(|| format!("b{target}"));
+            // Same then-cont rule as JumpIfFalse (do not use next MIR block).
             let cond = last_value.clone().unwrap_or_else(|| "%0".into());
             let cmp = fresh_tmp(next_tmp);
             out.push_str(&format!("  {cmp} = icmp eq i32 {cond}, 0\n"));
-            return match fallthrough {
-                Some(ft) => {
-                    out.push_str(&format!("  br i1 {cmp}, label %{taken}, label %{ft}\n"));
-                    None
-                }
-                None => {
-                    let ft = fresh_block_label(next_label);
-                    out.push_str(&format!("  br i1 {cmp}, label %{taken}, label %{ft}\n"));
-                    Some(ft)
-                }
-            };
+            let ft = fresh_block_label(next_label);
+            out.push_str(&format!("  br i1 {cmp}, label %{taken}, label %{ft}\n"));
+            let _ = fallthrough;
+            return Some(ft);
         }
         // Wave A W544 / ADR-888: MirOp::ObjectRefWrap peeled (ADR-858 nop retired).
         MirOp::Catch => {
@@ -2979,10 +2985,17 @@ fn emit_mir_instr(
             out.push_str("  call i32 @syx_rt_array_set()\n");
         }
         MirOp::ValueEq | MirOp::OpaqueValueEq => {
+            // Bool stays on RT stack for JumpIfFalse / string interp ToStr.
             out.push_str("  call i32 @syx_rt_value_eq()\n");
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::RefEq => {
             out.push_str("  call i32 @syx_rt_ref_eq()\n");
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::ArrSorted => {
             out.push_str("  call i32 @syx_rt_array_sorted()\n");

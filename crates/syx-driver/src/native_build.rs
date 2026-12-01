@@ -366,7 +366,7 @@ pub fn build_native_executable_file(
 }
 
 pub fn run_native_project_with_options(root: &Path, options: &DriverOptions) -> SyxResult<i32> {
-    let exe = root.join(native_executable_file_name("app"));
+    let exe = crate::default_native_executable(root, options.build_profile);
     build_native_executable(root, options, &exe)?;
     let status = std::process::Command::new(&exe).status().map_err(|e| {
         driver_error_at(

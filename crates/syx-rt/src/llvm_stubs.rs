@@ -19,14 +19,14 @@ fn tier_reduce0() -> i32 {
     rt_direct_exec(syx_mir_run::op::POP, 0, 0)
 }
 
-/// W419: Actor wire first-slice — fail-closed; no MIR opcode fallback.
-pub(crate) fn actor_call_or_fail_closed(_a: i32, _b: i32) -> i32 {
-    panic!("syx_rt_actor_call: no-native / no MIR (W419 Actor wire)");
+/// W419: Actor wire — registered native fn index; fail-closed if missing.
+pub(crate) fn actor_call_or_fail_closed(a: i32, _b: i32) -> i32 {
+    crate::abi::rt_actor_call_native(a)
 }
 
-/// W419: Actor wire first-slice — fail-closed; no MIR opcode fallback.
-pub(crate) fn actor_send_or_fail_closed(_a: i32, _b: i32) -> i32 {
-    panic!("syx_rt_actor_send: no-native / no MIR (W419 Actor wire)");
+/// W419: ActorSend wire — registered native fn index; fail-closed if missing.
+pub(crate) fn actor_send_or_fail_closed(a: i32, _b: i32) -> i32 {
+    crate::abi::rt_actor_send_native(a)
 }
 
 /// W419: Actor wire first-slice — fail-closed POP/aux stubs.
@@ -200,8 +200,9 @@ pub extern "C" fn syx_rt_borrow_subprocess(_a: i32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn syx_rt_call_closure(a: i32) -> i32 {
-    rt_direct_exec(syx_mir_run::CALL_CLOSURE, a, 0)
+pub extern "C" fn syx_rt_call_closure(_a: i32) -> i32 {
+    // W416: native_fns + pending captures — never MIR-stub interpret CallClosure.
+    crate::abi::rt_call_closure_native()
 }
 
 /// W424: CallHost wire first-slice — no `rt_direct_exec(CALL_HOST)`.

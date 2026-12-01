@@ -1563,99 +1563,19 @@ impl MirRuntime {
             }
         };
         // ADR-225 / M2-S1-04: illegal receiver/closure → U001 (never `[]`/`Nil` success).
-        let hof_err = |op: &str| {
-            mir_run_error_at(format!(
-                "unsupported array HOF '{op}': requires Array receiver and Closure (feature-off or illegal shape)"
-            ), None, Span::DUMMY, "U001")
-        };
-        let Value::Array(items) = receiver else {
-            let op = match op {
-                CollectionHostOp::Map => "map",
-                CollectionHostOp::Filter => "filter",
-                CollectionHostOp::Reduce => "reduce",
-                _ => "hof",
-            };
-            return Err(hof_err(op));
-        };
-        let closure_arg = |args: &[Value]| {
-            args.iter().find_map(|v| {
-                if let Value::Closure { fn_index, captures } = v {
-                    Some((*fn_index, captures.clone()))
-                } else {
-                    None
-                }
-            })
-        };
-        match op {
-            CollectionHostOp::Map => {
-                let Some((fn_index, captures)) = closure_arg(&args) else {
-                    return Err(hof_err("map"));
-                };
-                let mut mapped = Vec::with_capacity(items.len());
-                for item in items {
-                    mapped.push(self.run_closure_with_captures(
-                        fn_index,
-                        &captures,
-                        &[item],
-                        memory,
-                    )?);
-                }
-                self.stack.push(Value::Array(mapped));
+        // ADR-224: ArrayBuild may push HeapSlot — resolve before Array match (parity with
+        // try_call_array_hof). Native AOT also routes bodies via execute_closure (W416).
+        let _ = memory;
+        let method = match op {
+            CollectionHostOp::Map => syx_stdlib::MethodId::ArrMap,
+            CollectionHostOp::Filter => syx_stdlib::MethodId::ArrFilter,
+            CollectionHostOp::Reduce => syx_stdlib::MethodId::ArrReduce,
+            _ => {
+                return Ok(false);
             }
-            CollectionHostOp::Filter => {
-                let Some((fn_index, captures)) = closure_arg(&args) else {
-                    return Err(hof_err("filter"));
-                };
-                let mut filtered = Vec::new();
-                for item in items {
-                    let keep = self.run_closure_with_captures(
-                        fn_index,
-                        &captures,
-                        &[item.clone()],
-                        memory,
-                    )?;
-                    if keep.as_bool() {
-                        filtered.push(item);
-                    }
-                }
-                self.stack.push(Value::Array(filtered));
-            }
-            CollectionHostOp::Reduce => {
-                if args.len() >= 2 {
-                    if let Some((fn_index, captures)) = closure_arg(&args[1..]) {
-                        let mut acc = args[0].clone();
-                        for item in items {
-                            acc = self.run_closure_with_captures(
-                                fn_index,
-                                &captures,
-                                &[acc, item],
-                                memory,
-                            )?;
-                        }
-                        self.stack.push(acc);
-                        return Ok(true);
-                    }
-                }
-                let Some((fn_index, captures)) = closure_arg(&args) else {
-                    return Err(hof_err("reduce"));
-                };
-                if items.is_empty() {
-                    self.stack.push(Value::Nil);
-                    return Ok(true);
-                }
-                let mut acc = items[0].clone();
-                for item in items.iter().skip(1) {
-                    acc = self.run_closure_with_captures(
-                        fn_index,
-                        &captures,
-                        &[acc, item.clone()],
-                        memory,
-                    )?;
-                }
-                self.stack.push(acc);
-            }
-            _ => return Ok(false),
-        }
+        };
+        let result = syx_vm::try_call_array_method_for_mir(method, &receiver, &args)?;
+        self.stack.push(result);
         Ok(true)
     }
 
@@ -1809,59 +1729,16 @@ impl MirRuntime {
         }
         args.reverse();
         let receiver = self.stack.pop().unwrap_or(Value::Nil);
-        let closure_arg = args.iter().find_map(|v| {
-            if matches!(v, Value::Closure { .. }) {
-                Some(v)
-            } else {
-                None
-            }
-        });
-        if method == syx_stdlib::MethodId::ArrFilter {
-            if let (Value::Array(items), Some(Value::Closure { fn_index, captures })) =
-                (&receiver, closure_arg)
-            {
-                let mut filtered = Vec::new();
-                for item in items {
-                    let keep = self.run_closure_with_captures(
-                        *fn_index,
-                        captures,
-                        &[item.clone()],
-                        memory,
-                    )?;
-                    if keep.as_bool() {
-                        filtered.push(item.clone());
-                    }
-                }
-                self.stack.push(Value::Array(filtered));
-                return Ok(());
-            }
-            // ADR-225 / M2-S1-04: no fallthrough to empty-array success.
-            return Err(mir_run_error_at("unsupported array HOF 'filter': requires Array receiver and Closure (feature-off or illegal shape)", None, Span::DUMMY, "U001"));
-        }
-        if method == syx_stdlib::MethodId::ArrMap {
-            if let (Value::Array(items), Some(Value::Closure { fn_index, captures })) =
-                (&receiver, closure_arg)
-            {
-                let mut mapped = Vec::with_capacity(items.len());
-                for item in items {
-                    mapped.push(self.run_closure_with_captures(
-                        *fn_index,
-                        captures,
-                        &[item.clone()],
-                        memory,
-                    )?);
-                }
-                self.stack.push(Value::Array(mapped));
-                return Ok(());
-            }
-            return Err(mir_run_error_at("unsupported array HOF 'map': requires Array receiver and Closure (feature-off or illegal shape)", None, Span::DUMMY, "U001"));
-        }
-        if method == syx_stdlib::MethodId::ArrReduce {
-            let result = syx_vm::try_call_array_method_for_mir(
-                syx_stdlib::MethodId::ArrReduce,
-                &receiver,
-                &args,
-            )?;
+        // ADR-224/225: map/filter/reduce via try_call_array_hof (HeapSlot resolve +
+        // execute_closure for native W416). Do not match bare Value::Array only.
+        if matches!(
+            method,
+            syx_stdlib::MethodId::ArrMap
+                | syx_stdlib::MethodId::ArrFilter
+                | syx_stdlib::MethodId::ArrReduce
+        ) {
+            let _ = memory;
+            let result = syx_vm::try_call_array_method_for_mir(method, &receiver, &args)?;
             self.stack.push(result);
             return Ok(());
         }

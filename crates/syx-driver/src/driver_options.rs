@@ -224,7 +224,20 @@ pub fn native_executable_file_name(stem: &str) -> String {
 }
 
 pub fn default_native_executable(project_root: &Path, profile: BuildProfile) -> PathBuf {
-    project_build_dir(project_root, profile).join(native_executable_file_name("app"))
+    // Prefer package name from syx.toml (`name = "…"`); fall back to directory stem, then `app`.
+    let stem = syx_pkg::load_manifest(project_root)
+        .ok()
+        .map(|m| m.name)
+        .filter(|n| !n.is_empty())
+        .or_else(|| {
+            project_root
+                .file_name()
+                .and_then(|s| s.to_str())
+                .map(str::to_string)
+        })
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| "app".to_string());
+    project_build_dir(project_root, profile).join(native_executable_file_name(&stem))
 }
 
 /// Default native executable path when building a single `.sy` file (stem-based, not `app`).

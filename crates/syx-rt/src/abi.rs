@@ -253,6 +253,9 @@ struct NativeRt {
     native_fns: Vec<NativeFn>,
     /// Shared native run context (MIR module + print capture); set by `load_mir_module`.
     run_ctx: Option<Arc<crate::bridge::NativeRunContext>>,
+    /// Captures for the next `syx_rt_begin_function` inside a native CallClosure /
+    /// HOF invoke. Cleared after install (W416: no MIR-stub CallClosure).
+    pending_closure_captures: Option<Vec<Value>>,
 }
 
 type NativeFn = extern "C" fn() -> i32;
@@ -263,6 +266,7 @@ impl NativeRt {
             mir: MirRuntime::new(),
             native_fns: Vec::new(),
             run_ctx: None,
+            pending_closure_captures: None,
         }
     }
 
@@ -573,17 +577,25 @@ pub fn load_mir_module(module: &MirModule) {
     syx_vm::set_mir_closure_preferred(true);
 }
 
-/// Phase 88: run MIR closure bodies for HOF hosts when native exe has no bytecode ProgramCtx.
+/// Phase 88 / W416: invoke registered native closure bodies for HOF hosts.
+///
+/// Production AOT installs only sidecar Return stubs — MIR-interpret CallClosure
+/// would pop the caller's leftover stack arg as the "return" (identity bug). Always
+/// dispatch via `native_fns` + pending captures into `syx_rt_begin_function`.
 fn execute_native_mir_closure(fn_index: u32, captures: &[Value], args: &[Value]) -> Value {
     NativeRt::with(|rt| {
-        let mut pool = rt.mir.string_pool.clone();
-        syx_mir_run::pin_active_mir_runtime(&mut rt.mir);
-        let result = rt
-            .mir
-            .run_closure_with_captures(fn_index, captures, args, &mut pool)
-            .unwrap_or(Value::Nil);
-        syx_mir_run::unpin_active_mir_runtime();
-        result
+        let Some(native) = rt.native_fns.get(fn_index as usize).copied() else {
+            return Value::Nil;
+        };
+        for arg in args {
+            rt.mir.stack.push(arg.clone());
+        }
+        rt.pending_closure_captures = Some(captures.to_vec());
+        let saved_locals = std::mem::take(&mut rt.mir.locals);
+        let _ = native();
+        rt.mir.locals = saved_locals;
+        rt.pending_closure_captures = None;
+        rt.mir.stack.pop().unwrap_or(Value::Nil)
     })
 }
 
@@ -734,6 +746,16 @@ pub extern "C" fn syx_rt_begin_function(param_count: u32, local_count: u32) {
     NativeRt::with(|rt| {
         rt.mir
             .begin_function_from_call_stack(param_count, local_count);
+        // CallClosure / HOF: install captures into locals[param_count..] after params.
+        if let Some(captures) = rt.pending_closure_captures.take() {
+            let start = param_count as usize;
+            for (i, cap) in captures.into_iter().enumerate() {
+                let slot = start + i;
+                if slot < rt.mir.locals.len() {
+                    rt.mir.locals[slot] = cap;
+                }
+            }
+        }
     });
 }
 
@@ -1098,6 +1120,67 @@ pub(crate) fn call_fn_or_fail_closed(idx: u32) {
     });
 }
 
+/// W419 ActorCall/ActorSend: LLVM emits compact fn index; dispatch registered native.
+///
+/// Missing registration stays fail-closed (same panic text as llvm_stubs W419 tests).
+pub fn rt_actor_call_native(idx: i32) -> i32 {
+    NativeRt::with(|rt| {
+        let i = idx as u32 as usize;
+        if let Some(native) = rt.native_fns.get(i).copied() {
+            let saved_locals = std::mem::take(&mut rt.mir.locals);
+            let _ = native();
+            rt.mir.locals = saved_locals;
+            0
+        } else {
+            panic!("syx_rt_actor_call: no-native / no MIR (W419 Actor wire)");
+        }
+    })
+}
+
+/// W419 ActorSend — same native-table dispatch as ActorCall (method body index).
+pub fn rt_actor_send_native(idx: i32) -> i32 {
+    NativeRt::with(|rt| {
+        let i = idx as u32 as usize;
+        if let Some(native) = rt.native_fns.get(i).copied() {
+            let saved_locals = std::mem::take(&mut rt.mir.locals);
+            let _ = native();
+            rt.mir.locals = saved_locals;
+            0
+        } else {
+            panic!("syx_rt_actor_send: no-native / no MIR (W419 Actor wire)");
+        }
+    })
+}
+
+/// W416 CallClosure wire: pop Closure, dispatch `native_fns[fn_index]` with captures.
+///
+/// Sidecar MIR stubs are Return-only (`param_count=0`); interpreting them would treat the
+/// caller's leftover argument as the return value. Native registration is mandatory.
+pub fn rt_call_closure_native() -> i32 {
+    NativeRt::with(|rt| {
+        let closure = rt.mir.stack.pop().unwrap_or(Value::Nil);
+        let (fn_index, captures) = match closure {
+            Value::Closure { fn_index, captures } => (fn_index, captures),
+            other => {
+                // Non-closure callee: push back and fail closed (do not silently return arg).
+                rt.mir.stack.push(other);
+                panic!("syx_rt_call_closure: stack top is not Closure (W416)");
+            }
+        };
+        let Some(native) = rt.native_fns.get(fn_index as usize).copied() else {
+            panic!(
+                "syx_rt_call_closure: no-native fn idx={fn_index} (MIR interpret fallback removed; W416 CallClosure wire)"
+            );
+        };
+        rt.pending_closure_captures = Some(captures);
+        let saved_locals = std::mem::take(&mut rt.mir.locals);
+        let _ = native();
+        rt.mir.locals = saved_locals;
+        rt.pending_closure_captures = None;
+        0
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn syx_rt_call_fn(idx: u32) {
     // W416: CallClosure / call_fn wire first-slice — no MIR interpret fallback.
@@ -1105,6 +1188,7 @@ pub extern "C" fn syx_rt_call_fn(idx: u32) {
     // Panic across this C ABI aborts (intentional fail-closed).
     call_fn_or_fail_closed(idx);
 }
+
 
 /// CallIndirect: pop fn index from MIR stack, then dispatch via registered native table.
 /// Args remain on the stack for the callee (`begin_function` pops them). Matches VM
