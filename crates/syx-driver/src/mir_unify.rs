@@ -510,32 +510,53 @@ fn lower_stdlib_modules_to_functions(
 
 /// C-3cc: if `functions` has Call* targets missing from itself, refill from a full stdlib lower.
 /// Used by unified merge **and** prelude `compile_to_program` (Float_bitWidth→Float32_bitWidth).
+///
+/// Interpret/`syx run` prefers the rkyv VM image (empty per-module sources). Graph re-lower
+/// then cannot produce `Hasher_newHasher` etc.; fall back to the embedded/process stdlib MIR
+/// pool so C-3p named-callee (MIR016) still closes before bytecode link.
 pub(crate) fn ensure_stdlib_mir_call_closure(
     graph: &ModuleGraph,
     instantiations: &std::collections::HashSet<(SmolStr, Vec<SmolStr>)>,
     options: &DriverOptions,
     functions: &mut Vec<MirFunction>,
 ) -> SyxResult<()> {
-    let have: std::collections::HashSet<SmolStr> =
-        functions.iter().map(|f| f.name.clone()).collect();
-    let mut need_pool = false;
-    for f in functions.iter() {
-        for c in mir_fn_named_callees(f) {
-            if !have.contains(&c) {
-                need_pool = true;
-                break;
-            }
-        }
-        if need_pool {
-            break;
-        }
-    }
-    if !need_pool {
+    let missing_callees = |fns: &[MirFunction]| -> bool {
+        let have: std::collections::HashSet<SmolStr> = fns.iter().map(|f| f.name.clone()).collect();
+        fns.iter()
+            .flat_map(mir_fn_named_callees)
+            .any(|c| !have.contains(&c))
+    };
+    if !missing_callees(functions) {
         return Ok(());
     }
     // Full-graph pool (export filter + Call closure); then transitive link into `functions`.
     let pool = lower_stdlib_modules_to_functions(graph, instantiations, options, None)?;
     link_stdlib_mir_call_closure(functions, &pool);
+    if !missing_callees(functions) {
+        return Ok(());
+    }
+    // Rkyv / empty-source graph: pull Call* bodies from stdlib MIR embed (or process cache).
+    let mut embed_pool: Vec<MirFunction> = Vec::new();
+    if let Ok(guard) = stdlib_mir_cache().lock() {
+        if let Some(entry) = guard.as_ref() {
+            embed_pool = entry.functions.as_ref().clone();
+        }
+    }
+    if embed_pool.is_empty() {
+        if let Some(image) = crate::stdlib_mir_image::try_load_embed() {
+            crate::stdlib_mir_image::note_embed_hit();
+            embed_pool = image.functions;
+            store_stdlib_mir_process(
+                cache_version_tag(),
+                image.mono_key,
+                image.modules_key,
+                Arc::new(embed_pool.clone()),
+            );
+        }
+    }
+    if !embed_pool.is_empty() {
+        link_stdlib_mir_call_closure(functions, &embed_pool);
+    }
     Ok(())
 }
 
@@ -1087,6 +1108,16 @@ pub(crate) fn build_mir_from_graph(
         } else {
             mir.functions.push(func);
         }
+    }
+    // Interpret/`syx run` (stdlib_mir=false): skip fat merge but still close C-3p Call*
+    // gaps (Hasher_newHasher, …) from graph lower and/or stdlib MIR embed before floors.
+    if !stdlib_mir {
+        ensure_stdlib_mir_call_closure(
+            graph,
+            &semantic.instantiations,
+            options,
+            &mut mir.functions,
+        )?;
     }
     optimize(&mut mir);
     Ok((mir, semantic.instantiations.clone()))

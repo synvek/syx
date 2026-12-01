@@ -14,7 +14,12 @@ extension Object {
 
     /// Whether the dictionary shell has no entries.
     var isEmpty: Bool {
-        get { return SyxHost.dict_count(self) == 0 }
+        // Bind Int first: imported SyxHost members surface as InferenceVar, and
+        // InferenceVar == Int is S016 (Equatable). Explicit Int restores ==.
+        get {
+            let n: Int = SyxHost.dict_count(self)
+            return n == 0
+        }
     }
 
     /// Lookup value for `key` (`SyxHost.dict_get`).

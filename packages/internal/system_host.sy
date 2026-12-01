@@ -49,11 +49,12 @@ enum SyxHost {
         return __syx_array_chunked(receiver, size)
     }
 
-    static func array_contains(receiver: Object, item: Object) -> Object {
+    // C-0v3: collection façades declare Bool/Array/String — host must not return Object.
+    static func array_contains(receiver: Object, item: Object) -> Bool {
         return __syx_array_contains(receiver, item)
     }
 
-    static func array_filter(receiver: Object, predicate: Object) -> Object {
+    static func array_filter(receiver: Object, predicate: Object) -> Array {
         return __syx_array_filter(receiver, predicate)
     }
 
@@ -61,7 +62,7 @@ enum SyxHost {
         return __syx_array_flat_map(receiver, transform)
     }
 
-    static func array_joined(receiver: Object, sep: Object) -> Object {
+    static func array_joined(receiver: Object, sep: Object) -> String {
         return __syx_array_joined(receiver, sep)
     }
 
@@ -69,7 +70,7 @@ enum SyxHost {
         return __syx_array_len(receiver)
     }
 
-    static func array_map(receiver: Object, transform: Object) -> Object {
+    static func array_map(receiver: Object, transform: Object) -> Array {
         return __syx_array_map(receiver, transform)
     }
 
@@ -77,7 +78,7 @@ enum SyxHost {
         return __syx_array_reduce(receiver, initial, combine)
     }
 
-    static func array_reverse(receiver: Object) -> Object {
+    static func array_reverse(receiver: Object) -> Array {
         return __syx_array_reverse(receiver)
     }
 
@@ -333,7 +334,8 @@ enum SyxHost {
         __syx_deque_push_front(items, item)
     }
 
-    static func dict_contains(dict: Object, key: String) -> Object {
+    // C-0v3: Dictionary/Object façades declare Bool/Array — host must not return Object.
+    static func dict_contains(dict: Object, key: String) -> Bool {
         return __syx_dict_contains(dict, key)
     }
 
@@ -345,11 +347,11 @@ enum SyxHost {
         return __syx_dict_get(receiver, key)
     }
 
-    static func dict_keys(dict: Object) -> Object {
+    static func dict_keys(dict: Object) -> Array {
         return __syx_dict_keys(dict)
     }
 
-    static func dict_remove(dict: Object, key: String) -> Object {
+    static func dict_remove(dict: Object, key: String) -> Bool {
         return __syx_dict_remove(dict, key)
     }
 
@@ -357,7 +359,7 @@ enum SyxHost {
         return __syx_dict_set(receiver, key, value)
     }
 
-    static func dict_values(dict: Object) -> Object {
+    static func dict_values(dict: Object) -> Array {
         return __syx_dict_values(dict)
     }
 
@@ -1414,7 +1416,8 @@ enum SyxHost {
         return __syx_service_set_profile(name)
     }
 
-    static func set_contains(items: Array<String>, item: Object) -> Object {
+    // C-0v3: Set façades declare Bool/Set — host must not return Object.
+    static func set_contains(items: Array<String>, item: Object) -> Bool {
         return __syx_set_contains(items, item)
     }
 
@@ -1422,19 +1425,19 @@ enum SyxHost {
         return __syx_set_count(items)
     }
 
-    static func set_insert(items: Array<String>, item: Object) -> Object {
+    static func set_insert(items: Array<String>, item: Object) -> Bool {
         return __syx_set_insert(items, item)
     }
 
-    static func set_intersection(receiver: Object, other: Object) -> Object {
+    static func set_intersection(receiver: Object, other: Object) -> Set {
         return __syx_set_intersection(receiver, other)
     }
 
-    static func set_remove(items: Array<String>, item: Object) -> Object {
+    static func set_remove(items: Array<String>, item: Object) -> Bool {
         return __syx_set_remove(items, item)
     }
 
-    static func set_union(receiver: Object, other: Object) -> Object {
+    static func set_union(receiver: Object, other: Object) -> Set {
         return __syx_set_union(receiver, other)
     }
 

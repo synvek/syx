@@ -107,13 +107,15 @@ try {
     Copy-Item -LiteralPath $HelloSrc -Destination (Join-Path $Work "hello.sy")
     $Hello = Join-Path $Work "hello.sy"
 
-    Write-Host "cold-compiling prelude via $SyxBin run --with-cache…"
+    # C-5h: permission sandbox default-on; prelude/stdlib includes env HostFns → S024
+    # without opt-out. Trusted embed generation opts out (≠ claiming OS sandbox).
+    Write-Host "cold-compiling prelude via $SyxBin run --no-permission-sandbox --with-cache…"
     $ErrorActionPreference = "Continue"
-    & $SyxBin run --with-cache $Hello | Out-Null
+    & $SyxBin run --no-permission-sandbox --with-cache $Hello | Out-Null
     $runExit = $LASTEXITCODE
     $ErrorActionPreference = "Stop"
     if ($runExit -ne 0) {
-        throw "syx run --with-cache failed (exit $runExit)"
+        throw "syx run --no-permission-sandbox --with-cache failed (exit $runExit)"
     }
 
     $CacheDir = Join-Path $Work "target\cache"
@@ -144,13 +146,13 @@ try {
     Copy-Item -LiteralPath $RkyvHits[0].FullName -Destination $OutRkyv -Force
     Write-Host "wrote $OutRkyv ($($RkyvHits[0].Length) bytes) from $($RkyvHits[0].FullName)"
 
-    Write-Host "cold-compiling stdlib MIR via $SyxBin run --wasm --with-cache…"
+    Write-Host "cold-compiling stdlib MIR via $SyxBin run --no-permission-sandbox --wasm --with-cache…"
     $ErrorActionPreference = "Continue"
-    & $SyxBin run --wasm --with-cache $Hello | Out-Null
+    & $SyxBin run --no-permission-sandbox --wasm --with-cache $Hello | Out-Null
     $wasmExit = $LASTEXITCODE
     $ErrorActionPreference = "Stop"
     if ($wasmExit -ne 0) {
-        throw "syx run --wasm --with-cache failed (exit $wasmExit)"
+        throw "syx run --no-permission-sandbox --wasm --with-cache failed (exit $wasmExit)"
     }
 
     $MirHits = Find-PreludeFiles $CacheDir 'stdlib_mir_*.bin'

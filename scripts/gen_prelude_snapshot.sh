@@ -66,8 +66,10 @@ if [[ ! -x "$SYX_BIN" ]]; then
 fi
 
 cp "$HELLO_SRC" "$WORK/hello.sy"
-echo "cold-compiling prelude via $SYX_BIN run --with-cache…"
-"$SYX_BIN" run --with-cache "$WORK/hello.sy" >/dev/null
+# C-5h: permission sandbox default-on; prelude/stdlib includes env HostFns → S024
+# without opt-out. Trusted embed generation opts out (≠ claiming OS sandbox).
+echo "cold-compiling prelude via $SYX_BIN run --no-permission-sandbox --with-cache…"
+"$SYX_BIN" run --no-permission-sandbox --with-cache "$WORK/hello.sy" >/dev/null
 
 PRELUDE="$(find "$WORK/target/cache" -type f -name 'prelude_*.bin' 2>/dev/null | head -n 1 || true)"
 if [[ -z "$PRELUDE" || ! -s "$PRELUDE" ]]; then
@@ -89,8 +91,8 @@ fi
 cp "$RKYV" "$OUT_RKYV"
 echo "wrote $OUT_RKYV ($(wc -c <"$OUT_RKYV" | tr -d ' ') bytes) from $RKYV"
 
-echo "cold-compiling stdlib MIR via $SYX_BIN run --wasm --with-cache…"
-"$SYX_BIN" run --wasm --with-cache "$WORK/hello.sy" >/dev/null
+echo "cold-compiling stdlib MIR via $SYX_BIN run --no-permission-sandbox --wasm --with-cache…"
+"$SYX_BIN" run --no-permission-sandbox --wasm --with-cache "$WORK/hello.sy" >/dev/null
 STDLIB_MIR="$(find "$WORK/target/cache" -type f -name 'stdlib_mir_*.bin' 2>/dev/null | head -n 1 || true)"
 if [[ -z "$STDLIB_MIR" || ! -s "$STDLIB_MIR" ]]; then
   echo "error: no stdlib_mir_*.bin produced under $WORK/target/cache" >&2
