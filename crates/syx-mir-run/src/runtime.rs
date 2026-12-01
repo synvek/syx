@@ -2031,7 +2031,12 @@ impl MirRuntime {
 
     fn array_sorted(&mut self, memory: &mut [u8]) -> SyxResult<()> {
         let arr = self.stack.pop().unwrap_or(Value::Array(vec![]));
-        let mut items = match arr {
+        // ADR-224: ArrayBuild may push HeapSlot — resolve before sort (native AOT parity).
+        let resolved = match &arr {
+            Value::HeapSlot { .. } => Value::resolve_heap_slot(&arr),
+            other => other.clone(),
+        };
+        let mut items = match resolved {
             Value::Array(items) => items,
             other => {
                 self.stack.push(other);

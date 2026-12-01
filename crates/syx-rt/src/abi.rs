@@ -759,6 +759,36 @@ pub extern "C" fn syx_rt_begin_function(param_count: u32, local_count: u32) {
     });
 }
 
+/// Class `CallSuper` init: after `begin_function` pops user args, subclass `self`
+/// remains on the MIR stack. Adopt it into `self_slot` and skip DictBuild birth.
+///
+/// Returns 1 if adopted, 0 if stack top is not an object (external ctor → DictBuild).
+#[no_mangle]
+pub extern "C" fn syx_rt_adopt_init_self(self_slot: i32) -> i32 {
+    NativeRt::with(|rt| {
+        let adopt = matches!(
+            rt.mir.stack.last(),
+            Some(
+                Value::Object(_)
+                    | Value::Dict(_)
+                    | Value::ObjectRef { .. }
+                    | Value::MutRefCell(_)
+                    | Value::HeapSlot { .. }
+            )
+        );
+        if !adopt {
+            return 0;
+        }
+        let v = rt.mir.stack.pop().unwrap_or(Value::Nil);
+        let i = self_slot as usize;
+        if rt.mir.locals.len() <= i {
+            rt.mir.locals.resize(i + 1, Value::Nil);
+        }
+        rt.mir.locals[i] = v;
+        1
+    })
+}
+
 /// Phase 98: restore caller locals and leave return value on the MIR stack (LLVM `Return`).
 #[no_mangle]
 pub extern "C" fn syx_rt_end_function() {
@@ -827,16 +857,8 @@ pub extern "C" fn syx_rt_push_str(ptr: *const u8, len: i32) {
 }
 
 fn value_to_display_string(v: &syx_vm::Value) -> String {
-    match v {
-        syx_vm::Value::Str(s) => s.clone(),
-        syx_vm::Value::I32(n) => n.to_string(),
-        syx_vm::Value::Bool(b) => b.to_string(),
-        syx_vm::Value::Nil => "nil".into(),
-        other if syx_runtime_core::value_kind(other).is_some() => {
-            syx_runtime_core::display_numeric(other).unwrap_or_else(|| format!("{other:?}"))
-        }
-        _ => format!("{v:?}"),
-    }
+    // Parity with mir-run CONCAT_STR / Print: Character → grapheme, not Debug.
+    syx_runtime_core::value_description(v)
 }
 
 /// Phase 93: concat top two stack strings (LLVM direct emit).
@@ -1109,9 +1131,11 @@ pub extern "C" fn syx_rt_method_call(idx: u32) {
 pub(crate) fn call_fn_or_fail_closed(idx: u32) {
     NativeRt::with(|rt| {
         if let Some(native) = rt.native_fns.get(idx as usize).copied() {
-            let saved_locals = std::mem::take(&mut rt.mir.locals);
+            // Do not take/restore caller locals here: `begin_function`/`end_function`
+            // already push/pop `locals_frames`. Taking locals stole the caller frame so
+            // `super.init` ObjectSet could not write back through the same `self` the
+            // subclass still held (tag lost after CallSuper).
             let _ = native();
-            rt.mir.locals = saved_locals;
         } else {
             panic!(
                 "syx_rt_call_fn: no-native fn idx={idx} (MIR interpret fallback removed; W416 CallFn wire)"

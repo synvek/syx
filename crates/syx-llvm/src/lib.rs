@@ -684,6 +684,7 @@ pub fn llvm_parity_strict_symbols() -> &'static [&'static str] {
         "syx_rt_tcp_connect",
         "syx_rt_make_iterator",
         "syx_rt_dict_build",
+        "syx_rt_set_build",
         "syx_rt_array_build",
         "syx_rt_object_get",
         "syx_rt_array_get",
@@ -1366,6 +1367,7 @@ pub fn emit_llvm_ir(module: &MirModule) -> SyxResult<String> {
     out.push_str("declare void @syx_rt_throw()\n");
     out.push_str("declare void @syx_rt_print()\n");
     out.push_str("declare void @syx_rt_push_collection(i32)\n");
+    out.push_str("declare void @syx_rt_set_build(i32)\n");
     out.push_str("declare void @syx_rt_push_i32(i32)\n");
     out.push_str("declare void @syx_rt_push_nil()\n");
     out.push_str("declare void @syx_rt_push_bool(i32)\n");
@@ -1401,6 +1403,7 @@ pub fn emit_llvm_ir(module: &MirModule) -> SyxResult<String> {
     out.push_str("declare void @syx_rt_bit_not(i32)\n");
     out.push_str("declare void @syx_rt_shr(i32)\n");
     out.push_str("declare void @syx_rt_begin_function(i32, i32)\n");
+    out.push_str("declare i32 @syx_rt_adopt_init_self(i32)\n");
     out.push_str("declare void @syx_rt_end_function()\n");
     if !llvm_tier3_zero_exec_op_enabled() {
         out.push_str("declare i32 @syx_rt_exec_op(i32, i32, i32)\n");
@@ -2084,7 +2087,12 @@ fn emit_function(func: &MirFunction, out: &mut String, fn_name_to_index: &HashMa
         }
     };
 
-    if func.blocks.is_empty() {
+    // Class/actor init keeps both `blocks` and flattened `instructions`; prefer flat
+    // when `init_body_pc` marks DictBuild birth so CallSuper can adopt subclass self.
+    let birth_end = func.init_body_pc as usize;
+    let use_flat_init = func.blocks.is_empty()
+        || (birth_end > 0 && birth_end <= func.instructions.len());
+    if use_flat_init {
         out.push_str("entry:\n");
         emit_locals_alloca(out, &mut next_tmp);
         out.push_str(&format!(
@@ -2094,24 +2102,84 @@ fn emit_function(func: &MirFunction, out: &mut String, fn_name_to_index: &HashMa
         emit_init_frame_local_ptrs(out, &mut next_tmp);
         emit_gc_preamble(out);
         let mut last_value: Option<String> = None;
-        for instr in &func.instructions {
-            if let Some(ft) = emit_mir_instr(
-                instr,
-                out,
-                None,
-                &mut regs,
-                &labels,
-                &catch_labels,
-                &mut next_tmp,
-                &mut next_label,
-                Some(&locals_alloca),
-                &mut last_value,
-                fn_name_to_index,
-            ) {
-                if ft.is_empty() {
-                    break;
+        // CallSuper leaves subclass self on the stack — adopt it and skip DictBuild birth.
+        let adopt_super_self = birth_end > 0 && birth_end <= func.instructions.len();
+        if adopt_super_self {
+            let self_slot = func.param_count; // lower_class_init: params then self
+            let adopted = fresh_tmp(&mut next_tmp);
+            out.push_str(&format!(
+                "  {adopted} = call i32 @syx_rt_adopt_init_self(i32 {self_slot})\n"
+            ));
+            let cmp = fresh_tmp(&mut next_tmp);
+            out.push_str(&format!("  {cmp} = icmp ne i32 {adopted}, 0\n"));
+            let birth_lab = fresh_block_label(&mut next_label);
+            let body_lab = fresh_block_label(&mut next_label);
+            out.push_str(&format!(
+                "  br i1 {cmp}, label %{body_lab}, label %{birth_lab}\n"
+            ));
+            out.push_str(&format!("{birth_lab}:\n"));
+            for instr in &func.instructions[..birth_end] {
+                if let Some(ft) = emit_mir_instr(
+                    instr,
+                    out,
+                    None,
+                    &mut regs,
+                    &labels,
+                    &catch_labels,
+                    &mut next_tmp,
+                    &mut next_label,
+                    Some(&locals_alloca),
+                    &mut last_value,
+                    fn_name_to_index,
+                ) {
+                    if ft.is_empty() {
+                        break;
+                    }
+                    out.push_str(&format!("{ft}:\n"));
                 }
-                out.push_str(&format!("{ft}:\n"));
+            }
+            out.push_str(&format!("  br label %{body_lab}\n"));
+            out.push_str(&format!("{body_lab}:\n"));
+            for instr in &func.instructions[birth_end..] {
+                if let Some(ft) = emit_mir_instr(
+                    instr,
+                    out,
+                    None,
+                    &mut regs,
+                    &labels,
+                    &catch_labels,
+                    &mut next_tmp,
+                    &mut next_label,
+                    Some(&locals_alloca),
+                    &mut last_value,
+                    fn_name_to_index,
+                ) {
+                    if ft.is_empty() {
+                        break;
+                    }
+                    out.push_str(&format!("{ft}:\n"));
+                }
+            }
+        } else {
+            for instr in &func.instructions {
+                if let Some(ft) = emit_mir_instr(
+                    instr,
+                    out,
+                    None,
+                    &mut regs,
+                    &labels,
+                    &catch_labels,
+                    &mut next_tmp,
+                    &mut next_label,
+                    Some(&locals_alloca),
+                    &mut last_value,
+                    fn_name_to_index,
+                ) {
+                    if ft.is_empty() {
+                        break;
+                    }
+                    out.push_str(&format!("{ft}:\n"));
+                }
             }
         }
     } else {
@@ -2746,9 +2814,12 @@ fn emit_mir_instr(
         }
         MirOp::IteratorNext => {
             out.push_str("  call i32 @syx_rt_iterator_next(i32 0)\n");
-            // Wave A W198 / ADR-542: loop condition bool is on RT stack top (mir-run parity).
+            // Bool must stay on RT stack: JumpIfFalse now pops RT Bool (not SSA).
+            // Peek for SSA dest only — do not pop here or for-in exits on first check.
             let tmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {tmp} = call i32 @syx_rt_pop_bool()\n"));
+            out.push_str(&format!(
+                "  {tmp} = call i32 @syx_rt_peek_return() ; IteratorNext bool stays for JumpIfFalse\n"
+            ));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::SimdAdd => {
@@ -3006,9 +3077,8 @@ fn emit_mir_instr(
             out.push_str("  call i32 @syx_rt_heap_compact()\n");
         }
         MirOp::SetBuild(n) => {
-            out.push_str(&format!(
-                "  call void @syx_rt_push_collection(i32 {n}) ; set\n"
-            ));
+            // Must use SET_BUILD (≠ ARRAY_BUILD via push_collection) so insert/count see Set.
+            out.push_str(&format!("  call void @syx_rt_set_build(i32 {n})\n"));
             let tmp = fresh_tmp(next_tmp);
             out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
@@ -3022,10 +3092,13 @@ fn emit_mir_instr(
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::CallSuper(name) => {
-            // Resolve like Call — best-effort until dedicated RT super dispatch lands.
+            // Same ABI as Call/CallFn: registered native via fn index (stack args + begin_function).
             let tmp = fresh_tmp(next_tmp);
-            let callee = sanitize_llvm_symbol(name.as_str());
-            out.push_str(&format!("  {tmp} = call i32 @{callee}() ; CallSuper\n"));
+            let idx = fn_name_to_index.get(name.as_str()).copied().unwrap_or(0);
+            out.push_str(&format!(
+                "  call void @syx_rt_call_fn(i32 {idx}) ; CallSuper {name}\n"
+            ));
+            out.push_str(&format!("  {tmp} = call i32 @syx_rt_peek_return()\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         other => {

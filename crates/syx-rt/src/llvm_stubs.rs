@@ -282,6 +282,11 @@ pub extern "C" fn syx_rt_dict_build(a: i32) {
 }
 
 #[no_mangle]
+pub extern "C" fn syx_rt_set_build(a: i32) {
+    let _ = rt_direct_exec(syx_mir_run::SET_BUILD, a, 0);
+}
+
+#[no_mangle]
 pub extern "C" fn syx_rt_dict_get(a: i32, b: i32) -> i32 {
     rt_direct_exec(syx_mir_run::op::POP, 0, 0)
 }
