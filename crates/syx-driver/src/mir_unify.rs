@@ -1018,8 +1018,14 @@ pub(crate) fn build_mir_from_graph(
         )?;
     }
     // User (non-stdlib) deps always need a lower when present in the graph.
+    // Skip the entry unit: it is lowered below with import inject / imported_class_types.
+    // Re-lowering it here (triggered when the package has `public` exports) would miss
+    // Synchronization class inject and fail MIR001 on `Channel.create` / `Channel()`.
     for dep in graph.modules.values() {
         if is_stdlib_module_path(&dep.path) {
+            continue;
+        }
+        if dep.path == entry.path {
             continue;
         }
         let dep_exports = exports_by_dep.get(&dep.path).cloned().unwrap_or_default();

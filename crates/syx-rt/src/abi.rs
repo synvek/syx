@@ -621,6 +621,40 @@ pub extern "C" fn syx_rt_store_local(slot: i32) {
     let _ = rt_direct_exec(syx_mir_run::STORE_LOCAL, slot, 0);
 }
 
+/// LLVM `MirOp::LoadGlobal` — push module global slot onto the MIR stack.
+#[no_mangle]
+pub extern "C" fn syx_rt_load_global(slot: i32) {
+    let _ = rt_direct_exec(syx_mir_run::LOAD_GLOBAL, slot, 0);
+}
+
+/// LLVM `MirOp::StoreGlobal` — pop MIR stack into module global slot.
+#[no_mangle]
+pub extern "C" fn syx_rt_store_global(slot: i32) {
+    let _ = rt_direct_exec(syx_mir_run::STORE_GLOBAL, slot, 0);
+}
+
+/// Scalar bitwise ops with NumericKind (mirrors [`syx_rt_shl`]).
+#[no_mangle]
+pub extern "C" fn syx_rt_bit_and(kind: i32) {
+    let _ = rt_direct_exec(syx_mir_run::BIT_AND, kind, 1);
+}
+#[no_mangle]
+pub extern "C" fn syx_rt_bit_or(kind: i32) {
+    let _ = rt_direct_exec(syx_mir_run::BIT_OR, kind, 1);
+}
+#[no_mangle]
+pub extern "C" fn syx_rt_bit_xor(kind: i32) {
+    let _ = rt_direct_exec(syx_mir_run::BIT_XOR, kind, 1);
+}
+#[no_mangle]
+pub extern "C" fn syx_rt_bit_not(kind: i32) {
+    let _ = rt_direct_exec(syx_mir_run::BIT_NOT, kind, 1);
+}
+#[no_mangle]
+pub extern "C" fn syx_rt_shr(kind: i32) {
+    let _ = rt_direct_exec(syx_mir_run::SHR, kind, 1);
+}
+
 /// Phase 104 locals v10: frame `MirRuntime::locals` owns Value slots; no TLS slab hot path.
 /// Gate fingerprint: `native-llvm-locals-v10:no-tls-slab`
 

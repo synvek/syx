@@ -1393,6 +1393,13 @@ pub fn emit_llvm_ir(module: &MirModule) -> SyxResult<String> {
     out.push_str("declare void @syx_rt_pop_into_local_ptr(i64)\n");
     out.push_str("declare void @syx_rt_push_from_local_ptr(i64)\n");
     out.push_str("declare void @syx_rt_pop_stack()\n");
+    out.push_str("declare void @syx_rt_load_global(i32)\n");
+    out.push_str("declare void @syx_rt_store_global(i32)\n");
+    out.push_str("declare void @syx_rt_bit_and(i32)\n");
+    out.push_str("declare void @syx_rt_bit_or(i32)\n");
+    out.push_str("declare void @syx_rt_bit_xor(i32)\n");
+    out.push_str("declare void @syx_rt_bit_not(i32)\n");
+    out.push_str("declare void @syx_rt_shr(i32)\n");
     out.push_str("declare void @syx_rt_begin_function(i32, i32)\n");
     out.push_str("declare void @syx_rt_end_function()\n");
     if !llvm_tier3_zero_exec_op_enabled() {
@@ -2088,6 +2095,9 @@ fn emit_function(func: &MirFunction, out: &mut String, fn_name_to_index: &HashMa
                 &mut last_value,
                 fn_name_to_index,
             ) {
+                if ft.is_empty() {
+                    break;
+                }
                 out.push_str(&format!("{ft}:\n"));
             }
         }
@@ -2145,7 +2155,13 @@ fn emit_function(func: &MirFunction, out: &mut String, fn_name_to_index: &HashMa
                     fn_name_to_index,
                 );
                 if let Some(new_label) = opened {
-                    out.push_str(&format!("{new_label}:\n"));
+                    // Empty label ⇒ terminator already emitted (trap/unreachable);
+                    // do not open a new block or fall through.
+                    if new_label.is_empty() {
+                        bb_closed = true;
+                    } else {
+                        out.push_str(&format!("{new_label}:\n"));
+                    }
                 } else if mir_instr_closes_current_bb(&instr.op, fallthrough) {
                     bb_closed = true;
                 }
@@ -2443,6 +2459,50 @@ fn emit_mir_instr(
             out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
+        MirOp::Shr { kind } => {
+            let k = *kind as i32;
+            out.push_str(&format!("  call void @syx_rt_shr(i32 {k})\n"));
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
+        MirOp::BitAnd { kind } => {
+            let k = *kind as i32;
+            out.push_str(&format!("  call void @syx_rt_bit_and(i32 {k})\n"));
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
+        MirOp::BitOr { kind } => {
+            let k = *kind as i32;
+            out.push_str(&format!("  call void @syx_rt_bit_or(i32 {k})\n"));
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
+        MirOp::BitXor { kind } => {
+            let k = *kind as i32;
+            out.push_str(&format!("  call void @syx_rt_bit_xor(i32 {k})\n"));
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
+        MirOp::BitNot { kind } => {
+            let k = *kind as i32;
+            out.push_str(&format!("  call void @syx_rt_bit_not(i32 {k})\n"));
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
+        MirOp::LoadGlobal(slot) => {
+            out.push_str(&format!("  call void @syx_rt_load_global(i32 {slot})\n"));
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0 ; loadglobal dest\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
+        MirOp::StoreGlobal(slot) => {
+            out.push_str(&format!("  call void @syx_rt_store_global(i32 {slot})\n"));
+        }
         MirOp::CallHost(idx) => {
             // Phase 95: single CallHost emit — GC/aot prelude stubs POP the MIR stack and break GUI host args.
             let tmp = fresh_tmp(next_tmp);
@@ -2647,23 +2707,28 @@ fn emit_mir_instr(
             return None;
         }
         MirOp::ActorCall(id) => {
+            // Resolve method name → compact AOT fn index (same as MakeClosure /
+            // ConstFnIndex). Emitting the bare identifier is invalid LLVM IR (L006).
             let tmp = fresh_tmp(next_tmp);
+            let idx = fn_name_to_index.get(id.as_str()).copied().unwrap_or(0);
             out.push_str(&format!(
-                "  {tmp} = call i32 @syx_rt_actor_call(i32 {id}, i32 0)\n"
+                "  {tmp} = call i32 @syx_rt_actor_call(i32 {idx}, i32 0) ; {id}\n"
             ));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::ActorSend(id) => {
             let tmp = fresh_tmp(next_tmp);
+            let idx = fn_name_to_index.get(id.as_str()).copied().unwrap_or(0);
             out.push_str(&format!(
-                "  {tmp} = call i32 @syx_rt_actor_send(i32 {id}, i32 0)\n"
+                "  {tmp} = call i32 @syx_rt_actor_send(i32 {idx}, i32 0) ; {id}\n"
             ));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::TaskSpawn(id) => {
             let tmp = fresh_tmp(next_tmp);
+            let idx = fn_name_to_index.get(id.as_str()).copied().unwrap_or(0);
             out.push_str(&format!(
-                "  {tmp} = call i32 @syx_rt_task_spawn(i32 {id})\n"
+                "  {tmp} = call i32 @syx_rt_task_spawn(i32 {idx}) ; {id}\n"
             ));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
@@ -2927,6 +2992,29 @@ fn emit_mir_instr(
         MirOp::HeapCompact => {
             out.push_str("  call i32 @syx_rt_heap_compact()\n");
         }
+        MirOp::SetBuild(n) => {
+            out.push_str(&format!(
+                "  call void @syx_rt_push_collection(i32 {n}) ; set\n"
+            ));
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
+        MirOp::ActorRegister => {
+            // Stack Δ=(1,1): leave a placeholder handle (full actor wire is W419).
+            out.push_str("  call void @syx_rt_pop_stack() ; ActorRegister drop self\n");
+            out.push_str("  call void @syx_rt_push_i32(i32 0) ; ActorRegister handle\n");
+            let tmp = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
+        MirOp::CallSuper(name) => {
+            // Resolve like Call — best-effort until dedicated RT super dispatch lands.
+            let tmp = fresh_tmp(next_tmp);
+            let callee = sanitize_llvm_symbol(name.as_str());
+            out.push_str(&format!("  {tmp} = call i32 @{callee}() ; CallSuper\n"));
+            set_reg(regs, last_value, instr.dest, tmp.clone());
+        }
         other => {
             // EC-M1-3 / ADR-136: Suite-1 pilot ops must not silently skip.
             if syx_mir::is_suite1_pilot_mir_op(other) {
@@ -2935,6 +3023,9 @@ fn emit_mir_instr(
                 ));
                 out.push_str("  call void @llvm.trap()\n");
                 out.push_str("  unreachable\n");
+                // Close the BB so later MIR ops are not emitted after `unreachable`
+                // (invalid IR → inkwell PHINode SIGBUS on comprehensive_demo).
+                return Some(String::new());
             }
             // Non-pilot: honest table marks unsupported/noop; silent skip remains for now.
         }
