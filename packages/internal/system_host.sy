@@ -1228,7 +1228,7 @@ enum SyxHost {
         return __syx_path_extension(path)
     }
 
-    static func path_join(a: Float64, b: Float64) -> String {
+    static func path_join(a: String, b: String) -> String {
         return __syx_path_join(a, b)
     }
 

@@ -892,7 +892,8 @@ impl SemanticAnalyzer {
                         for arg in args {
                             self.analyze_expr(&arg.value)?;
                         }
-                        return Ok(TypeId::Unknown);
+                        // C-0a+3: Closure/KeyPath call result is an inference hole (≠ Unknown sink).
+                        return Ok(TypeId::InferenceVar);
                     }
                     return Err(self.error_at(
                         format!("Undefined function '{name}'"),

@@ -386,11 +386,15 @@ impl SemanticAnalyzer {
                     self.track_binding(param.name.clone(), param_ty, span.start);
                 }
                 std::mem::swap(&mut self.scope, &mut fn_scope);
+                self.moved_bindings.clear();
+                self.mut_borrows.clear();
                 self.analyze_block(body)?;
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 Ok(())
             }
             Decl::Deinit { body, .. } => {
+                self.moved_bindings.clear();
+                self.mut_borrows.clear();
                 self.analyze_block(body)?;
                 Ok(())
             }

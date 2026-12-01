@@ -676,6 +676,9 @@ impl SemanticAnalyzer {
                 } => {
                     self.check_prelude_name_shadow(name, *span, "actor");
                     self.actor_types.insert(name.clone());
+                    // Instance calls (`c.current()`) resolve via class_methods /
+                    // function_return_types — same tables as class/struct (else InferenceVar → S016).
+                    self.class_names.insert(name.clone());
                     let fields: HashSet<SmolStr> = members
                         .iter()
                         .filter_map(|m| {
@@ -687,6 +690,25 @@ impl SemanticAnalyzer {
                         })
                         .collect();
                     self.actor_fields.insert(name.clone(), fields);
+                    // Stored field types for `self.value` (same table class/struct use).
+                    let field_types: Vec<(SmolStr, TypeId)> = members
+                        .iter()
+                        .filter_map(|m| {
+                            if let Decl::VarGlobal { name: field, ty, .. } = m {
+                                let field_ty = ty
+                                    .as_ref()
+                                    .map(type_expr_to_id)
+                                    .unwrap_or(TypeId::InferenceVar);
+                                Some((field.clone(), field_ty))
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                    if !field_types.is_empty() {
+                        self.dataclass_fields.insert(name.clone(), field_types);
+                    }
+                    let mut methods: Vec<(SmolStr, TypeId)> = Vec::new();
                     for member in members {
                         if let Decl::Init {
                             params, failable, ..
@@ -719,6 +741,8 @@ impl SemanticAnalyzer {
                         if let Decl::Function {
                             name: method,
                             params,
+                            return_type,
+                            type_params,
                             ..
                         } = member
                         {
@@ -726,7 +750,37 @@ impl SemanticAnalyzer {
                                 (name.clone(), method.clone()),
                                 params.iter().map(|p| p.sending).collect(),
                             );
+                            let ret = return_type
+                                .as_ref()
+                                .map(type_expr_to_id)
+                                .unwrap_or(TypeId::Void);
+                            methods.push((method.clone(), ret.clone()));
+                            let method_name = SmolStr::new(format!("{name}_{method}"));
+                            self.function_param_labels.insert(
+                                method_name.clone(),
+                                params
+                                    .iter()
+                                    .map(|p| (p.external_label.clone(), p.name.clone()))
+                                    .collect(),
+                            );
+                            if type_params.is_empty() {
+                                self.function_params.insert(
+                                    method_name.clone(),
+                                    params
+                                        .iter()
+                                        .map(|p| {
+                                            p.ty.as_ref()
+                                                .map(type_expr_to_id)
+                                                .unwrap_or(TypeId::InferenceVar)
+                                        })
+                                        .collect(),
+                                );
+                            }
+                            self.function_return_types.insert(method_name, ret);
                         }
+                    }
+                    if !methods.is_empty() {
+                        self.class_methods.insert(name.clone(), methods);
                     }
                     if !conformances.is_empty() {
                         self.type_conformances

@@ -906,6 +906,10 @@ impl SemanticAnalyzer {
             {
                 return TypeId::Named(n.clone());
             }
+            // Language-guide 09: enum discriminant surface `.tag` → Int.
+            if method == "tag" && self.enum_cases.contains_key(n) {
+                return TypeId::Numeric(syx_stdlib::NumericKind::Int);
+            }
             if let Some(tm) = lookup_type_method(n, method) {
                 if let Some(host) = tm.host {
                     return type_name_to_id(host_fn_return_type(host));

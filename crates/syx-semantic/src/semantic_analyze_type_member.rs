@@ -85,6 +85,10 @@ impl SemanticAnalyzer {
                     self.track_binding(param.name.clone(), param_ty, span.start);
                 }
                 std::mem::swap(&mut self.scope, &mut fn_scope);
+                // Match top-level Decl::Function: moves/borrows must not leak across methods
+                // (FilePath.normalized marks `path`, then static normalize(path:) false S011).
+                self.moved_bindings.clear();
+                self.mut_borrows.clear();
                 let r = self.analyze_block(body);
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 self.current_function = prev_fn;
@@ -138,6 +142,8 @@ impl SemanticAnalyzer {
                     self.track_binding(param.name.clone(), param_ty, span.start);
                 }
                 std::mem::swap(&mut self.scope, &mut fn_scope);
+                self.moved_bindings.clear();
+                self.mut_borrows.clear();
                 let r = self.analyze_block(body);
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 self.current_function_is_throws = prev_throws;
@@ -160,6 +166,8 @@ impl SemanticAnalyzer {
                     *span,
                 )?;
                 std::mem::swap(&mut self.scope, &mut fn_scope);
+                self.moved_bindings.clear();
+                self.mut_borrows.clear();
                 let r = self.analyze_block(body);
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 r
@@ -492,6 +500,8 @@ impl SemanticAnalyzer {
                     self.track_binding(param.name.clone(), param_ty, span.start);
                 }
                 std::mem::swap(&mut self.scope, &mut fn_scope);
+                self.moved_bindings.clear();
+                self.mut_borrows.clear();
                 let r = self.analyze_block(body);
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 r
@@ -809,6 +819,11 @@ impl SemanticAnalyzer {
         if lt == rt && matches!(lt, TypeId::Unknown) {
             return;
         }
+        // C-0a+2: InferenceVar holes are soft — do not S016 against a concrete Equatable
+        // peer (enum associated bindings / import class methods still widen to holes).
+        if lt.is_inference_hole() || rt.is_inference_hole() {
+            return;
+        }
         let lname = type_id_to_name(lt);
         let rname = type_id_to_name(rt);
         if lname == "Unknown" && is_equatable_type(rname.as_str()) {
@@ -1118,6 +1133,8 @@ impl SemanticAnalyzer {
                     self.track_binding(param.name.clone(), param_ty, span.start);
                 }
                 std::mem::swap(&mut self.scope, &mut fn_scope);
+                self.moved_bindings.clear();
+                self.mut_borrows.clear();
                 let r = self.analyze_block(body);
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 self.current_function_is_mutating = prev_mutating;
