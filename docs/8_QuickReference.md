@@ -623,14 +623,15 @@ Expanded by `syx-macro::expand_module`; depth exceeded → **E002**. See [books/
 
 ```bash
 cargo build --release              # build syx
-syx run file.sy                   # compile and run on VM (full stdlib)
-syx run .                          # project (syx.toml)
+syx run file.sy                   # compile and run on VM (permission sandbox default-on)
+syx run --allow-fs --allow-net .  # grant HostFn domains as needed (C-5h)
+syx run --no-permission-sandbox . # opt out of permission sandbox
+syx run .                          # project (syx.toml; optional [permissions])
 syx check .                        # type-check only
 syx build --native .               # MIR → app (LLVM sole; --object for .o only)
 syx build --wasm .                 # MIR → main.wasm (experimental)
 syx emit file.sy --format syxbc   # VM bytecode text → file.syxbc
 syx emit . --format all -o emit/ # write six IR/bytecode artifacts to emit/
-syx run file.sy                   # single MIR path (Phase 12 default)
 syx format . / syx lint . / syx doc .
 syx test .                         # run tests/**/*.sy
 syx repl
@@ -662,6 +663,7 @@ syx repl
 | S009 | Unknown protocol constraint in where clause |
 | S010 | Generic argument fails where protocol constraint |
 | S011 | Borrow conflict / use-after-move |
+| S024 | Permission sandbox: ungranted HostFn domain (`fs`/`net`/`env`/`process`/`plugin`); also collection hosted-op / legacy MethodCall |
 
 ### Concurrency (strict or `@concurrent` context)
 

@@ -31,8 +31,10 @@ func runSimd() -> (Int, Int, Int) {
     check("simd_div", SIMD4.reduceAdd(q) == 32)
 
     // 逐 lane 取模：w % 3 = [1,2,0,1] → 4；当前实测恒 0，FAIL 为有效覆盖
+    // 不用插值 msg：native 上 checkMsg 三参+插值会打乱用例名
     let r = w % three
-    checkMsg("simd_mod", SIMD4.reduceAdd(r) == 4, "实际归约 \(SIMD4.reduceAdd(r))（疑似恒 0）")
+    let rSum = SIMD4.reduceAdd(r)
+    checkMsg("simd_mod", rSum == 4, "实际归约非4（疑似恒0）")
 
     // 已知缺口
     skipCase("simd_zero_splat", "SIMD4.zero/splat 当前 S005 非 public")

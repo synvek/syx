@@ -316,7 +316,7 @@ Tests: `stdlib/leak_file_stream.rs` · `stdlib/file_stream_watcher.rs`
 | **S004** | Element types inconsistent between `Array` and `Dictionary` | Annotate explicitly or fix the literal |
 | **S010** | Dictionary key type does not satisfy `Hashable` | Use String/Int or implement `Hashable` |
 | **R003** | `arr[i]` out-of-bounds read/write (including negative indices) | Check the index; ≠ `nil` / silent |
-| **S024** | Collection hosted ops forbid legacy `MethodCall` (Phase 48) | Use an `extension` / `CallHost` |
+| **S024** | Collection hosted ops forbid legacy `MethodCall` (Phase 48); also permission-sandbox HostFn deny | Use an `extension` / `CallHost`; for HostFn grants see `--allow-*` |
 
 ## Differences from Swift
 

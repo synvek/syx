@@ -9,10 +9,11 @@ cd "$ROOT"
 PROFILE="${1:-release}" # release | debug
 TARGET_DIR="${SYX_NATIVE_SHAKE_TARGET_DIR:-$ROOT/target/native-host-shake}"
 
-# Match default native link: slim rt with file hosts; async only if requested.
-features="file"
-if [[ "${SYX_NATIVE_ASYNC:-}" == "1" || "${SYX_NATIVE_ASYNC:-}" == "true" ]]; then
-  features="async-runtime,file"
+# Default includes async-runtime: Task { Http.serve } must not run on the caller
+# thread (inline spawn hangs forever). Opt out with SYX_NATIVE_ASYNC=0.
+features="async-runtime,file"
+if [[ "${SYX_NATIVE_ASYNC:-}" == "0" || "${SYX_NATIVE_ASYNC:-}" == "false" ]]; then
+  features="file"
 fi
 args=(build -p syx-rt -p syx-host-sql -p syx-host-http -p syx-host-tls
   --no-default-features --features "$features")

@@ -1263,19 +1263,22 @@ pub fn host_keypath_get(stack: &mut Vec<Value>) -> SyxResult<()> {
 pub fn host_as_optional(stack: &mut Vec<Value>) -> SyxResult<()> {
     let target = stack.pop().unwrap_or(Value::Str(String::new())).as_str();
     let value = stack.pop().unwrap_or(Value::Nil);
-    if runtime_type_matches(&target, &value) {
+    // Match TypeIs: MutRefCell / HeapSlot wrappers must not block class `as?`.
+    let unwrapped = unwrap_mut_ref_cell_value(&value);
+    if runtime_type_matches(&target, &unwrapped) {
+        // Keep the original handle so field stores still mutate the cell.
         stack.push(value);
         return Ok(());
     }
     // Integer widen/narrow or float→int (trunc): OOR → nil (≠ R003).
     if let (Some(from_k), Some(to_k)) = (
-        syx_runtime_core::value_kind(&value),
+        syx_runtime_core::value_kind(&unwrapped),
         from_type_name(&target),
     ) {
         let numeric_try =
             (is_integer(from_k) && is_integer(to_k)) || (is_float(from_k) && is_integer(to_k));
         if numeric_try {
-            match try_numeric_cast(from_k, to_k, &value) {
+            match try_numeric_cast(from_k, to_k, &unwrapped) {
                 Ok(v) => stack.push(v),
                 Err(_) => stack.push(Value::Nil),
             }
@@ -2969,9 +2972,12 @@ pub fn host_fn_for(id: HostFnId) -> Option<HostFn> {
         HostFnId::FileWatcherClose => host_file_watcher_close,
         #[cfg(all(feature = "http", not(target_arch = "wasm32")))]
         HostFnId::HttpMakeResponse => syx_http_impl::host_http_make_response,
-        HostFnId::UrlParse => http::host_url_parse,
-        HostFnId::UrlEncodeQuery => http::host_url_encode_query,
-        HostFnId::UrlBuild => http::host_url_build,
+        #[cfg(all(feature = "http", not(target_arch = "wasm32")))]
+        HostFnId::UrlParse => syx_http_impl::host_url_parse,
+        #[cfg(all(feature = "http", not(target_arch = "wasm32")))]
+        HostFnId::UrlEncodeQuery => syx_http_impl::host_url_encode_query,
+        #[cfg(all(feature = "http", not(target_arch = "wasm32")))]
+        HostFnId::UrlBuild => syx_http_impl::host_url_build,
         HostFnId::EnvGet => script_hosts::host_env_get,
         HostFnId::EnvSet => script_hosts::host_env_set,
         HostFnId::PathJoin => script_hosts::host_path_join,
@@ -3762,7 +3768,10 @@ pub fn host_fn_for(id: HostFnId) -> Option<HostFn> {
         | HostFnId::WsSend
         | HostFnId::WsSendProd
         | HostFnId::WsRecv
-        | HostFnId::WsClose => {
+        | HostFnId::WsClose
+        | HostFnId::UrlParse
+        | HostFnId::UrlEncodeQuery
+        | HostFnId::UrlBuild => {
             return syx_runtime_core::lookup_shakeable_host_id(id);
         }
         #[cfg(not(all(feature = "tls", not(target_arch = "wasm32"))))]

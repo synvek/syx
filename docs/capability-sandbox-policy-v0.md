@@ -10,7 +10,7 @@ Fingerprint (HostFn capability gate thin): `hostfn-capability-gate-v0:compile-un
 
 ## Status
 
-**E01 docs leaf signed** (ADR-309). **E02 grants leaf signed** (ADR-310–312): opt-in permission sandbox + `net`/`fs` domain CLI/env/TOML grants + unauthorized fail-closed (`S024`). **E03 capability-table compile gate leaf signed** (ADR-313–314): opt-in `--ir-capability-gate` refuses overall `status=unsupported` HostFns with **`S026`**. Still ≠ EC-M3-3; ≠ five-domain default-deny GA; ≠ default-on capability gate; ≠ backend-column GA; ≠ load-time gate.
+**E01 docs leaf signed** (ADR-309). **E02 grants leaf signed** (ADR-310–312): domain CLI/env/TOML grants + unauthorized fail-closed (`S024`). **C-5h:** permission sandbox is **default on** (opt out `--no-permission-sandbox` / `SYX_PERMISSION_SANDBOX=0`). **E03 capability-table compile gate leaf signed** (ADR-313–314): opt-in `--ir-capability-gate` refuses overall `status=unsupported` HostFns with **`S026`**. Still ≠ EC-M3-3; ≠ five-domain runtime GA; ≠ default-on capability gate; ≠ backend-column GA; ≠ load-time gate; ≠ OS isolation / C-5 `[x]`.
 
 ## Purpose
 
@@ -23,7 +23,7 @@ Define default policy for five domains, the grant surface, and the HostFn capabi
 | [`capability-manifest-v0.md`](capability-manifest-v0.md) / [`capabilities.toml`](../packages/internal/capabilities.toml) | Capability honesty (what backends implement) | Not a permission sandbox |
 | [`ir-capability-manifest-v0.md`](ir-capability-manifest-v0.md) / HostFn capability table | Per-HostFn backend honesty | Not permission grants (E02) |
 | Embed sandbox / `SYX_EMBED_SANDBOX` | Narrow embed/host deny paths | Not EC-M3-3 product CLI sandbox |
-| This policy v0 + grants + capability gate | Product intent + opt-in net/fs + opt-in table gate | Not five-domain GA / not default-on |
+| This policy v0 + grants + capability gate | Product intent + **default-on** HostFn sandbox (C-5h) + domain grants + opt-in table gate | Not five-domain runtime GA / not OS isolation |
 
 ## Domains (default deny intent)
 

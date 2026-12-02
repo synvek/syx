@@ -2,6 +2,8 @@
 
 **Implementation status:** `ProcessInfo` cpu/mem/user/hostname/uptime/disk/load/`primaryIpv4` **Implemented** (failures throw `SystemError`); this is **not** a full sysinfo replacement. File I/O and path helpers ship under the same `import System` aggregate (`File`, `FilePath`, `Env`, process helpers). R-47: `Env` is a caseless enum namespace; `FilePath` is a value `struct` (`rawValue`) with instance methods plus String static bridges.
 
+**Permissions (C-5h):** HostFn sandbox is **default on**. `Env.*` needs `--allow-env`; `File.*` needs `--allow-fs`; process spawn/exec needs `--allow-process`. Ungranted → **S024**. See [System I/O and Networking](05-system-networking.md) and [UsageGuide § Permission sandbox](../../docs/9_UsageGuide.md#permission-sandbox).
+
 ```syx
 import System
 

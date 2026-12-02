@@ -51,29 +51,17 @@ func allSuites() -> Array<String> {
     ]
 }
 
-// 套件支持的后端（逗号分隔），按实测标注：当前编译器 build 仅 VM 可完整运行。
-// - native：17 个 lang 套件可构建（stdlib/host 阻塞于 MIR001/C020），但运行时控制流损坏：
-//   if Bool 变量/String== 条件体不执行、Bool==Bool 条件与 while Bool 死循环、switch 返回 scrutinee，
-//   无法产出有效用例结果，故全部标注不支持。
-// - wasm：W001 If underflow、if 语句体不执行，同样全部不支持。
-// 编译器修复后，将对应套件改回 "vm,native" / "vm,native,wasm" 即可（数据驱动，无需改调度逻辑）。
-// 注意：native 后端 String != 返回 nil，调度器一律用 !(x == y) 等价写法。
+// 套件支持的后端（逗号分隔）。JumpIfFalse/JumpIfNil RT 栈语义修复后 native 可跑全矩阵。
+// wasm：仍整套不支持。调度器对 native 用 !(x == y)（String != 曾返回 nil）。
 func backendsFor(_ name: String) -> String {
-    return "vm"
+    let _ = name
+    return "vm,native"
 }
 
-// 后端不支持时的 SKIP 原因（按后端区分；native 编译阻塞清单保留供编译器修复后参考）。
+// 后端不支持时的 SKIP 原因（按后端区分）。
 func reasonFor(_ name: String, _ backend: String) -> String {
     if backend == "wasm" { return "wasm 后端当前不可用：W001 If underflow，if 语句体不执行（编译器缺陷）" }
-    if backend == "native" { return "native 运行时控制流损坏：if Bool 条件体不执行、Bool==Bool/while Bool 死循环（编译器缺陷）" }
-    if name == "stdlib.math" { return "native MIR001：Double lowering 未支持" }
-    if name == "stdlib.text_json" { return "native C020：Int hash(into:) 未生成" }
-    if name == "stdlib.time_path" { return "native MIR001：FilePath lowering 未支持" }
-    if name == "host.concurrency" { return "native MIR001：Channel；Task/actor 宿主调度未验证" }
-    if name == "host.simd" { return "SIMD lowering 仅 VM 验证" }
-    if name == "host.io" { return "native 宿主 IO 函数返回 nil" }
-    if name == "host.net" { return "HTTP/TCP 回环依赖 VM 宿主线程" }
-    if name == "host.services" { return "Logging/Metrics/Trace 宿主服务仅 VM" }
+    if name == "host.services" { return "Logging/Metrics/Trace 宿主服务 MIR081 / 未纳入本轮" }
     return "未标注"
 }
 

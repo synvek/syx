@@ -12,21 +12,22 @@ This document is for **SYX language users and toolchain users**. It covers insta
 2. [Installation and build](#installation-and-build)
 3. [Quick start](#quick-start)
 4. [CLI command reference](#cli-command-reference)
-5. [Project configuration](#project-configuration)
-6. [Language basics](#language-basics)
-7. [Modules and dependencies](#modules-and-dependencies)
-8. [Standard library API](#standard-library-api)
-9. [Error handling](#error-handling)
-10. [Null safety and Optional](#null-safety-and-optional)
-11. [Advanced language features](#advanced-language-features)
-12. [Toolchain](#toolchain)
-13. [Compilation and backends](#compilation-and-backends)
-14. [Testing](#testing)
-15. [Example projects](#example-projects)
-16. [Environment variables](#environment-variables)
-17. [Diagnostic codes](#diagnostic-codes)
-18. [FAQ](#faq)
-19. [Related documentation](#related-documentation)
+5. [Permission sandbox](#permission-sandbox)
+6. [Project configuration](#project-configuration)
+7. [Language basics](#language-basics)
+8. [Modules and dependencies](#modules-and-dependencies)
+9. [Standard library API](#standard-library-api)
+10. [Error handling](#error-handling)
+11. [Null safety and Optional](#null-safety-and-optional)
+12. [Advanced language features](#advanced-language-features)
+13. [Toolchain](#toolchain)
+14. [Compilation and backends](#compilation-and-backends)
+15. [Testing](#testing)
+16. [Example projects](#example-projects)
+17. [Environment variables](#environment-variables)
+18. [Diagnostic codes](#diagnostic-codes)
+19. [FAQ](#faq)
+20. [Related documentation](#related-documentation)
 
 ---
 
@@ -196,8 +197,43 @@ Publish and install share one Ed25519 key pair (single publisher pin; ties to C-
 | `--module-dir PATHS` | Extra module search directories; separate paths with `;` | `syx --module-dir "./vendor" run main.sy` |
 | `--enable-std` | Enable embedded standard library (default `true`) | `syx --enable-std=false run main.sy` |
 | `--backend BACKEND` | Legacy flag; native AOT **LLVM sole** (Cranelift AOT removed) | `syx build --native .` |
+| `--allow-net` / `--allow-fs` / `--allow-env` / `--allow-process` / `--allow-plugin` | Grant HostFn domains under the permission sandbox (C-5h) | `syx run --allow-fs --allow-env .` |
+| `--no-permission-sandbox` | Opt out of permission sandbox (default **on**) | `syx run --no-permission-sandbox .` |
 
 Standard library modules (`math`, `io`, etc.) are embedded in the `syx` binary at **highest priority by default**. With `--enable-std` off, `import math` resolves from the local directory or `--module-dir`.
+
+## Permission sandbox
+
+**Default on (C-5h).** `syx run` / `syx build` / `syx check` refuse ungranted HostFn domains with **`S024`** unless you grant them or opt out. This is a **HostFn-level** gate — **not** an OS / App Sandbox / full syscall jail.
+
+| Domain | Typical APIs | Grant |
+|--------|--------------|-------|
+| `fs` | `File.read` / `File.write` / … | `--allow-fs` / `SYX_ALLOW_FS=1` / `[permissions].allow_fs` |
+| `net` | `Http.get` / `TcpSocket.connect` / … | `--allow-net` / `SYX_ALLOW_NET=1` / `[permissions].allow_net` |
+| `env` | `Env.get` / `Env.set` | `--allow-env` / `SYX_ALLOW_ENV=1` / `[permissions].allow_env` |
+| `process` | `Process.exec` / spawn | `--allow-process` / `SYX_ALLOW_PROCESS=1` / `[permissions].allow_process` |
+| `plugin` | `__syx_plugin_*` | `--allow-plugin` / `SYX_ALLOW_PLUGIN=1` / `[permissions].allow_plugin` |
+
+```bash
+# Grant what the program needs (preferred)
+syx run --allow-fs --allow-net examples/http_tool
+
+# Or disable the sandbox for local experiments
+syx run --no-permission-sandbox .
+# equivalent: SYX_PERMISSION_SANDBOX=0 syx run .
+```
+
+`syx.toml` (optional; same effect as CLI grants for that project):
+
+```toml
+[permissions]
+# sandbox defaults to true when omitted (C-5h)
+allow_fs = true
+allow_net = true
+allow_env = true
+```
+
+Policy detail: [capability-sandbox-policy-v0](capability-sandbox-policy-v0.md). Threat model: [macro-embed-threat-model](adr/macro-embed-threat-model.md).
 
 Core `Math` enhancement track (Soft / Special / F32·F64 instances) **closeout→maintenance sign-off** (HostFn **629**). Math llvm: **84/84** + narrow-surface GA; QS1 Math **84/84 + narrow `qs1_math_ga=true`**; Math status **84/84 `status=implemented`**; Fmt status pilot **FmtPrint/FmtPrintLine×2**; Path status pilot **PathJoin/Normalize/Exists/Extension×4**; intermediate first-slice meta F-10 shrink **×33**; File status pilot **FileOpen/Close/Read/Write×4**; File rest **×11 / full File\* `status=implemented`**; Http rest **×16 / full Http\* `status=implemented`**; Sql core **×4 `status=implemented`**; Sql rest **×23 / full Sql\* `status=implemented`**; Tcp **×7 / full Tcp\* `status=implemented`**; Task **×8 / full Task\* `status=implemented`**; Time/DateTime **×8 `status=implemented`**; Json **×11 / full Json\* `status=implemented`**; Str/Unicode **×11 `status=implemented`**; Process/Child wasm-unsupported honesty **×14**; Log core ×4 mir+llvm **real**; Log rest ×8 / family ×12 mir+l … ≠ full HostFn status; still 14 partial). C-09 / platform / Math maintenance chain at **closeout**. See [docs/adr/capabilities-summary.md](adr/capabilities-summary.md).
 
@@ -209,6 +245,11 @@ Core `Math` enhancement track (Soft / Special / F32·F64 instances) **closeout�
 name = "my-app"
 version = "0.1.0"
 main = "main.sy"
+
+# Optional: HostFn permission grants (sandbox default-on; see Permission sandbox)
+[permissions]
+allow_fs = true
+allow_net = true
 
 [dependencies]
 # Simple path dependency
@@ -243,6 +284,8 @@ version = "^1.0"
 | `[plugins].paths` | Host plugin manifest paths (Phase 49+) | empty |
 | `[macros].exports` | Package exported macro names (Phase 51+) | empty |
 | `[registry].default` | Default package registry URL | `SYX_REGISTRY` or production default `https://packages.sy.dev` |
+| `[permissions].sandbox` | HostFn permission sandbox (C-5h; default **on** when omitted) | `true` |
+| `[permissions].allow_*` | Domain grants: `allow_net` / `allow_fs` / `allow_env` / `allow_process` / `allow_plugin` | `false` |
 
 ### `build.syb` build configuration (Sy Build)
 
@@ -1162,7 +1205,7 @@ syx build --native --object .
 - **`--release`**: `syx build --native --release` enables release `syx-rt` + dead-strip / gc-sections; default debug uses `-O0 -g`.
 - Explicit debug: `syx build --native --debug` (with `--release` mutually exclusive)
 - Report: `syx doctor --native-profile-report` and `syx doctor --native-host-shake <file.sy>` print which domains would link
-- **LTO opt-in (Phase 94)**: `SYX_NATIVE_LTO=1 syx build --native --release` enables thin-LTO (`-flto=thin` + link `-flto`); `SYX_NATIVE_ASYNC=1` opts into linking `async-runtime` (rustls dist transport) into the slim RT
+- **LTO opt-in (Phase 94)**: `SYX_NATIVE_LTO=1 syx build --native --release` enables thin-LTO (`-flto=thin` + link `-flto`); slim RT shake libs default to `async-runtime` (needed for `Task { Http.serve }`); set `SYX_NATIVE_ASYNC=0` when rebuilding shake libs to omit it
 
 #### fullExample
 
@@ -1475,7 +1518,7 @@ Stdlib narrative see [books/library-guide/](../books/library-guide/00-preface.md
 | S004 | Type mismatch |
 | S005 | Cross-module access to internal symbol |
 | S006 | Protocol missing `next()` |
-| S024 | Collection hosted op forbids legacy MethodCall |
+| S024 | (1) Collection hosted op forbids legacy MethodCall; **(2) permission sandbox:** ungranted HostFn domain (`fs`/`net`/`env`/`process`/`plugin`) — grant with `--allow-*` or opt out `--no-permission-sandbox` |
 | S025 | hosted methods require extension/CallHost |
 
 ### Host plugin (H series)

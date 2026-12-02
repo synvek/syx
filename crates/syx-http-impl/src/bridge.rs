@@ -108,6 +108,10 @@ pub(crate) fn invoke_handler(name: &str, req: Value) -> SyxResult<Value> {
     if let Some(handler) = NATIVE_HTTP_HANDLER.get() {
         return handler(name, &req);
     }
+    // AOT empty-runtime: syx-rt registers via syx-runtime-core (no syx-vm/http in slim RT).
+    if let Some(handler) = syx_runtime_core::lookup_aot_http_handler() {
+        return handler(name, &req);
+    }
     Err(vm_error_at(
         "HTTP serve requires active program context",
         None,

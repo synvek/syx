@@ -73,6 +73,9 @@ pub fn install() {
         HostFnId::HttpBodyStreamClose,
         syx_http_impl::host_http_body_stream_close,
     );
+    register_shakeable_host_id(HostFnId::UrlParse, syx_http_impl::host_url_parse);
+    register_shakeable_host_id(HostFnId::UrlEncodeQuery, syx_http_impl::host_url_encode_query);
+    register_shakeable_host_id(HostFnId::UrlBuild, syx_http_impl::host_url_build);
     register_http_async_poll(syx_http_impl::try_poll_http_request);
     register_ws_async_poll(syx_http_impl::try_poll_ws_request);
 }

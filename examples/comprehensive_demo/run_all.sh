@@ -20,10 +20,12 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 SYX="${SYX:-$ROOT/target/release/syx}"
+# C-5h: permission sandbox default-on — demo touches fs/env/net/process HostFns.
+PERM=(--allow-fs --allow-env --allow-net --allow-process)
 cd "$ROOT"
 
 echo "===== VM ====="
-"$SYX" run "$HERE" -- --backend vm "$@"
+"$SYX" run "${PERM[@]}" "$HERE" -- --backend vm "$@"
 echo
 
 # native 编译阻塞套件（文件名）：stdlib 三套件 + host 五套件。
@@ -57,7 +59,7 @@ open(dst, "w", encoding="utf-8").write(text)
 PYEOF
 
 echo "===== native (staging: $STAGE) ====="
-if "$SYX" build --native "$STAGE" >"$STAGE/build.log" 2>&1; then
+if "$SYX" build --native "${PERM[@]}" "$STAGE" >"$STAGE/build.log" 2>&1; then
     echo "[NOTE] native 构建成功（17 个 lang 套件，产物 $STAGE/target/debug/app）。"
     echo "[NOTE] native 运行时控制流损坏（if Bool 条件体不执行、Bool==Bool/while Bool 死循环），不执行用例；编译器修复后可直接运行该产物 --backend native。"
 else
@@ -67,7 +69,7 @@ fi
 echo
 
 echo "===== wasm ====="
-if "$SYX" run --wasm "$HERE" -- --backend wasm "$@"; then
+if "$SYX" run --wasm "${PERM[@]}" "$HERE" -- --backend wasm "$@"; then
     :
 else
     echo "[NOTE] wasm 后端当前不可用（编译器缺陷：MIR001 Channel / W001 If underflow / if 语句体不执行），已记录，不阻塞整体"

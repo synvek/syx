@@ -91,6 +91,14 @@ paths = [
     "./plugins/echo/plugin.json"
 ]
 
+# === Permissions (C-5h: sandbox default-on; grant HostFn domains as needed) ===
+[permissions]
+allow_fs = true
+allow_net = true
+# allow_env = true
+# allow_process = true
+# allow_plugin = true
+
 # === Macro package exports ===
 [macros]
 exports = ["Codable", "Hashable", "Equatable"]

@@ -33,7 +33,7 @@ A user-facing cheat sheet of diagnostic codes. For compiler implementation detai
 | S027 | `guard let` `else` does not exit (must `return` / `throw` / `break` / `continue`) |
 | S028 | `throw` outside a `throws` function |
 | S022 | Using SIMD while it is disabled |
-| S024 | Collection hosted ops forbid the legacy `MethodCall` (Phase 48) |
+| S024 | Collection hosted ops forbid the legacy `MethodCall` (Phase 48); **also** permission sandbox: ungranted HostFn domain (`fs`/`net`/`env`/`process`/`plugin`) — use `--allow-*` or `--no-permission-sandbox` (C-5h) |
 | S025 | Semantic-layer hosted methods must go through an extension / `CallHost` (Phase 50) |
 | S046 | `is` with a numeric target forbidden (`1 is Int` and similar) |
 | S050 | Inheritance override validation related (missing `override` / not declared in the superclass / signature mismatch) |

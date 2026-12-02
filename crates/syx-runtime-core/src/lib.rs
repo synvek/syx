@@ -45,9 +45,11 @@ pub use protocols::{
 };
 pub use runtime_bridge::{RuntimeBridge, VmRuntime};
 pub use shakeable_hosts::{
-    lookup_shakeable_host, lookup_shakeable_host_id, poll_registered_http_async,
-    poll_registered_ws_async, register_http_async_poll, register_shakeable_host,
-    register_shakeable_host_id, register_ws_async_poll, reset_shakeable_hosts, ShakeableHostFn,
+    lookup_aot_http_handler, lookup_shakeable_host, lookup_shakeable_host_id,
+    poll_registered_http_async, poll_registered_ws_async, register_aot_http_handler,
+    register_http_async_poll, register_shakeable_host, register_shakeable_host_id,
+    register_ws_async_poll, reset_aot_http_handler, reset_shakeable_hosts, AotHttpHandlerFn,
+    ShakeableHostFn,
 };
 pub use simd::{
     simd_abs, simd_add_sat, simd_all_true, simd_and, simd_any_true, simd_avgr_u, simd_binop,

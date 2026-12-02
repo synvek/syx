@@ -278,29 +278,88 @@ impl NativeRt {
     }
 }
 
+/// Process-wide native fn table (name + ptr) so HTTP handler threads can resolve
+/// AOT bodies registered on the main thread's TLS `NativeRt`.
+static GLOBAL_NATIVE_FNS: std::sync::Mutex<Vec<(Option<String>, Option<NativeFn>)>> =
+    std::sync::Mutex::new(Vec::new());
+
+fn global_native_ensure(i: usize) {
+    let mut table = GLOBAL_NATIVE_FNS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if table.len() <= i {
+        table.resize(i + 1, (None, None));
+    }
+}
+
+fn global_native_set_fn(i: usize, f: NativeFn) {
+    global_native_ensure(i);
+    let mut table = GLOBAL_NATIVE_FNS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    table[i].1 = Some(f);
+}
+
+fn global_native_set_name(i: usize, name: String) {
+    global_native_ensure(i);
+    let mut table = GLOBAL_NATIVE_FNS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    table[i].0 = Some(name);
+}
+
+fn global_native_lookup(name: &str) -> Option<NativeFn> {
+    let table = GLOBAL_NATIVE_FNS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    table
+        .iter()
+        .find(|(n, _)| n.as_deref() == Some(name))
+        .and_then(|(_, f)| *f)
+}
+
 /// Initialize MIR function table and optional async runtime before user code runs.
 #[no_mangle]
 pub extern "C" fn syx_rt_init_module(_fn_count: u32) {
     crate::bridge::install_native_task_hosts();
+    crate::bridge::install_aot_http_handler();
     NativeRt::with(|rt| {
         rt.native_fns.clear();
     });
+    if let Ok(mut table) = GLOBAL_NATIVE_FNS.lock() {
+        table.clear();
+    }
 }
 
 #[no_mangle]
 pub extern "C" fn syx_rt_register_native_fn(idx: u32, ptr: u64) {
+    let f: NativeFn = unsafe { std::mem::transmute(ptr as usize) };
     NativeRt::with(|rt| {
-        let f: NativeFn = unsafe { std::mem::transmute(ptr as usize) };
         let i = idx as usize;
         if rt.native_fns.len() <= i {
             rt.native_fns.resize(i + 1, stub_native_fn_c);
         }
         rt.native_fns[i] = f;
     });
+    global_native_set_fn(idx as usize, f);
     // W429: register after empty-pool install marks Register-only observability.
     if EMPTY_RUNTIME_INSTALL.load(std::sync::atomic::Ordering::SeqCst) {
         REGISTER_ONLY_RUNTIME_INSTALL.store(true, std::sync::atomic::Ordering::SeqCst);
     }
+}
+
+/// Bind compact AOT index → source function name (HTTP serve handler lookup).
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn syx_rt_register_native_fn_name(idx: u32, ptr: *const u8, len: i32) {
+    if ptr.is_null() || len <= 0 {
+        return;
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(ptr, len as usize) };
+    let Ok(name) = std::str::from_utf8(bytes) else {
+        return;
+    };
+    global_native_set_name(idx as usize, name.to_string());
 }
 
 fn stub_native_fn() -> i32 {
@@ -536,6 +595,7 @@ pub extern "C" fn syx_rt_install_empty_runtime() {
     REGISTER_ONLY_RUNTIME_INSTALL.store(false, std::sync::atomic::Ordering::SeqCst);
     NATIVE_METADATA_ALTERNATE_ENTRY.store(false, std::sync::atomic::Ordering::SeqCst);
     crate::bridge::install_native_task_hosts();
+    crate::bridge::install_aot_http_handler();
     install_runtime_empty();
     AOT_EXECUTION_SEGMENT_OMITTED.store(true, std::sync::atomic::Ordering::SeqCst);
     SIDECAR_STRING_POOL_PRIMARY.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -599,9 +659,34 @@ fn execute_native_mir_closure(fn_index: u32, captures: &[Value], args: &[Value])
     })
 }
 
-/// Run a MIR function by name using the loaded native module (HTTP handlers, etc.).
-#[cfg(feature = "http")]
-pub(crate) fn run_native_mir_handler(handler: &str, req: &Value) -> SyxResult<Value> {
+/// AOT / MIR HTTP serve handler: prefer registered native fn by name (empty-runtime),
+/// else MIR interpret when a module with bodies is loaded.
+pub(crate) fn aot_http_serve_handler(handler: &str, req: &Value) -> SyxResult<Value> {
+    if let Some(native) = global_native_lookup(handler) {
+        return NativeRt::with(|rt| {
+            if rt.run_ctx.is_none() {
+                if let Some(ctx) = LOADED_NATIVE_CTX.get() {
+                    rt.run_ctx = Some(Arc::clone(ctx));
+                    rt.mir
+                        .set_runtime(crate::bridge::native_vm_runtime_for(Arc::clone(ctx)));
+                } else {
+                    let ctx =
+                        crate::bridge::install_native_module(&syx_mir::MirModule::default());
+                    rt.run_ctx = Some(Arc::clone(&ctx));
+                    rt.mir
+                        .set_runtime(crate::bridge::native_vm_runtime_for(Arc::clone(&ctx)));
+                }
+            } else if rt.mir.runtime.is_none() {
+                if let Some(ctx) = rt.run_ctx.as_ref() {
+                    rt.mir
+                        .set_runtime(crate::bridge::native_vm_runtime_for(Arc::clone(ctx)));
+                }
+            }
+            rt.mir.stack.push(req.clone());
+            let _ = native();
+            Ok(rt.mir.stack.pop().unwrap_or(Value::Nil))
+        });
+    }
     let ctx = LOADED_NATIVE_CTX
         .get()
         .cloned()
@@ -948,6 +1033,12 @@ pub extern "C" fn syx_rt_object_set() {
     let _ = rt_direct_exec(syx_mir_run::OBJECT_SET, 0, 0);
 }
 
+/// mir-run `ActorRegister` parity: stamp `__actor_id` on the stack object (≠ push i32 0).
+#[no_mangle]
+pub extern "C" fn syx_rt_actor_register() {
+    let _ = rt_direct_exec(syx_mir_run::ACTOR_REGISTER, 0, 0);
+}
+
 macro_rules! rt_stack_op_void {
     ($name:ident, $op:expr) => {
         #[no_mangle]
@@ -1161,6 +1252,96 @@ pub fn rt_actor_call_native(idx: i32) -> i32 {
     })
 }
 
+/// Run a registered AOT native fn on this thread's NativeRt (worker-task entry).
+pub fn with_native_rt_for_task(
+    bridge: syx_runtime_core::VmRuntime,
+    args: Vec<Value>,
+    native: extern "C" fn() -> i32,
+) -> Value {
+    NativeRt::with(|rt| {
+        rt.mir.set_runtime(bridge);
+        for a in args.into_iter().rev() {
+            rt.mir.stack.push(a);
+        }
+        let _ = native();
+        rt.mir.stack.pop().unwrap_or(Value::Nil)
+    })
+}
+
+/// W418 TaskSpawn: LLVM passes compact AOT fn index (register_native_fn order).
+pub fn rt_task_spawn_native(idx: i32) -> i32 {
+    NativeRt::with(|rt| {
+        let i = idx as usize;
+        let native = rt.native_fns.get(i).copied().filter(|f| {
+            !std::ptr::fn_addr_eq(*f, stub_native_fn_c as extern "C" fn() -> i32)
+        });
+        let Some(native) = native else {
+            panic!("syx_rt_task_spawn: no-native / no MIR (W418 Task wire)");
+        };
+        // Task { } bodies are param_count=0; drain nothing unless MIR table says otherwise.
+        let arg_count = rt
+            .run_ctx
+            .as_ref()
+            .and_then(|ctx| ctx.module())
+            .and_then(|m| {
+                let compact = syx_mir::compact_module_for_aot_blob(m.as_ref());
+                compact.functions.get(i).map(|f| f.param_count as usize)
+            })
+            .or_else(|| rt.mir.functions.get(i).map(|f| f.param_count as usize))
+            .unwrap_or(0);
+        let start = rt.mir.stack.len().saturating_sub(arg_count);
+        let args: Vec<Value> = rt.mir.stack.drain(start..).collect();
+        let ctx = rt
+            .run_ctx
+            .as_ref()
+            .cloned()
+            .or_else(|| LOADED_NATIVE_CTX.get().cloned())
+            .unwrap_or_else(|| crate::bridge::install_native_module(&syx_mir::MirModule::default()));
+        #[cfg(feature = "async-runtime")]
+        {
+            match crate::bridge::spawn_native_fn_task(ctx, native, args) {
+                Ok(task) => {
+                    rt.mir.stack.push(task);
+                    0
+                }
+                Err(err) => native_runtime_fatal(err),
+            }
+        }
+        #[cfg(not(feature = "async-runtime"))]
+        {
+            // Never run on the caller thread: Http.serve / blocking hosts would hang
+            // forever (comprehensive_demo host.net). Detach a OS thread; no join handle
+            // without async-runtime (suite pattern is fire-and-shutdown, not join).
+            let _ = ctx;
+            let bridge = crate::bridge::default_vm_runtime();
+            std::thread::spawn(move || {
+                let _ = with_native_rt_for_task(bridge, args, native);
+            });
+            rt.mir.stack.push(Value::Nil);
+            0
+        }
+    })
+}
+
+/// W418 TaskJoin: pop task handle, push join result.
+pub fn rt_task_join_native() -> i32 {
+    NativeRt::with(|rt| {
+        let task = rt.mir.stack.pop().unwrap_or(Value::Nil);
+        if let Some(vm_rt) = rt.mir.runtime.as_ref() {
+            match vm_rt.join_task_value(&task) {
+                Ok(v) => {
+                    rt.mir.stack.push(v);
+                    0
+                }
+                Err(err) => native_runtime_fatal(err),
+            }
+        } else {
+            rt.mir.stack.push(Value::Nil);
+            0
+        }
+    })
+}
+
 /// W419 ActorSend — same native-table dispatch as ActorCall (method body index).
 pub fn rt_actor_send_native(idx: i32) -> i32 {
     NativeRt::with(|rt| {
@@ -1243,6 +1424,20 @@ pub extern "C" fn syx_rt_shl(kind: i32) {
 #[no_mangle]
 pub extern "C" fn syx_rt_pop_bool() -> i32 {
     NativeRt::with(|rt| i32::from(rt.mir.pop_bool()))
+}
+
+/// mir-run `JumpIfNil` parity: 1 = top is Nil (popped); 0 = keep non-nil value on stack.
+#[no_mangle]
+pub extern "C" fn syx_rt_jump_if_nil_cond() -> i32 {
+    NativeRt::with(|rt| {
+        let top = rt.mir.stack.last().cloned().unwrap_or(Value::Nil);
+        if matches!(top, Value::Nil) {
+            let _ = rt.mir.stack.pop();
+            1
+        } else {
+            0
+        }
+    })
 }
 
 #[no_mangle]

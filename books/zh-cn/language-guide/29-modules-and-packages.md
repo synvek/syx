@@ -91,6 +91,14 @@ paths = [
     "./plugins/echo/plugin.json"
 ]
 
+# === 权限（C-5h：沙箱默认开；按需授予 HostFn 域） ===
+[permissions]
+allow_fs = true
+allow_net = true
+# allow_env = true
+# allow_process = true
+# allow_plugin = true
+
 # === 宏包导出 ===
 [macros]
 exports = ["Codable", "Hashable", "Equatable"]

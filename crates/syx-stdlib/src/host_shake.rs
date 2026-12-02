@@ -110,7 +110,11 @@ pub fn host_fn_shake_domain(id: HostFnId) -> Option<HostShakeDomain> {
         | HostFnId::HttpBodyStreamOpen
         | HostFnId::HttpBodyStreamOpenOpts
         | HostFnId::HttpBodyStreamReadChunk
-        | HostFnId::HttpBodyStreamClose => Some(HostShakeDomain::Http),
+        | HostFnId::HttpBodyStreamClose
+        // Url.* lives in syx-http-impl; slim RT stubs V081 without shake-http install.
+        | HostFnId::UrlParse
+        | HostFnId::UrlEncodeQuery
+        | HostFnId::UrlBuild => Some(HostShakeDomain::Http),
 
         HostFnId::TlsServe => Some(HostShakeDomain::Tls),
 

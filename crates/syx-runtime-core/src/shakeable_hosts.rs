@@ -72,3 +72,22 @@ pub fn poll_registered_ws_async(value: &Value) -> Option<SyxResult<Value>> {
     let poll = *WS_ASYNC_POLL.lock().unwrap_or_else(|e| e.into_inner());
     poll.and_then(|f| f(value))
 }
+
+/// AOT empty-runtime HTTP serve: `syx-rt` registers a name→native-fn dispatcher here so
+/// `syx-host-http` / `syx-http-impl` can invoke handlers without depending on `syx-rt`
+/// (and without pulling hyper into `libsyx_rt.a` via `syx-vm/http`).
+pub type AotHttpHandlerFn = fn(&str, &Value) -> SyxResult<Value>;
+
+static AOT_HTTP_HANDLER: Mutex<Option<AotHttpHandlerFn>> = Mutex::new(None);
+
+pub fn register_aot_http_handler(f: AotHttpHandlerFn) {
+    *AOT_HTTP_HANDLER.lock().unwrap_or_else(|e| e.into_inner()) = Some(f);
+}
+
+pub fn lookup_aot_http_handler() -> Option<AotHttpHandlerFn> {
+    *AOT_HTTP_HANDLER.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub fn reset_aot_http_handler() {
+    *AOT_HTTP_HANDLER.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}

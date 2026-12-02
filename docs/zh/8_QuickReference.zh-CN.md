@@ -622,15 +622,16 @@ data class P(x: Int, y: Int)
 
 ```bash
 cargo build --release              # 构建 syx
-syx run file.sy                   # 编译并 VM 执行（完整标准库）
-syx run .                          # 项目（syx.toml）
+syx run file.sy                   # 编译并 VM 执行（权限沙箱默认开）
+syx run --allow-fs --allow-net .  # 按需授予 HostFn 域（C-5h）
+syx run --no-permission-sandbox . # 退出权限沙箱
+syx run .                          # 项目（syx.toml；可选 [permissions]）
 syx check .                        # 仅类型检查
 syx build --native .               # MIR → app（LLVM sole；--object 仅 .o）
 syx build --native --backend=llvm .  # MIR → app（实验性 LLVM）
 syx build --wasm .                 # MIR → main.wasm（实验）
 syx emit file.sy --format syxbc   # VM 字节码文本 → file.syxbc
 syx emit . --format all -o emit/ # 六种 IR/字节码写入 emit/
-syx run file.sy                   # MIR 单路径（Phase 12 默认）
 syx format . / syx lint . / syx doc .
 syx test .                         # 运行 tests/**/*.sy
 syx repl
@@ -662,6 +663,7 @@ syx repl
 | S009 | where 子句未知协议约束 |
 | S010 | 泛型实参不满足 where 协议约束 |
 | S011 | 借用冲突 / use-after-move |
+| S024 | 权限沙箱：未授予的 HostFn 域（`fs`/`net`/`env`/`process`/`plugin`）；亦用于集合 hosted-op / legacy MethodCall |
 
 ### 并发（strict 或 `@concurrent` 上下文）
 

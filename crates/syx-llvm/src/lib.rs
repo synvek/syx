@@ -668,12 +668,14 @@ pub fn llvm_parity_strict_symbols() -> &'static [&'static str] {
         "syx_rt_get_return",
         "syx_rt_peek_return",
         "syx_rt_pop_bool",
+        "syx_rt_jump_if_nil_cond",
         "syx_rt_take_catch",
         "syx_rt_method_call",
         "syx_rt_load_mir_blob",
         "syx_rt_register_native_fn",
         "syx_rt_actor_call",
         "syx_rt_actor_send",
+        "syx_rt_actor_register",
         "syx_rt_call_closure",
         "syx_rt_hash_into",
         "syx_rt_enum_switch",
@@ -1413,6 +1415,7 @@ pub fn emit_llvm_ir(module: &MirModule) -> SyxResult<String> {
     out.push_str("declare i32 @syx_rt_get_return()\n");
     out.push_str("declare i32 @syx_rt_peek_return()\n");
     out.push_str("declare i32 @syx_rt_pop_bool()\n");
+    out.push_str("declare i32 @syx_rt_jump_if_nil_cond()\n");
     out.push_str("declare i32 @syx_rt_value_ne()\n");
     out.push_str("declare void @syx_rt_shl(i32)\n");
     out.push_str("declare i32 @syx_rt_take_catch()\n");
@@ -1420,6 +1423,7 @@ pub fn emit_llvm_ir(module: &MirModule) -> SyxResult<String> {
     // Wave A W484 / ADR-828: omit residual `declare @syx_rt_load_mir_blob` (RT ABI retained).
     out.push_str("declare i32 @syx_rt_actor_call(i32, i32)\n");
     out.push_str("declare i32 @syx_rt_actor_send(i32, i32)\n");
+    out.push_str("declare void @syx_rt_actor_register()\n");
     out.push_str("declare i32 @syx_rt_call_closure(i32)\n");
     out.push_str("declare void @syx_rt_hash_into(i32)\n");
     out.push_str("declare i32 @syx_rt_enum_switch(i32, i32)\n");
@@ -2648,10 +2652,13 @@ fn emit_mir_instr(
                 .get(target)
                 .cloned()
                 .unwrap_or_else(|| format!("b{target}"));
-            // Same then-cont rule as JumpIfFalse (do not use next MIR block).
-            let cond = last_value.clone().unwrap_or_else(|| "%0".into());
+            // mir-run parity: test RT stack Nil (peek/pop), not SSA last_value stub.
+            // AsOptional/CallHost leave SSA 0; icmp-eq-0 always took the nil branch.
+            let cond = fresh_tmp(next_tmp);
+            out.push_str(&format!("  {cond} = call i32 @syx_rt_jump_if_nil_cond()\n"));
             let cmp = fresh_tmp(next_tmp);
-            out.push_str(&format!("  {cmp} = icmp eq i32 {cond}, 0\n"));
+            out.push_str(&format!("  {cmp} = icmp ne i32 {cond}, 0\n"));
+            let _ = last_value;
             let ft = fresh_block_label(next_label);
             out.push_str(&format!("  br i1 {cmp}, label %{taken}, label %{ft}\n"));
             let _ = fallthrough;
@@ -3084,9 +3091,8 @@ fn emit_mir_instr(
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::ActorRegister => {
-            // Stack Δ=(1,1): leave a placeholder handle (full actor wire is W419).
-            out.push_str("  call void @syx_rt_pop_stack() ; ActorRegister drop self\n");
-            out.push_str("  call void @syx_rt_push_i32(i32 0) ; ActorRegister handle\n");
+            // mir-run parity: stamp __actor_id on the object (do not replace with i32 0).
+            out.push_str("  call void @syx_rt_actor_register()\n");
             let tmp = fresh_tmp(next_tmp);
             out.push_str(&format!("  {tmp} = add i32 0, 0\n"));
             set_reg(regs, last_value, instr.dest, tmp.clone());
@@ -3393,6 +3399,9 @@ fn append_aot_runtime_shim(module: &MirModule, ir: &mut String) -> SyxResult<()>
     if !ir.contains("declare void @syx_rt_register_native_fn") {
         ir.push_str("declare void @syx_rt_register_native_fn(i32, i64)\n");
     }
+    if !ir.contains("declare void @syx_rt_register_native_fn_name") {
+        ir.push_str("declare void @syx_rt_register_native_fn_name(i32, ptr, i32)\n");
+    }
     if !ir.contains("declare void @syx_rt_install_empty_runtime") {
         ir.push_str("declare void @syx_rt_install_empty_runtime()\n");
     }
@@ -3404,13 +3413,35 @@ fn append_aot_runtime_shim(module: &MirModule, ir: &mut String) -> SyxResult<()>
     // Wave A W484 / ADR-828: compact only — no dead sidecar encode on production path.
     let compact = syx_mir::compact_module_for_aot_blob(module);
 
+    // Name constants for HTTP serve / cross-thread AOT dispatch by source name.
+    for (idx, func) in compact.functions.iter().enumerate() {
+        let raw = func.name.as_bytes();
+        let mut esc = String::with_capacity(raw.len());
+        for &b in raw {
+            match b {
+                b'\\' => esc.push_str("\\5C"),
+                b'"' => esc.push_str("\\22"),
+                0x20..=0x7e => esc.push(b as char),
+                _ => esc.push_str(&format!("\\{b:02X}")),
+            }
+        }
+        let n = raw.len() + 1;
+        ir.push_str(&format!(
+            "@.syx_fnname.{idx} = private unnamed_addr constant [{n} x i8] c\"{esc}\\00\"\n"
+        ));
+    }
+
     // Opaque-pointer IR (LLVM 15+) so inkwell 0.9 / LLVM 21 parse_module succeeds.
     ir.push_str("define void @syx_user_init() {\n");
     ir.push_str("  call void @syx_rt_install_empty_runtime()\n");
     for (idx, func) in compact.functions.iter().enumerate() {
         let fname = sanitize_llvm_symbol(&func.name);
+        let name_len = func.name.len();
         ir.push_str(&format!(
             "  call void @syx_rt_register_native_fn(i32 {idx}, i64 ptrtoint (ptr @{fname} to i64))\n"
+        ));
+        ir.push_str(&format!(
+            "  call void @syx_rt_register_native_fn_name(i32 {idx}, ptr @.syx_fnname.{idx}, i32 {name_len})\n"
         ));
     }
     ir.push_str("  ret void\n");
@@ -3454,6 +3485,7 @@ fn native_c_stub_source(module: &MirModule) -> String {
         "#include <stdint.h>\n\n\
          extern void syx_rt_install_empty_runtime(void);\n\
          extern void syx_rt_register_native_fn(int32_t, int64_t);\n\
+         extern void syx_rt_register_native_fn_name(int32_t, const char*, int32_t);\n\
          extern int32_t syx_rt_run_main_fn(uint32_t);\n\n",
     );
     for func in &compact.functions {
@@ -3465,8 +3497,13 @@ fn native_c_stub_source(module: &MirModule) -> String {
     c.push_str("  syx_rt_install_empty_runtime();\n");
     for (idx, func) in compact.functions.iter().enumerate() {
         let fname = sanitize_llvm_symbol(&func.name);
+        let name_lit = func.name.replace('\\', "\\\\").replace('"', "\\\"");
+        let name_len = func.name.len();
         c.push_str(&format!(
             "  syx_rt_register_native_fn({idx}, (int64_t)(uintptr_t)&{fname});\n"
+        ));
+        c.push_str(&format!(
+            "  syx_rt_register_native_fn_name({idx}, \"{name_lit}\", {name_len});\n"
         ));
     }
     c.push_str("}\n\n");

@@ -244,11 +244,94 @@ fn native_build_stamp_path(root: &Path, output: &Path) -> PathBuf {
     project_cache_dir(root).join(format!("native_{:x}.stamp", hasher.finalize()))
 }
 
-fn native_input_digest(path: &Path, options: &DriverOptions) -> String {
+/// Collect package `.sy` (+ `syx.toml`) paths for native stamp fingerprinting.
+/// Previously only `main.sy` was hashed, so sibling suite edits were silently ignored.
+fn native_stamp_inputs(root: &Path, entry: &Path) -> Vec<PathBuf> {
+    let mut paths = Vec::new();
+    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for ent in rd.flatten() {
+            let p = ent.path();
+            if p.is_dir() {
+                if p.file_name().is_some_and(|n| {
+                    n == "tests"
+                        || n == "target"
+                        || n == ".sy-cache"
+                        || n == "node_modules"
+                        || n == ".git"
+                }) {
+                    continue;
+                }
+                // Nested packages have their own stamp when built separately.
+                if p.join("syx.toml").is_file() {
+                    continue;
+                }
+                walk(&p, out);
+                continue;
+            }
+            let is_sy = p.extension().and_then(|e| e.to_str()) == Some("sy");
+            let is_toml = p.file_name().and_then(|n| n.to_str()) == Some("syx.toml");
+            if is_sy || is_toml {
+                out.push(p);
+            }
+        }
+    }
+    if root.is_dir() {
+        walk(root, &mut paths);
+    }
+    if paths.is_empty() {
+        paths.push(entry.to_path_buf());
+    }
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
+fn hash_file_meta(hasher: &mut sha2::Sha256, path: &Path) {
+    use sha2::Digest;
+    hasher.update(path.as_os_str().as_encoded_bytes());
+    if let Ok(meta) = std::fs::metadata(path) {
+        hasher.update(meta.len().to_le_bytes());
+        if let Ok(modified) = meta.modified() {
+            if let Ok(dur) = modified.duration_since(std::time::UNIX_EPOCH) {
+                hasher.update(dur.as_nanos().to_le_bytes());
+            }
+        }
+    }
+    if let Ok(bytes) = std::fs::read(path) {
+        hasher.update(&bytes);
+    }
+}
+
+fn native_input_digest(root: &Path, entry: &Path, options: &DriverOptions) -> String {
     use sha2::{Digest, Sha256};
-    let text = std::fs::read_to_string(path).unwrap_or_default();
     let mut hasher = Sha256::new();
-    hasher.update(text.as_bytes());
+    hasher.update(b"native-stamp-v2\0");
+    for path in native_stamp_inputs(root, entry) {
+        hash_file_meta(&mut hasher, &path);
+    }
+    // Relink when prebuilt slim RT / host archives change (TaskSpawn, ActorRegister, …).
+    let release = options.build_profile == BuildProfile::Release;
+    if let Some(rt) = crate::native_host_shake::resolve_rt_archive_for_stamp(release) {
+        hash_file_meta(&mut hasher, &rt);
+        for name in [
+            "libsyx_host_http.a",
+            "syx_host_http.lib",
+            "libsyx_host_sql.a",
+            "syx_host_sql.lib",
+            "libsyx_host_tls.a",
+            "syx_host_tls.lib",
+        ] {
+            if let Some(parent) = rt.parent() {
+                let host = parent.join(name);
+                if host.is_file() {
+                    hash_file_meta(&mut hasher, &host);
+                }
+            }
+        }
+    }
     hasher.update(cache_version_tag().as_bytes());
     hasher.update(options.native_backend.as_str().as_bytes());
     hasher.update(if options.native_minimal { b"1" } else { b"0" });
@@ -258,7 +341,7 @@ fn native_input_digest(path: &Path, options: &DriverOptions) -> String {
     format!("{:x}", hasher.finalize())
 }
 
-fn native_build_stamp_payload(source: &Path, options: &DriverOptions) -> String {
+fn native_build_stamp_payload(root: &Path, source: &Path, options: &DriverOptions) -> String {
     let source_key = source
         .canonicalize()
         .unwrap_or_else(|_| source.to_path_buf())
@@ -266,7 +349,7 @@ fn native_build_stamp_payload(source: &Path, options: &DriverOptions) -> String 
         .to_string();
     format!(
         "{}\n{}\n{}",
-        native_input_digest(source, options),
+        native_input_digest(root, source, options),
         source_key,
         options.build_profile.cache_tag()
     )
@@ -299,7 +382,7 @@ fn native_build_up_to_date(
         let fp = lines.next().unwrap_or("");
         let stamped_source = lines.next().unwrap_or("");
         let stamped_profile = lines.next().unwrap_or("");
-        fp == native_input_digest(source, options)
+        fp == native_input_digest(root, source, options)
             && stamped_source == source_key
             && stamped_profile == options.build_profile.cache_tag()
     })
@@ -315,7 +398,7 @@ fn write_native_build_stamp(
     if let Some(parent) = stamp.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    std::fs::write(stamp, native_build_stamp_payload(source, options)).map_err(|e| {
+    std::fs::write(stamp, native_build_stamp_payload(root, source, options)).map_err(|e| {
         driver_error_at(
             format!("Failed to write native build stamp: {e}"),
             None,

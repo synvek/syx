@@ -13,7 +13,9 @@ use syx_runtime_core::{
     value_from_numeric, value_from_numeric128, value_identical, value_kind, IteratorState,
     SimdBinOp, Value, VmRuntime,
 };
-use syx_stdlib::{method_from_index, HostFnId, NumericKind, PLATFORM_INT};
+use syx_stdlib::{
+    bit_width, is_integer, method_from_index, resolve_alias, HostFnId, NumericKind, PLATFORM_INT,
+};
 use syx_vm::{
     call_receiver_method, cooperative_yield, host_fn_for, numeric_add, numeric_bitand,
     numeric_bitnot, numeric_bitor, numeric_bitxor, numeric_div, numeric_mod, numeric_mul,
@@ -29,6 +31,21 @@ fn diagnostic_to_catch_value(err: SyxDiagnostic) -> Value {
         map.insert("code".into(), Value::Str(code));
     }
     Value::Object(map)
+}
+
+/// Prefer lhs/rhs storage width when MIR tags a wider platform int (e.g. `i8 += 10`).
+fn refine_binop_storage_kind(tagged: NumericKind, a: &Value, b: &Value) -> NumericKind {
+    let tagged = resolve_alias(tagged);
+    let Some(vk) = value_kind(a)
+        .or_else(|| value_kind(b))
+        .map(resolve_alias)
+    else {
+        return tagged;
+    };
+    if is_integer(vk) && is_integer(tagged) && bit_width(vk) < bit_width(tagged) {
+        return vk;
+    }
+    tagged
 }
 
 static NEXT_ACTOR_ID: AtomicI64 = AtomicI64::new(1);
@@ -1458,7 +1475,10 @@ impl MirRuntime {
             ));
         }
         let kind = if kind_valid {
-            NumericKind::from_byte(kind_byte).unwrap_or(PLATFORM_INT)
+            let tagged = NumericKind::from_byte(kind_byte).unwrap_or(PLATFORM_INT);
+            // `i8 += 10` lowers as Add kind=I32 with lhs I8; honor storage width so
+            // wrap matches native `syx_rt_add` (operand value_kind) and demo int8_wrap.
+            refine_binop_storage_kind(tagged, &a, &b)
         } else {
             value_kind(&a)
                 .or_else(|| value_kind(&b))

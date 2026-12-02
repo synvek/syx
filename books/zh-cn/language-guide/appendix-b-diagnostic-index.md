@@ -33,7 +33,7 @@
 | S027 | `guard let` `else` 未退出（须 `return` / `throw` / `break` / `continue`） |
 | S028 | 非 `throws` 函数内 `throw` |
 | S022 | SIMD 在禁用模式下使用 |
-| S024 | 集合 hosted op 禁止 legacy `MethodCall`（Phase 48） |
+| S024 | 集合 hosted op 禁止 legacy `MethodCall`（Phase 48）；**亦用于**权限沙箱：未授予的 HostFn 域（`fs`/`net`/`env`/`process`/`plugin`）— 用 `--allow-*` 或 `--no-permission-sandbox`（C-5h） |
 | S025 | 语义层 hosted 方法须走 extension / `CallHost`（Phase 50） |
 | S046 | `is` 数值目标禁止（`1 is Int` 等） |
 | S050 | 继承 override 校验相关（`override` 缺 / 父类未声明 / 签名不匹配） |

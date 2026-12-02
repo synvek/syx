@@ -316,7 +316,7 @@ FileHandle.close(h)
 | **S004** | `Array` 与 `Dictionary` 元素类型不一致 | 显式标注或修正字面量 |
 | **S010** | Dictionary 键类型不满足 `Hashable` | 改用 String/Int 或实现 `Hashable` |
 | **R003** | `arr[i]` 越界读写（含负下标） | 检查索引；≠ `nil` / 静默 |
-| **S024** | 集合 hosted op 禁止 legacy `MethodCall`（Phase 48） | 改用 `extension` / `CallHost` |
+| **S024** | 集合 hosted op 禁止 legacy `MethodCall`（Phase 48）；亦用于权限沙箱 HostFn 拒绝 | 改用 `extension` / `CallHost`；HostFn 授予见 `--allow-*` |
 
 ## 与 Swift 的差异
 

@@ -1458,7 +1458,9 @@ fn require_syx_target(path: &Path, cmd: &str) -> miette::Result<()> {
              - --with-cache           Incremental MIR/prelude disk cache\n\
              - --daemon               Forward to local syx daemon (Unix)\n\
              - --jit / --llvm-aot     Opt-in codegen backends\n\
-             - --permission-sandbox   Fail closed; grant with --allow-net/--allow-fs/…\n\
+             - Permission sandbox is **default on** (C-5h): ungranted File/Http/Env/… → S024\n\
+             - --allow-net/--allow-fs/--allow-env/--allow-process/--allow-plugin\n\
+             - --no-permission-sandbox   Opt out (or SYX_PERMISSION_SANDBOX=0)\n\
              \n\
              Program args: read with `import System` → `Process.args()`\n\
              See also: syx run --help",

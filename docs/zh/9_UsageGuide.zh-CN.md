@@ -13,20 +13,21 @@
 2. [安装与构建](#安装与构建)
 3. [快速开始](#快速开始)
 4. [CLI 命令参考](#cli-命令参考)
-5. [项目配置](#项目配置)
-6. [语言基础](#语言基础)
-7. [模块与依赖](#模块与依赖)
-8. [标准库 API](#标准库-api)
-9. [错误处理](#错误处理)
-10. [空安全与 Optional](#空安全与-optional)
-11. [高级语言特性](#高级语言特性)
-12. [工具链](#工具链)
-13. [编译与后端](#编译与后端)
-14. [测试](#测试)
-15. [示例项目](#示例项目)
-16. [环境变量](#环境变量)
-17. [诊断代码](#诊断代码)
-18. [常见问题](#常见问题)
+5. [权限沙箱](#权限沙箱)
+6. [项目配置](#项目配置)
+7. [语言基础](#语言基础)
+8. [模块与依赖](#模块与依赖)
+9. [标准库 API](#标准库-api)
+10. [错误处理](#错误处理)
+11. [空安全与 Optional](#空安全与-optional)
+12. [高级语言特性](#高级语言特性)
+13. [工具链](#工具链)
+14. [编译与后端](#编译与后端)
+15. [测试](#测试)
+16. [示例项目](#示例项目)
+17. [环境变量](#环境变量)
+18. [诊断代码](#诊断代码)
+19. [常见问题](#常见问题)
 
 ---
 
@@ -196,8 +197,43 @@ syx init my-app          # 生成 main.sy + build.syb + syx.toml
 | `--module-dir PATHS` | 额外模块搜索目录，多个路径用 `;` 分隔 | `syx --module-dir "./vendor" run main.sy` |
 | `--enable-std` | 启用嵌入标准库（默认 `true`） | `syx --enable-std=false run main.sy` |
 | `--backend BACKEND` | 历史标志；原生 AOT **仅 LLVM**（Cranelift AOT 已移除） | `syx build --native .` |
+| `--allow-net` / `--allow-fs` / `--allow-env` / `--allow-process` / `--allow-plugin` | 在权限沙箱下授予 HostFn 域（C-5h） | `syx run --allow-fs --allow-env .` |
+| `--no-permission-sandbox` | 退出权限沙箱（默认**开启**） | `syx run --no-permission-sandbox .` |
 
 标准库模块（`math`、`io` 等）已嵌入 `syx` 可执行文件，**默认最高优先级**。关闭 `--enable-std` 后，`import math` 会从本地目录或 `--module-dir` 查找。
+
+## 权限沙箱
+
+**默认开启（C-5h）。** `syx run` / `syx build` / `syx check` 在未授予对应域时，对受限 HostFn 报 **`S024`**。这是 **HostFn 级**闸门，**不是** OS / App Sandbox / 全量 syscall 隔离。
+
+| 域 | 典型 API | 授予方式 |
+|----|----------|----------|
+| `fs` | `File.read` / `File.write` / … | `--allow-fs` / `SYX_ALLOW_FS=1` / `[permissions].allow_fs` |
+| `net` | `Http.get` / `TcpSocket.connect` / … | `--allow-net` / `SYX_ALLOW_NET=1` / `[permissions].allow_net` |
+| `env` | `Env.get` / `Env.set` | `--allow-env` / `SYX_ALLOW_ENV=1` / `[permissions].allow_env` |
+| `process` | `Process.exec` / spawn | `--allow-process` / `SYX_ALLOW_PROCESS=1` / `[permissions].allow_process` |
+| `plugin` | `__syx_plugin_*` | `--allow-plugin` / `SYX_ALLOW_PLUGIN=1` / `[permissions].allow_plugin` |
+
+```bash
+# 按需授予（推荐）
+syx run --allow-fs --allow-net examples/http_tool
+
+# 或本地实验时关闭沙箱
+syx run --no-permission-sandbox .
+# 等价：SYX_PERMISSION_SANDBOX=0 syx run .
+```
+
+`syx.toml`（可选；与 CLI grant 等效）：
+
+```toml
+[permissions]
+# 省略时 sandbox 默认为 true（C-5h）
+allow_fs = true
+allow_net = true
+allow_env = true
+```
+
+策略细节见 [capability-sandbox-policy-v0](../capability-sandbox-policy-v0.md)；威胁模型见 [macro-embed-threat-model](../adr/macro-embed-threat-model.md)。
 
 Core `Math` 增强轨（Soft / Special / F32·F64 实例，）**收官→维护签**（；HostFn **629**）。 Math llvm：**84/84** + 窄面 GA； QS1 Math **84/84 + narrow `qs1_math_ga=true`**； Math status **84/84 `status=implemented`**； Fmt status 试点 **FmtPrint/FmtPrintLine×2**； Path status 试点 **PathJoin/Normalize/Exists/Extension×4**； 中间 first-slice meta F-10 收缩 **×33**； File status 试点 **FileOpen/Close/Read/Write×4**； File rest **×11 / 全量 File\* `status=implemented`**； Http rest **×16 / 全量 Http\* `status=implemented`**； Sql core **×4 `status=implemented`**； Sql rest **×23 / 全量 Sql\* `status=implemented`**； Tcp **×7 / 全量 Tcp\* `status=implemented`**； Task **×8 / 全量 Task\* `status=implemented`**； Time/DateTime **×8 `status=implemented`**； Json **×11 / 全量 Json\* `status=implemented`**； Str/Unicode **×11 `status=implemented`**； Process/Child wasm-unsupported honesty **×14**； Log core ×4 mir+llvm **real**； Log rest ×8 / 全族 ×12 mir+l … ≠ 全量 HostFn status；仍 14 partial）。C-09 / 平台 / Math 维护链于 **收官**。详见 [docs/adr/capabilities-summary.md](../adr/capabilities-summary.md)。
 
@@ -211,6 +247,11 @@ Core `Math` 增强轨（Soft / Special / F32·F64 实例，）**收官→维护�
 name = "my-app"
 version = "0.1.0"
 main = "main.sy"
+
+# 可选：HostFn 权限授予（沙箱默认开；见「权限沙箱」）
+[permissions]
+allow_fs = true
+allow_net = true
 
 [dependencies]
 # 简单路径依赖
@@ -245,6 +286,8 @@ version = "^1.0"
 | `[plugins].paths` | Host 插件 manifest 路径（Phase 49+） | 空 |
 | `[macros].exports` | 包导出宏名（Phase 51+） | 空 |
 | `[registry].default` | 默认包 registry URL | `SYX_REGISTRY` 或生产默认 `https://packages.sy.dev` |
+| `[permissions].sandbox` | HostFn 权限沙箱（C-5h；省略时默认**开**） | `true` |
+| `[permissions].allow_*` | 域授予：`allow_net` / `allow_fs` / `allow_env` / `allow_process` / `allow_plugin` | `false` |
 
 ### `build.syb` 构建配置（Sy Build）
 
@@ -1477,7 +1520,7 @@ cargo test -p syx-driver p0_http_run -- --ignored
 | S004 | 类型不匹配 |
 | S005 | 跨模块访问 internal 符号 |
 | S006 | Protocol 缺少 `next()` |
-| S024 | 集合 hosted op 禁止 legacy MethodCall |
+| S024 | （1）集合 hosted op 禁止 legacy MethodCall；**（2）权限沙箱：**未授予的 HostFn 域（`fs`/`net`/`env`/`process`/`plugin`）— 用 `--allow-*` 授予，或 `--no-permission-sandbox` 退出 |
 | S025 | hosted 方法须 extension/CallHost |
 
 ### Host 插件（H 系列）

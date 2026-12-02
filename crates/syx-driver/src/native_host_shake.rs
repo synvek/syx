@@ -92,6 +92,11 @@ fn shake_lib_search_dirs(release: bool) -> Vec<PathBuf> {
     dirs
 }
 
+/// Expose RT archive path for native build-stamp fingerprinting (suite/relink invalidation).
+pub fn resolve_rt_archive_for_stamp(release: bool) -> Option<PathBuf> {
+    resolve_rt_archive(release)
+}
+
 fn resolve_rt_archive(release: bool) -> Option<PathBuf> {
     if let Ok(raw) = std::env::var("SYX_RT_STATIC_LIB") {
         let p = PathBuf::from(raw);

@@ -11,7 +11,10 @@ use smol_str::SmolStr;
 #[cfg(feature = "interpreter")]
 use syx_codegen::{CompiledProgram, FunctionUnit, Instruction};
 use syx_diagnostics::{Span, SyxDiagnostic, SyxResult};
-use syx_stdlib::{method_from_index, HostFnId, MethodId, NumericKind};
+use syx_stdlib::{
+    bit_width, is_integer, method_from_index, resolve_alias, HostFnId, MethodId, NumericKind,
+    PLATFORM_INT,
+};
 
 pub mod actor_mailbox;
 mod async_iter_hosts;
@@ -2820,6 +2823,24 @@ impl VmInstance {
             ));
         }
         if let Some(k) = syx_stdlib::NumericKind::from_byte(kind) {
+            // `i8 += 10` lowers NumericAdd(I64) with lhs I8; honor storage width wrap
+            // (parity with mir-run refine + native syx_rt_add operand kind).
+            let k = {
+                let tagged = resolve_alias(k);
+                match value_kind(&a)
+                    .or_else(|| value_kind(&b))
+                    .map(resolve_alias)
+                {
+                    Some(vk)
+                        if is_integer(vk)
+                            && is_integer(tagged)
+                            && bit_width(vk) < bit_width(tagged) =>
+                    {
+                        vk
+                    }
+                    _ => tagged,
+                }
+            };
             if let Some(r) = f(k, &a, &b) {
                 self.stack.push(r);
             } else {
@@ -2899,7 +2920,18 @@ impl VmInstance {
     fn binop_i32<F: Fn(i32, i32) -> i32>(&mut self, f: F) {
         let b = self.stack.pop().unwrap_or(Value::I32(0));
         let a = self.stack.pop().unwrap_or(Value::I32(0));
-        self.stack.push(Value::I32(f(a.as_i32(), b.as_i32())));
+        // Preserve fixed-width storage (i8/u8/…) so `120i8 + 10` wraps to -126,
+        // matching mir-run/native and comprehensive_demo int8_wrap.
+        let kind = value_kind(&a)
+            .or_else(|| value_kind(&b))
+            .map(resolve_alias)
+            .unwrap_or(PLATFORM_INT);
+        let bits = f(a.as_i32(), b.as_i32()) as i64 as u64;
+        if is_integer(kind) && bit_width(kind) < bit_width(PLATFORM_INT) {
+            self.stack.push(value_from_numeric(kind, bits));
+        } else {
+            self.stack.push(Value::I32(bits as i32));
+        }
     }
 
     fn binop_i32_cmp<F: Fn(i32, i32) -> bool>(&mut self, f: F) {

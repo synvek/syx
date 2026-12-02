@@ -213,8 +213,7 @@ pub fn install_native_module(module: &MirModule) -> Arc<NativeRunContext> {
     install_native_task_hosts();
     install_native_unified_gc_bridge();
     install_native_gui_handler();
-    #[cfg(feature = "http")]
-    install_native_http_handler();
+    install_aot_http_handler();
     let ctx = NativeRunContext::with_module(Arc::new(module.clone()));
     ctx.clear_ephemeral();
     set_current_ctx(Arc::clone(&ctx));
@@ -232,16 +231,11 @@ fn install_native_gui_handler() {
     });
 }
 
-#[cfg(feature = "http")]
-fn native_http_serve_handler(handler: &str, req: &Value) -> SyxResult<Value> {
-    crate::abi::run_native_mir_handler(handler, req)
-}
-
-#[cfg(feature = "http")]
-fn install_native_http_handler() {
+/// Wire AOT HTTP serve → `syx-runtime-core` (reachable from `syx-host-http` without `syx-vm/http`).
+pub(crate) fn install_aot_http_handler() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        syx_vm::register_native_http_handler(native_http_serve_handler);
+        syx_runtime_core::register_aot_http_handler(crate::abi::aot_http_serve_handler);
     });
 }
 
@@ -381,6 +375,49 @@ fn spawn_mir_task(ctx: Arc<NativeRunContext>, name: &str, args: Vec<Value>) -> S
         })();
         syx_async::clear_current_task_cancel();
         let _ = done_tx.send(result);
+    });
+    Ok(handle.to_value())
+}
+
+/// AOT TaskSpawn: empty-runtime installs have no MIR fn table — run registered native body.
+#[cfg(feature = "async-runtime")]
+pub fn spawn_native_fn_task(
+    ctx: Arc<NativeRunContext>,
+    native: extern "C" fn() -> i32,
+    args: Vec<Value>,
+) -> SyxResult<Value> {
+    let (done_tx, done_rx): (Sender<SyxResult<Value>>, Receiver<SyxResult<Value>>) =
+        crossbeam_channel::unbounded();
+    let handle = Arc::new(TaskHandle::new(done_rx));
+    let cancel = handle.cancel.clone();
+    ctx.tasks.register(Arc::clone(&handle));
+    let bridge = native_vm_runtime_for(Arc::clone(&ctx));
+    let ctx_thread = Arc::clone(&ctx);
+    pool().spawn(move || {
+        set_current_ctx(Arc::clone(&ctx_thread));
+        if cancel.is_cancelled() {
+            let _ = done_tx.send(Err(rt_error_at(
+                "Task cancelled",
+                None,
+                Span::DUMMY,
+                "C004",
+            )));
+            return;
+        }
+        syx_async::set_current_task_cancel(cancel.clone());
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            crate::abi::with_native_rt_for_task(bridge, args, native)
+        }));
+        syx_async::clear_current_task_cancel();
+        let _ = done_tx.send(match result {
+            Ok(v) => Ok(v),
+            Err(_) => Err(rt_error_at(
+                "Task native body panicked",
+                None,
+                Span::DUMMY,
+                "R010",
+            )),
+        });
     });
     Ok(handle.to_value())
 }

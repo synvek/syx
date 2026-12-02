@@ -1613,7 +1613,7 @@
 
 ### Truth M3 W51 M3-E02 Permission Grants Thin Start（ADR-310 · 已交）
 
-- **主轴 / Roadmap ID：** `M3-E02` — opt-in 权限沙箱 + `--allow-net` / `SYX_ALLOW_NET` + 未授权负例
+- **主轴 / Roadmap ID：** `M3-E02` — 权限沙箱 + `--allow-net` / `SYX_ALLOW_NET` + 未授权负例（窗口当时为 opt-in；**现行产品：C-5h default-on**，见 `docs/capability-sandbox-policy-v0.md`）
 - **钉测：** `m3_e02_permission_grants`；指纹 `permission-grants-v0:allow-net-cli`；诊断 `S024`（W52 起）
 - **EC：** EC-M3-3 仍 `[ ]`；`M3-E02` `[~]`；≠ 五域 GA；≠ E03；≠ M3 退出
 - **冻结声明：** 无五域 default-deny GA / 无 `syx.toml` `[permissions]` 全解析 / 无 EC-M3-3 / 无 M3 退出

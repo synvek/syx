@@ -937,19 +937,9 @@ pub extern "C" fn syx_rt_string_len(ptr: i64) -> i32 {
     rt_direct_exec(syx_mir_run::op::POP, 0, 0)
 }
 
-/// W418: Task wire first-slice — fail-closed; no MIR opcode fallback.
+/// W418: Task.cancel still fail-closed (no MIR opcode fallback).
 pub(crate) fn task_cancel_or_fail_closed() -> i32 {
     panic!("syx_rt_task_cancel: no-native / no MIR (W418 Task wire)");
-}
-
-/// W418: Task wire first-slice — fail-closed; no MIR opcode fallback.
-pub(crate) fn task_join_or_fail_closed(_a: i32) -> i32 {
-    panic!("syx_rt_task_join: no-native / no MIR (W418 Task wire)");
-}
-
-/// W418: Task wire first-slice — fail-closed; no MIR opcode fallback.
-pub(crate) fn task_spawn_or_fail_closed(_a: i32) -> i32 {
-    panic!("syx_rt_task_spawn: no-native / no MIR (W418 Task wire)");
 }
 
 #[no_mangle]
@@ -958,13 +948,13 @@ pub extern "C" fn syx_rt_task_cancel(_a: i32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn syx_rt_task_join(a: i32) -> i32 {
-    task_join_or_fail_closed(a)
+pub extern "C" fn syx_rt_task_join(_a: i32) -> i32 {
+    crate::abi::rt_task_join_native()
 }
 
 #[no_mangle]
 pub extern "C" fn syx_rt_task_spawn(a: i32) -> i32 {
-    task_spawn_or_fail_closed(a)
+    crate::abi::rt_task_spawn_native(a)
 }
 
 #[no_mangle]
@@ -1243,25 +1233,13 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "syx_rt_task_spawn: no-native")]
-    fn task_spawn_fail_closed_no_mir_direct_exec() {
-        let _ = task_spawn_or_fail_closed(0);
-    }
-
-    #[test]
-    #[should_panic(expected = "syx_rt_task_join: no-native")]
-    fn task_join_fail_closed_no_mir_direct_exec() {
-        let _ = task_join_or_fail_closed(0);
-    }
-
-    #[test]
     #[should_panic(expected = "syx_rt_task_cancel: no-native")]
     fn task_cancel_fail_closed_no_mir_direct_exec() {
         let _ = task_cancel_or_fail_closed();
     }
 
     #[test]
-    fn task_stubs_source_has_no_rt_direct_exec() {
+    fn task_spawn_join_wire_to_abi_helpers() {
         let src = include_str!("llvm_stubs.rs");
         let start = src
             .find("fn task_cancel_or_fail_closed")
@@ -1271,16 +1249,13 @@ mod tests {
             .unwrap_or(src.len());
         let task_region = &src[start..end];
         assert!(
-            task_region.contains("no-native") && task_region.contains("panic!"),
-            "Task helpers must fail-closed (W418)"
+            task_region.contains("rt_task_spawn_native")
+                && task_region.contains("rt_task_join_native"),
+            "TaskSpawn/Join must wire to abi helpers (W418 deepen)"
         );
         assert!(
             !task_region.contains("rt_direct_exec("),
             "Task stubs must not call rt_direct_exec (W418)"
-        );
-        assert!(
-            !task_region.contains("TASK_SPAWN") && !task_region.contains("TASK_JOIN"),
-            "Task stubs must not reference TASK_* MIR opcodes (W418)"
         );
     }
 

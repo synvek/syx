@@ -511,6 +511,33 @@ pub struct MirModule {
 }
 
 /// Borrow [`MirModule::aot_export_roots`] as `&str` refs for emit/compact helpers.
+///
+/// Also keeps functions whose names appear as `ConstStr` (e.g. `Http.serve(..., "hnHandle")`
+/// / GUI click handlers) so empty-runtime AOT still `register_native_fn` them.
 pub fn mir_module_aot_export_root_refs(module: &MirModule) -> Vec<&str> {
-    module.aot_export_roots.iter().map(|s| s.as_str()).collect()
+    let mut roots: Vec<&str> = module.aot_export_roots.iter().map(|s| s.as_str()).collect();
+    let name_set: std::collections::HashSet<&str> =
+        module.functions.iter().map(|f| f.name.as_str()).collect();
+    let mut push_if_fn = |s: &str| {
+        if name_set.contains(s) && !roots.contains(&s) {
+            if let Some(f) = module.functions.iter().find(|f| f.name.as_str() == s) {
+                roots.push(f.name.as_str());
+            }
+        }
+    };
+    for f in &module.functions {
+        for instr in &f.instructions {
+            if let MirOp::ConstStr(s) = &instr.op {
+                push_if_fn(s.as_str());
+            }
+        }
+        for block in &f.blocks {
+            for instr in &block.instructions {
+                if let MirOp::ConstStr(s) = &instr.op {
+                    push_if_fn(s.as_str());
+                }
+            }
+        }
+    }
+    roots
 }

@@ -9,7 +9,7 @@
 #
 # Env:
 #   SYX_NATIVE_SHAKE_TARGET_DIR  — cargo target dir (default: <repo>/target/native-host-shake)
-#   SYX_NATIVE_ASYNC=1|true      — include async-runtime in slim rt features
+#   SYX_NATIVE_ASYNC=0|false     — omit async-runtime (default includes it for Task/Http.serve)
 $ErrorActionPreference = "Stop"
 
 function Get-RepoRoot {
@@ -37,10 +37,10 @@ if ([string]::IsNullOrWhiteSpace($TargetDir)) {
     $TargetDir = Join-Path $Root "target\native-host-shake"
 }
 
-$Features = "file"
+$Features = "async-runtime,file"
 $async = $env:SYX_NATIVE_ASYNC
-if ($async -eq "1" -or ($async -and $async.Equals("true", [System.StringComparison]::OrdinalIgnoreCase))) {
-    $Features = "async-runtime,file"
+if ($async -eq "0" -or ($async -and $async.Equals("false", [System.StringComparison]::OrdinalIgnoreCase))) {
+    $Features = "file"
 }
 
 $cargoArgs = @(

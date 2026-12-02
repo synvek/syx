@@ -8,9 +8,15 @@ syx 处于开发期：**FAIL 与 SKIP 是有效覆盖**（暴露编译器/标准
 
 ## 运行
 
+权限沙箱 **默认开启（C-5h）**：本套件会触碰 `fs` / `env` / `net` / `process` 等 HostFn，未授予时编译期 **S024**。本地可按需授予，或临时退出沙箱：
+
 ```bash
 # 在仓库根目录（stdlib.time_path 的 FilePath.exists 用例以此为前提）
-./target/release/syx run examples/comprehensive_demo
+./target/release/syx run --allow-fs --allow-env --allow-net --allow-process \
+  examples/comprehensive_demo
+
+# 或退出沙箱（仅本地实验）
+./target/release/syx run --no-permission-sandbox examples/comprehensive_demo
 
 # 三后端一键验证（VM 完整报告 + native staging 构建验证 + wasm 失败记录）
 bash examples/comprehensive_demo/run_all.sh
@@ -31,11 +37,14 @@ bash examples/comprehensive_demo/run_all.sh
 示例：
 
 ```bash
-syx run examples/comprehensive_demo -- --only basics,strings
-syx run examples/comprehensive_demo -- --skip host.net
-syx run examples/comprehensive_demo -- --backend native   # 全部 SKIP（见后端矩阵）
-syx run examples/comprehensive_demo -- --list
+syx run --allow-fs --allow-env --allow-net --allow-process \
+  examples/comprehensive_demo -- --only basics,strings
+syx run --no-permission-sandbox examples/comprehensive_demo -- --skip host.net
+syx run --no-permission-sandbox examples/comprehensive_demo -- --backend native
+syx run --no-permission-sandbox examples/comprehensive_demo -- --list
 ```
+
+说明：`--allow-*` / `--no-permission-sandbox` 是 **syx 工具链全局选项**（写在路径前）；`--only` / `--backend` 等是 demo 程序参数（写在 `--` 之后）。
 
 ## 目录结构
 

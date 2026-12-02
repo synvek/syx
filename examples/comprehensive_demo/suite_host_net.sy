@@ -14,43 +14,26 @@ func hnHandle(req: Object) -> HTTPResponse {
     return Http.response(404, {"error": "nf"})
 }
 
-func hnIsSyxRun() -> Bool {
-    let argv = Process.args()
-    var i = 0
-    while i < argv.count {
-        if argv[i] == "run" { return true }
-        i = i + 1
-    }
-    return false
-}
-
 func runHostNet() -> (Int, Int, Int) {
     beginSuite("host.net")
 
-    // HTTP 回环依赖 Task.spawn；native AOT 上 TaskSpawn 仍 W418 fail-closed（会进程 panic）。
-    if hnIsSyxRun() {
-        let t = Task { Http.serve("127.0.0.1", 18765, "hnHandle") }
-        Time.sleepMs(ms: 200)
+    // HTTP 回环：VM / native（TaskSpawn + shake-http）均应执行；body 空串为已知 FAIL。
+    let t = Task { Http.serve("127.0.0.1", 18765, "hnHandle") }
+    Time.sleepMs(ms: 200)
 
-        let resp = Http.get(url: "http://127.0.0.1:18765/health")
-        check("http_status_200", resp.status == 200)
+    let resp = Http.get(url: "http://127.0.0.1:18765/health")
+    check("http_status_200", resp.status == 200)
 
-        // 响应 body：应含 status ok；当前实测为空，FAIL 为有效覆盖
-        let bodyStr = "\(resp.body)"
-        checkMsg("http_body", bodyStr.count > 0, "body 为空（Object 响应体未序列化）")
+    // 响应 body：应含 status ok；当前实测为空，FAIL 为有效覆盖
+    let bodyStr = "\(resp.body)"
+    checkMsg("http_body", bodyStr.count > 0, "body 为空（Object 响应体未序列化）")
 
-        // 路由 404
-        let nf = Http.get(url: "http://127.0.0.1:18765/nope")
-        check("http_status_404", nf.status == 404)
+    // 路由 404
+    let nf = Http.get(url: "http://127.0.0.1:18765/nope")
+    check("http_status_404", nf.status == 404)
 
-        Http.shutdown()
-        check("http_shutdown", true)
-    } else {
-        skipCase("http_status_200", "native AOT TaskSpawn W418 fail-closed")
-        skipCase("http_body", "同上")
-        skipCase("http_status_404", "同上")
-        skipCase("http_shutdown", "同上")
-    }
+    Http.shutdown()
+    check("http_shutdown", true)
 
     // TCP M0：bind 返回整数句柄
     let h = TcpListener.bind(host: "127.0.0.1", port: 18767)
@@ -63,19 +46,13 @@ func runHostNet() -> (Int, Int, Int) {
     TcpListener.close(handle: h)
     check("tcp_close", true)
 
-    if hnIsSyxRun() {
-        // Url.build：base + path（native shake 未链 http → V081 进程退出）
-        let built = Url.build(base: "https://api.example.com", path: "/v1", query: {"q": "syx"})
-        let builtStr = "\(built)"
-        check("url_build_base", builtStr.hasPrefix("https://api.example.com/v1"))
+    // Url.build：base + path；query 丢弃为已知 FAIL（shake-http 已注册 Url*）
+    let built = Url.build(base: "https://api.example.com", path: "/v1", query: {"q": "syx"})
+    let builtStr = "\(built)"
+    check("url_build_base", builtStr.hasPrefix("https://api.example.com/v1"))
 
-        // Url.build：query 应拼接；当前实测丢弃，FAIL 为有效覆盖
-        let parts = builtStr.split("?")
-        checkMsg("url_build_query", parts.count == 2, "query 被丢弃：\(builtStr)")
-    } else {
-        skipCase("url_build_base", "native AOT 未链 http（Url.build → V081）")
-        skipCase("url_build_query", "同上")
-    }
+    let parts = builtStr.split("?")
+    checkMsg("url_build_query", parts.count == 2, "query 被丢弃：\(builtStr)")
 
     // 已知缺口
     skipCase("http_post", "Http.post/fetch 远程请求未纳入回环验证")

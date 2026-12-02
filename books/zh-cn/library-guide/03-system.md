@@ -2,6 +2,8 @@
 
 **实现状态：** `ProcessInfo` cpu/mem/user/hostname/uptime/disk/load/`primaryIpv4` **已实现**（失败抛 `SystemError`）；**不是** 完整 sysinfo。文件 I/O 与路径辅助同属 `import System` 聚合（`File`、`FilePath`、`Env`、process 辅助）。R-47：`Env` 为无 case 命名空间 enum；`FilePath` 为值类型 `struct`（`rawValue`）+ 实例方法，并保留 String 静态桥。
 
+**权限（C-5h）：** HostFn 沙箱 **默认开**。`Env.*` 需 `--allow-env`；`File.*` 需 `--allow-fs`；进程 spawn/exec 需 `--allow-process`。未授予 → **S024**。详见 [System I/O 与 Networking](05-system-networking.md) 与 [UsageGuide § 权限沙箱](../../../docs/zh/9_UsageGuide.zh-CN.md#权限沙箱)。
+
 ```syx
 import System
 

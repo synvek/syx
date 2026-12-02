@@ -26,27 +26,14 @@ func runConcurrency() -> (Int, Int, Int) {
     skipCase("task_detached", "Task.detached MIR004")
     skipCase("async_await_result", "Task+await MIR004")
 
-    // actor：syx run（VM）PASS；native 产物里 Actor 字段态仍为 nil，bump 会 R003 退出。
-    // 判别：`syx run` 时 Process.args 形如 [syx, run, …]；native 可执行文件无 "run" 槽。
-    let argv = Process.args()
-    var isSyxRun = false
-    var ai = 0
-    while ai < argv.count {
-        if argv[ai] == "run" { isSyxRun = true }
-        ai = ai + 1
-    }
-    if isSyxRun {
-        let c = CcCounter(value: 5)
-        let c0: Int = c.current()
-        check("actor_init", c0 == 5)
-        c.increment()
-        c.increment()
-        let c1: Int = c.current()
-        check("actor_increment", c1 == 7)
-    } else {
-        skipCase("actor_init", "native AOT actor 字段态未接通（current→nil）")
-        skipCase("actor_increment", "同上；避免 Nil+1 R003 进程退出")
-    }
+    // actor：VM / native（ActorRegister 已接通）均应 PASS。
+    let c = CcCounter(value: 5)
+    let c0: Int = c.current()
+    check("actor_init", c0 == 5)
+    c.increment()
+    c.increment()
+    let c1: Int = c.current()
+    check("actor_increment", c1 == 7)
 
     // Channel.create：有界通道 count/capacity
     // import class 实例方法返回类型可能是 InferenceVar，先绑到显式 Int/Bool 再比较
