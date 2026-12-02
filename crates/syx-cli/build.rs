@@ -39,7 +39,7 @@ fn link_windows_libxml2_zlib() {
         return;
     }
     println!("cargo:rustc-link-search=native={}", lib.display());
-    for name in ["zlib", "zs", "z", "zlibstatic", "zlibstat"] {
+    for name in ["zlib", "libzs", "zs", "z", "zlibstatic", "zlibstat"] {
         let path = lib.join(format!("{name}.lib"));
         if path.is_file() {
             println!("cargo:rerun-if-changed={}", path.display());
@@ -49,7 +49,7 @@ fn link_windows_libxml2_zlib() {
     }
     println!(
         "cargo:warning=syx-cli: full-native Windows build did not find zlib.lib \
-         (or zs/z/zlibstatic) under {}; static libxml2 may fail with unresolved gz*",
+         (or libzs/zs/z/zlibstatic) under {}; static libxml2 may fail with unresolved gz*",
         lib.display()
     );
 }

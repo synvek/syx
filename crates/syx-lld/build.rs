@@ -304,6 +304,7 @@ fn emit_static_libs(prefix: &Path) {
                         || name.eq_ignore_ascii_case("xml2s")
                         || name.eq_ignore_ascii_case("zstd")
                         || name.eq_ignore_ascii_case("zlib")
+                        || name.eq_ignore_ascii_case("libzs")
                         || name.eq_ignore_ascii_case("zs")
                         || name.eq_ignore_ascii_case("z")
                         || name.eq_ignore_ascii_case("zlibstatic")
@@ -368,9 +369,10 @@ fn emit_static_libs(prefix: &Path) {
         // Static libxml2 (from llvm-config --system-libs) needs these when present
         // under prefix/lib (CI copies them from vcpkg; see release.yml).
         let lib = prefix.join("lib");
-        // zlib ≥1.3.2 / vcpkg may use zlib.lib, zs.lib, z.lib, or zlibstatic.lib.
+        // vcpkg zlib 1.4 windows-static ships libzs.lib; older trees used
+        // zlib.lib / zs.lib / z.lib / zlibstatic.lib.
         let mut linked_zlib = false;
-        for name in ["zlib", "zs", "z", "zlibstatic", "zlibstat"] {
+        for name in ["zlib", "libzs", "zs", "z", "zlibstatic", "zlibstat"] {
             let path = lib.join(format!("{name}.lib"));
             if path.is_file() {
                 println!("cargo:rerun-if-changed={}", path.display());

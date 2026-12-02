@@ -265,21 +265,22 @@ jobs:
           # llvm-config --system-libs (libxml2s.lib / xml2s.lib, not deps).
           # Copy those into LLVM lib/ so the existing -L path finds them.
           # Prefer a canonical zlib.lib name for build.rs discovery.
+          # vcpkg zlib 1.4 + windows-static currently ships `libzs.lib` (not zlib/zs).
           ZLIB_SRC=""
-          for cand in zlib zs z zlibstatic zlibstat; do
+          for cand in zlib libzs zs z zlibstatic zlibstat; do
             if [ -f "${LIB_DIR}/${cand}.lib" ]; then
               ZLIB_SRC="${LIB_DIR}/${cand}.lib"
               break
             fi
           done
           if [ -z "${ZLIB_SRC}" ]; then
-            echo "ERROR: no zlib static .lib (zlib/zs/z/zlibstatic) under ${LIB_DIR}" >&2
+            echo "ERROR: no zlib static .lib (zlib/libzs/zs/z/zlibstatic) under ${LIB_DIR}" >&2
             ls -la "${LIB_DIR}" >&2 || true
             exit 1
           fi
           cp "${ZLIB_SRC}" "${LLVM_LIB_UNIX}/zlib.lib"
           echo "Installed zlib.lib from ${ZLIB_SRC}"
-          for dep in zs z zlibstatic zlibstat libiconv lzma liblzma charset iconv; do
+          for dep in libzs zs z zlibstatic zlibstat libiconv lzma liblzma charset iconv; do
             if [ -f "${LIB_DIR}/${dep}.lib" ]; then
               cp "${LIB_DIR}/${dep}.lib" "${LLVM_LIB_UNIX}/${dep}.lib"
               echo "Installed ${dep}.lib into LLVM lib/"
