@@ -7,7 +7,7 @@ use smol_str::SmolStr;
 use syx_ast::{BinOp, CallArg, ClosureBody, Expr, Literal, Stmt};
 use syx_stdlib::{
     host_fn_id_by_name, host_fn_return_type, lookup_array_method, lookup_dict_method,
-    lookup_set_method, method_return_type,
+    lookup_set_method, lookup_type_method, method_return_type,
 };
 
 pub(crate) fn type_name_is_array(name: &str) -> bool {
@@ -63,6 +63,18 @@ pub(crate) fn extension_or_hosted_return_type(
     if base.as_str() == "SyxHost" {
         if let Some(ret) = syx_host_method_return_type(method.as_str()) {
             return Some(ret);
+        }
+    }
+    // TYPE_METHODS (Crypto.sha512, DateTime.format, …) → host return type so
+    // locals get String/Int and member dispatch (e.g. `.count`) works.
+    if let Some(tm) = lookup_type_method(base.as_str(), method.as_str())
+        .or_else(|| lookup_type_method(recv_ty.as_str(), method.as_str()))
+    {
+        if let Some(host) = tm.host {
+            let ret = host_fn_return_type(host);
+            if !ret.is_empty() && ret != "Nil" && ret != "Void" && ret != "Unknown" {
+                return Some(SmolStr::new(ret));
+            }
         }
     }
     let hosted = match base.as_str() {

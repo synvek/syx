@@ -25,7 +25,9 @@ use type_checker::is_compatible;
 pub const MAX_COLLECTED_DIAGNOSTICS: usize = 64;
 
 pub use feature_gates::*;
-pub use semantic_analyzer::SemanticAnalyzer;
+pub use semantic_analyzer::{
+    clear_package_file_ranges, set_package_file_ranges, SemanticAnalyzer,
+};
 pub use semantic_type_codec::{
     demangle_mono_name, normalize_type_arg_name, simd_lanes_from_type_name, type_expr_to_id,
     type_expr_to_id_with_aliases, type_id_collection_base, type_id_to_diag_name,

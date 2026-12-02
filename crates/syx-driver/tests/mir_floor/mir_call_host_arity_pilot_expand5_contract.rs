@@ -54,7 +54,6 @@ fn expand5_table_samples_match_vm() {
         (HostFnId::DateTimeParseIso8601, 1, 1),
         (HostFnId::DateTimeFormat, 2, 1),
         (HostFnId::DateTimeTimezoneOffset, 2, 1),
-        (HostFnId::RandomNextInt64, 1, 1),
         (HostFnId::RandomFillBytes, 1, 1),
     ];
     for &(id, pop, push) in samples {
@@ -64,6 +63,11 @@ fn expand5_table_samples_match_vm() {
             "{id:?} arity"
         );
     }
+    assert_eq!(
+        host_fn_arity(idx(HostFnId::RandomNextInt64)),
+        None,
+        "RandomNextInt64 0|1-arg variable deferred"
+    );
 }
 
 #[test]

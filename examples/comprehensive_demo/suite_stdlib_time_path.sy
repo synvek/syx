@@ -33,7 +33,7 @@ func runStdlibTimePath() -> (Int, Int, Int) {
     let dtIso = "\(dt.iso)"
     check("datetime_parse_iso", dtIso.hasPrefix("2024-01-15"))
 
-    // DateTime.format：应输出 ISO 文本；当前实测原样返回 ms，FAIL 为有效覆盖
+    // DateTime.format(ms)：单参默认 ISO / RFC3339 文本
     let fmt = DateTime.format(ms: 1700000000000)
     checkMsg("datetime_format_iso", fmt.hasPrefix("2023"), "format 返回 \(fmt)（应为 2023-11-14 的 ISO 文本）")
 

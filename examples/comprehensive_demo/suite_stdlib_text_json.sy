@@ -67,7 +67,7 @@ func runStdlibTextJson() -> (Int, Int, Int) {
     let f1 = Hasher.finalize(h1)
     check("hasher_finalize_nonzero", f1 != 0)
 
-    // Hasher.combine 应改变哈希：当前实测不变（恒 FNV 偏移基），FAIL 为有效覆盖
+    // Hasher.combine：就地更新 __hasher_state，finalize 应变化
     var h2 = Hasher.newHasher()
     Hasher.combine(h2, 42)
     let f2 = Hasher.finalize(h2)

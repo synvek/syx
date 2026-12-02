@@ -469,6 +469,30 @@ impl Lexer {
                 self.advance();
             }
         }
+        // Scientific exponent: `1e10`, `-2.5e2`, `3.14E-1`. Must run before
+        // `scan_numeric_suffix` so `e2` is not mistaken for a type suffix.
+        if matches!(self.peek(), 'e' | 'E') {
+            let exp_sign = self.peek_next();
+            let digits_at = if exp_sign == '+' || exp_sign == '-' {
+                self.current + 2
+            } else {
+                self.current + 1
+            };
+            let has_exp_digits = self
+                .chars
+                .get(digits_at)
+                .is_some_and(|c| c.is_ascii_digit());
+            if has_exp_digits {
+                is_float = true;
+                self.advance(); // e/E
+                if matches!(self.peek(), '+' | '-') {
+                    self.advance();
+                }
+                while self.peek().is_ascii_digit() || self.peek() == '_' {
+                    self.advance();
+                }
+            }
+        }
         let numeric_end = self.current;
         let suffix = self.scan_numeric_suffix();
         let numeric_text: String = self.chars[self.start..numeric_end]
@@ -815,6 +839,37 @@ mod tests {
         assert!(
             msg.contains("Unexpected") || msg.contains("😀"),
             "unexpected diagnostic: {msg}"
+        );
+    }
+
+    #[test]
+    fn lexes_scientific_float_literals() {
+        let tokens = Lexer::from_str("test.sy", "2.5e2 1e10 3.14E-1")
+            .scan_all()
+            .unwrap();
+        let doubles: Vec<f64> = tokens
+            .iter()
+            .filter_map(|t| match &t.kind {
+                TokenKind::Double(v, None) => Some(*v),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(doubles.len(), 3, "tokens: {:?}", tokens.iter().map(|t| &t.kind).collect::<Vec<_>>());
+        assert!((doubles[0] - 250.0).abs() < 1e-9);
+        assert!((doubles[1] - 1e10).abs() < 1.0);
+        assert!((doubles[2] - 0.314).abs() < 1e-9);
+    }
+
+    #[test]
+    fn lexes_float32_suffix_not_as_exponent() {
+        let tokens = Lexer::from_str("test.sy", "3.14f32").scan_all().unwrap();
+        assert!(
+            tokens.iter().any(|t| matches!(
+                &t.kind,
+                TokenKind::Double(v, Some(suf)) if (*v - 3.14).abs() < 1e-9 && suf == "f32"
+            )),
+            "tokens: {:?}",
+            tokens.iter().map(|t| &t.kind).collect::<Vec<_>>()
         );
     }
 }

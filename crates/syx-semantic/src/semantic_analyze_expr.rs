@@ -248,6 +248,7 @@ impl SemanticAnalyzer {
                     return Ok(ty);
                 }
                 if let Some(ty) = self.globals.get(name).map(|s| s.ty.clone()) {
+                    self.check_private_same_file(name.as_str(), *span)?;
                     return Ok(self.deref_type(&ty));
                 }
                 Err(self.error_at(format!("Undefined identifier '{name}'"), *span, "S002"))

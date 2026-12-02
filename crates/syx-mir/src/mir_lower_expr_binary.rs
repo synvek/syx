@@ -60,6 +60,122 @@ pub(crate) fn lower_expr_binary(
         ctx.active_block = end_block;
         return;
     }
+    // Short-circuit `&&` / `||` (JumpIfFalse pops the condition).
+    // Continue from `active_block` after LHS/RHS — nested splits must not
+    // leave jumps on a stale block (MIR002).
+    if *op == BinOp::And {
+        lower_expr(left, dest, ctx, block);
+        let cur = ctx.active_block;
+        let rhs_block = ctx.fresh_block();
+        let false_block = ctx.fresh_block();
+        let end_block = ctx.fresh_block();
+        ctx.emit(
+            cur,
+            MirInstr {
+                dest: None,
+                op: MirOp::JumpIfFalse(false_block),
+                span: None,
+            },
+        );
+        ctx.emit(
+            cur,
+            MirInstr {
+                dest: None,
+                op: MirOp::Jump(rhs_block),
+                span: None,
+            },
+        );
+        ctx.link(cur, false_block);
+        ctx.link(cur, rhs_block);
+        ctx.active_block = rhs_block;
+        lower_expr(right, dest, ctx, rhs_block);
+        let rhs_end = ctx.active_block;
+        ctx.emit(
+            rhs_end,
+            MirInstr {
+                dest: None,
+                op: MirOp::Jump(end_block),
+                span: None,
+            },
+        );
+        ctx.link(rhs_end, end_block);
+        ctx.emit(
+            false_block,
+            MirInstr {
+                dest: Some(dest),
+                op: MirOp::ConstBool(false),
+                span: None,
+            },
+        );
+        ctx.emit(
+            false_block,
+            MirInstr {
+                dest: None,
+                op: MirOp::Jump(end_block),
+                span: None,
+            },
+        );
+        ctx.link(false_block, end_block);
+        ctx.active_block = end_block;
+        return;
+    }
+    if *op == BinOp::Or {
+        lower_expr(left, dest, ctx, block);
+        let cur = ctx.active_block;
+        let rhs_block = ctx.fresh_block();
+        let true_block = ctx.fresh_block();
+        let end_block = ctx.fresh_block();
+        // false → evaluate RHS; true → ConstBool(true)
+        ctx.emit(
+            cur,
+            MirInstr {
+                dest: None,
+                op: MirOp::JumpIfFalse(rhs_block),
+                span: None,
+            },
+        );
+        ctx.emit(
+            cur,
+            MirInstr {
+                dest: None,
+                op: MirOp::Jump(true_block),
+                span: None,
+            },
+        );
+        ctx.link(cur, rhs_block);
+        ctx.link(cur, true_block);
+        ctx.emit(
+            true_block,
+            MirInstr {
+                dest: Some(dest),
+                op: MirOp::ConstBool(true),
+                span: None,
+            },
+        );
+        ctx.emit(
+            true_block,
+            MirInstr {
+                dest: None,
+                op: MirOp::Jump(end_block),
+                span: None,
+            },
+        );
+        ctx.link(true_block, end_block);
+        ctx.active_block = rhs_block;
+        lower_expr(right, dest, ctx, rhs_block);
+        let rhs_end = ctx.active_block;
+        ctx.emit(
+            rhs_end,
+            MirInstr {
+                dest: None,
+                op: MirOp::Jump(end_block),
+                span: None,
+            },
+        );
+        ctx.link(rhs_end, end_block);
+        ctx.active_block = end_block;
+        return;
+    }
     lower_expr(left, dest, ctx, block);
     lower_expr(right, dest + 1, ctx, block);
     let opaque_eq = expr_is_opaque_operand(left, ctx) || expr_is_opaque_operand(right, ctx);
@@ -96,6 +212,7 @@ pub(crate) fn lower_expr_binary(
                 BinOp::Sub => MirOp::SimdSub,
                 BinOp::Mul => MirOp::SimdMul,
                 BinOp::Div => MirOp::SimdDiv,
+                BinOp::Mod => MirOp::SimdRem,
                 BinOp::Eq => MirOp::SimdEq,
                 BinOp::NotEq => MirOp::SimdNe,
                 BinOp::Lt => MirOp::SimdLt,

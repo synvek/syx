@@ -110,7 +110,11 @@ public class DateTime {
     public static func parseIso8601(text: String) -> Int {
         return Time.parseTimestampMs(s: text)
     }
-    /// Format epoch `ms` with `pattern`.
+    /// Format epoch `ms` as ISO-8601 / RFC3339.
+    public static func format(ms: Int) -> String {
+        return SyxHost.datetime_format(ms, "iso")
+    }
+    /// Format epoch `ms` with `pattern` (`"iso"` / `"rfc3339"` or chrono pattern).
     public static func format(ms: Int, pattern: String) -> String {
         return SyxHost.datetime_format(ms, pattern)
     }

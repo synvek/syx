@@ -25,6 +25,9 @@ pub(crate) fn lower_expr_call(
     let member_kind = classify_member_call(callee, ctx);
     let lower_args_early = member_kind == MemberCallKind::ArgsEarly;
     let mut unbox_targets: Vec<(SmolStr, u32)> = Vec::new();
+    // Track live block across args that split CFG (`&&`/`||`/`??`/ternary).
+    let mut block = block;
+    ctx.active_block = block;
     if lower_args_early {
         let skip_early = matches!(
             callee.as_ref(),
@@ -60,6 +63,7 @@ pub(crate) fn lower_expr_call(
                                 ctx.alloc_local(&SmolStr::new(format!("__syx_cell_{i}")));
                             let r = ctx.fresh_reg();
                             ctx.lower_mut_ref_cell(r, target, block);
+                            block = ctx.active_block;
                             ctx.emit(
                                 block,
                                 MirInstr {
@@ -83,6 +87,7 @@ pub(crate) fn lower_expr_call(
                 }
                 let r = ctx.fresh_reg();
                 lower_expr(&arg.value, r, ctx, block);
+                block = ctx.active_block;
             }
         }
     }
@@ -115,8 +120,9 @@ pub(crate) fn lower_expr_call(
             if let Some((root_type, property, optional)) = keypath_from_callee(callee) {
                 if let Some(arg) = args.first() {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    let cur = ctx.active_block;
                     ctx.emit(
-                        block,
+                        cur,
                         MirInstr {
                             dest: None,
                             op: MirOp::ConstStr(root_type.to_string()),
@@ -124,7 +130,7 @@ pub(crate) fn lower_expr_call(
                         },
                     );
                     ctx.emit(
-                        block,
+                        cur,
                         MirInstr {
                             dest: None,
                             op: MirOp::ConstStr(property.to_string()),
@@ -132,7 +138,7 @@ pub(crate) fn lower_expr_call(
                         },
                     );
                     ctx.emit(
-                        block,
+                        cur,
                         MirInstr {
                             dest: None,
                             op: MirOp::ConstBool(optional),
@@ -140,13 +146,14 @@ pub(crate) fn lower_expr_call(
                         },
                     );
                     ctx.emit(
-                        block,
+                        cur,
                         MirInstr {
                             dest: Some(dest),
                             op: MirOp::CallHost(host_fn_index(HostFnId::KeyPathGet)),
                             span: None,
                         },
                     );
+                    ctx.active_block = cur;
                     return;
                 }
             }

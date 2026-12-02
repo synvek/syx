@@ -301,6 +301,7 @@ impl SemanticAnalyzer {
                         ));
                     }
                     self.check_prelude_name_shadow(name, *span, "function");
+                    self.symbol_decl_spans.insert(name.clone(), span.start);
                     self.collect_function_isolation(name, attrs);
                     if throws_type.is_some() {
                         self.throwing_functions

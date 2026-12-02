@@ -18,8 +18,8 @@ use syx_stdlib::{
 use crate::http;
 use crate::script_hosts;
 use crate::{
-    combine_value, finalize_state, hasher_from_value, hasher_value, platform_int_value,
-    try_numeric_cast, HasherState, HostFn, Value,
+    combine_value, finalize_state, hasher_from_value, hasher_value, hasher_write_state,
+    platform_int_value, try_numeric_cast, HasherState, HostFn, Value,
 };
 
 static TCP_NEXT_HANDLE: AtomicI64 = AtomicI64::new(1);
@@ -1515,7 +1515,12 @@ pub fn host_hasher_combine(stack: &mut Vec<Value>) -> SyxResult<()> {
     let hasher = stack.pop().unwrap_or(Value::Nil);
     let mut state = hasher_from_value(&hasher);
     combine_value(&mut state, &value);
-    stack.push(hasher_value(&state));
+    if hasher_write_state(&hasher, &state) {
+        // In-place update visible through shared ObjectRef; return same handle.
+        stack.push(hasher);
+    } else {
+        stack.push(hasher_value(&state));
+    }
     Ok(())
 }
 
@@ -1570,6 +1575,12 @@ fn bytes_to_hex(bytes: &[u8]) -> String {
 
 pub fn host_random_next_int64(stack: &mut Vec<Value>) -> SyxResult<()> {
     use rand::Rng;
+    // Zero-arg `Random.nextInt()`: full-range signed Int (parity with nextUInt64).
+    if stack.is_empty() {
+        let n: i64 = rand::thread_rng().gen();
+        stack.push(Value::I64(n));
+        return Ok(());
+    }
     let max = stack.pop().unwrap_or(Value::I64(0)).as_i64();
     if max <= 0 {
         stack.push(Value::I64(0));

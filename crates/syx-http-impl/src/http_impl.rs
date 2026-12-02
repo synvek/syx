@@ -181,15 +181,38 @@ fn apply_headers(req: RequestBuilder, headers: &Value) -> RequestBuilder {
     builder
 }
 
+/// Unwrap HeapSlot / MutRefCell / ObjectRef so Dict/Object payloads from the VM
+/// are visible to URL/body serializers (heap-v4 often wraps literal maps).
+fn unwrap_value_for_http(v: &Value) -> Value {
+    let mut cur = Value::resolve_heap_slot(v);
+    if let Some(inner) = Value::mut_ref_cell_inner(&cur) {
+        cur = unwrap_value_for_http(&inner);
+    }
+    match &cur {
+        Value::ObjectRef { .. } => {
+            if let Some(fields) = Value::object_ref_user_fields(&cur) {
+                let mut map = HashMap::new();
+                for (k, val) in fields {
+                    map.insert(k, unwrap_value_for_http(&val));
+                }
+                Value::Object(map)
+            } else {
+                cur
+            }
+        }
+        _ => cur,
+    }
+}
+
 fn append_query(url: &str, query: &Value) -> SyxResult<String> {
-    let (Value::Object(map) | Value::Dict(map)) = query else {
+    let query = unwrap_value_for_http(query);
+    let (Value::Object(map) | Value::Dict(map)) = &query else {
         return Ok(url.to_string());
     };
-    if map.is_empty() {
-        return Ok(url.to_string());
-    }
+    // Skip runtime metadata keys (e.g. __object_id) that are not query params.
     let pairs: Vec<String> = map
         .iter()
+        .filter(|(k, _)| !k.starts_with("__"))
         .map(|(k, v)| {
             format!(
                 "{}={}",
@@ -198,6 +221,9 @@ fn append_query(url: &str, query: &Value) -> SyxResult<String> {
             )
         })
         .collect();
+    if pairs.is_empty() {
+        return Ok(url.to_string());
+    }
     let sep = if url.contains('?') { '&' } else { '?' };
     Ok(format!("{url}{sep}{}", pairs.join("&")))
 }
@@ -207,7 +233,8 @@ fn urlencoding_encode(s: &str) -> String {
 }
 
 fn body_for_request(body: &Value) -> (String, bool) {
-    match body {
+    let body = unwrap_value_for_http(body);
+    match &body {
         Value::Object(map) | Value::Dict(map) => (
             serde_json::to_string(&value_to_json(&Value::Object(map.clone())))
                 .unwrap_or_else(|_| "{}".into()),
@@ -769,7 +796,8 @@ fn body_to_response_string(map: &HashMap<String, Value>) -> String {
 }
 
 fn value_to_response_string(v: &Value) -> String {
-    match v {
+    let v = unwrap_value_for_http(v);
+    match &v {
         Value::Str(s) => s.clone(),
         Value::Object(map) | Value::Dict(map) => body_to_response_string(map),
         other => other.as_str(),
@@ -1958,7 +1986,8 @@ pub fn host_url_build(stack: &mut Vec<Value>) -> SyxResult<()> {
 }
 
 fn value_to_json(v: &Value) -> serde_json::Value {
-    match v {
+    let v = unwrap_value_for_http(v);
+    match &v {
         Value::Nil => serde_json::Value::Null,
         Value::Bool(b) => serde_json::Value::Bool(*b),
         v if syx_runtime_core::display_numeric(v).is_some() => serde_json::json!(v.as_i64()),
@@ -1969,6 +1998,9 @@ fn value_to_json(v: &Value) -> serde_json::Value {
         Value::Dict(map) | Value::Object(map) => {
             let mut obj = serde_json::Map::new();
             for (k, val) in map {
+                if k.starts_with("__") && k != "__tag" {
+                    continue;
+                }
                 obj.insert(k.clone(), value_to_json(val));
             }
             serde_json::Value::Object(obj)

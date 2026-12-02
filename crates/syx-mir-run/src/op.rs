@@ -183,3 +183,5 @@ pub const SHL: u32 = 169;
 pub const SHR: u32 = 170;
 /// Integer narrowing / numeric conversion (`from` in `a`, `to` in `b`).
 pub const NUMERIC_CAST: u32 = 171;
+/// Lane-wise SIMD remainder (`%`).
+pub const SIMD_REM: u32 = 172;

@@ -1484,6 +1484,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
             aot::SIMD_SUB => Some(op::SIMD_SUB),
             aot::SIMD_MUL => Some(op::SIMD_MUL),
             aot::SIMD_DIV => Some(op::SIMD_DIV),
+            aot::SIMD_REM => Some(op::SIMD_REM),
             aot::SIMD_EQ => Some(op::SIMD_EQ),
             aot::SIMD_LT => Some(op::SIMD_LT),
             aot::SIMD_GT => Some(op::SIMD_GT),
@@ -1876,6 +1877,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
             | aot::SIMD_SUB
             | aot::SIMD_MUL
             | aot::SIMD_DIV
+            | aot::SIMD_REM
             | aot::SIMD_EQ
             | aot::SIMD_LT
             | aot::SIMD_GT

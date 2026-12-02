@@ -30,6 +30,8 @@ pub enum MirOp {
     SimdSub,
     SimdMul,
     SimdDiv,
+    /// Lane-wise remainder (`%`); integer wrapping rem / float `%`.
+    SimdRem,
     SimdEq,
     SimdLt,
     SimdGt,

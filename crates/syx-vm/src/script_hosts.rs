@@ -120,8 +120,14 @@ pub fn host_datetime_parse(stack: &mut Vec<Value>) -> SyxResult<()> {
 
 /// Format epoch ms. Pattern `"iso"` / `"rfc3339"` / empty → RFC3339 UTC; else chrono strftime.
 pub fn host_datetime_format(stack: &mut Vec<Value>) -> SyxResult<()> {
-    let pattern = stack.pop().unwrap_or(Value::Str(String::new())).as_str();
-    let ms = stack.pop().unwrap_or(Value::I32(0)).as_i64();
+    // One-arg `DateTime.format(ms:)` → default ISO; two-arg keeps (ms, pattern) with
+    // pattern on top of the stack.
+    let top = stack.pop().unwrap_or(Value::Nil);
+    let (pattern, ms) = if stack.is_empty() {
+        ("iso".to_string(), top.as_i64())
+    } else {
+        (top.as_str(), stack.pop().unwrap_or(Value::I32(0)).as_i64())
+    };
     let dt = ms_to_datetime(ms)?;
     let out = if pattern.is_empty() || pattern == "iso" || pattern == "rfc3339" {
         dt.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)

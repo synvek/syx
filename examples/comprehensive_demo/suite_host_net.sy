@@ -1,6 +1,6 @@
 // suite_host_net.sy — 宿主网络：HTTP server/client 回环（Task + Http.serve + Http.get + Http.shutdown）、
 // 路由 404、TCP M0 整数句柄（TcpListener.bind/close、TcpSocket.connect）、Url.build。
-// 实测：Http.response 的 Object body 序列化为空；Url.build 丢弃 query。FAIL 为有效覆盖。
+// Http.response body / Url.build query 已 unwrap HeapSlot；远程 POST 等仍 SKIP。
 // 后端：vm（回环依赖宿主线程）；native/wasm 视宿主能力。前缀 Hn。
 
 import Networking
@@ -17,14 +17,14 @@ func hnHandle(req: Object) -> HTTPResponse {
 func runHostNet() -> (Int, Int, Int) {
     beginSuite("host.net")
 
-    // HTTP 回环：VM / native（TaskSpawn + shake-http）均应执行；body 空串为已知 FAIL。
+    // HTTP 回环：VM / native（TaskSpawn + shake-http）均应执行。
     let t = Task { Http.serve("127.0.0.1", 18765, "hnHandle") }
     Time.sleepMs(ms: 200)
 
     let resp = Http.get(url: "http://127.0.0.1:18765/health")
     check("http_status_200", resp.status == 200)
 
-    // 响应 body：应含 status ok；当前实测为空，FAIL 为有效覆盖
+    // 响应 body：应含 status ok
     let bodyStr = "\(resp.body)"
     checkMsg("http_body", bodyStr.count > 0, "body 为空（Object 响应体未序列化）")
 
@@ -46,7 +46,7 @@ func runHostNet() -> (Int, Int, Int) {
     TcpListener.close(handle: h)
     check("tcp_close", true)
 
-    // Url.build：base + path；query 丢弃为已知 FAIL（shake-http 已注册 Url*）
+    // Url.build：base + path + query
     let built = Url.build(base: "https://api.example.com", path: "/v1", query: {"q": "syx"})
     let builtStr = "\(built)"
     check("url_build_base", builtStr.hasPrefix("https://api.example.com/v1"))

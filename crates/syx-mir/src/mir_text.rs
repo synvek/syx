@@ -43,6 +43,7 @@ fn format_mir_op(op: &MirOp) -> String {
         MirOp::SimdSub => "SimdSub".to_string(),
         MirOp::SimdMul => "SimdMul".to_string(),
         MirOp::SimdDiv => "SimdDiv".to_string(),
+        MirOp::SimdRem => "SimdRem".to_string(),
         MirOp::SimdEq => "SimdEq".to_string(),
         MirOp::SimdLt => "SimdLt".to_string(),
         MirOp::SimdGt => "SimdGt".to_string(),

@@ -115,7 +115,7 @@ pub(crate) fn lower_function_with_params(
     }
     let blocks = ctx.blocks;
     let instructions = flatten_blocks(&blocks);
-    let local_count = ctx.locals.len() as u32;
+    let local_count = ctx.next_local_slot;
     let local_names = mir_local_names_for_slots(&ctx.locals, local_count);
     let local_types = mir_local_types_for_slots(&ctx.locals, &ctx.local_types, local_count);
     let closures = std::mem::take(&mut ctx.pending_closures);

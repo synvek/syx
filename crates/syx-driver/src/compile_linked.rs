@@ -63,7 +63,7 @@ pub fn compile_linked_with_options(path: &Path, options: &DriverOptions) -> SyxR
     }
     let current_source = if package_main {
         merge_package_unit_source(root, &manifest.main)
-            .map(|(_, s)| s)
+            .map(|(_, s, _)| s)
             .unwrap_or_default()
     } else {
         std::fs::read_to_string(path).unwrap_or_default()
@@ -79,12 +79,15 @@ pub fn compile_linked_with_options(path: &Path, options: &DriverOptions) -> SyxR
     let mut graph = ModuleGraph::default();
     // When this file is the package `main`, merge sibling `.sy` sources (no file-as-module).
     let entry_ref = if package_main {
-        let (entry_path, merged) = merge_package_unit_source(root, &manifest.main)?;
+        let (entry_path, merged, ranges) = merge_package_unit_source(root, &manifest.main)?;
+        syx_semantic::set_package_file_ranges(ranges);
         ModuleRef::from_inline(entry_path, path.display().to_string(), merged)
     } else {
+        syx_semantic::clear_package_file_ranges();
         ModuleRef::from_file(path.to_path_buf())
     };
     let mut unit = compile_module_recursive(entry_ref, root, &mut graph, &manifest, &opts)?;
+    syx_semantic::clear_package_file_ranges();
     // S3-I50: slim entry program before cache write / return (warm-floor hinge).
     syx_codegen::trim_program_to_entry_reachability(&mut unit.program);
     // R-36: `debug_source` is serde-skipped; always rehydrate from entry SourceFile.
@@ -349,11 +352,15 @@ fn strip_package_local_imports(source: &str, local_stems: &indexmap::IndexSet<St
     out
 }
 
-fn merge_package_unit_source(root: &Path, main_rel: &str) -> SyxResult<(PathBuf, String)> {
+fn merge_package_unit_source(
+    root: &Path,
+    main_rel: &str,
+) -> SyxResult<(PathBuf, String, Vec<(smol_str::SmolStr, std::ops::Range<usize>)>)> {
     let main_path = root.join(main_rel);
     let files = package_unit_sy_files(root, main_rel)?;
     let stems = package_local_stems(&files);
     let mut merged = String::new();
+    let mut ranges = Vec::new();
     for file in &files {
         let text = std::fs::read_to_string(file).map_err(|e| {
             driver_error_at(
@@ -363,14 +370,17 @@ fn merge_package_unit_source(root: &Path, main_rel: &str) -> SyxResult<(PathBuf,
                 "D001",
             )
         })?;
+        let start = merged.len();
         merged.push_str(&format!("// --- package unit: {} ---\n", file.display()));
         merged.push_str(&strip_package_local_imports(&text, &stems));
         if !merged.ends_with('\n') {
             merged.push('\n');
         }
         merged.push('\n');
+        let end = merged.len();
+        ranges.push((smol_str::SmolStr::new(file.display().to_string()), start..end));
     }
-    Ok((main_path, merged))
+    Ok((main_path, merged, ranges))
 }
 
 pub fn compile_project_with_options(
@@ -394,7 +404,8 @@ pub fn compile_project_with_options(
     }
     syx_meta::service_di_clear();
     scan_workspace_services(root, &manifest, &opts)?;
-    let (entry_path, merged_source) = merge_package_unit_source(root, &manifest.main)?;
+    let (entry_path, merged_source, ranges) = merge_package_unit_source(root, &manifest.main)?;
+    syx_semantic::set_package_file_ranges(ranges);
     let display = entry_path.display().to_string();
     let mut graph = ModuleGraph::default();
     let entry = compile_module_recursive(
@@ -403,7 +414,9 @@ pub fn compile_project_with_options(
         &mut graph,
         &manifest,
         &opts,
-    )?;
+    );
+    syx_semantic::clear_package_file_ranges();
+    let entry = entry?;
     Ok(CompiledProject {
         manifest,
         entry,

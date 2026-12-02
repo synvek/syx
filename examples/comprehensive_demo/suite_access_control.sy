@@ -1,6 +1,6 @@
 // suite_access_control.sy — 访问控制：public/internal/private 修饰符、
 // public class 成员、跨文件共享命名空间访问（ac_helper.sy）。对应语言指南第 28/29 章。
-// 实测：修饰符可解析，但 private 跨文件未强制（仍可调用），FAIL 为有效覆盖。前缀 Ac。
+// private 同文件可调用；跨文件由语义 S005 拒绝（compile-negative，本套件 SKIP）。前缀 Ac。
 
 public func acPubFn() -> Int { return 1 }
 
@@ -30,10 +30,11 @@ func runAccessControl() -> (Int, Int, Int) {
     // 跨文件 public 访问（ac_helper.sy，同包共享命名空间，无需 import）
     check("cross_file_public", acHelperPub() == 42)
 
-    // 跨文件 private 强制：acHelperPriv 在 ac_helper.sy 中声明为 private，
-    // 本文件调用应被拒绝；当前实测仍可调用（未强制），FAIL 为有效覆盖。
-    let leaked = acHelperPriv()
-    checkMsg("private_cross_file_enforcement", leaked != 7, "private 跨文件仍可调用，返回 \(leaked)")
+    // private 跨文件由语义分析编译期拒绝（S005）；不可在默认可运行套件中直接调用。
+    skipCase(
+        "private_cross_file_enforcement",
+        "compile-negative: private 跨文件由语义诊断覆盖（见 ac_helper.sy）"
+    )
 
     // 本套件入口 runAccessControl 由 main.sy 跨文件调用，本身即模块机制验证
     check("module_dispatch_works", true)

@@ -98,6 +98,10 @@ pub enum Instruction {
         lanes: u8,
         element: u8,
     },
+    SimdRem {
+        lanes: u8,
+        element: u8,
+    },
     SimdEq {
         lanes: u8,
         element: u8,
@@ -1282,6 +1286,10 @@ impl CodeGenerator {
                 element: syx_stdlib::NumericKind::I32.to_byte(),
             },
             MirOp::SimdDiv => Instruction::SimdDiv {
+                lanes: 4,
+                element: syx_stdlib::NumericKind::I32.to_byte(),
+            },
+            MirOp::SimdRem => Instruction::SimdRem {
                 lanes: 4,
                 element: syx_stdlib::NumericKind::I32.to_byte(),
             },
@@ -2736,6 +2744,7 @@ impl CodeGenerator {
                             BinOp::Sub => Instruction::SimdSub { lanes: la, element },
                             BinOp::Mul => Instruction::SimdMul { lanes: la, element },
                             BinOp::Div => Instruction::SimdDiv { lanes: la, element },
+                            BinOp::Mod => Instruction::SimdRem { lanes: la, element },
                             BinOp::Eq => Instruction::SimdEq { lanes: la, element },
                             BinOp::NotEq => Instruction::SimdNe { lanes: la, element },
                             BinOp::Lt => Instruction::SimdLt { lanes: la, element },

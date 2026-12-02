@@ -38,6 +38,50 @@ impl SemanticAnalyzer {
         )
     }
 
+    /// Same-package `private` / `fileprivate`: decl and use must share a merge-unit file.
+    pub(crate) fn check_private_same_file(
+        &self,
+        name: &str,
+        use_span: syx_diagnostics::Span,
+    ) -> SyxResult<()> {
+        if self.package_file_ranges.is_empty() {
+            return Ok(());
+        }
+        let Some(sym) = self.globals.get(name) else {
+            return Ok(());
+        };
+        if !matches!(
+            sym.access,
+            syx_ast::AccessLevel::Private | syx_ast::AccessLevel::FilePrivate
+        ) {
+            return Ok(());
+        }
+        let Some(&decl_start) = self.symbol_decl_spans.get(name) else {
+            return Ok(());
+        };
+        let file_at = |offset: u32| -> Option<&SmolStr> {
+            let o = offset as usize;
+            self.package_file_ranges
+                .iter()
+                .find(|(_, range)| range.contains(&o))
+                .map(|(path, _)| path)
+        };
+        let Some(decl_file) = file_at(decl_start) else {
+            return Ok(());
+        };
+        let Some(use_file) = file_at(use_span.start) else {
+            return Ok(());
+        };
+        if decl_file != use_file {
+            return Err(self.error_at(
+                format!("Cannot access private symbol '{name}' from another file in the package"),
+                use_span,
+                "S005",
+            ));
+        }
+        Ok(())
+    }
+
     pub(crate) fn define_in_scope(
         &mut self,
         scope: &mut Scope,

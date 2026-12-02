@@ -94,8 +94,8 @@ pub fn native_stack_dispatch(rt: &mut MirRuntime, op: u32, a: i32, b: i32) -> i3
         GT, HEAP_COMPACT, ITERATOR_NEXT, LE, LOAD_GLOBAL, LOAD_LOCAL, LT, MAKE_CLOSURE,
         MAKE_ITERATOR, METHOD_CALL, MOD, MUL, NE, NEG, NOT, OBJECT_GET, OBJECT_SET, OR, POP, PRINT,
         REF_EQ, REF_NE, SET_BUILD, SIMD_ADD, SIMD_AND, SIMD_DIV, SIMD_EQ, SIMD_GE, SIMD_GT,
-        SIMD_LE, SIMD_LOAD, SIMD_LT, SIMD_MUL, SIMD_NE, SIMD_NOT, SIMD_OR, SIMD_SHL, SIMD_SHR,
-        SIMD_SHUFFLE, SIMD_STORE, SIMD_SUB, SIMD_WASM_FILL, SIMD_WASM_SPILL, SIMD_XOR,
+        SIMD_LE, SIMD_LOAD, SIMD_LT, SIMD_MUL, SIMD_NE, SIMD_NOT, SIMD_OR, SIMD_REM, SIMD_SHL,
+        SIMD_SHR, SIMD_SHUFFLE, SIMD_STORE, SIMD_SUB, SIMD_WASM_FILL, SIMD_WASM_SPILL, SIMD_XOR,
         STORE_GLOBAL, STORE_LOCAL, SUB, TASK_JOIN, TASK_SPAWN, THROW, TO_STR, VALUE_EQ, VALUE_NE,
     };
     match op {
@@ -149,9 +149,9 @@ pub fn native_stack_dispatch(rt: &mut MirRuntime, op: u32, a: i32, b: i32) -> i3
         | AWAIT_POLL | AWAIT_SUSPEND | ACTOR_CALL | ACTOR_SEND | ACTOR_REGISTER | TASK_SPAWN
         | TASK_JOIN | MAKE_CLOSURE | CALL_CLOSURE | BEGIN_TRY | END_TRY | CATCH | THROW
         | CONST_STR | TO_STR | VALUE_EQ | VALUE_NE | REF_EQ | REF_NE | LOAD_GLOBAL
-        | STORE_GLOBAL | HEAP_COMPACT | SIMD_ADD | SIMD_SUB | SIMD_MUL | SIMD_DIV | SIMD_EQ
-        | SIMD_LT | SIMD_GT | SIMD_NE | SIMD_LE | SIMD_GE | SIMD_AND | SIMD_OR | SIMD_XOR
-        | SIMD_NOT | SIMD_SHL | SIMD_SHR | SIMD_LOAD | SIMD_STORE | SIMD_SHUFFLE
+        | STORE_GLOBAL | HEAP_COMPACT | SIMD_ADD | SIMD_SUB | SIMD_MUL | SIMD_DIV | SIMD_REM
+        | SIMD_EQ | SIMD_LT | SIMD_GT | SIMD_NE | SIMD_LE | SIMD_GE | SIMD_AND | SIMD_OR
+        | SIMD_XOR | SIMD_NOT | SIMD_SHL | SIMD_SHR | SIMD_LOAD | SIMD_STORE | SIMD_SHUFFLE
         | SIMD_WASM_SPILL | SIMD_WASM_FILL => native_stack_dispatch_fallback(rt, op, a, b),
         _ => native_stack_dispatch_fallback(rt, op, a, b),
     }
@@ -1052,6 +1052,7 @@ rt_stack_op_void!(syx_rt_simd_add, syx_mir_run::SIMD_ADD);
 rt_stack_op_void!(syx_rt_simd_sub, syx_mir_run::SIMD_SUB);
 rt_stack_op_void!(syx_rt_simd_mul, syx_mir_run::SIMD_MUL);
 rt_stack_op_void!(syx_rt_simd_div, syx_mir_run::SIMD_DIV);
+rt_stack_op_void!(syx_rt_simd_rem, syx_mir_run::SIMD_REM);
 rt_stack_op_void!(syx_rt_simd_eq, syx_mir_run::SIMD_EQ);
 rt_stack_op_void!(syx_rt_simd_lt, syx_mir_run::SIMD_LT);
 rt_stack_op_void!(syx_rt_simd_gt, syx_mir_run::SIMD_GT);

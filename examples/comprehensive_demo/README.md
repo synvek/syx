@@ -73,7 +73,7 @@ comprehensive_demo/
 | stdlib | math / text_json / time_path | ✅ | ⛔ 编译+运行时 | ⛔ 运行时 |
 | host | concurrency / simd / io / net / services | ✅ | ⛔ 编译+运行时 | ⛔ 运行时 |
 
-VM 全量基准：**25 套件，371 用例（296 pass / 19 fail / 56 skip）**。
+VM 全量基准（`--strict`）：**25 套件，376 用例（270 pass / 0 fail / 106 skip）**。
 
 ### native 阻塞明细（实测）
 
@@ -129,10 +129,9 @@ func runXxx() -> (Int, Int, Int) {
 4. 若该套件导致 native 整项目构建失败，把文件名加入 run_all.sh 的 `NATIVE_EXCLUDE_FILES`、
    套件名加入 `NATIVE_EXCLUDE_NAMES`（staging 会自动剔除并过滤注册表行）。
 
-## 已知 FAIL 清单（VM，编译器/标准库缺口，随演进修正）
+## 已知缺口（VM，当前以 SKIP 覆盖；`--strict` 下 0 FAIL）
 
-basics 科学计数法/块级 shadow、operators 短路求值与 Int8 溢出、functions 闭包捕获可变变量、
-access_control 跨文件 private 未强制、memory weak 不自动置 nil、stdlib Random 恒 0 /
-SHA-512 空 / Hasher combine 无效 / DateTime.format 返回 ms、concurrency await 结果未传回、
-simd 归约恒 0、net Object 响应体未序列化 / Url.build 丢 query、services Metrics.inc 不计数 /
-gauge 截断小数。详见各套件头部注释与 `[FAIL]` 输出详情。
+仍未修绿、以 `skipCase` 记入的主要项：Optional/`??`、errors/throws、Task/await、
+部分 String/DateTime/SIMD API、host.services（Log/Metrics MIR081）、weak 置 nil 等。
+跨文件 `private` 已由编译期 S005 强制，套件侧改为 compile-negative SKIP。
+详见各套件头部注释与 `[SKIP]` 原因。

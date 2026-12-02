@@ -124,8 +124,15 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 );
             }
         }
-        Stmt::VarDecl { name, init, ty, .. } => {
+        Stmt::VarDecl {
+            name,
+            init,
+            ty,
+            mutable,
+            ..
+        } => {
             let slot = ctx.alloc_local(name);
+            ctx.local_mutable.insert(name.clone(), *mutable);
             if let Some(type_expr) = ty {
                 if let Some(type_name) = mir_type_expr_name(type_expr) {
                     if type_name_is_set(type_name.as_str()) {
@@ -502,10 +509,12 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             // Lower then/else from each branch entry; after nested control flow,
             // terminate from ctx.active_block (not the branch entry block).
             ctx.active_block = then_block;
+            ctx.push_scope();
             for s in then_branch {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
             }
+            ctx.pop_scope();
             let then_end = ctx.active_block;
             ctx.emit(
                 then_end,
@@ -518,10 +527,12 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.link(then_end, merge_block);
             if let (Some(else_b), Some(eb)) = (else_branch, else_block) {
                 ctx.active_block = eb;
+                ctx.push_scope();
                 for s in else_b {
                     let b = ctx.active_block;
                     lower_stmt(s, ctx, b);
                 }
+                ctx.pop_scope();
                 let else_end = ctx.active_block;
                 ctx.emit(
                     else_end,
@@ -698,10 +709,12 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
         }
         Stmt::Block { stmts, .. } => {
             ctx.active_block = block;
+            ctx.push_scope();
             for s in stmts {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
             }
+            ctx.pop_scope();
         }
         Stmt::Seq { stmts, .. } => {
             ctx.active_block = block;

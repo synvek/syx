@@ -65,6 +65,9 @@ fn format_instruction(ins: &Instruction) -> String {
         Instruction::SimdDiv { lanes, element } => {
             format!("SimdDiv lanes={lanes} element={element}")
         }
+        Instruction::SimdRem { lanes, element } => {
+            format!("SimdRem lanes={lanes} element={element}")
+        }
         Instruction::SimdEq { lanes, element } => format!("SimdEq lanes={lanes} element={element}"),
         Instruction::SimdLt { lanes, element } => format!("SimdLt lanes={lanes} element={element}"),
         Instruction::SimdGt { lanes, element } => format!("SimdGt lanes={lanes} element={element}"),

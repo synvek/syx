@@ -117,6 +117,7 @@ pub fn simd_binop(op: SimdBinOp, a: &Value, b: &Value) -> Option<Value> {
                 SimdBinOp::Sub => av - bv,
                 SimdBinOp::Mul => av * bv,
                 SimdBinOp::Div => av / bv,
+                SimdBinOp::Rem => av % bv,
             };
             write_float_lane(element, &mut out, lane, r)?;
         } else if is_signed(element) {
@@ -132,6 +133,12 @@ pub fn simd_binop(op: SimdBinOp, a: &Value, b: &Value) -> Option<Value> {
                     }
                     av / bv
                 }
+                SimdBinOp::Rem => {
+                    if bv == 0 {
+                        return None;
+                    }
+                    av.wrapping_rem(bv)
+                }
             };
             write_signed_lane(element, &mut out, lane, r)?;
         } else {
@@ -146,6 +153,12 @@ pub fn simd_binop(op: SimdBinOp, a: &Value, b: &Value) -> Option<Value> {
                         return None;
                     }
                     av / bv
+                }
+                SimdBinOp::Rem => {
+                    if bv == 0 {
+                        return None;
+                    }
+                    av.wrapping_rem(bv)
                 }
             };
             write_unsigned_lane(element, &mut out, lane, r)?;
@@ -191,10 +204,15 @@ pub enum SimdBinOp {
     Sub,
     Mul,
     Div,
+    Rem,
 }
 
 pub fn simd_div(a: &Value, b: &Value) -> Option<Value> {
     simd_binop(SimdBinOp::Div, a, b)
+}
+
+pub fn simd_rem(a: &Value, b: &Value) -> Option<Value> {
+    simd_binop(SimdBinOp::Rem, a, b)
 }
 
 pub fn simd_min(a: &Value, b: &Value) -> Option<Value> {

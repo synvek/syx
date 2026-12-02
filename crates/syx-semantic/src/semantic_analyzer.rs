@@ -8,9 +8,26 @@ use crate::{
 };
 use indexmap::IndexMap;
 use smol_str::SmolStr;
+use std::cell::RefCell;
 use std::collections::HashSet;
+use std::ops::Range;
 use syx_ast::{AccessLevel, Decl, Module, ParamLabel, TypeExpr};
 use syx_diagnostics::{SourceFile, SyxDiagnostic, SyxResult};
+
+thread_local! {
+    static PACKAGE_FILE_RANGES: RefCell<Vec<(SmolStr, Range<usize>)>> =
+        RefCell::new(Vec::new());
+}
+
+/// Install merged-package file ranges for the next `SemanticAnalyzer` collect (same-file private).
+pub fn set_package_file_ranges(ranges: Vec<(SmolStr, Range<usize>)>) {
+    PACKAGE_FILE_RANGES.with(|c| *c.borrow_mut() = ranges);
+}
+
+/// Clear package file ranges after a package compile finishes.
+pub fn clear_package_file_ranges() {
+    PACKAGE_FILE_RANGES.with(|c| c.borrow_mut().clear());
+}
 use syx_stdlib::{
     host_fn_return_type, lookup_array_method, lookup_dict_method, lookup_set_method,
     lookup_string_method, lookup_type_method, method_return_type,
@@ -157,6 +174,10 @@ pub struct SemanticAnalyzer {
     pub(crate) source: Option<SourceFile>,
     /// Decl spans for type names (class / dataclass / protocol) used by S012 etc.
     pub(crate) type_decl_spans: IndexMap<SmolStr, syx_diagnostics::Span>,
+    /// Merged package unit file ranges `(path, start..end)` for same-file private.
+    pub(crate) package_file_ranges: Vec<(SmolStr, std::ops::Range<usize>)>,
+    /// Top-level function / global decl byte offsets (merged source).
+    pub(crate) symbol_decl_spans: IndexMap<SmolStr, u32>,
 }
 
 impl SemanticAnalyzer {
@@ -364,6 +385,9 @@ impl SemanticAnalyzer {
     ) -> Self {
         syx_meta::reset_semantic_instantiations();
         let mut analyzer = Self::default();
+        PACKAGE_FILE_RANGES.with(|c| {
+            analyzer.package_file_ranges = c.borrow().clone();
+        });
         analyzer.skip_prelude_name_shadow = skip_prelude_name_shadow;
         analyzer.source = source.cloned();
         analyzer.strict_concurrency = strict_concurrency;

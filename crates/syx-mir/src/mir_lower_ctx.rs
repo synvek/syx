@@ -20,6 +20,16 @@ pub(crate) struct LowerCtx {
     pub(crate) next_block: u32,
     pub(crate) next_reg: u32,
     pub(crate) locals: indexmap::IndexMap<SmolStr, u32>,
+    /// `true` when the binding was introduced with `var` (mutable capture / R-35).
+    pub(crate) local_mutable: indexmap::IndexMap<SmolStr, bool>,
+    /// Snapshots of `locals` / `local_mutable` / `local_types` for nested blocks.
+    pub(crate) scope_stack: Vec<(
+        indexmap::IndexMap<SmolStr, u32>,
+        indexmap::IndexMap<SmolStr, bool>,
+        indexmap::IndexMap<SmolStr, SmolStr>,
+    )>,
+    /// Monotonic local slot allocator (survives scope pop so shadow slots stay live).
+    pub(crate) next_local_slot: u32,
     pub(crate) globals: Vec<SmolStr>,
     pub(crate) imports: IndexSet<SmolStr>,
     pub(crate) module: ModuleIndex,
@@ -60,6 +70,9 @@ impl LowerCtx {
             next_block: 0,
             next_reg: 0,
             locals: indexmap::IndexMap::new(),
+            local_mutable: indexmap::IndexMap::new(),
+            scope_stack: Vec::new(),
+            next_local_slot: 0,
             globals,
             imports,
             module,
@@ -838,14 +851,34 @@ impl LowerCtx {
         }
     }
 
-    pub(crate) fn alloc_local(&mut self, name: &SmolStr) -> u32 {
-        if let Some(&slot) = self.locals.get(name) {
-            slot
-        } else {
-            let slot = self.locals.len() as u32;
-            self.locals.insert(name.clone(), slot);
-            slot
+    pub(crate) fn push_scope(&mut self) {
+        self.scope_stack.push((
+            self.locals.clone(),
+            self.local_mutable.clone(),
+            self.local_types.clone(),
+        ));
+    }
+
+    pub(crate) fn pop_scope(&mut self) {
+        if let Some((locals, local_mutable, local_types)) = self.scope_stack.pop() {
+            self.locals = locals;
+            self.local_mutable = local_mutable;
+            self.local_types = local_types;
         }
+    }
+
+    pub(crate) fn alloc_local(&mut self, name: &SmolStr) -> u32 {
+        // Nested scopes: always allocate a fresh slot so `let outer` inside a block
+        // does not overwrite the outer binding; `pop_scope` restores the name map.
+        if self.scope_stack.is_empty() {
+            if let Some(&slot) = self.locals.get(name) {
+                return slot;
+            }
+        }
+        let slot = self.next_local_slot;
+        self.next_local_slot += 1;
+        self.locals.insert(name.clone(), slot);
+        slot
     }
 
     pub(crate) fn fresh_reg(&mut self) -> u32 {

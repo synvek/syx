@@ -28,15 +28,24 @@ pub(crate) fn lower_expr_closure(
     let free_vars = detailed.free;
     let mut_caps: Vec<SmolStr> = free_vars
         .iter()
-        .filter(|n| detailed.mutated.contains(*n))
+        .filter(|n| {
+            detailed.mutated.contains(*n) || ctx.local_mutable.get(*n).copied().unwrap_or(false)
+        })
         .cloned()
         .collect();
     for name in &free_vars {
-        let is_mut = detailed.mutated.contains(name);
+        // R-35: wrap when the closure assigns the free var *or* the outer binding is `var`
+        // (Swift-style mutable capture by reference).
+        let is_mut = detailed.mutated.contains(name)
+            || ctx.local_mutable.get(name).copied().unwrap_or(false);
         if let Some(&slot) = ctx.locals.get(name) {
             if is_mut {
-                // R-35: wrap outer local in MutRefCell so closure + outer share storage.
-                emit_wrap_local_mut_ref_cell(ctx, block, slot);
+                // Outer frame must share the cell: wrap once, then treat as mut-ref
+                // so later `captured = …` writes `__syx_ref` (not ReplaceLocal).
+                if !ctx.mut_ref_params.contains(name) {
+                    emit_wrap_local_mut_ref_cell(ctx, block, slot);
+                    ctx.mut_ref_params.insert(name.clone());
+                }
             }
             ctx.emit(
                 block,

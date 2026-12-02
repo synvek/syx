@@ -4124,8 +4124,8 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         // DateTime* (C-3en; DateTimeNow zero-pop / FormatWithTimezone (3,1) excluded)
         HostFnId::DateTimeParse | HostFnId::DateTimeParseIso8601 => (1, 1),
         HostFnId::DateTimeFormat | HostFnId::DateTimeTimezoneOffset => (2, 1),
-        // Random* (C-3en; RandomNextUInt64 zero-pop excluded)
-        HostFnId::RandomNextInt64 | HostFnId::RandomFillBytes => (1, 1),
+        // Random* (C-3en; RandomNextUInt64 zero-pop below; RandomNextInt64 0|1-arg → deferred)
+        HostFnId::RandomFillBytes => (1, 1),
         // Channel* (C-3eo; Select*/RecvAsync excluded)
         HostFnId::ChannelCreate
         | HostFnId::ChannelTryRecv

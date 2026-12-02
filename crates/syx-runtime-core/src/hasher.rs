@@ -35,16 +35,62 @@ pub fn hasher_value(state: &HasherState) -> Value {
     let mut map = std::collections::HashMap::new();
     map.insert("__hasher".into(), Value::Bool(true));
     map.insert("__hasher_state".into(), Value::I64(state.hash as i64));
-    Value::Object(map)
+    // Shared ObjectRef so `combine` can mutate in place when callers discard
+    // the returned value (Swift-style `inout` / `hash(into:)` usage).
+    Value::object_ref_from_map(map, true)
+}
+
+fn hasher_state_from_map(map: &std::collections::HashMap<String, Value>) -> Option<HasherState> {
+    match map.get("__hasher_state") {
+        Some(Value::I64(h)) => Some(HasherState { hash: *h as u64 }),
+        Some(Value::I32(h)) => Some(HasherState { hash: *h as u64 }),
+        _ => None,
+    }
 }
 
 pub fn hasher_from_value(v: &Value) -> HasherState {
-    if let Value::Object(map) = v {
-        if let Some(Value::I64(h)) = map.get("__hasher_state") {
-            return HasherState { hash: *h as u64 };
+    let v = Value::resolve_heap_slot(v);
+    if let Some(inner) = Value::mut_ref_cell_inner(&v) {
+        return hasher_from_value(&inner);
+    }
+    match &v {
+        Value::Object(map) | Value::Dict(map) => {
+            if let Some(state) = hasher_state_from_map(map) {
+                return state;
+            }
         }
+        Value::ObjectRef { inner, .. } => {
+            if let Ok(map) = inner.0.lock() {
+                if let Some(state) = hasher_state_from_map(&map) {
+                    return state;
+                }
+            }
+        }
+        _ => {}
     }
     HasherState::new()
+}
+
+/// Write `state` back into a shared hasher value. Returns true when the caller's
+/// handle observes the update without needing the return value.
+pub fn hasher_write_state(hasher: &Value, state: &HasherState) -> bool {
+    let v = Value::resolve_heap_slot(hasher);
+    if let Some(inner) = Value::mut_ref_cell_inner(&v) {
+        return hasher_write_state(&inner, state);
+    }
+    match &v {
+        Value::ObjectRef { inner, .. } => {
+            if let Ok(mut map) = inner.0.lock() {
+                if map.contains_key("__hasher_state") || map.get("__hasher") == Some(&Value::Bool(true))
+                {
+                    map.insert("__hasher_state".into(), Value::I64(state.hash as i64));
+                    return true;
+                }
+            }
+            false
+        }
+        _ => false,
+    }
 }
 
 pub fn combine_value(state: &mut HasherState, v: &Value) {

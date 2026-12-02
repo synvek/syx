@@ -21,7 +21,7 @@ pub use dict::{
 };
 pub use hasher::{
     combine_value, finalize_state, hash_kind_tag, hash_value, hasher_from_value, hasher_value,
-    HasherState,
+    hasher_write_state, HasherState,
 };
 pub use managed_heap::{
     collect_global, compact_global, gc_churn_stdout_lines, gc_gen_compact_cycles,
@@ -53,7 +53,7 @@ pub use shakeable_hosts::{
 };
 pub use simd::{
     simd_abs, simd_add_sat, simd_all_true, simd_and, simd_any_true, simd_avgr_u, simd_binop,
-    simd_bitmask, simd_broadcast, simd_div, simd_eq, simd_equals, simd_extract_lane,
+    simd_bitmask, simd_broadcast, simd_div, simd_eq, simd_equals, simd_extract_lane, simd_rem,
     simd_from_array, simd_ge, simd_gt, simd_le, simd_load_from_array, simd_lt, simd_max, simd_min,
     simd_ne, simd_neg, simd_not, simd_or, simd_popcnt, simd_reduce_add, simd_replace_lane,
     simd_shl, simd_shr, simd_shuffle_i8, simd_store_to_array, simd_sub_sat, simd_umax, simd_umin,

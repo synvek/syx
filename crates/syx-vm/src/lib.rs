@@ -212,7 +212,8 @@ pub use service_hosts::materialize_lazy_receiver;
 pub use stdlib_core_hosts::{current_process_argv, set_process_argv};
 pub use syx_runtime_core::{
     combine_value, cooperative_yield, display_numeric, ensure_object_id, finalize_state,
-    hash_kind_tag, hash_value, hasher_from_value, hasher_value, is_hasher, make_object_identifier,
+    hash_kind_tag, hash_value, hasher_from_value, hasher_value, hasher_write_state, is_hasher,
+    make_object_identifier,
     numeric_add, numeric_bitand, numeric_bitnot, numeric_bitor, numeric_bitxor, numeric_cast,
     numeric_cmp, numeric_div, numeric_mod, numeric_mul, numeric_neg, numeric_shl, numeric_shr,
     numeric_sub, platform_int_value, simd_binop, try_numeric_cast, value_debug_description,
@@ -1680,6 +1681,9 @@ impl VmInstance {
             }
             Instruction::SimdDiv { lanes, element } => {
                 self.exec_simd_binop(*lanes, *element, SimdBinOp::Div)?;
+            }
+            Instruction::SimdRem { lanes, element } => {
+                self.exec_simd_binop(*lanes, *element, SimdBinOp::Rem)?;
             }
             Instruction::SimdEq { lanes, element } => {
                 let b = self.stack.pop().unwrap_or(Value::Nil);

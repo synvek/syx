@@ -282,6 +282,10 @@ enum SyxHost {
         return __syx_crypto_sha512(s)
     }
 
+    static func datetime_format(ms: Int) -> String {
+        return __syx_datetime_format(ms)
+    }
+
     static func datetime_format(ms: Int, pattern: String) -> String {
         return __syx_datetime_format(ms, pattern)
     }
@@ -1320,7 +1324,11 @@ enum SyxHost {
         return __syx_random_fill_bytes(n)
     }
 
-    static func random_next_int64(max: String) -> Int {
+    static func random_next_int64() -> Int {
+        return __syx_random_next_int64()
+    }
+
+    static func random_next_int64(max: Int) -> Int {
         return __syx_random_next_int64(max)
     }
 

@@ -1,6 +1,6 @@
 // suite_simd.sy — SIMD：SIMD4<Int32> fromArray 构造、逐 lane + - * / %、reduceAdd 归约。
-// 对应语言指南第 31 章。实测：% 归约恒 0（broken）；zero/splat/toArray 非 public（S005）。
-// 后端：vm（native/wasm 视 SIMD  lowering 实测）。前缀 Sd。
+// 对应语言指南第 31 章。SimdRem 已通；zero/splat/toArray 非 public（S005）→ SKIP。
+// 后端：vm（native/wasm 视 SIMD lowering 实测）。前缀 Sd。
 
 import SIMD4
 
@@ -30,7 +30,7 @@ func runSimd() -> (Int, Int, Int) {
     let q = w / three
     check("simd_div", SIMD4.reduceAdd(q) == 32)
 
-    // 逐 lane 取模：w % 3 = [1,2,0,1] → 4；当前实测恒 0，FAIL 为有效覆盖
+    // 逐 lane 取模：w % 3 = [1,2,0,1] → reduceAdd == 4
     // 不用插值 msg：native 上 checkMsg 三参+插值会打乱用例名
     let r = w % three
     let rSum = SIMD4.reduceAdd(r)

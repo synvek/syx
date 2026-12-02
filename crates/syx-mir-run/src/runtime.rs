@@ -366,6 +366,7 @@ impl MirRuntime {
                 | MirOp::SimdSub
                 | MirOp::SimdMul
                 | MirOp::SimdDiv
+                | MirOp::SimdRem
                 | MirOp::SimdEq
                 | MirOp::SimdLt
                 | MirOp::SimdGt
@@ -660,7 +661,7 @@ impl MirRuntime {
                     self.stack.push(Value::Nil);
                 }
             }
-            op::SIMD_ADD | op::SIMD_SUB | op::SIMD_MUL | op::SIMD_DIV => {
+            op::SIMD_ADD | op::SIMD_SUB | op::SIMD_MUL | op::SIMD_DIV | op::SIMD_REM => {
                 self.exec_simd_stack_op(op_code)?;
             }
             op::SIMD_EQ => {
@@ -1543,6 +1544,7 @@ impl MirRuntime {
             | op::SIMD_I16_MUL
             | op::SIMD_I8_MUL => SimdBinOp::Mul,
             op::SIMD_DIV | op::SIMD_F32_DIV | op::SIMD_F64_DIV => SimdBinOp::Div,
+            op::SIMD_REM => SimdBinOp::Rem,
             _ => SimdBinOp::Add,
         };
         if let Some(r) = simd_binop(op, &a, &b) {
@@ -3087,6 +3089,7 @@ pub fn mir_op_immediates(op: &MirOp, memory: &mut [u8], rt: &mut MirRuntime) -> 
         MirOp::SimdSub => (op::SIMD_SUB, 0, 0),
         MirOp::SimdMul => (op::SIMD_MUL, 0, 0),
         MirOp::SimdDiv => (op::SIMD_DIV, 0, 0),
+        MirOp::SimdRem => (op::SIMD_REM, 0, 0),
         MirOp::SimdEq => (op::SIMD_EQ, 0, 0),
         MirOp::SimdLt => (op::SIMD_LT, 0, 0),
         MirOp::SimdGt => (op::SIMD_GT, 0, 0),

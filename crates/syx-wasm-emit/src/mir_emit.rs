@@ -262,6 +262,9 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                     MirOp::SimdDiv => {
                         collect_guest_v8_arith_imports(&mut used, aot::Import::SimdDiv)
                     }
+                    MirOp::SimdRem => {
+                        used.insert(aot::Import::SimdRem);
+                    }
                     MirOp::SimdEq => collect_guest_v11_cmp_imports(&mut used, aot::Import::SimdEq),
                     MirOp::SimdLt => collect_guest_v11_cmp_imports(&mut used, aot::Import::SimdLt),
                     MirOp::SimdGt => collect_guest_v11_cmp_imports(&mut used, aot::Import::SimdGt),
@@ -571,6 +574,7 @@ fn build_emit_plan(module: &MirModule, aot: bool) -> EmitPlan {
                     | aot::Import::SimdSub
                     | aot::Import::SimdMul
                     | aot::Import::SimdDiv
+                    | aot::Import::SimdRem
                     | aot::Import::SimdEq
                     | aot::Import::SimdLt
                     | aot::Import::SimdGt
@@ -6536,6 +6540,12 @@ fn emit_mir_instr(
                 &WasmInstr::Call(plan.aot_import(aot::Import::SimdDiv)),
             );
         }
+        MirOp::SimdRem => {
+            emit_wasm_instr(
+                body,
+                &WasmInstr::Call(plan.aot_import(aot::Import::SimdRem)),
+            );
+        }
         MirOp::SimdEq => {
             emit_wasm_instr(body, &WasmInstr::Call(plan.aot_import(aot::Import::SimdEq)));
         }
@@ -6743,6 +6753,7 @@ fn mir_exec_op_banned(op: u32) -> bool {
             | op::SIMD_SUB
             | op::SIMD_MUL
             | op::SIMD_DIV
+            | op::SIMD_REM
             | op::SIMD_EQ
             | op::SIMD_LT
             | op::SIMD_GT

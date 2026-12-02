@@ -119,6 +119,7 @@ pub mod aot {
     pub const SIMD_SUB: &str = "__syx_aot_simd_sub";
     pub const SIMD_MUL: &str = "__syx_aot_simd_mul";
     pub const SIMD_DIV: &str = "__syx_aot_simd_div";
+    pub const SIMD_REM: &str = "__syx_aot_simd_rem";
     pub const SIMD_EQ: &str = "__syx_aot_simd_eq";
     pub const SIMD_LT: &str = "__syx_aot_simd_lt";
     pub const SIMD_GT: &str = "__syx_aot_simd_gt";
@@ -231,6 +232,7 @@ pub mod aot {
         SimdSub,
         SimdMul,
         SimdDiv,
+        SimdRem,
         SimdEq,
         SimdLt,
         SimdGt,
@@ -335,6 +337,7 @@ pub mod aot {
                 Self::SimdSub => SIMD_SUB,
                 Self::SimdMul => SIMD_MUL,
                 Self::SimdDiv => SIMD_DIV,
+                Self::SimdRem => SIMD_REM,
                 Self::SimdEq => SIMD_EQ,
                 Self::SimdLt => SIMD_LT,
                 Self::SimdGt => SIMD_GT,
@@ -435,6 +438,7 @@ pub mod aot {
                 | Self::SimdSub
                 | Self::SimdMul
                 | Self::SimdDiv
+                | Self::SimdRem
                 | Self::SimdEq
                 | Self::SimdLt
                 | Self::SimdGt

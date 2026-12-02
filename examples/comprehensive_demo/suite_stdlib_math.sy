@@ -1,7 +1,7 @@
 // suite_stdlib_math.sy — 标准库数学与随机：Math 函数族、Double.pi/sqrt、
 // 数值转换 Int(String)、Int.random(in:)、Random.nextInt/nextUInt64。
 // 实测：Double(String)/String(Int)/Int(Double) 构造器返回空对象（broken）；
-// Random 无种子 API；Random.nextInt 恒 0。前缀 Sm。
+// Random 无种子 API；nextInt()/nextInt(max) 已接线。前缀 Sm。
 
 import Math
 import Random
@@ -46,7 +46,7 @@ func runStdlibMath() -> (Int, Int, Int) {
     let u2 = Random.nextUInt64()
     check("random_uint64_varies", u1 != u2)
 
-    // Random.nextInt：当前实测恒 0，FAIL 为有效覆盖
+    // Random.nextInt()：全范围有符号随机，两次调用应不同
     let i1 = Random.nextInt()
     let i2 = Random.nextInt()
     checkMsg("random_nextInt_varies", i1 != i2, "两次 nextInt 均为 \(i1)（疑似恒 0）")

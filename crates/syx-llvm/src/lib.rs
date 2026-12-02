@@ -1446,6 +1446,7 @@ pub fn emit_llvm_ir(module: &MirModule) -> SyxResult<String> {
     out.push_str("declare void @syx_rt_simd_sub()\n");
     out.push_str("declare void @syx_rt_simd_mul()\n");
     out.push_str("declare void @syx_rt_simd_div()\n");
+    out.push_str("declare void @syx_rt_simd_rem()\n");
     out.push_str("declare void @syx_rt_simd_eq()\n");
     out.push_str("declare void @syx_rt_simd_lt()\n");
     out.push_str("declare void @syx_rt_simd_gt()\n");
@@ -2840,6 +2841,9 @@ fn emit_mir_instr(
         }
         MirOp::SimdDiv => {
             out.push_str("  call void @syx_rt_simd_div()\n");
+        }
+        MirOp::SimdRem => {
+            out.push_str("  call void @syx_rt_simd_rem()\n");
         }
         MirOp::SimdEq => {
             out.push_str("  call void @syx_rt_simd_eq()\n");
