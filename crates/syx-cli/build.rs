@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 fn main() {
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
 
@@ -16,5 +18,38 @@ fn main() {
     // definition win is safe. Same remedy as `native_lld_argv` in syx-rt.
     if target_os == "windows" && std::env::var_os("CARGO_FEATURE_FULL_NATIVE").is_some() {
         println!("cargo:rustc-link-arg-bins=/FORCE:MULTIPLE");
+        // Final-bin link: static libxml2 (xml2s/libxml2s) needs zlib gz* symbols.
+        // Emitting from the root crate keeps the archive late on MSVC's link line
+        // (order-sensitive). CI copies a canonical zlib.lib into SYX_LLVM_PREFIX/lib.
+        link_windows_libxml2_zlib();
     }
+}
+
+fn link_windows_libxml2_zlib() {
+    println!("cargo:rerun-if-env-changed=SYX_LLVM_PREFIX");
+    println!("cargo:rerun-if-env-changed=LLVM_SYS_211_PREFIX");
+    let prefix = std::env::var_os("SYX_LLVM_PREFIX")
+        .or_else(|| std::env::var_os("LLVM_SYS_211_PREFIX"))
+        .map(PathBuf::from);
+    let Some(prefix) = prefix else {
+        return;
+    };
+    let lib = prefix.join("lib");
+    if !lib.is_dir() {
+        return;
+    }
+    println!("cargo:rustc-link-search=native={}", lib.display());
+    for name in ["zlib", "zs", "z", "zlibstatic", "zlibstat"] {
+        let path = lib.join(format!("{name}.lib"));
+        if path.is_file() {
+            println!("cargo:rerun-if-changed={}", path.display());
+            println!("cargo:rustc-link-lib=static={name}");
+            return;
+        }
+    }
+    println!(
+        "cargo:warning=syx-cli: full-native Windows build did not find zlib.lib \
+         (or zs/z/zlibstatic) under {}; static libxml2 may fail with unresolved gz*",
+        lib.display()
+    );
 }

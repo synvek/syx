@@ -301,8 +301,12 @@ fn emit_static_libs(prefix: &Path) {
                     // Match llvm-sys MSVC policy: system import libs as dylib=;
                     // libxml2s is a static archive next to LLVM.
                     if name.eq_ignore_ascii_case("libxml2s")
+                        || name.eq_ignore_ascii_case("xml2s")
                         || name.eq_ignore_ascii_case("zstd")
                         || name.eq_ignore_ascii_case("zlib")
+                        || name.eq_ignore_ascii_case("zs")
+                        || name.eq_ignore_ascii_case("z")
+                        || name.eq_ignore_ascii_case("zlibstatic")
                         || name.eq_ignore_ascii_case("liblzma")
                         || name.eq_ignore_ascii_case("lzma")
                         || name.eq_ignore_ascii_case("libiconv")
@@ -364,11 +368,22 @@ fn emit_static_libs(prefix: &Path) {
         // Static libxml2 (from llvm-config --system-libs) needs these when present
         // under prefix/lib (CI copies them from vcpkg; see release.yml).
         let lib = prefix.join("lib");
-        // vcpkg `x64-windows-static` names zlib `zs.lib`; CI/README may use `zlib.lib`.
-        for name in [
-            "zlib", "zs", "libiconv", "iconv", "charset", "lzma", "liblzma",
-        ] {
-            if lib.join(format!("{name}.lib")).is_file() {
+        // zlib ≥1.3.2 / vcpkg may use zlib.lib, zs.lib, z.lib, or zlibstatic.lib.
+        let mut linked_zlib = false;
+        for name in ["zlib", "zs", "z", "zlibstatic", "zlibstat"] {
+            let path = lib.join(format!("{name}.lib"));
+            if path.is_file() {
+                println!("cargo:rerun-if-changed={}", path.display());
+                if !linked_zlib {
+                    println!("cargo:rustc-link-lib=static={name}");
+                    linked_zlib = true;
+                }
+            }
+        }
+        for name in ["libiconv", "iconv", "charset", "lzma", "liblzma"] {
+            let path = lib.join(format!("{name}.lib"));
+            if path.is_file() {
+                println!("cargo:rerun-if-changed={}", path.display());
                 println!("cargo:rustc-link-lib=static={name}");
             }
         }

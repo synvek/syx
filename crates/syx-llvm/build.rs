@@ -49,12 +49,25 @@ fn main() {
         println!("cargo:rustc-link-arg=/INCLUDE:malloc");
         println!("cargo:rustc-link-lib=bcrypt");
         let lib = prefix.join("lib");
-        // vcpkg `x64-windows-static` may ship zlib as `zs.lib`.
-        for name in [
-            "zlib", "zs", "libiconv", "iconv", "charset", "lzma", "liblzma",
-        ] {
-            if lib.join(format!("{name}.lib")).is_file() {
-                println!("cargo:rustc-link-lib={name}");
+        // Static libxml2 needs zlib (+ iconv/lzma). vcpkg/CMake may name zlib
+        // `zlib.lib`, `zs.lib`, or (zlib ≥1.3.2) `z.lib` / `zlibstatic.lib`.
+        // Link only one zlib provider to avoid LNK2005.
+        let mut linked_zlib = false;
+        for name in ["zlib", "zs", "z", "zlibstatic", "zlibstat"] {
+            let path = lib.join(format!("{name}.lib"));
+            if path.is_file() {
+                println!("cargo:rerun-if-changed={}", path.display());
+                if !linked_zlib {
+                    println!("cargo:rustc-link-lib=static={name}");
+                    linked_zlib = true;
+                }
+            }
+        }
+        for name in ["libiconv", "iconv", "charset", "lzma", "liblzma"] {
+            let path = lib.join(format!("{name}.lib"));
+            if path.is_file() {
+                println!("cargo:rerun-if-changed={}", path.display());
+                println!("cargo:rustc-link-lib=static={name}");
             }
         }
     }

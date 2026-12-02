@@ -189,7 +189,7 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
-          key: release-full-native-${{ matrix.target }}-llvm${{ env.LLVM_VERSION }}
+          key: release-full-native-${{ matrix.target }}-llvm${{ env.LLVM_VERSION }}-xml2zlib2
       - name: Install LLVM ${{ env.LLVM_VERSION }} (full-native)
         env:
           LLVM_ASSET: ${{ matrix.llvm_asset }}
@@ -224,14 +224,18 @@ jobs:
           LLVM_LIB_UNIX="$(cygpath -u "${LLVM_SYS_211_PREFIX}")/lib"
           mkdir -p "${LLVM_LIB_UNIX}"
 
-          echo "Installing libxml2:${TRIPLET} via vcpkg"
-          "${VCPKG_UNIX}/vcpkg.exe" install "libxml2:${TRIPLET}" --clean-after-build
+          # Explicit zlib: static libxml2 references gz* (gzdopen/gzread/…).
+          # zlib ≥1.3.2 CMake may emit zs.lib / z.lib instead of zlib.lib.
+          echo "Installing zlib:${TRIPLET} libxml2:${TRIPLET} via vcpkg"
+          "${VCPKG_UNIX}/vcpkg.exe" install "zlib:${TRIPLET}" "libxml2:${TRIPLET}" --clean-after-build
 
           LIB_DIR="${VCPKG_UNIX}/installed/${TRIPLET}/lib"
           if [ ! -d "${LIB_DIR}" ]; then
             echo "ERROR: vcpkg lib dir missing: ${LIB_DIR}" >&2
             exit 1
           fi
+          echo "vcpkg ${TRIPLET} lib/:"
+          ls -la "${LIB_DIR}" || true
           SRC=""
           for cand in "${LIB_DIR}/libxml2.lib" "${LIB_DIR}/libxml2s.lib" "${LIB_DIR}/xml2.lib"; do
             if [ -f "${cand}" ]; then
@@ -241,7 +245,6 @@ jobs:
           done
           if [ -z "${SRC}" ]; then
             echo "ERROR: no libxml2 .lib under ${LIB_DIR}" >&2
-            ls -la "${LIB_DIR}" >&2 || true
             exit 1
           fi
           # x64 llvm-config asks for libxml2s.lib; arm64 packages have been
@@ -261,18 +264,28 @@ jobs:
           # Static libxml2 pulls zlib/iconv/lzma; llvm-sys / syx-lld only forward
           # llvm-config --system-libs (libxml2s.lib / xml2s.lib, not deps).
           # Copy those into LLVM lib/ so the existing -L path finds them.
-          # Newer vcpkg x64-windows-static names zlib `zs.lib`.
-          if [ -f "${LIB_DIR}/zs.lib" ] && [ ! -f "${LIB_DIR}/zlib.lib" ]; then
-            cp "${LIB_DIR}/zs.lib" "${LIB_DIR}/zlib.lib"
-            echo "Normalized zs.lib → zlib.lib"
+          # Prefer a canonical zlib.lib name for build.rs discovery.
+          ZLIB_SRC=""
+          for cand in zlib zs z zlibstatic zlibstat; do
+            if [ -f "${LIB_DIR}/${cand}.lib" ]; then
+              ZLIB_SRC="${LIB_DIR}/${cand}.lib"
+              break
+            fi
+          done
+          if [ -z "${ZLIB_SRC}" ]; then
+            echo "ERROR: no zlib static .lib (zlib/zs/z/zlibstatic) under ${LIB_DIR}" >&2
+            ls -la "${LIB_DIR}" >&2 || true
+            exit 1
           fi
-          for dep in zlib zs libiconv lzma liblzma charset iconv; do
+          cp "${ZLIB_SRC}" "${LLVM_LIB_UNIX}/zlib.lib"
+          echo "Installed zlib.lib from ${ZLIB_SRC}"
+          for dep in zs z zlibstatic zlibstat libiconv lzma liblzma charset iconv; do
             if [ -f "${LIB_DIR}/${dep}.lib" ]; then
               cp "${LIB_DIR}/${dep}.lib" "${LLVM_LIB_UNIX}/${dep}.lib"
               echo "Installed ${dep}.lib into LLVM lib/"
             fi
           done
-          ls -la "${LLVM_LIB_UNIX}/libxml2s.lib" "${LLVM_LIB_UNIX}/xml2s.lib"
+          ls -la "${LLVM_LIB_UNIX}/libxml2s.lib" "${LLVM_LIB_UNIX}/xml2s.lib" "${LLVM_LIB_UNIX}/zlib.lib"
       # Prelude embed is keyed by cache_version_tag (pkg + rustc -V + tip digest).
       # Assets are gitignored — regen here so each platform's shipped binary embeds
       # a tag-matching snapshot (include_bytes in the following build).
