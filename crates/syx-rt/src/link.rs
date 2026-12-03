@@ -370,9 +370,12 @@ pub fn user_object_undef_allowed(name: &str) -> bool {
         || name.starts_with("syx_user_")
         || name.starts_with("_syx_rt_")
         || name.starts_with("_syx_user_")
-        // AOT `syx_user_init` calls host-shake install (resolved by linked install .obj).
+        // AOT shim defines `syx_host_shake_autoload`; domain `*_install` come from
+        // linked `syx-host-{sql,http,tls}` archives (may appear as COFF undefs).
         || name == "syx_host_shake_autoload"
         || name == "_syx_host_shake_autoload"
+        || name.starts_with("syx_host_")
+        || name.starts_with("_syx_host_")
     {
         return true;
     }

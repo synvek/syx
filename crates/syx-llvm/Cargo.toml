@@ -15,6 +15,7 @@ llvm = ["dep:inkwell"]
 [dependencies]
 syx-mir = { workspace = true }
 syx-diagnostics = { workspace = true }
+syx-stdlib = { workspace = true }
 # Official Windows clang+llvm builds omit many backends (SystemZ, LoongArch, …).
 # inkwell's default `target-all` still compiles initialize_* for those targets into
 # the same CGU as initialize_all/native, so MSVC then fails with LNK2019. Only

@@ -7791,6 +7791,7 @@ dependencies = [
  "syx-diagnostics",
  "syx-llvm-prefix",
  "syx-mir",
+ "syx-stdlib",
 ]
 
 [[package]]

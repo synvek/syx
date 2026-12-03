@@ -5,7 +5,6 @@ use crate::cache_fingerprint::{cache_version_tag, driver_options_with_deps};
 use crate::module_ref::ModuleRef;
 use crate::native_host_shake::{
     domains_for_module, ensure_shake_archives, format_host_shake_report, workspace_root,
-    write_host_install_object,
 };
 use crate::{
     build_unified_mir, compile_module_recursive, compile_native_object,
@@ -128,13 +127,9 @@ fn link_native_object(
     }
     let workspace = workspace_root();
     let artifacts = ensure_shake_archives(&workspace, &domains, options)?;
-    let install_obj = write_host_install_object(
-        &obj_path
-            .parent()
-            .unwrap_or_else(|| Path::new("."))
-            .join("syx-host-shake"),
-        &domains,
-    )?;
+    // Host-shake `*_install` is emitted inside the AOT object (`syx_host_shake_autoload`
+    // via LLVM/inkwell). Do **not** spawn host `cc` / MSVC `cl.exe` — full-native SDKs
+    // embed LLD but do not ship a C compiler.
 
     if let Err(msg) = syx_rt::audit_user_object_undefs(object) {
         return Err(driver_error_at(msg, None, Span::DUMMY, "N002"));
@@ -151,9 +146,6 @@ fn link_native_object(
     merged.rt_profile = options.build_profile.rt_profile_name().to_string();
     merged.rt_archive_override = Some(artifacts.rt_archive.clone());
     merged.extra_archives = artifacts.host_archives.clone();
-    if let Some(obj) = install_obj {
-        merged.objects.push(obj);
-    }
     for flag in options.build_profile.link_profile_args() {
         merged.link_flags.push(flag.to_string());
     }
