@@ -1532,10 +1532,17 @@ pub extern "C" fn syx_rt_start(_argc: c_int, _argv: *const *const c_char) -> c_i
         fn syx_user_init();
         fn syx_user_main() -> i32;
     }
-    unsafe {
+    let code = unsafe {
         syx_user_init();
         syx_user_main() as c_int
-    }
+    };
+    // Windows `/ENTRY:syx_rt_start` skips CRT: returning from the primary thread
+    // does not ExitProcess, so detached Task / tokio worker threads (e.g. after
+    // Http.serve) keep the process alive after RESULT: OK. Force process exit.
+    #[cfg(windows)]
+    std::process::exit(code);
+    #[cfg(not(windows))]
+    code
 }
 
 // Wave A W534 / ADR-878: `syx_rt_object_retain` / `syx_rt_object_release` /

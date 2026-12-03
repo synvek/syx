@@ -825,10 +825,16 @@ type RespBody = Full<Bytes>;
 /// ADR-238 / M2-S4-03b / W1176: active `Http.serve` cancel for `Http.shutdown`
 /// (watch sender; ≠ tiny_http `Server::unblock`).
 static ACTIVE_HTTP_SHUTDOWN: Mutex<Option<watch::Sender<bool>>> = Mutex::new(None);
+/// Bound `"host:port"` so shutdown can poke `accept` (watch alone may not wake a
+/// blocked accept; keep-alive conn tasks also need abort — see serve loop).
+static ACTIVE_HTTP_SERVE_ADDR: Mutex<Option<String>> = Mutex::new(None);
 
-fn register_active_http_shutdown(tx: watch::Sender<bool>) {
+fn register_active_http_shutdown(tx: watch::Sender<bool>, addr: String) {
     if let Ok(mut slot) = ACTIVE_HTTP_SHUTDOWN.lock() {
         *slot = Some(tx);
+    }
+    if let Ok(mut slot) = ACTIVE_HTTP_SERVE_ADDR.lock() {
+        *slot = Some(addr);
     }
 }
 
@@ -836,14 +842,35 @@ fn clear_active_http_shutdown() {
     if let Ok(mut slot) = ACTIVE_HTTP_SHUTDOWN.lock() {
         *slot = None;
     }
+    if let Ok(mut slot) = ACTIVE_HTTP_SERVE_ADDR.lock() {
+        *slot = None;
+    }
 }
 
-/// ADR-238: cancel the active serve accept loop (no-op if none). Completes the in-flight request first.
+/// ADR-238: cancel the active serve accept loop (no-op if none).
+///
+/// Sends the watch cancel **and** connects to the bound address so a blocked
+/// `listener.accept()` wakes; serve loop then aborts in-flight tasks (keep-alive
+/// hyper connections would otherwise hang `JoinSet` drain forever — visible as
+/// native AOT processes that print RESULT then never exit).
 pub fn host_http_serve_shutdown(stack: &mut Vec<Value>) -> SyxResult<()> {
     let _ = stack;
+    let addr = ACTIVE_HTTP_SERVE_ADDR
+        .lock()
+        .ok()
+        .and_then(|slot| slot.clone());
     if let Ok(slot) = ACTIVE_HTTP_SHUTDOWN.lock() {
         if let Some(tx) = slot.as_ref() {
             let _ = tx.send(true);
+        }
+    }
+    if let Some(addr) = addr {
+        // Best-effort wake of accept; ignore connect failures (already closed).
+        use std::net::ToSocketAddrs;
+        if let Ok(mut addrs) = addr.to_socket_addrs() {
+            if let Some(sa) = addrs.next() {
+                let _ = TcpStream::connect_timeout(&sa, Duration::from_millis(200));
+            }
         }
     }
     Ok(())
@@ -880,7 +907,11 @@ pub fn host_http_serve(stack: &mut Vec<Value>) -> SyxResult<()> {
                 "R012",
             )
         })?;
-    rt.block_on(http_serve_loop(addr, port, handler_name, max_requests))
+    let result = rt.block_on(http_serve_loop(addr, port, handler_name, max_requests));
+    // Runtime::drop uses shutdown_background — worker threads would keep a
+    // Windows `/ENTRY:syx_rt_start` process alive after main returns. Wait briefly.
+    rt.shutdown_timeout(Duration::from_millis(500));
+    result
 }
 
 /// Prepend already-read bytes so hyper can parse a connection after header peek.
@@ -975,7 +1006,7 @@ async fn http_serve_loop(
             )
         })?;
     let (shutdown_tx, mut shutdown_rx) = watch::channel(false);
-    register_active_http_shutdown(shutdown_tx);
+    register_active_http_shutdown(shutdown_tx, format!("{addr}:{port}"));
     let served = Arc::new(AtomicU64::new(0));
     // Capture HttpCtxToken on the serve/CallHost thread; worker tasks have empty TLS.
     let program_ctx = crate::bridge::capture_ctx();
@@ -1138,7 +1169,11 @@ async fn http_serve_loop(
         });
     }
 
-    // ADR-238 / W1178: drain in-flight connections before clearing shutdown slot.
+    // Close the listen socket before draining so late accepts cannot linger.
+    drop(listener);
+    // ADR-238 / W1178: abort then drain — keep-alive hyper tasks would otherwise
+    // block forever and keep the listening socket alive (native AOT hang).
+    tasks.abort_all();
     while tasks.join_next().await.is_some() {}
 
     clear_active_http_shutdown();
