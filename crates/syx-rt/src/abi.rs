@@ -1521,6 +1521,11 @@ pub extern "C" fn syx_rt_run_main_fn(idx: u32) -> i32 {
 }
 
 /// Program entry: calls `syx_user_init` then `syx_user_main`.
+///
+/// Host-shake domain install runs inside AOT `syx_user_init` (via
+/// `syx_host_shake_autoload`) because Windows `/ENTRY:syx_rt_start` skips CRT
+/// constructors. Do not call autoload here — that would break linking the syx
+/// CLI itself (no install object / no weak COFF replacement).
 #[no_mangle]
 pub extern "C" fn syx_rt_start(_argc: c_int, _argv: *const *const c_char) -> c_int {
     extern "C" {

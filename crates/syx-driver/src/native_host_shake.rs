@@ -212,17 +212,21 @@ pub fn domains_for_module(module: &MirModule) -> Vec<HostShakeDomain> {
     shake_domains_for_indices(&indices)
 }
 
-/// Emit a small C object that calls domain `*_install` before main (constructor).
-/// Uses host `cc` only (same requirement as native link); does not invoke cargo.
+/// Emit a small C object defining `syx_host_shake_autoload` (calls domain `*_install`).
+///
+/// Always emitted (even with no domains) so AOT `syx_user_init` can call it.
+/// Unix/macOS also mark it `__attribute__((constructor))`; Windows `/ENTRY` skips
+/// CRT constructors, so the AOT `syx_user_init` call is the real install path.
+/// Compile with host `cc` or MSVC `cl.exe` (same detector as native link).
 pub fn write_host_install_object(
     out_dir: &Path,
     domains: &[HostShakeDomain],
 ) -> SyxResult<Option<PathBuf>> {
-    if domains.is_empty() {
-        return Ok(None);
-    }
     let _ = std::fs::create_dir_all(out_dir);
     let c_path = out_dir.join("syx_host_shake_install.c");
+    #[cfg(windows)]
+    let o_path = out_dir.join("syx_host_shake_install.obj");
+    #[cfg(not(windows))]
     let o_path = out_dir.join("syx_host_shake_install.o");
     let mut src = String::from("/* generated: native host-shake install */\n");
     for d in domains {
@@ -246,33 +250,113 @@ pub fn write_host_install_object(
             "D001",
         )
     })?;
-    let status = Command::new("cc")
-        .args([
-            "-c",
-            "-O2",
-            "-fno-common",
-            "-o",
-            o_path.to_str().unwrap_or("syx_host_shake_install.o"),
-            c_path.to_str().unwrap_or("syx_host_shake_install.c"),
-        ])
-        .status()
-        .map_err(|e| {
+    compile_host_install_c(&c_path, &o_path)?;
+    Ok(Some(o_path))
+}
+
+/// MSVC `cl` mishandles `\\?\` verbatim paths when `/Fo` is a separate argv; glue a
+/// normalized Win32 path instead (same idea as `windows_atexit_stub` in syx-rt).
+#[cfg(windows)]
+fn win32_path_arg(path: &Path) -> String {
+    let raw = path.to_string_lossy();
+    let stripped = raw
+        .strip_prefix(r"\\?\")
+        .or_else(|| raw.strip_prefix("//?/"))
+        .unwrap_or(raw.as_ref());
+    stripped.replace('/', "\\")
+}
+
+fn compile_host_install_c(c_path: &Path, o_path: &Path) -> SyxResult<()> {
+    #[cfg(windows)]
+    {
+        use std::process::Stdio;
+        let triple = syx_rt::host_link_triple();
+        let tool = cc::windows_registry::find_tool(&triple, "cl.exe").ok_or_else(|| {
             driver_error_at(
-                format!("Failed to compile host install object (need cc): {e}"),
+                format!(
+                    "Failed to compile host install object (need MSVC cl.exe for {triple}; \
+                     install Visual Studio C++ tools or run from a Developer Command Prompt)"
+                ),
                 None,
                 Span::DUMMY,
                 "N003",
             )
         })?;
-    if !status.success() {
-        return Err(driver_error_at(
-            "cc failed compiling syx_host_shake_install.c",
-            None,
-            Span::DUMMY,
-            "N003",
-        ));
+        let mut cmd = Command::new(tool.path());
+        #[allow(deprecated)]
+        {
+            for (k, v) in tool.env() {
+                cmd.env(k, v);
+            }
+        }
+        let fo = format!("/Fo{}", win32_path_arg(o_path));
+        let src = win32_path_arg(c_path);
+        let output = cmd
+            .arg("/nologo")
+            .arg("/c")
+            .arg("/O2")
+            .arg(&fo)
+            .arg(&src)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .output()
+            .map_err(|e| {
+                driver_error_at(
+                    format!("Failed to compile host install object (need MSVC cl.exe): {e}"),
+                    None,
+                    Span::DUMMY,
+                    "N003",
+                )
+            })?;
+        if !output.status.success() || !o_path.is_file() {
+            let detail = format!(
+                "{}{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return Err(driver_error_at(
+                format!(
+                    "cl.exe failed compiling syx_host_shake_install.c ({}): {detail}",
+                    output.status
+                ),
+                None,
+                Span::DUMMY,
+                "N003",
+            ));
+        }
+        return Ok(());
     }
-    Ok(Some(o_path))
+    #[cfg(not(windows))]
+    {
+        let status = Command::new("cc")
+            .args([
+                "-c",
+                "-O2",
+                "-fno-common",
+                "-o",
+                o_path.to_str().unwrap_or("syx_host_shake_install.o"),
+                c_path.to_str().unwrap_or("syx_host_shake_install.c"),
+            ])
+            .status()
+            .map_err(|e| {
+                driver_error_at(
+                    format!("Failed to compile host install object (need cc): {e}"),
+                    None,
+                    Span::DUMMY,
+                    "N003",
+                )
+            })?;
+        if !status.success() {
+            return Err(driver_error_at(
+                "cc failed compiling syx_host_shake_install.c",
+                None,
+                Span::DUMMY,
+                "N003",
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// Human-readable shake report for doctor / diagnostics.

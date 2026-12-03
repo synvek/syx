@@ -37,13 +37,13 @@ func runStdlibTimePath() -> (Int, Int, Int) {
     let fmt = DateTime.format(ms: 1700000000000)
     checkMsg("datetime_format_iso", fmt.hasPrefix("2023"), "format 返回 \(fmt)（应为 2023-11-14 的 ISO 文本）")
 
-    // FilePath.join
-    let joined = FilePath.join(a: "/tmp", b: "x.txt")
-    check("path_join", joined == "/tmp/x.txt")
+    // FilePath.join（宿主使用本机 Path::join，Windows 为反斜杠）
+    let joined = FilePath.join(a: "tmp", b: "x.txt")
+    checkMsg("path_join", joined == "tmp/x.txt" || joined == "tmp\\x.txt", "got \(joined)")
 
-    // FilePath.normalize：消除 . 与 ..
+    // FilePath.normalize：消除 . 与 ..（分隔符随平台）
     let norm = FilePath.normalize(path: "a/./b/../c")
-    check("path_normalize", norm == "a/c")
+    checkMsg("path_normalize", norm == "a/c" || norm == "a\\c", "got \(norm)")
 
     // FilePath.fileExtension
     let ext1 = FilePath.fileExtension(path: "a.tar.gz")

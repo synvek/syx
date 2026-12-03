@@ -3409,6 +3409,9 @@ fn append_aot_runtime_shim(module: &MirModule, ir: &mut String) -> SyxResult<()>
     if !ir.contains("declare void @syx_rt_install_empty_runtime") {
         ir.push_str("declare void @syx_rt_install_empty_runtime()\n");
     }
+    if !ir.contains("declare void @syx_host_shake_autoload") {
+        ir.push_str("declare void @syx_host_shake_autoload()\n");
+    }
     if !ir.contains("declare i32 @syx_rt_run_main_fn") {
         ir.push_str("declare i32 @syx_rt_run_main_fn(i32)\n");
     }
@@ -3436,7 +3439,9 @@ fn append_aot_runtime_shim(module: &MirModule, ir: &mut String) -> SyxResult<()>
     }
 
     // Opaque-pointer IR (LLVM 15+) so inkwell 0.9 / LLVM 21 parse_module succeeds.
+    // Host-shake autoload first: Windows `/ENTRY` skips CRT constructors.
     ir.push_str("define void @syx_user_init() {\n");
+    ir.push_str("  call void @syx_host_shake_autoload()\n");
     ir.push_str("  call void @syx_rt_install_empty_runtime()\n");
     for (idx, func) in compact.functions.iter().enumerate() {
         let fname = sanitize_llvm_symbol(&func.name);
@@ -3487,6 +3492,7 @@ fn native_c_stub_source(module: &MirModule) -> String {
 
     let mut c = String::from(
         "#include <stdint.h>\n\n\
+         extern void syx_host_shake_autoload(void);\n\
          extern void syx_rt_install_empty_runtime(void);\n\
          extern void syx_rt_register_native_fn(int32_t, int64_t);\n\
          extern void syx_rt_register_native_fn_name(int32_t, const char*, int32_t);\n\
@@ -3498,6 +3504,7 @@ fn native_c_stub_source(module: &MirModule) -> String {
     }
     c.push('\n');
     c.push_str("void syx_user_init(void) {\n");
+    c.push_str("  syx_host_shake_autoload();\n");
     c.push_str("  syx_rt_install_empty_runtime();\n");
     for (idx, func) in compact.functions.iter().enumerate() {
         let fname = sanitize_llvm_symbol(&func.name);
@@ -4639,8 +4646,10 @@ mod tests {
         let mut ir = emit_llvm_ir(&module).unwrap();
         append_aot_runtime_shim(&module, &mut ir).unwrap();
         assert!(
-            ir.contains("syx_rt_install_empty_runtime") && ir.contains("syx_rt_register_native_fn"),
-            "shim must empty-install + register (W431): missing markers"
+            ir.contains("syx_host_shake_autoload")
+                && ir.contains("syx_rt_install_empty_runtime")
+                && ir.contains("syx_rt_register_native_fn"),
+            "shim must host-shake + empty-install + register (W431): missing markers"
         );
         assert!(
             !ir.contains("@syx_metadata_sidecar")
@@ -4721,9 +4730,10 @@ mod tests {
         let module = syx_mir::aot_codec_fixture_main_with_const_strs(2);
         let src = native_c_stub_source(&module);
         assert!(
-            src.contains("syx_rt_install_empty_runtime")
+            src.contains("syx_host_shake_autoload")
+                && src.contains("syx_rt_install_empty_runtime")
                 && src.contains("syx_rt_register_native_fn(0,"),
-            "C stub must empty-install + register (W431): {src}"
+            "C stub must host-shake + empty-install + register (W431): {src}"
         );
         assert!(
             !src.contains("syx_metadata_sidecar")

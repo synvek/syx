@@ -7,8 +7,15 @@ import System
 func runHostIo() -> (Int, Int, Int) {
     beginSuite("host.io")
 
-    // File：字符串写入/读取往返
-    let p = "/tmp/syx_comp_demo_io.txt"
+    // File：字符串写入/读取往返（临时目录跨平台：TEMP → TMPDIR → /tmp）
+    var tmpBase = Process.env(key: "TEMP")
+    if tmpBase.count == 0 {
+        tmpBase = Process.env(key: "TMPDIR")
+    }
+    if tmpBase.count == 0 {
+        tmpBase = "/tmp"
+    }
+    let p = FilePath.join(a: tmpBase, b: "syx_comp_demo_io.txt")
     File.write(path: p, content: "hello-io")
     let txt = File.read(path: p)
     check("file_roundtrip", "\(txt)" == "hello-io")
@@ -24,8 +31,11 @@ func runHostIo() -> (Int, Int, Int) {
     check("filehandle_count", bytes.count == 3)
     check("filehandle_byte", bytes[0] == 65)
 
-    // Env：读取已有变量
-    let home = Env.get(key: "HOME")
+    // Env：读取已有主目录变量（Unix HOME / Windows USERPROFILE）
+    var home = Process.env(key: "HOME")
+    if home.count == 0 {
+        home = Process.env(key: "USERPROFILE")
+    }
     check("env_home", home.count > 0)
 
     // Env：设置/读取往返
@@ -42,8 +52,14 @@ func runHostIo() -> (Int, Int, Int) {
     let args = Process.args()
     check("process_args", args.count >= 0)
 
-    // Process.exec：echo 退出码 0
-    let code = Process.exec(cmd: "echo", args: ["hi"])
+    // Process.exec：Unix 用 echo；Windows 上 echo 是 shell 内建，改走 cmd /c
+    var code = 127
+    let sepProbe = FilePath.join(a: "a", b: "b")
+    if sepProbe == "a\\b" {
+        code = Process.exec(cmd: "cmd", args: ["/c", "echo", "hi"])
+    } else {
+        code = Process.exec(cmd: "echo", args: ["hi"])
+    }
     check("process_exec_exit", code == 0)
 
     // File.delete：删除后不存在

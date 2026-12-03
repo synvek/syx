@@ -370,6 +370,9 @@ pub fn user_object_undef_allowed(name: &str) -> bool {
         || name.starts_with("syx_user_")
         || name.starts_with("_syx_rt_")
         || name.starts_with("_syx_user_")
+        // AOT `syx_user_init` calls host-shake install (resolved by linked install .obj).
+        || name == "syx_host_shake_autoload"
+        || name == "_syx_host_shake_autoload"
     {
         return true;
     }
@@ -1643,6 +1646,7 @@ mod tests {
     fn coff_undef_audit_allows_syx_and_crt() {
         assert!(user_object_undef_allowed("syx_rt_start"));
         assert!(user_object_undef_allowed("_syx_user_main"));
+        assert!(user_object_undef_allowed("syx_host_shake_autoload"));
         assert!(user_object_undef_allowed("memcpy"));
         assert!(user_object_undef_allowed("__imp_GetProcessHeap"));
         assert!(!user_object_undef_allowed("totally_unknown_sym"));

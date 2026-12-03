@@ -10,3 +10,6 @@
 __attribute__((weak)) void syx_user_init(void) {}
 
 __attribute__((weak)) int32_t syx_user_main(void) { return 0; }
+
+/* Default when syx build --native does not emit a host-shake install object. */
+__attribute__((weak)) void syx_host_shake_autoload(void) {}
