@@ -1,5 +1,5 @@
 ### SYX 0.4.2
-- fix: integer literal / `Group` / Unary Neg static gates on assign & forced `as` (S011/S004); MIR Group/Unary infer so in-range casts use NumericCast (≠ TypeCast R003; as?/variable R003 intact; integer narrowing GA still park)
+- fix: integer literal / `Group` / Unary Neg static gates on assign & forced `as` (S011/S004); assign float-Group Double→integer **S004** (mirror cast); MIR Group/Unary infer so in-range casts use NumericCast (≠ TypeCast R003; as?/variable R003 intact; integer narrowing GA still park)
 - fix: SyxHost façade honesty batches — SIMD + same-shape clusters (str/dns/array/regex/bytes/channel/bigint/math/`f32_*`/sql/task/synui/testing/…); Sendable assign; wasm 46/46
 - feat: user extension method arg Unknown→ground → S004 (mangled `function_params`; soft arm retained; ≠ host MethodId GA)
 - docs: merge plan-prefixed ADRs into 11 topic files; thick residual / MethodId / MIR HostFn·DefId / cross-axis unlock park-prep inventories (axes still park where noted)

@@ -2168,6 +2168,70 @@ func main() {
     assert_eq!(err.code.as_deref(), Some("R003"));
 }
 
+/// C-0e-10: bare float assign → integer → S004.
+#[test]
+fn c0e10_assign_float_oor_s004() {
+    let code = compile_fail_code(
+        r#"
+func main() {
+    let x: Int8 = 1.5
+}
+"#,
+    );
+    assert_eq!(code.as_deref(), Some("S004"), "got={code:?}");
+}
+
+/// C-0e-10: paren float assign → S004 (Group peel + Double gate).
+#[test]
+fn c0e10_assign_paren_float_s004() {
+    let code = compile_fail_code(
+        r#"
+func main() {
+    let x: Int8 = (1.5)
+}
+"#,
+    );
+    assert_eq!(code.as_deref(), Some("S004"), "got={code:?}");
+}
+
+/// C-0e-10: nested paren float assign → S004.
+#[test]
+fn c0e10_assign_nested_paren_float_s004() {
+    let code = compile_fail_code(
+        r#"
+func main() {
+    let x: Int8 = ((1.5))
+}
+"#,
+    );
+    assert_eq!(code.as_deref(), Some("S004"), "got={code:?}");
+}
+
+/// C-0e-10: suffixed float assign → S004.
+#[test]
+fn c0e10_assign_float_suffix_s004() {
+    let code = compile_fail_code(
+        r#"
+func main() {
+    let x: Int8 = 1.5f32
+}
+"#,
+    );
+    assert_eq!(code.as_deref(), Some("S004"), "got={code:?}");
+}
+
+/// C-0e-10: float assign to Double annotation still OK.
+#[test]
+fn c0e10_assign_float_to_double_ok() {
+    compile_ok(
+        r#"
+func main() {
+    let _x: Double = (1.5)
+}
+"#,
+    );
+}
+
 /// C-0v5: SyxHost.simd_from_array facade accepts Array<Int> (align simd.sy fromArray).
 /// Tip `enable_std` project path is blocked by unrelated stdlib host façades; pin surface.
 #[test]

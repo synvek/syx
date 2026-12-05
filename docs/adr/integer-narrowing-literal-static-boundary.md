@@ -1,6 +1,6 @@
 # Integer narrowing and literal static boundary
 
-**Status:** **Implemented** (merged C-0e-1…C-0e-9; 2026-12-05).  
+**Status:** **Implemented** (merged C-0e-1…C-0e-10; 2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Scope:** park-prep for integer narrowing GA + thin honesty floors for literal/`Group`/Unary/`as` + MIR infer.  
 **C-0e** remains **`[-]`**. Product default next remains **park C-0e**.
@@ -18,6 +18,7 @@
 | C-0e-7 | [`c-0e-7-cast-unary-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-7-cast-unary-literal-static-boundary-census.md) |
 | C-0e-8 | [`c-0e-8-assign-unary-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-8-assign-unary-literal-static-boundary-census.md) |
 | C-0e-9 | [`c-0e-9-mir-group-unary-infer-census`](../../plan/harness/census-docs/c-0e-9-mir-group-unary-infer-census.md) |
+| C-0e-10 | [`c-0e-10-assign-float-group-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-10-assign-float-group-literal-static-boundary-census.md) |
 
 ## C-0e-1 — Integer narrowing strategy park-prep
 
@@ -523,7 +524,8 @@ Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 buc
 - ≠ change `is_integer_narrowing` / ≠ change `type_checker`  
 - ≠ `Expr::OptionalCast` / `as?` behavior change  
 - ≠ Cast-side rework (C-0e-7 closed) / ≠ MIR TypeCast R003 fix  
-- ≠ assign float `(1.5)` Group / ≠ BigInt gate / ≠ MethodId unlock#3  
+- ≠ BigInt gate / ≠ MethodId unlock#3  
+- assign float `(1.5)` Group closed in C-0e-10 (see below)  
 - ≠ claim C-3 / C-5 / C-7 / C-8 `[x]`  
 
 ## Follow-up (C-0e-9)
@@ -580,7 +582,7 @@ Does **not** change semantic static gates (C-0e-3…8), does **not** change `is_
 
 ## Unlock checklist (thick **C-0e**; not product default next)
 
-Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 bucket** with KPI gates including `c0e0_*`…`c0e9_*`. Until then: **C-0e remains `[-]`**; product default next remains **park C-0e**.
+Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 bucket** with KPI gates including `c0e0_*`…`c0e10_*`. Until then: **C-0e remains `[-]`**; product default next remains **park C-0e**.
 
 ## Non-claims
 
@@ -590,11 +592,77 @@ Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 buc
 - ≠ NumericCast static-semantics GA / ≠ BigInt gate / ≠ MethodId unlock#3  
 - ≠ claim C-3 / C-5 / C-7 / C-8 `[x]`  
 
+## Follow-up (C-0e-10)
+
+Assign float-Group literal static boundary closed in
+[`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)
+(census [`c-0e-10-assign-float-group-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-10-assign-float-group-literal-static-boundary-census.md)).
+
+Do **not** treat C-0e-10 as C-0e unpark.
+
 ## Related
 
 - Assign Unary: [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)  
 - Cast Unary: [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)  
 - Roadmap: [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md) C-0e / C-0e-9
+
+
+## C-0e-10 — Assign/let float-Group literal static boundary
+
+**Status:** **Implemented** (2026-12-05).  
+**Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
+**Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-9 · C-0e-8 · C-0e-5.  
+**Census:** [`c-0e-10-assign-float-group-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-10-assign-float-group-literal-static-boundary-census.md).
+
+## Decision
+
+**C-0e** (integer narrowing GA / true unpark) remains **`[-]`**. This window closes the Cast↔assign float symmetry seam: after `peel_expr_groups` (+ Unary Neg integer fold unchanged), when the peeled value is `Literal::Double` and the annotation is an integer `TypeId::Numeric`, emit **S004** and early-return (mirror cast **C-0e-5**).
+
+- `let x: Int8 = 1.5` → **S004**
+- `let x: Int8 = (1.5)` / `((1.5))` → **S004** (literal-gate path after Group peel)
+- `let x: Int8 = 1.5f32` → **S004**
+- `let x: Double = (1.5)` → static OK
+- `1.5 as Int8` → still **S004** (C-0e-5 unchanged)
+
+Does **not** change Cast `check_forced_as_literal_static_boundary`, does **not** rewrite `as?`, does **not** change `is_integer_narrowing` / `type_checker`, does **not** change MIR, and does **not** unpark **C-0e**. Product default next remains **park C-0e**.
+
+## Honesty gap closed
+
+| Sink | Before (post C-0e-9) | After (C-0e-10) |
+|------|----------------------|----------------|
+| `let x: Int8 = 1.5` | **S004** (generic / legacy) | **S004** (literal Double gate) |
+| `let x: Int8 = (1.5)` | **S004** via generic `check_assignable` | **S004** via peel + Double gate |
+| `let x: Int8 = ((1.5))` | **S004** (generic) | **S004** (literal gate) |
+| `let x: Int8 = 1.5f32` | **S004** | **S004** |
+| `let x: Double = (1.5)` | static OK | static OK |
+| `1.5 as Int8` | **S004** | **S004** |
+
+## Relation to prior floors
+
+| Prior | This window |
+|-------|-------------|
+| C-0e-5 cast float | Mirrored on assign/let after peel |
+| C-0e-6 assign Group | Integer peel unchanged; Double arm added |
+| C-0e-8/9 Unary / MIR | Unchanged |
+
+## Unlock checklist (thick **C-0e**; not product default next)
+
+Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 bucket** with KPI gates including `c0e0_*`…`c0e10_*`. Until then: **C-0e remains `[-]`**; product default next remains **park C-0e**.
+
+## Non-claims
+
+- ≠ C-0e unpark / ≠ C-0e `[x]` / ≠ maturity bump  
+- ≠ change `is_integer_narrowing` / ≠ change `type_checker`  
+- ≠ `Expr::OptionalCast` / `as?` behavior change  
+- ≠ Cast-side rework (C-0e-5 closed) / ≠ MIR change  
+- ≠ BigInt gate / ≠ MethodId unlock#3 / ≠ NumericCast static GA  
+- ≠ claim C-3 / C-5 / C-7 / C-8 `[x]`  
+
+## Related
+
+- Cast float: [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)  
+- Assign Group: [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)  
+- Roadmap: [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md) C-0e / C-0e-10
 
 
 ## Historical path aliases (for link/contract continuity)
@@ -608,3 +676,4 @@ Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 buc
 - `c-0e-7-cast-unary-literal-static-boundary`
 - `c-0e-8-assign-unary-literal-static-boundary`
 - `c-0e-9-mir-group-unary-infer`
+- `c-0e-10-assign-float-group-literal-static-boundary`

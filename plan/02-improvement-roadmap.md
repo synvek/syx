@@ -4,7 +4,7 @@
 > **状态叙事：** [`01-project-status.md`](01-project-status.md)  
 > **外部审计输入：** [`syx-status-final-report.md`](syx-status-final-report.md)  
 > **上期详账（只读）：** [`archive/02-improvement-roadmap-sa-r-u-ledger.md`](archive/02-improvement-roadmap-sa-r-u-ledger.md)（SA-0…R-49 + U-0…U-40）  
-> **最近更新：** 2026-12-05 · **C-0e-9 `[x]`**（MIR Group/Unary infer → NumericCast）· **C-0e-8**…C-0e-7…C-0e-6…C-0e-5…C-0e-4…C-0e-3…C-0z…C-7d…C-8g…C-1e…C-2e…C-4f…C-0e-2…C-0v8g…C-5i…C-3fz…C-3fy…C-0v8f…C-3fx/C-0e-0/C-0v4 `[x]`；**C-0e 仍 `[-]`**；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-1/C-2 仍 `[x]`**；**C-3 仍 `[~]`**；**C-5 仍 `[~]`**；**C-7/C-8 仍 `[~]`**；**C-6/C-4 `[x]`**；**产品默认下一 = 仍 park C-0e**（执行窗 C-0e-9 已关；≠ unpark；不宣称 C-3/C-0e/C-5/C-7/C-8 `[x]`）。
+> **最近更新：** 2026-12-05 · **C-0e-10 `[x]`**（assign float-Group Double→整型 S004）· **C-0e-9**…C-0e-8…C-0e-7…C-0e-6…C-0e-5…C-0e-4…C-0e-3…C-0z…C-7d…C-8g…C-1e…C-2e…C-4f…C-0e-2…C-0v8g…C-5i…C-3fz…C-3fy…C-0v8f…C-3fx/C-0e-0/C-0v4 `[x]`；**C-0e 仍 `[-]`**；C-0v/C-0a+ `[x]`；C-9g2 `[x]`；**C-1/C-2 仍 `[x]`**；**C-3 仍 `[~]`**；**C-5 仍 `[~]`**；**C-7/C-8 仍 `[~]`**；**C-6/C-4 `[x]`**；**产品默认下一 = 仍 park C-0e**（执行窗 C-0e-10 已关；≠ unpark；不宣称 C-3/C-0e/C-5/C-7/C-8 `[x]`）。
 
 ## 0. 时代切换
 
@@ -144,6 +144,7 @@
 | **C-0e-7** | `[x]` | Cast Unary Neg 字面量静边界：`(-129) as Int8` → **S011**；`(-8i16) as Int8` → **S004**；`-128 as Int8` 仍 **S011**；`c0e7_*`；census [`c-0e-7-cast-unary-literal-static-boundary-census`](harness/census-docs/c-0e-7-cast-unary-literal-static-boundary-census.md)；ADR [`integer-narrowing-literal-static-boundary`](../docs/adr/integer-narrowing-literal-static-boundary.md)；**C-0e 仍 `[-]`**；≠ unpark · ≠ MIR R003 · ≠ assign Unary |
 | **C-0e-8** | `[x]` | assign/let Unary Neg 字面量静边界：`(-129)` → **S011**；`(-8i16)` → **S004**；`((-129))` → **S011**；`c0e8_*`；census [`c-0e-8-assign-unary-literal-static-boundary-census`](harness/census-docs/c-0e-8-assign-unary-literal-static-boundary-census.md)；ADR [`integer-narrowing-literal-static-boundary`](../docs/adr/integer-narrowing-literal-static-boundary.md)；**C-0e 仍 `[-]`**；≠ unpark · ≠ MIR R003 · ≠ Cast 再改 |
 | **C-0e-9** | `[x]` | MIR Group/Unary infer：`(-128) as Int8` / assign 走 **NumericCast**（≠ TypeCast R003）；`c0e9_*`；census [`c-0e-9-mir-group-unary-infer-census`](harness/census-docs/c-0e-9-mir-group-unary-infer-census.md)；ADR [`integer-narrowing-literal-static-boundary`](../docs/adr/integer-narrowing-literal-static-boundary.md)；**C-0e 仍 `[-]`**；≠ unpark · ≠ NumericCast 静 GA |
+| **C-0e-10** | `[x]` | assign/let float-Group：`1.5` / `(1.5)` / `((1.5))` / `1.5f32` → 整型 **S004**（镜像 C-0e-5）；`c0e10_*`；census [`c-0e-10-assign-float-group-literal-static-boundary-census`](harness/census-docs/c-0e-10-assign-float-group-literal-static-boundary-census.md)；ADR [`integer-narrowing-literal-static-boundary`](../docs/adr/integer-narrowing-literal-static-boundary.md)；**C-0e 仍 `[-]`**；≠ unpark · ≠ Cast/MIR/narrowing |
 | **C-0z** | `[x]` | 跨轴厚 unlock **收敛账本**（元四桶索引九份 park-prep + 跨轴 Unlock）；`c0z_*`；census [`c-0z-cross-axis-thick-unlock-convergence-ledger-census`](harness/census-docs/c-0z-cross-axis-thick-unlock-convergence-ledger-census.md)；**C-0e 仍 `[-]`**；≠ unpark · ≠ 实装任一厚桶 |
 
 **验收：** 新负向用例进 gate；正向回归不破硬 KPI；census 写清「拒收面」而非「多了多少通过」。  
@@ -157,6 +158,7 @@
 **验收（C-0e-7）：** `(-129) as Int8` → **S011**；`(-8i16) as Int8` → **S004**；`(-128) as Int8` 静 OK；`-128 as Int8` 仍 **S011**；`(-129) as? Int8` 仍 nil；`c0e7_*`；`c0e6_*`…`c0e3_*` 不破；**不**改 precedence / MIR R003 / assign Unary；wasm **46/46**；**C-0e-7 `[x]`**；**C-0e 仍 `[-]`**；≠ unpark。默认下一 → **仍 park C-0e**（**不**宣称 C-0e/C-3/C-5/C-7/C-8 `[x]`）。  
 **验收（C-0e-8）：** `let x: Int8 = (-129)` → **S011**；`(-8i16)` → **S004**；`(-128)` 静 OK；`((-129))` → **S011**；裸 `-128` 仍 OK；`c0e8_*`；`c0e7_*`…`c0e3_*` 不破；**不**改 Cast / MIR R003 / `is_integer_narrowing`；wasm **46/46**；**C-0e-8 `[x]`**；**C-0e 仍 `[-]`**；≠ unpark。默认下一 → **仍 park C-0e**（**不**宣称 C-0e/C-3/C-5/C-7/C-8 `[x]`）。  
 **验收（C-0e-9）：** `print((-128) as Int8)` → **-128**；assign `(-128)` 运行 OK；`(128) as Int8` 仍 **S011**；`-128 as Int8` 仍 **S011**；变量 OOR 仍 **R003**；`c0e9_*`；`c0e8_*`…`c0e3_*` 不破；**不**改 semantic / `is_integer_narrowing`；wasm **46/46**；**C-0e-9 `[x]`**；**C-0e 仍 `[-]`**；≠ unpark / NumericCast 静 GA。默认下一 → **仍 park C-0e**（**不**宣称 C-0e/C-3/C-5/C-7/C-8 `[x]`）。  
+**验收（C-0e-10）：** `let x: Int8 = 1.5` / `(1.5)` / `((1.5))` / `1.5f32` → **S004**；`let x: Double = (1.5)` 静 OK；`1.5 as Int8` 仍 **S004**；`c0e10_*`；`c0e9_*`…`c0e5_*` + `float_assign_to_int8_still_s004` 不破；**不**改 Cast / MIR / `is_integer_narrowing`；wasm **46/46**；**C-0e-10 `[x]`**；**C-0e 仍 `[-]`**；≠ unpark。默认下一 → **仍 park C-0e**（**不**宣称 C-0e/C-3/C-5/C-7/C-8 `[x]`）。  
 **验收（C-0z）：** ADR/census 元四桶 + 九份 thick ADR 索引；`c0z_*`；**零** type_checker/CI/formatter/fuzz 变更；wasm **46/46**；**C-0z `[x]`**；**C-0e 仍 `[-]`**；≠ unpark / unlock#3 / 任一厚桶 GA。默认下一 → **仍 park C-0e**（**不**宣称 C-0e/C-3/C-5/C-7/C-8 `[x]`）。  
 
 **验收（C-0f）：** `wrap(_ x) { take(x) }`（`take` 形参 Int）→ **S004**；`Any`/`Object`/字面量不破；硬 KPI 不破；**C-0f `[x]`**；**C-0a+ 仍 park**；默认下一 → **跨轴**（C-3 DefId / 或 P0 余债；**不**宣称 C-3/C-5 `[x]`）。
@@ -775,7 +777,7 @@ formatter CST lossless；Ch15 隐式 `super.init` MD 诚实；语言书与 parse
 | 项 | 原因 |
 |----|------|
 | U-41+ 新语法表面 | 收敛期优先 soundness；表面增长冻结除非 unblock P0 |
-| **C-0e** integer narrowing GA | C-0e-0 S008=actor + **C-0e-1** + **C-0e-2** 四桶 park-prep + **C-0e-3**…**C-0e-9** literal/`Group`/float/Unary/MIR-infer floors；真 narrowing 静闸 / unpark 仍独立厚窗 |
+| **C-0e** integer narrowing GA | C-0e-0 S008=actor + **C-0e-1** + **C-0e-2** 四桶 park-prep + **C-0e-3**…**C-0e-10** literal/`Group`/float/Unary/MIR-infer/assign-float floors；真 narrowing 静闸 / unpark 仍独立厚窗 |
 | **C-3cb** Wasm W001 / JumpIfNil 路径敏感高度 | 现 tip 不复现 emit 红；厚项 ≠ 薄 MIR074 |
 | Ch15 隐式 `super.init` / 真 `CallSuper` | 厚语义；需独立 ADR |
 | CST postfix 深刀 / codegen Break | 高成本；非 P0 |

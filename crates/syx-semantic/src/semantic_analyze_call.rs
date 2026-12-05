@@ -1461,6 +1461,7 @@ impl SemanticAnalyzer {
         }
         // C-0e-6: peel nested Group so `(128)` / `(8i16)` match bare-literal S011/S004.
         // C-0e-8: after peel, fold one Unary Neg + Integer (`checked_neg`) → same S011/S004.
+        // C-0e-10: after peel, Double → integer annotation → S004 (mirror cast C-0e-5).
         // ≠ as? · ≠ change is_integer_narrowing · ≠ Cast · ≠ MIR R003.
         if let Some(init_expr) = init {
             let peeled = self.peel_expr_groups(init_expr);
@@ -1494,6 +1495,27 @@ impl SemanticAnalyzer {
                 None
             };
             if let Some(value) = value {
+                // C-0e-10: float literal → integer target (mirror cast S004).
+                if let Literal::Double { suffix, .. } = value {
+                    if let TypeId::Numeric(exp) = &expected {
+                        if is_integer(*exp) {
+                            let found_kind = suffix
+                                .as_deref()
+                                .and_then(from_suffix)
+                                .unwrap_or(NumericKind::Double);
+                            self.errors.push(self.error_at(
+                                format!(
+                                    "Type mismatch for '{name}': expected {}, found {}",
+                                    type_id_to_diag_name(&expected),
+                                    type_id_to_diag_name(&TypeId::numeric(found_kind))
+                                ),
+                                diag_span,
+                                "S004",
+                            ));
+                            return Ok(());
+                        }
+                    }
+                }
                 self.check_literal_in_range(value, &expected, diag_span);
                 if matches!(expected, TypeId::Named(ref n) if n.as_str() == "Character") {
                     if let Literal::String(s) = value {
