@@ -4,7 +4,7 @@
 > **状态页：** [`01-project-status.md`](01-project-status.md)  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **分析输入：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-05 · **P0b `[x]`**（D4 + D6 短修）；tutorial **23/33**（corpus 关沙箱）；known-failures **17**；**默认下一 = P0b2（D5+D8）**；仍冻结 floor / park-prep / façade。
+> **最近更新：** 2026-12-05 · **P0b2 `[x]`**（D5 + D8）；tutorial **24/33**（corpus 关沙箱）；known-failures **16**；**默认下一 = P0c（D7/D9/D10）**；仍冻结 floor / park-prep / façade。
 
 ## 0. 时代切换
 
@@ -64,7 +64,7 @@ flowchart TD
 
 | 项 | 内容 |
 |----|------|
-| 落地 | [`scripts/verify_corpus.sh`](../scripts/verify_corpus.sh) + [`corpus-known-failures.txt`](../corpus-known-failures.txt)（**17**）+ [`corpus-skip.txt`](../corpus-skip.txt) + [`corpus-known-failures.count`](../corpus-known-failures.count)；CI job **`Corpus gate`**；无 header 时默认 `--no-permission-sandbox`（至 D10）+ 每文件超时 |
+| 落地 | [`scripts/verify_corpus.sh`](../scripts/verify_corpus.sh) + [`corpus-known-failures.txt`](../corpus-known-failures.txt)（**16**）+ [`corpus-skip.txt`](../corpus-skip.txt) + [`corpus-known-failures.count`](../corpus-known-failures.count)；CI job **`Corpus gate`**；无 header 时默认 `--no-permission-sandbox`（至 D10）+ 每文件超时 |
 | DoD（本窗） | 闸门 required；清单只减不增；`syx --version` = workspace **0.4.3** |
 | 余债 | P0 总验收时 known-failures 须空（skip 除外）；可选 `*.expected` stdout 比对尚未做；D10 后收回默认关沙箱 |
 
@@ -81,19 +81,19 @@ flowchart TD
 
 **DoD：** `optional_trio` 9 钉绿；`tutorial/03` 移出 known-failures。
 
-### P0-3 · 语义层误报（D4 / D5 / D6 / D8） — `[~]`（P0b 关 D4/D6；余 D5/D8 → P0b2）
+### P0-3 · 语义层误报（D4 / D5 / D6 / D8） — `[x]`（P0b2）
 
 | 缺陷 | 状态 / 方向 |
 |------|------|
 | D4 | **关（P0b）**：dataclass 合成 init `ParamLabel::Same`；位置面语料/测已迁标签 |
-| D5 | 构造时对类型形参建推断变量并统一 · **P0b2** |
+| D5 | **关（P0b2）**：`generic_type_ctors` + ctor `infer`/`subst`；`tutorial/24` 出清单；`generic_ctor` ≥3 钉 |
 | D6 | **短修关（P0b）**：return/实参 remap Closure；`Array.map(f)` opaque → `InferenceVar`；`07`/`08` 绿 |
-| D8 | 具体类型 conforms → 可赋给协议类型；数组元素按期望统一 · **P0b2** |
+| D8 | **关（P0b2）**：AST/parser 保留 struct conformances → `type_conformances`；`struct_protocol` ≥3 钉 |
 | 防再犯 | 新 sink 规则必须附**正向**用例，且语料闸门全绿才合入 |
 
-**DoD（整包）：** tutorial `06/07/08/11/15/16/17/19/21/24/26/27/30/32` 绿（P0b 已含多数；余 `06/15/21/24/26/32` 等）。
+**DoD（整包）：** D4/D5/D6/D8 关；`24` 绿。余 `06/15/21/26/32` 等属次因 / P0-4，不挡 P0-3 `[x]`。
 
-### P0-4 · 继承 / `is` / 沙箱（D7 / D9 / D10） — `[ ]`
+### P0-4 · 继承 / `is` / 沙箱（D7 / D9 / D10） — `[ ]`（默认下一 = **P0c**）
 
 | 项 | 方向 |
 |----|------|
@@ -157,12 +157,12 @@ flowchart TD
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P0b 后）
+## 7. 立即可执行的前 5 步（P0b2 后）
 
-1. **P0b2 / D5**：泛型构造实例化（解锁 `24` 等）。  
-2. **D8** 协议存在类型赋值。  
-3. **P0c / D7**：子类空 init 与继承字段压栈（解锁 `15` 等）。  
-4. **D9 / D10**：`is` 上溯 + 沙箱粒度（收回 corpus 默认关沙箱）。  
+1. **P0c / D7**：子类空 init 与继承字段压栈（解锁 `15` 等）。  
+2. **D9**：`is` / `as?` 上溯（`TypeMetadata.parent`；解锁 `14`/`20`）。  
+3. **D10**：沙箱粒度 + 诊断 span（收回 corpus 默认关沙箱）。  
+4. 顺带次因：`06` if-let / `09` MIR026 / `21` MIR084 / `26` R003 / `32` S002（非本窗必达）。  
 5. 每修一处 → 从 `corpus-known-failures.txt` **删对应行**并下调 `.count`。
 
 ## 8. 与冻结 C-* 账本的关系

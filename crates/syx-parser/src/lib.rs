@@ -1650,6 +1650,7 @@ impl Parser {
         let name = self.consume_identifier("Expected struct name")?;
         let (type_params, _inline, type_param_defaults) = self.parse_type_params_with_defaults()?;
         // S1-02 first slice: optional protocol conformances (`struct Foo: Bar`).
+        // P0b2 D8: keep conformances for semantic `type_conformances` (was discarded).
         let conformances = if self.match_kind(TokenKind::Colon) {
             let mut list = Vec::new();
             loop {
@@ -1662,7 +1663,6 @@ impl Parser {
         } else {
             Vec::new()
         };
-        let _ = conformances; // parse-accept; semantic wiring → S1-I2
         self.consume(TokenKind::LBrace, "Expected '{' after struct name")?;
         let mut fields = Vec::new();
         let mut members = Vec::new();
@@ -1709,6 +1709,7 @@ impl Parser {
             name,
             type_params,
             type_param_defaults,
+            conformances,
             fields,
             members,
         })

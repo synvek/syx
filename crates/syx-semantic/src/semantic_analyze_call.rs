@@ -21,6 +21,87 @@ use syx_stdlib::{
 };
 
 impl SemanticAnalyzer {
+    /// True if `ty` contains any formal from `type_params` (Named or GenericParam).
+    pub(crate) fn type_id_mentions_type_param(ty: &TypeId, type_params: &[SmolStr]) -> bool {
+        match ty {
+            TypeId::GenericParam(n) | TypeId::Named(n) => type_params.iter().any(|p| p == n),
+            TypeId::Optional(inner)
+            | TypeId::Array(inner)
+            | TypeId::Set(inner)
+            | TypeId::Reference(inner)
+            | TypeId::MutReference(inner) => Self::type_id_mentions_type_param(inner, type_params),
+            TypeId::Dictionary { key, value } => {
+                Self::type_id_mentions_type_param(key, type_params)
+                    || Self::type_id_mentions_type_param(value, type_params)
+            }
+            _ => false,
+        }
+    }
+
+    /// Bind type-ctor formals from init param shapes vs found arg types (P0b2 D5).
+    pub(crate) fn infer_type_ctor_args(
+        &self,
+        type_params: &[SmolStr],
+        param_tys: &[TypeId],
+        found_tys: &[TypeId],
+    ) -> Vec<SmolStr> {
+        let mut out: Vec<SmolStr> = type_params
+            .iter()
+            .map(|_| SmolStr::new("Unknown"))
+            .collect();
+        for (expected, found) in param_tys.iter().zip(found_tys.iter()) {
+            Self::bind_type_ctor_arg(expected, found, type_params, &mut out);
+        }
+        out
+    }
+
+    fn bind_type_ctor_arg(
+        expected: &TypeId,
+        found: &TypeId,
+        type_params: &[SmolStr],
+        out: &mut [SmolStr],
+    ) {
+        match expected {
+            TypeId::GenericParam(n) | TypeId::Named(n)
+                if type_params.iter().any(|p| p == n) =>
+            {
+                if let Some(idx) = type_params.iter().position(|p| p == n) {
+                    if out[idx].as_str() == "Unknown" && !found.is_inference_hole() {
+                        out[idx] = type_id_to_name(found);
+                    }
+                }
+            }
+            TypeId::Optional(inner) => {
+                if let TypeId::Optional(f) = found {
+                    Self::bind_type_ctor_arg(inner, f, type_params, out);
+                } else {
+                    Self::bind_type_ctor_arg(inner, found, type_params, out);
+                }
+            }
+            TypeId::Array(inner) => {
+                if let TypeId::Array(f) = found {
+                    Self::bind_type_ctor_arg(inner, f, type_params, out);
+                }
+            }
+            TypeId::Set(inner) => {
+                if let TypeId::Set(f) = found {
+                    Self::bind_type_ctor_arg(inner, f, type_params, out);
+                }
+            }
+            TypeId::Dictionary { key, value } => {
+                if let TypeId::Dictionary {
+                    key: fk,
+                    value: fv,
+                } = found
+                {
+                    Self::bind_type_ctor_arg(key, fk, type_params, out);
+                    Self::bind_type_ctor_arg(value, fv, type_params, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub(crate) fn check_import_member_access(
         &self,
         module: &str,
@@ -793,10 +874,23 @@ impl SemanticAnalyzer {
                 } else {
                     self.function_params.get(name).cloned()
                 };
+                let ctor_type_params = self.generic_type_ctors.get(name).cloned();
+                let mut found_tys: Vec<TypeId> = Vec::with_capacity(args.len());
                 for (i, arg) in args.iter().enumerate() {
                     let raw = params.as_ref().and_then(|p| p.get(i));
-                    let expected = raw.filter(|t| !t.is_inference_hole());
+                    // P0b2 D5: do not use open GenericParam as expected before subst.
+                    let expected = raw.filter(|t| {
+                        if t.is_inference_hole() {
+                            return false;
+                        }
+                        if let Some(ref tps) = ctor_type_params {
+                            !Self::type_id_mentions_type_param(t, tps)
+                        } else {
+                            true
+                        }
+                    });
                     let found = self.analyze_expr_with_expected(&arg.value, expected)?;
+                    found_tys.push(found.clone());
                     if let Some(param_ty) = expected {
                         // C-0d: reject bare values for `&mut T` (is_compatible would
                         // accept them via MutReference(_, found) — do not change that arm).
@@ -838,6 +932,40 @@ impl SemanticAnalyzer {
                                 self.moved_bindings.insert(var.clone());
                             }
                         }
+                    }
+                }
+                // P0b2 D5: infer type-ctor args and assign-check against substituted params.
+                if let (Some(tps), Some(param_tys)) = (ctor_type_params.as_ref(), params.as_ref()) {
+                    let type_args =
+                        self.infer_type_ctor_args(tps, param_tys, &found_tys);
+                    for (i, arg) in args.iter().enumerate() {
+                        let Some(raw) = param_tys.get(i) else {
+                            continue;
+                        };
+                        if !Self::type_id_mentions_type_param(raw, tps) {
+                            continue;
+                        }
+                        let expected = Self::subst_type_id(raw, tps, &type_args);
+                        if expected.is_inference_hole()
+                            || matches!(&expected, TypeId::GenericParam(_))
+                        {
+                            continue;
+                        }
+                        let found = &found_tys[i];
+                        self.check_unknown_to_ground_sink(
+                            &expected,
+                            found,
+                            &arg.value,
+                            name.as_str(),
+                            expr_span(&arg.value),
+                        )?;
+                        self.check_assignable_with_literal(
+                            expected,
+                            found.clone(),
+                            name.as_str(),
+                            Some(&arg.value),
+                            *span,
+                        )?;
                     }
                 }
                 if self.function_param_labels.contains_key(name) {

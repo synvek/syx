@@ -2,7 +2,10 @@
 //! Zero-semantics peel from semantic_analyzer.rs.
 
 use crate::semantic_analyzer::SemanticAnalyzer;
-use crate::{has_attr, is_forbidden_internal_import, type_expr_to_id, Symbol, TypeId};
+use crate::{
+    has_attr, is_forbidden_internal_import, type_expr_to_id, type_expr_to_id_with_type_params,
+    Symbol, TypeId,
+};
 use indexmap::{IndexMap, IndexSet};
 use smol_str::SmolStr;
 use std::collections::HashSet;
@@ -150,6 +153,7 @@ impl SemanticAnalyzer {
                 name,
                 span,
                 access,
+                conformances,
                 fields,
                 members,
                 ..
@@ -158,6 +162,10 @@ impl SemanticAnalyzer {
                 self.register_nested_type_path(outer, name, &qualified);
                 self.class_names.insert(qualified.clone());
                 self.type_decl_spans.insert(qualified.clone(), *span);
+                if !conformances.is_empty() {
+                    self.type_conformances
+                        .insert(qualified.clone(), conformances.clone());
+                }
                 let mut field_types: Vec<(SmolStr, TypeId)> = fields
                     .iter()
                     .map(|(n, t)| (n.clone(), type_expr_to_id(t)))
@@ -830,9 +838,19 @@ impl SemanticAnalyzer {
                     );
                     self.dataclass_names.insert(name.clone());
                     self.type_decl_spans.insert(name.clone(), *span);
+                    // P0b2 D5: field / init params use GenericParam for type formals.
+                    if !type_params.is_empty() {
+                        self.generic_type_ctors
+                            .insert(name.clone(), type_params.clone());
+                    }
                     let field_types: Vec<(SmolStr, TypeId)> = fields
                         .iter()
-                        .map(|(f, ty)| (f.clone(), type_expr_to_id(ty)))
+                        .map(|(f, ty)| {
+                            (
+                                f.clone(),
+                                type_expr_to_id_with_type_params(ty, type_params),
+                            )
+                        })
                         .collect();
                     self.dataclass_fields
                         .insert(name.clone(), field_types.clone());
@@ -867,6 +885,8 @@ impl SemanticAnalyzer {
                     name,
                     span,
                     access,
+                    type_params,
+                    conformances,
                     fields,
                     members,
                     ..
@@ -874,9 +894,23 @@ impl SemanticAnalyzer {
                     // S1-I2: Struct joins DataClass construction / field lookup path.
                     self.dataclass_names.insert(name.clone());
                     self.type_decl_spans.insert(name.clone(), *span);
+                    if !type_params.is_empty() {
+                        self.generic_type_ctors
+                            .insert(name.clone(), type_params.clone());
+                    }
+                    // P0b2 D8: struct `: Proto` → same conformance table as class.
+                    if !conformances.is_empty() {
+                        self.type_conformances
+                            .insert(name.clone(), conformances.clone());
+                    }
                     let mut field_types: Vec<(SmolStr, TypeId)> = fields
                         .iter()
-                        .map(|(f, ty)| (f.clone(), type_expr_to_id(ty)))
+                        .map(|(f, ty)| {
+                            (
+                                f.clone(),
+                                type_expr_to_id_with_type_params(ty, type_params),
+                            )
+                        })
                         .collect();
                     // Parallel to field_types: true when memberwise arg may be omitted.
                     let mut field_has_default: Vec<bool> = fields.iter().map(|_| false).collect();
@@ -889,7 +923,7 @@ impl SemanticAnalyzer {
                             ..
                         } = member
                         {
-                            let field_ty = type_expr_to_id(ty);
+                            let field_ty = type_expr_to_id_with_type_params(ty, type_params);
                             let has_default = init.is_some();
                             if let Some((idx, slot)) = field_types
                                 .iter_mut()
@@ -909,7 +943,7 @@ impl SemanticAnalyzer {
                             name: method,
                             return_type,
                             params,
-                            type_params,
+                            type_params: method_type_params,
                             attrs,
                             ..
                         } = member
@@ -940,7 +974,7 @@ impl SemanticAnalyzer {
                                     .collect(),
                             );
                             // C-0j: mangled method params for Member Unknown→ground sink.
-                            if type_params.is_empty() {
+                            if method_type_params.is_empty() {
                                 self.function_params.insert(
                                     method_name.clone(),
                                     params

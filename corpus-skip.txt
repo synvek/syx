@@ -1,0 +1,21 @@
+# P0a corpus-skip: external toolchain / known broken fixtures (with reason).
+examples/gui_demo.sy  # GUI / OS window
+examples/linalg/matmul.sy  # needs linalg plugin
+examples/linalg/pad.sy  # needs linalg plugin
+examples/linalg/shape.sy  # needs linalg plugin
+examples/wasm_web/main.sy  # incomplete Point / web fixture
+examples/plugin_demo/main.sy  # duplicate main / plugin fixture
+examples/test_demo.sy  # no reliable main
+examples/comprehensive_demo/harness.sy  # harness helper
+examples/comprehensive_demo/ac_helper.sy  # helper
+examples/comprehensive_demo/suite_functions.sy  # suite shard
+examples/comprehensive_demo/suite_properties.sy
+examples/comprehensive_demo/suite_host_io.sy
+examples/comprehensive_demo/suite_memory.sy
+examples/comprehensive_demo/suite_control_flow.sy
+examples/comprehensive_demo/suite_stdlib_text_json.sy
+examples/comprehensive_demo/suite_protocols.sy
+examples/comprehensive_demo/suite_access_control.sy
+examples/comprehensive_demo/suite_concurrency.sy
+examples/comprehensive_demo/suite_strings.sy
+examples/deps_math/local_math.sy  # path dep fixture not a program

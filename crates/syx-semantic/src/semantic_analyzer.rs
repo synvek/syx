@@ -55,6 +55,9 @@ pub struct SemanticAnalyzer {
     pub(crate) generic_functions: IndexMap<SmolStr, (Vec<SmolStr>, Vec<syx_ast::WherePred>)>,
     pub(crate) generic_enums: IndexMap<SmolStr, (Vec<SmolStr>, Vec<syx_ast::WherePred>)>,
     pub(crate) generic_final_classes: IndexMap<SmolStr, (Vec<SmolStr>, Vec<syx_ast::WherePred>)>,
+    /// P0b2 D5: `data class` / `struct` / thin class type ctors with type params
+    /// (`Box<T>` → init params use `GenericParam`, call-site subst).
+    pub(crate) generic_type_ctors: IndexMap<SmolStr, Vec<SmolStr>>,
     pub(crate) enum_cases: IndexMap<SmolStr, Vec<SmolStr>>,
     pub(crate) enum_case_field_types: IndexMap<(SmolStr, SmolStr), Vec<(SmolStr, TypeExpr)>>,
     pub(crate) type_conformances: IndexMap<SmolStr, Vec<SmolStr>>,

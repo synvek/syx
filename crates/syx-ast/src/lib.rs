@@ -573,6 +573,8 @@ pub enum Decl {
         type_params: Vec<SmolStr>,
         /// S1-I6: default type args parallel to `type_params`.
         type_param_defaults: Vec<Option<TypeExpr>>,
+        /// P0b2 D8: `struct Foo: Bar, Baz` protocol conformances (was parse-discarded).
+        conformances: Vec<SmolStr>,
         /// Stored fields (`var`/`let name: Type [= init]`). Init expressions live on matching
         /// `VarGlobal` entries in `members` when present.
         fields: Vec<(SmolStr, TypeExpr)>,

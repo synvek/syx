@@ -35,6 +35,7 @@ pub fn desugar_hoist_extension_nested_types(module: &mut syx_ast::Module) {
                     name,
                     type_params,
                     type_param_defaults,
+                    conformances,
                     fields,
                     members,
                 } => {
@@ -46,6 +47,7 @@ pub fn desugar_hoist_extension_nested_types(module: &mut syx_ast::Module) {
                         name: mangled,
                         type_params,
                         type_param_defaults,
+                        conformances,
                         fields,
                         members,
                     });

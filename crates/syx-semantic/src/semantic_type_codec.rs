@@ -78,6 +78,36 @@ pub fn type_expr_to_id(ty: &TypeExpr) -> TypeId {
     type_expr_to_id_with_aliases(ty, &IndexMap::new())
 }
 
+/// P0b2 D5: rewrite `Named(T)` → `GenericParam(T)` when `T` is a type-ctor formal.
+pub fn type_expr_to_id_with_type_params(ty: &TypeExpr, type_params: &[SmolStr]) -> TypeId {
+    mark_generic_params(type_expr_to_id(ty), type_params)
+}
+
+pub fn mark_generic_params(ty: TypeId, type_params: &[SmolStr]) -> TypeId {
+    if type_params.is_empty() {
+        return ty;
+    }
+    match ty {
+        TypeId::Named(n) if type_params.iter().any(|p| p == &n) => TypeId::GenericParam(n),
+        TypeId::Optional(inner) => {
+            TypeId::Optional(Box::new(mark_generic_params(*inner, type_params)))
+        }
+        TypeId::Array(inner) => TypeId::Array(Box::new(mark_generic_params(*inner, type_params))),
+        TypeId::Set(inner) => TypeId::Set(Box::new(mark_generic_params(*inner, type_params))),
+        TypeId::Dictionary { key, value } => TypeId::Dictionary {
+            key: Box::new(mark_generic_params(*key, type_params)),
+            value: Box::new(mark_generic_params(*value, type_params)),
+        },
+        TypeId::Reference(inner) => {
+            TypeId::Reference(Box::new(mark_generic_params(*inner, type_params)))
+        }
+        TypeId::MutReference(inner) => {
+            TypeId::MutReference(Box::new(mark_generic_params(*inner, type_params)))
+        }
+        other => other,
+    }
+}
+
 pub fn type_expr_to_id_with_aliases(
     ty: &TypeExpr,
     aliases: &IndexMap<SmolStr, TypeExpr>,

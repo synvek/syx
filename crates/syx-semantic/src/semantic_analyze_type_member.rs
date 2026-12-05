@@ -930,12 +930,13 @@ impl SemanticAnalyzer {
         Self::subst_type_id(rt, type_params, type_args)
     }
 
-    fn subst_type_id(ty: &TypeId, type_params: &[SmolStr], type_args: &[SmolStr]) -> TypeId {
+    pub(crate) fn subst_type_id(ty: &TypeId, type_params: &[SmolStr], type_args: &[SmolStr]) -> TypeId {
         match ty {
             TypeId::Named(n) | TypeId::GenericParam(n) => {
                 if let Some(idx) = type_params.iter().position(|p| p == n) {
                     if let Some(arg) = type_args.get(idx) {
-                        return TypeId::Named(arg.clone());
+                        // Map "Int" → Numeric, not Named("Int") (assignable parity).
+                        return crate::type_name_to_id(arg.as_str());
                     }
                 }
                 ty.clone()

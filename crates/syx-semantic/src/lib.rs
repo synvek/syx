@@ -29,10 +29,11 @@ pub use semantic_analyzer::{
     clear_package_file_ranges, set_package_file_ranges, SemanticAnalyzer,
 };
 pub use semantic_type_codec::{
-    demangle_mono_name, normalize_type_arg_name, simd_lanes_from_type_name, type_expr_to_id,
-    type_expr_to_id_with_aliases, type_id_collection_base, type_id_to_diag_name,
-    type_id_to_ir_name, type_id_to_name, type_name_dispatch_base, type_name_to_id,
-    user_facing_mir_fn_name, user_facing_runtime_type_name, user_facing_type_name,
+    demangle_mono_name, mark_generic_params, normalize_type_arg_name, simd_lanes_from_type_name,
+    type_expr_to_id, type_expr_to_id_with_aliases, type_expr_to_id_with_type_params,
+    type_id_collection_base, type_id_to_diag_name, type_id_to_ir_name, type_id_to_name,
+    type_name_dispatch_base, type_name_to_id, user_facing_mir_fn_name,
+    user_facing_runtime_type_name, user_facing_type_name,
 };
 pub use semantic_types::{Scope, ScopeError, Symbol, TypeId};
 
