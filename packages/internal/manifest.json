@@ -1,6 +1,6 @@
 {
 "phase": 139,
-"version": "0.4.1",
+"version": "0.4.2",
 "source": "crates/syx-driver/build.rs + builtin_kind",
 "entries": [
     {

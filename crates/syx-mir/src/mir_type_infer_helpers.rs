@@ -4,7 +4,7 @@
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_module_index::ModuleIndex;
 use smol_str::SmolStr;
-use syx_ast::{BinOp, CallArg, ClosureBody, Expr, Literal, Stmt};
+use syx_ast::{BinOp, CallArg, ClosureBody, Expr, Literal, Stmt, UnaryOp};
 use syx_stdlib::{
     host_fn_id_by_name, host_fn_return_type, lookup_array_method, lookup_dict_method,
     lookup_set_method, lookup_type_method, method_return_type,
@@ -128,7 +128,53 @@ pub(crate) fn infer_service_resolve_type_name(callee: &Expr, args: &[CallArg]) -
     }
 }
 
+/// Peel nested `Expr::Group` (align semantic multilayer peel; ≠ field_default one-layer).
+fn peel_expr_groups(expr: &Expr) -> &Expr {
+    let mut cur = expr;
+    while let Expr::Group { expr: inner, .. } = cur {
+        cur = inner.as_ref();
+    }
+    cur
+}
+
+/// Integer literal → MIR type name (suffix / platform default). Shared by bare + C-0e-9 fold.
+fn integer_literal_init_type_name(suffix: &Option<SmolStr>) -> SmolStr {
+    if suffix.as_deref() == Some("n") {
+        return SmolStr::new("BigInt");
+    }
+    SmolStr::new(
+        suffix
+            .as_deref()
+            .map(|s| s.trim_end_matches('i').trim_end_matches('u'))
+            .unwrap_or(if cfg!(target_pointer_width = "64") {
+                "Int64"
+            } else {
+                "Int32"
+            }),
+    )
+}
+
 pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    // C-0e-9: peel Groups so `(128)` / `(-128)` reach Literal / Unary arms (≠ TypeCast R003).
+    let expr = peel_expr_groups(expr);
+    if let Expr::Unary {
+        op: UnaryOp::Neg,
+        expr: inner,
+        ..
+    } = expr
+    {
+        let inner = peel_expr_groups(inner);
+        if let Expr::Literal {
+            value: Literal::Integer { value, suffix },
+            ..
+        } = inner
+        {
+            // Fold only when representable; else keep None (status quo).
+            return value
+                .checked_neg()
+                .map(|_| integer_literal_init_type_name(suffix));
+        }
+    }
     match expr {
         Expr::Array { .. } => Some(SmolStr::new("Array")),
         Expr::Ident { name, .. } => ctx.local_types.get(name).cloned(),
@@ -140,24 +186,11 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
             value: Literal::BigInt(_),
             ..
         } => Some(SmolStr::new("BigInt")),
-        Expr::Literal {
-            value: Literal::Integer { suffix, .. },
-            ..
-        } if suffix.as_deref() == Some("n") => Some(SmolStr::new("BigInt")),
         // S1-I7: `let x = 3; x.doubled()` — bind platform int so extension Call resolves.
         Expr::Literal {
             value: Literal::Integer { suffix, .. },
             ..
-        } => Some(SmolStr::new(
-            suffix
-                .as_deref()
-                .map(|s| s.trim_end_matches('i').trim_end_matches('u'))
-                .unwrap_or(if cfg!(target_pointer_width = "64") {
-                    "Int64"
-                } else {
-                    "Int32"
-                }),
-        )),
+        } => Some(integer_literal_init_type_name(suffix)),
         Expr::Literal {
             value: Literal::Dict(_),
             ..

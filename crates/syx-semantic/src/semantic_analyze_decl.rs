@@ -449,7 +449,13 @@ impl SemanticAnalyzer {
     pub(crate) fn validate_type_expr(&mut self, ty: &TypeExpr, span: syx_diagnostics::Span) {
         match ty {
             TypeExpr::Named { name, generics } => {
-                if name.as_str() == "Array" && generics.is_empty() {
+                // C-0v6k: SyxHost façades use bare `Array` as erasure (is_compatible
+                // Named("Array") ↔ Array(_)); do not S040 host params like channel_select.
+                let host_bare_array = self
+                    .current_class_context
+                    .as_ref()
+                    .is_some_and(|n| n.as_str() == "SyxHost");
+                if name.as_str() == "Array" && generics.is_empty() && !host_bare_array {
                     self.errors.push(self.error_at(
                         "Array requires a type argument; use Array<T> (e.g. Array<Int>)",
                         span,

@@ -1,155 +1,32 @@
+### SYX 0.4.2
+- fix: integer literal / `Group` / Unary Neg static gates on assign & forced `as` (S011/S004); MIR Group/Unary infer so in-range casts use NumericCast (≠ TypeCast R003; as?/variable R003 intact; integer narrowing GA still park)
+- fix: SyxHost façade honesty batches — SIMD + same-shape clusters (str/dns/array/regex/bytes/channel/bigint/math/`f32_*`/sql/task/synui/testing/…); Sendable assign; wasm 46/46
+- feat: user extension method arg Unknown→ground → S004 (mangled `function_params`; soft arm retained; ≠ host MethodId GA)
+- docs: merge plan-prefixed ADRs into 11 topic files; thick residual / MethodId / MIR HostFn·DefId / cross-axis unlock park-prep inventories (axes still park where noted)
+
+### SYX 0.4.1
+- feat: and add SIMD remainder operation
+- feat: implement host-shake autoload mechanism for AOT initialization
+
+
 ### SYX 0.4.0
-- feat: Module.Type / Outer.Inner Init Unknown→ground sink → S004 (`{Outer}_{Inner}_init`; soft arm retained; ≠ C-0a+) (C-0u; ≠ C-0a+ `[x]`)
-- docs: C-0a+ soft-arm trichotomy prep ADR (design only; soft arm unchanged)
-- chore: C-9 maintainer harness — credibility meta/census → plan/harness; public CI lang+mir_floor; count-gate 3600/1700
-- feat: enum case payload Unknown→ground sink → S004 ({Enum}_{case}+bare function_params/labels; Call reuse; soft arm retained; ≠ Module.Type / C-0a+) (C-0t; ≠ C-0a+ `[x]`)
-- feat: subscript get/set index Unknown→ground sink → S004 (mangled ___subscript_* first param; extension params; soft arm retained; ≠ enum/Module.Type) (C-0s; ≠ C-0a+ `[x]`)
-- feat: String Index Unknown→ground sink → S004 (platform_int index; soft arm retained; ≠ String write / subscript index) (C-0r; ≠ C-0a+ `[x]`)
-- feat: Index read index/key Unknown→ground sink → S004 (Array index + Dict key; soft arm retained; ≠ String/subscript get index) (C-0q; ≠ C-0a+ `[x]`)
-- feat: IndexAssign index/key Unknown→ground sink → S004 (Array index + Dict key; soft arm retained; ≠ subscript index / Index read) (C-0p; ≠ C-0a+ `[x]`)
-- feat: DataClass memberwise ctor arg Unknown→ground sink → S004 ({Type}_init labels+function_params; Call dataclass_names reuse; soft arm retained; ≠ Module.Type) (C-0o; ≠ C-0a+ `[x]`)
-- feat: Actor Init ctor arg Unknown→ground sink → S004 ({Actor}_init function_params + Call key; soft arm retained; ≠ Module.Type) (C-0n; ≠ C-0a+ `[x]`)
-- feat: class/struct-body __subscript_* registration → reuse C-0k IndexAssign Unknown→ground sink → S004 (soft arm retained; ≠ extension-only) (C-0m; ≠ C-0a+ `[x]`)
-- feat: Init ctor arg Unknown→ground sink → S004 ({Type}_init function_params + Call key; soft arm retained; ≠ Actor/Module.Type) (C-0l; ≠ C-0a+ `[x]`)
-- feat: extension subscript_set IndexAssign Unknown→ground sink → S004 (subscript_return_type; soft arm retained; ≠ class-body subscript / Init) (C-0k; ≠ C-0a+ `[x]`)
-- feat: user Struct/Class method arg Unknown→ground sink → S004 (mangled function_params + Member call; soft arm retained; ≠ host/extension GA) (C-0j; ≠ C-0a+ `[x]`)
-- feat: IndexAssign Unknown→ground sink → S004 (Array/Dict ground value; soft arm retained) (C-0i; ≠ C-0a+ `[x]`)
-- feat: MemberAssign Unknown→ground sink → S004 (infer_member_type + assignable + check_unknown_to_ground_sink; soft arm retained) (C-0h; ≠ C-0a+ `[x]`)
-- feat: CompoundAssign Unknown→ground sink → S004 (reuse check_unknown_to_ground_sink; soft arm retained) (C-0g; ≠ C-0a+ `[x]`)
-- feat: MIR CallClosure stack-height floor → MIR079 (pilot∪CallClosure; Δ=(1,1); proven height only; ≠ VM (1+n,1) full arity) (C-3ca; ≠ C-3 `[x]`)
-- feat: MIR CallSuper stack-height floor → MIR078 (pilot∪CallSuper; Δ=(n,1) via callee; proven height only; ≠ _init self path / MIR016) (C-3bz; ≠ C-3 `[x]`)
-- feat: MIR CallWitness stack-height floor → MIR077 (pilot∪CallWitness; Δ=(n,1) via method index; proven height only; ≠ MIR015 / full arity) (C-3by; ≠ C-3 `[x]`)
-- feat: MIR IteratorNext stack-height floor → MIR076 (pilot∪IteratorNext; Δ=(1,1); proven height only; ≠ success +3 / exhausted +1) (C-3bx; ≠ C-3 `[x]`)
-- feat: MIR ActorCall stack-height floor → MIR075 (pilot∪ActorCall; Δ=(n,1) via callee; proven height only; ≠ MIR016 / full arity) (C-3bw; ≠ C-3 `[x]`)
-- feat: MIR JumpIfNil stack-height floor → MIR074 (pilot∪JumpIfNil; Δ=(1,0); proven height only; ≠ MIR007 tag / path-sensitive height) (C-3bv; ≠ C-3 `[x]`)
-- feat: MIR TaskSpawn stack-height floor → MIR073 (pilot∪TaskSpawn; Δ=(n,1) via callee; proven height only; ≠ JumpIfNil height) (C-3bu; ≠ C-3 `[x]`)
-- feat: MIR ActorSend stack-height floor → MIR072 (pilot∪ActorSend; Δ=(n,1) via callee; proven height only; ≠ full arity semantics) (C-3bt; ≠ C-3 `[x]`)
-- feat: MIR ReturnErr stack-height floor → MIR071 (pilot∪ReturnErr; Δ=(1,0); proven height only; ≠ MIR009) (C-3bs; ≠ C-3 `[x]`)
-- feat: MIR Throw stack-height floor → MIR070 (pilot∪Throw; Δ=(1,0); proven height only; ≠ MIR009/full exception) (C-3br; ≠ C-3 `[x]`)
-- feat: MIR AwaitSuspend stack-height floor → MIR069 (pilot∪AwaitSuspend; Δ=(1,1); proven height only; ≠ MIR015) (C-3bq; ≠ C-3 `[x]`)
-- feat: MIR TaskJoin stack-height floor → MIR068 (pilot∪TaskJoin; Δ=(1,1); proven height only; ≠ expand pilot/MIR004) (C-3bp; ≠ C-3 `[x]`)
-- feat: MIR MakeIterator stack-height floor → MIR067 (pilot∪MakeIterator; Δ=(1,1); proven height only; ≠ expand pilot/MIR004) (C-3bo; ≠ C-3 `[x]`)
-- feat: MIR ActorRegister stack-height floor → MIR066 (pilot∪ActorRegister; Δ=(1,1); proven height only; ≠ expand pilot/MIR004) (C-3bn; ≠ C-3 `[x]`)
-- feat: MIR CallIndirect stack-height floor → MIR065 (pilot∪CallIndirect; Δ=(n+1,1); proven height only; ≠ CallIndirect full arity) (C-3bm; ≠ C-3 `[x]`)
-- feat: MIR ArrSorted stack-height floor → MIR064 (pilot∪ArrSorted; Δ=(1,1); proven height only; ≠ expand pilot/MIR004) (C-3bl; ≠ C-3 `[x]`)
-- feat: MIR StoreGlobal stack-height floor → MIR063 (pilot∪StoreGlobal; Δ=(1,0); proven height only; ≠ MIR012 slot OOB) (C-3bk; ≠ C-3 `[x]`)
-- feat: MIR OpaqueValueEq stack-height floor → MIR062 (pilot∪OpaqueValueEq; Δ=(2,1); proven height only; ≠ CallWitness semantics) (C-3bj; ≠ C-3 `[x]`)
-- feat: MIR ObjectSet stack-height floor → MIR061 (pilot∪ObjectSet; Δ=(3,1); proven height only; ≠ expand pilot/MIR004/CallIndirect) (C-3bi; ≠ C-3 `[x]`)
-- feat: MIR ArraySet stack-height floor → MIR060 (pilot∪ArraySet; Δ=(3,1); proven height only; ≠ expand pilot/MIR004/ObjectSet) (C-3bh; ≠ C-3 `[x]`)
-- feat: MIR ObjectGet stack-height floor → MIR059 (pilot∪ObjectGet; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/ArraySet) (C-3bg; ≠ C-3 `[x]`)
-- feat: MIR ArrayGet stack-height floor → MIR058 (pilot∪ArrayGet; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/ObjectGet) (C-3bf; ≠ C-3 `[x]`)
-- feat: MIR RefNe stack-height floor → MIR057 (pilot∪RefNe; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/ArrayGet) (C-3be; ≠ C-3 `[x]`)
-- feat: MIR RefEq stack-height floor → MIR056 (pilot∪RefEq; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/RefNe) (C-3bd; ≠ C-3 `[x]`)
-- feat: MIR ValueNe stack-height floor → MIR055 (pilot∪ValueNe; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/RefEq) (C-3bc; ≠ C-3 `[x]`)
-- feat: MIR ValueEq stack-height floor → MIR054 (pilot∪ValueEq; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/ValueNe) (C-3bb; ≠ C-3 `[x]`)
-- feat: MIR ConcatStr stack-height floor → MIR053 (pilot∪ConcatStr; Δ=(2,1); proven height only; ≠ expand pilot/MIR004) (C-3ba; ≠ C-3 `[x]`)
-- feat: MIR Or stack-height floor → MIR052 (pilot∪Or; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/ConcatStr) (C-3az; ≠ C-3 `[x]`)
-- feat: MIR And stack-height floor → MIR051 (pilot∪And; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Or) (C-3ay; ≠ C-3 `[x]`)
-- feat: MIR Ge stack-height floor → MIR050 (pilot∪Ge; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/And/logic) (C-3ax; ≠ C-3 `[x]`)
-- feat: MIR Gt stack-height floor → MIR049 (pilot∪Gt; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Ge/compare) (C-3aw; ≠ C-3 `[x]`)
-- feat: MIR Le stack-height floor → MIR048 (pilot∪Le; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Gt/compare) (C-3av; ≠ C-3 `[x]`)
-- feat: MIR Lt stack-height floor → MIR047 (pilot∪Lt; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Le/compare) (C-3au; ≠ C-3 `[x]`)
-- feat: MIR Ne stack-height floor → MIR046 (pilot∪Ne; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Lt/compare) (C-3at; ≠ C-3 `[x]`)
-- feat: MIR Eq stack-height floor → MIR045 (pilot∪Eq; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Ne/Lt/compare) (C-3as; ≠ C-3 `[x]`)
-- feat: MIR Mod stack-height floor → MIR044 (pilot∪Mod; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Eq/compare) (C-3ar; ≠ C-3 `[x]`)
-- feat: MIR Shr stack-height floor → MIR043 (pilot∪Shr; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Mod/Eq) (C-3aq; ≠ C-3 `[x]`)
-- feat: MIR Shl stack-height floor → MIR042 (pilot∪Shl; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Shr) (C-3ap; ≠ C-3 `[x]`)
-- feat: MIR BitXor stack-height floor → MIR041 (pilot∪BitXor; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/Shl/Shr) (C-3ao; ≠ C-3 `[x]`)
-- feat: MIR BitOr stack-height floor → MIR040 (pilot∪BitOr; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/BitXor/Shl/Shr) (C-3an; ≠ C-3 `[x]`)
-- feat: MIR BitAnd stack-height floor → MIR039 (pilot∪BitAnd; Δ=(2,1); proven height only; ≠ expand pilot/MIR004/BitOr/Xor/Shl/Shr) (C-3am; ≠ C-3 `[x]`)
-- feat: MIR MakeClosure stack-height floor → MIR038 (pilot∪MakeClosure; Δ=(cap,1); proven height only; ≠ expand pilot/MIR004/MIR016 name/BitAnd) (C-3al; ≠ C-3 `[x]`)
-- feat: MIR NumericCast stack-height floor → MIR037 (pilot∪NumericCast; proven empty only; ≠ expand pilot/MIR004/MakeClosure) (C-3ak; ≠ C-3 `[x]`)
-- feat: MIR BitNot stack-height floor → MIR036 (pilot∪BitNot; proven empty only; ≠ expand pilot/MIR004/NumericCast/MakeClosure) (C-3aj; ≠ C-3 `[x]`)
-- feat: MIR Neg stack-height floor → MIR035 (pilot∪Neg; proven empty only; ≠ expand pilot/MIR004/BitNot/MakeClosure) (C-3ai; ≠ C-3 `[x]`)
-- feat: MIR Not stack-height floor → MIR034 (pilot∪Not; proven empty only; ≠ expand pilot/MIR004/MakeClosure) (C-3ah; ≠ C-3 `[x]`)
-- feat: MIR ToStr stack-height floor → MIR033 (pilot∪ToStr; proven empty only; ≠ expand pilot/MIR004/MakeClosure) (C-3ag; ≠ C-3 `[x]`)
-- feat: MIR Dup stack-height floor → MIR032 (pilot∪Dup; proven empty only; ≠ expand pilot/MIR004) (C-3af; ≠ C-3 `[x]`)
-- feat: MIR local_names empty-string-slot floor → MIR031 (empty vector OK; ≠ MIR018/type semantics) (C-3ae; ≠ C-3 `[x]`)
-- feat: MIR local_types empty-string-slot floor → MIR030 (empty vector OK; ≠ MIR018/type semantics) (C-3ad; ≠ C-3 `[x]`)
-- feat: MIR aot_export_roots uniqueness floor → MIR029 (empty OK; ≠ MIR019 resolve) (C-3ac; ≠ C-3 `[x]`)
-- feat: MIR MirBlock.successors uniqueness floor → MIR028 (empty OK; ≠ succ==term) (C-3ab; ≠ C-3 `[x]`)
-- feat: MIR module_names empty-string floor → MIR027 (empty table OK; ≠ MIR008/Call(ModuleId)) (C-3aa; ≠ C-3 `[x]`)
-- feat: MIR non-empty block-instruction floor → MIR026 (empty blocks OK; closes MIR002 empty-block hole) (C-3z; ≠ C-3 `[x]`)
-- feat: MIR non-empty function-name floor → MIR025 (empty module OK; ≠ source_name) (C-3y; ≠ C-3 `[x]`)
-- feat: MIR Pop stack-height floor → MIR024 (pilot∪Pop; only Pop underflow; ≠ expand pilot) (C-3x; ≠ C-3 `[x]`)
-- feat: MIR successor⊇terminator Jump* target floor → MIR023 (Return/Throw extra edges OK) (C-3w; ≠ C-3 `[x]`)
-- feat: MIR flat↔blocks instruction-count floor → MIR022 (either empty OK; both non-empty must match) (C-3v; ≠ C-3 `[x]`)
-- feat: MIR MirBlock.id uniqueness floor → MIR021 (empty blocks OK; duplicate id fail-closed) (C-3u; ≠ C-3 `[x]`)
-- feat: MIR init_body_pc/init_wrap_pc bounds floor → MIR020 (dual 0 OK; else body ≤ wrap ≤ len) (C-3t; ≠ C-3 `[x]`)
-- feat: MIR aot_export_roots name-resolve floor → MIR019 (empty OK; unknown root fail-closed) (C-3s; ≠ C-3 `[x]`)
-- feat: MIR local debug metadata floor → MIR018 (non-empty local_names/local_types len == local_count; empty OK) (C-3r; ≠ C-3 `[x]`)
-- feat: MIR Build stack-height floor → MIR017 (Array/Dict/SetBuild; ≠ expand pilot set; ≠ MIR004) (C-3q; ≠ C-3 `[x]`)
-- feat: MIR named-callee resolve floor → MIR016 (Call/CallSuper/ActorCall/ActorSend/MakeClosure/TaskSpawn; ≠ ConstFnIndex R-33) (C-3p; ≠ C-3 `[x]`)
-- feat: MIR fn-index literal OOB floor → MIR015 (CallWitness / AwaitSuspend.resume_fn; ≠ ConstFnIndex R-33; ≠ CallIndirect arity) (C-3o; ≠ C-3 `[x]`)
-- feat: MIR param_count ≤ local_count metadata floor → MIR014 (≠ locals type/φ) (C-3n; ≠ C-3 `[x]`)
-- feat: MIR CallHost absolute-index floor → MIR013 (host_fn_name_for_index; ≠ trim dense remap) (C-3m; ≠ C-3 `[x]`)
-- feat: MirModule.global_count + MIR globals OOB floor → MIR012 (LoadGlobal/StoreGlobal; ≠ name table/remap) (C-3l; ≠ C-3 `[x]`)
-- feat: MIR locals slot OOB floor → MIR011 (LoadLocal/StoreLocal vs local_count; ≠ locals type/φ) (C-3k; ≠ C-3 `[x]`)
-- feat: optional MirFunction.owner_module + Def floor → MIR010 (OOB owner; dup (owner,name); ≠ DefId graph) (C-3j; ≠ C-3 `[x]`)
-- feat: call-arg Unknown→ground concrete param → S004 (reuse C-0a sink; ≠ close soft arm) (C-0f; C-0a+ still park)
-- feat: MIR try/catch pairing floor → MIR009 (BeginTry/EndTry depth; orphan/excess Catch; ≠ full exception) (C-3i; ≠ C-3 `[x]`)
-- feat: permission-sandbox default-on + `--no-permission-sandbox` / `SYX_PERMISSION_SANDBOX=0` opt-out; ungated HostFn → S024 (C-5h; ≠ C-5 `[x]`)
-- feat: Linux opt-in default-deny seccomp allowlist (v11+supplements); mutex with SYX_*_SECCOMP; non-Linux fail-closed (C-5g)
-- feat: macOS opt-in Seatbelt net-deny (sandbox_init / sandbox-exec); in-process embed null; non-macOS fail-closed (C-5f)
-- feat: Windows opt-in Job Object PROCESS_MEMORY_LIMIT via SYX_*_RSS_MB; macOS fail-closed; Linux prlimit held (C-5e)
-- feat: Linux opt-in prlimit(RLIMIT_AS) hard wall for embed/macro/wasmtime; MEMORY env∪CLI; non-Linux fail-closed (C-5d)
-- feat: Linux opt-in net-deny seccomp-BPF for macro child + embed worker; non-Linux fail-closed (C-5c-2)
-- feat: embed/macro opt-in hard timeout (env∪CLI, wasmtime kill, SYX_MACRO_TIMEOUT_MS→M040) (C-5c-1)
-- feat: ModuleId / MirModIndex module-name→id table; MIR008 fail-closed on unify + codegen (C-3h)
-- docs: refuse-lossy ≠ format lossless GA (CST residual note; C-8f)
-- docs: Ch10 Compatibility notes for legacy bare fields / unmarked mutating (C-8e)
-- docs: clear book MD doc_debt/book_ahead (F20–F23 en+zh honesty; C-8d)
-- docs: open book↔parser fork live inventory (≥20 classified rows; C-8c)
+- feat: Unknown→ground sink → S004 across return/let/assign, call args, compound/member/index assign, method/ctor/Actor/DataClass/enum/subscript/String Index/Module.Type paths
+- feat: reject wrong-type / bare non-Void `return` (S004); allow bare `Array`/`Dictionary` ↔ typed forms under return assignability
+- feat: free-function arity gate S061 (trailing defaults); require explicit `&mut` for free-function params (C-0c/C-0d)
+- fix: `parity/generics.sy` typed `id<T>` 
+- feat/fix: MIR structural floors MIR001–MIR079 fail-closed on unify+codegen — same-name bodies, CFG/terminator, Call/Module resolve, stack-height + type-tag pilots, try/catch pairing, locals/globals OOB, named-callee / fn-index / CallHost, Build/Pop/Jump* successors, metadata uniqueness, and stack-height for arithmetic/compare/logic/collections/async/actor/call ops
+- docs: macro/embed threat-model ADR; scrub false sandbox isolation claims
+- fix: `SYX_EMBED_WASM_SANDBOX=1` fail-closed on wasm miss/fail
+- feat: embed/macro hard timeout; Linux seccomp net-deny + default-deny allowlist; `prlimit(RLIMIT_AS)`; Windows Job Object RSS; macOS Seatbelt net-deny; permission-sandbox default-on (`--no-permission-sandbox` / `SYX_PERMISSION_SANDBOX=0`; ungated HostFn → S024)
+- feat/fix: locked install default when `syx.lock` exists (`--locked`); git deps require explicit rev; publish requires usable lock; omit CDN/farm/billing env snapshots; path-dep content hash → P014 
+- docs: Backend/CI matrix SSOT (default_hard VM+MIR+Wasm; native/JIT soft·experimental); scrub JIT to experimental default-off; align `ci.job.*` 
+- docs/ci: demote unpaid `native=real`→`partial`; ban L006 soft-skip exit 0; remove VM-mirror native GA; required `full-native-linux` (LLVM 21.1.6 + hello `--native`); raise path/file/tcp/sqlite/http/tls capabilities to `native=real` on that job 
+- fix: ManagedHeap generational/compact default off; `weak_load` SharedCell identity; refuse `mutable=false` ObjectRef writes; reframe `gc:churn:` stdout as label echo
 - fix: format defaults refuse CST001→AST lossy write (F003); `--allow-lossy` opt-in; LSP hard-refuse (C-8b)
-- docs: Ch15 omit-super.init = U-38 field defaults ≠ CallSuper; mark implicit CallSuper unimplemented (C-8a)
-- docs: align count-gate floors to 2600/1700 (script=CI=nightly; anti-delete only) (C-7c)
-- fix: soft CI steps propagate real exit codes (job stays continue-on-error) (C-7b)
-- feat: syx_smoke consumes lexer input; required CI fuzz-smoke -runs=1 (C-7a)
-- feat: capability gen injects syx_version from Cargo; --check fail-closed on TOML drift (C-6b); C-6 exited
-- docs: Cargo workspace version as public SSOT; align banners/capability/plan (C-6a)
-- fix: SYX_EMBED_WASM_SANDBOX=1 fail-closed on wasm miss/fail (no silent in-process) (C-5b)
-- docs: macro/embed threat-model ADR; scrub false sandbox isolation claims; seccomp-label-unwired (C-5a)
-- feat: path deps write directory content hash; Locked install mismatch → P014 (C-4e); C-4 exited
-- fix: graph_to_lockfile omits CDN/farm/billing env snapshots from default syx.lock (C-4d)
-- fix: syx publish requires usable syx.lock (P014 + enforce_lock_v16); dry-run same gate (C-4c)
-- feat: install defaults to locked when syx.lock exists; `syx install --locked`; update/add unlock rewrite (C-4b)
-- fix: git deps require explicit rev (P043); SYX_INSTALL_LOCKED pins Git from syx.lock (P014) (C-4a)
-- fix: MIR JumpIfNil condition tag floor fail-closed (MIR007) on unify + codegen paths (C-3g)
-- fix: MIR JumpIfFalse condition tag floor fail-closed (MIR006) on unify + codegen paths (C-3f)
-- fix: MIR pilot type-tag floor fail-closed (MIR005) on unify + codegen paths (C-3e)
-- fix: MIR pilot stack-height floor fail-closed (MIR004) on unify + codegen paths (C-3d)
-- feat: MirFnIndex / FuncId name→id table; Call resolve MIR003 fail-closed (C-3c)
-- fix: MIR CFG/terminator floor fail-closed (MIR002) on unify + codegen paths (C-3b)
-- fix: MIR same-name bodies fail-closed (MIR001); demote quality heuristic; arity-unique overloads (C-3a)
-- docs: align `ci.job.*` surfaces to live yaml job ids; close C-2 axis (C-2d)
-- docs: scrub JIT Stub/default-on → experimental-real-subset · default off · non_default_kpi (C-2c)
-- ci/docs: tls.client aot on `full-native-linux`; raise `net.tls.client` to `native=real` (≠ server/daemon) (C-2b-13)
-- ci/docs: file raii/stream/watch llvm on `full-native-linux`; raise `io.file.raii`+`stream`+`watch` to `native=real` (≠ tls) (C-2b-12)
-- ci/docs: http.timeout llvm on `full-native-linux`; raise `net.http.timeout_tls` to `native=real` (≠ tls.client) (C-2b-11)
-- ci/docs: http.stream llvm on `full-native-linux`; raise `net.http.stream` to `native=real` (≠ timeout_tls) (C-2b-10)
-- ci/docs: http.server llvm on `full-native-linux`; raise `net.http.server` to `native=real` (≠ stream/timeout_tls) (C-2b-9)
-- ci/docs: http.types llvm on `full-native-linux`; raise `net.http.types` to `native=real` (≠ server/stream/timeout_tls) (C-2b-8)
-- ci/docs: pool/row llvm on `full-native-linux`; raise `data.sqlite.pool` + `data.sqlite.row` to `native=real` (C-2b-7)
-- ci/docs: http GA on `full-native-linux`; raise `net.http` to `native=real` (≠ server/types/stream/timeout_tls) (C-2b-6)
-- ci/docs: sql GA on `full-native-linux`; raise `data.sqlite` to `native=real` (≠ pool/row) (C-2b-5)
-- ci/docs: tcp GA on `full-native-linux`; raise `net.tcp` + `net.tcp.listener` to `native=real` (C-2b-4)
-- ci/docs: path_file GA on `full-native-linux`; raise `io.path` + `io.file.read_all_bytes` to `native=real` (C-2b-3)
-- ci: required `full-native-linux` job (LLVM 21.1.6 + hello `--native`); extract `scripts/ci_install_llvm.sh` (C-2b++)
-- docs/ci: demote unpaid capability `native=real`→`partial`; ban L006 soft-skip exit 0 (C-2b+)
-- test: remove `run_native_strict_or_mirror_vm`; native GA skips without full-native AOT (C-2b)
-- docs: Backend/CI matrix SSOT — default_hard VM+MIR+Wasm46/46+browser0; native L006/JIT soft·experimental (C-2a)
-- docs/test: reframe Host `gc:churn:{label}` print as label echo ≠ GC KPI; scrub churn=success narrative (C-1d)
-- fix: `mutable=false` ObjectRef field writes refused (no insert; return same handle) (C-1c)
-- fix: `weak_load` reuses SharedCell Arc (canonical identity); Nil after drop / `__syx_weak_dead` (C-1b)
-- fix: ManagedHeap generational/v10–v13/compact default off (opt-in); gate `gc:churn:` user stdout behind `SYX_GC_CHURN_STDOUT` (C-1a)
-- fix: map wasm AOT `BindResult` / `ReturnErr` (try expr pads) so `examples/basic_demo.sy --wasm` no longer W001
-- feat: reject Unknown→ground sinks from untyped params / missing members at return/let/assign (C-0a thin gate)
-- fix: `parity/generics.sy` uses `id<T>(x: T) -> T` so C-0a no longer rejects the wasm/native parity fixture
-- feat: reject bare values for `&mut` free-function params at check with S004 (C-0d); require explicit `&mut` borrow AST
-- feat: reject free-function too-few/too-many args at check with S061 (C-0c); honor trailing param defaults
-- fix: allow bare `Array`/`Dictionary` ↔ typed forms and found-`Object` host façades under return assignability (C-0b fallout)
-- feat: reject wrong-type and bare non-Void `return` at check with S004 (C-0b); wire method mangled return lookup
-- docs: open Convergence era — rewrite `plan/01-project-status` and `plan/02-improvement-roadmap` (C-0…); archive SA/R/U ledger
+- docs: book↔parser fork inventory; clear doc_debt/book_ahead; Ch10 legacy compat; Ch15 omit-super.init ≠ CallSuper; refuse-lossy ≠ format lossless GA
+- docs/feat: Cargo workspace version as public SSOT; capability gen injects `syx_version` with `--check` fail-closed 
+- feat/fix/docs: `syx_smoke` consumes lexer input + required fuzz-smoke; soft CI steps propagate real exit codes; align count-gate floors
+- fix: map wasm AOT `BindResult` / `ReturnErr` so `examples/basic_demo.sy --wasm` no longer W001
 
 ### SYX 0.3.0
 - fix: `syx run` / `syx check` without a project now print usage instead of scanning monorepo fixtures

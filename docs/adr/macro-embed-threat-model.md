@@ -1,8 +1,8 @@
-# Macro / embed threat model (C-5a · … · C-5h)
+# Macro / embed threat model (C-5a · … · C-5h · C-5i park-prep)
 
 **Status:** living SSOT for macro/embed “sandbox” honesty  
-**Date:** 2026-11-25  
-**Axis:** C-5a…C-5h (≠ C-5 exited; next = **跨轴**，不宣称 C-5 `[x]`)
+**Date:** 2026-11-25 (Follow-up **C-5i** 2026-12-05)  
+**Axis:** C-5a…C-5h + **C-5i** thick residual park-prep (≠ C-5 exited; product next = **仍 park C-0e**，不宣称 C-5 `[x]`)
 
 ## Decision
 
@@ -46,7 +46,16 @@ Public claims must not describe macro re-exec or embed soft flags as **security 
 - ≠ true guest heap metering  
 - ≠ macOS RSS hard wall
 
+## Follow-up (C-5i)
+
+Thick residuals named above are inventoried as four buckets + unlock checklist in
+[`macro-embed-thick-residual-park-prep.md`](macro-embed-thick-residual-park-prep.md)
+(census [`c-5i-macro-embed-thick-residual-park-prep-census`](../../plan/harness/census-docs/c-5i-macro-embed-thick-residual-park-prep-census.md)).
+**C-5 remains `[~]`**; **C-0e remains `[-]`**; product default next remains **park C-0e**.
+Do **not** treat C-5i as C-5 `[x]` or as unpark of any thick bucket.
+
 ## Related
 
-- Roadmap: [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md) C-5 / C-5h  
-- Census: [`c-5h-permission-default-on-census`](../census/README.md)
+- Roadmap: [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md) C-5 / C-5h / **C-5i**  
+- Park-prep ADR: [`macro-embed-thick-residual-park-prep.md`](macro-embed-thick-residual-park-prep.md)  
+- Census: [`c-5h-permission-default-on-census`](../../plan/harness/census-docs/c-5h-permission-default-on-census.md) · [`c-5i-macro-embed-thick-residual-park-prep-census`](../../plan/harness/census-docs/c-5i-macro-embed-thick-residual-park-prep-census.md)

@@ -10,7 +10,10 @@ use crate::{
 use smol_str::SmolStr;
 use syx_ast::{AccessLevel, BinOp, Expr, Literal, TypeExpr, UnaryOp};
 use syx_diagnostics::SyxResult;
-use syx_stdlib::{default_float_kind, default_integer_kind, from_suffix, int_range, resolve_alias};
+use syx_stdlib::{
+    default_float_kind, default_integer_kind, from_suffix, int_range, is_float,
+    is_implicit_convertible, is_integer, resolve_alias, NumericKind,
+};
 
 impl SemanticAnalyzer {
     pub(crate) fn analyze_expr(&mut self, expr: &Expr) -> SyxResult<TypeId> {
@@ -143,6 +146,116 @@ impl SemanticAnalyzer {
                     span,
                     "S011",
                 ));
+            }
+        }
+    }
+
+    /// C-0e-4: peel nested `Expr::Group` only (not Unary/Call) for forced-`as` literal gate.
+    fn peel_groups(expr: &Expr) -> &Expr {
+        let mut cur = expr;
+        while let Expr::Group { expr: inner, .. } = cur {
+            cur = inner.as_ref();
+        }
+        cur
+    }
+
+    /// C-0e-3/4/5/7: forced `as` literal static boundary (integer S011/S004; float→int S004).
+    /// C-0e-7: after peel_groups, fold one Unary Neg + Integer literal (≠ change precedence of `-128 as T`).
+    fn check_forced_as_literal_static_boundary(
+        &mut self,
+        expr: &Expr,
+        to: &TypeId,
+        span: syx_diagnostics::Span,
+    ) {
+        let peeled = Self::peel_groups(expr);
+        // C-0e-7: `(-129) as Int8` → fold Neg+Integer then S011/S004.
+        let folded_owned: Option<Literal> =
+            if let Expr::Unary {
+                op: UnaryOp::Neg,
+                expr: inner,
+                ..
+            } = peeled
+            {
+                if let Expr::Literal {
+                    value: Literal::Integer { value, suffix },
+                    ..
+                } = inner.as_ref()
+                {
+                    value.checked_neg().map(|negated| Literal::Integer {
+                        value: negated,
+                        suffix: suffix.clone(),
+                    })
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+        let lit = if let Some(ref owned) = folded_owned {
+            owned
+        } else if let Expr::Literal { value, .. } = peeled {
+            value
+        } else {
+            return;
+        };
+        // C-0e-5: float literal → integer target (align assign S004; ≠ as?).
+        if let Literal::Double { suffix, .. } = lit {
+            if let TypeId::Numeric(exp) = to {
+                if is_integer(*exp) {
+                    let found_kind = suffix
+                        .as_deref()
+                        .and_then(from_suffix)
+                        .unwrap_or(NumericKind::Double);
+                    self.errors.push(self.error_at(
+                        format!(
+                            "Type mismatch in cast: expected {}, found {}",
+                            type_id_to_diag_name(to),
+                            type_id_to_diag_name(&TypeId::numeric(found_kind))
+                        ),
+                        span,
+                        "S004",
+                    ));
+                }
+            }
+            return;
+        }
+        let Literal::Integer { .. } = lit else {
+            return;
+        };
+        // C-0e-3/4/7: integer literal OOR / wrong suffix.
+        self.check_literal_in_range(lit, to, span);
+        if let (
+            TypeId::Numeric(exp),
+            Literal::Integer {
+                suffix: Some(suf), ..
+            },
+        ) = (to, lit)
+        {
+            if let Some(found_kind) = from_suffix(suf) {
+                if is_float(*exp) && is_integer(found_kind) {
+                    self.errors.push(self.error_at(
+                        format!(
+                            "Type mismatch in cast: expected {}, found {}",
+                            type_id_to_diag_name(to),
+                            type_id_to_diag_name(&TypeId::numeric(found_kind))
+                        ),
+                        span,
+                        "S004",
+                    ));
+                } else if is_integer(*exp)
+                    && is_integer(found_kind)
+                    && !is_implicit_convertible(found_kind, *exp)
+                {
+                    self.errors.push(self.error_at(
+                        format!(
+                            "Type mismatch in cast: expected {}, found {}",
+                            type_id_to_diag_name(to),
+                            type_id_to_diag_name(&TypeId::numeric(found_kind))
+                        ),
+                        span,
+                        "S004",
+                    ));
+                }
             }
         }
     }
@@ -349,8 +462,12 @@ impl SemanticAnalyzer {
                         }
                     }
                 }
-                let _from = self.analyze_expr(expr)?;
                 let to = self.resolve_type_expr(target);
+                // C-0e-3/4/5/7: forced `as` literal static boundary (align assign S011/S004).
+                // C-0e-4 peels Group; C-0e-5 float→int; C-0e-7 Unary Neg+Integer fold.
+                // ≠ as? · ≠ change is_integer_narrowing · ≠ MIR R003 · ≠ assign Unary.
+                self.check_forced_as_literal_static_boundary(expr.as_ref(), &to, *span);
+                let _from = self.analyze_expr(expr)?;
                 Ok(to)
             }
             Expr::TypeSelf { type_name, .. } => {

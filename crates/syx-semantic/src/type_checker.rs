@@ -15,8 +15,15 @@ pub fn is_compatible(expected: &TypeId, found: &TypeId) -> bool {
         (_, TypeId::InferenceVar) => true,
         // `Any` is the unconstrained top type (soga/sgate `jStr(v: Any)`, books).
         (TypeId::Named(n), _) if n.as_str() == "Any" => true,
+        // C-0v6h: R-27 collection façades declare `Sendable` elements; assign like `Any`
+        // for param sinks (Set.insert/Array.append). ≠ Sendable protocol GA / C003 path.
+        (TypeId::Named(n), _) if n.as_str() == "Sendable" => true,
         // `Object` JSON/dynamic bag accepts Dictionary (typed bag shares Object ops).
         (TypeId::Named(n), TypeId::Dictionary { .. }) if n.as_str() == "Object" => true,
+        // C-0v5: Array/Set witnesses pass `self` to SyxHost.*(receiver: Object);
+        // Object accepts Dictionary already — extend to Array/Set (≠ reopen found-Object soft).
+        (TypeId::Named(n), TypeId::Array(_)) if n.as_str() == "Object" => true,
+        (TypeId::Named(n), TypeId::Set(_)) if n.as_str() == "Object" => true,
         // Empty array literal `[]` infers `Array<Unknown|InferenceVar>`; allow it to
         // initialize any `Array<T>` (same Unknown-elem carve-out as Set).
         (TypeId::Array(expected_elem), TypeId::Array(found_elem)) => {

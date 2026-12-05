@@ -2245,3 +2245,90 @@ fn c4e_locked_path_rejects_missing_checksum() {
         "got: {msg}"
     );
 }
+
+/// C-4f: manifest↔lock thick residual park-prep inventory (≠ full reconcile / ≠ delete infra).
+#[test]
+fn c4f_manifest_lock_thick_residual_park_prep_ok() {
+    use syx_pkg::{graph_to_lockfile, ResolvedGraph, SyxManifest};
+
+    // Prior C-4d boundary: graph_to_lockfile still omits infra stamps.
+    let lock = graph_to_lockfile(&ResolvedGraph::default(), &SyxManifest::default());
+    assert!(
+        lock.artifact_cdn_base.is_none() && lock.farm_queue_url.is_none(),
+        "C-4d write-stop must remain"
+    );
+
+    let manifest_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let repo = manifest_dir
+        .join("../..")
+        .canonicalize()
+        .expect("repo root");
+    let adr = std::fs::read_to_string(
+        repo.join("docs/adr/manifest-lock-thick-residual-park-prep.md"),
+    )
+    .expect("read C-4f ADR");
+    for needle in [
+        "Full manifest↔lock reconcile GA",
+        "Delete SyxLockfile infra fields GA",
+        "Cross-source pin honesty",
+        "Locked install drift detection beyond P014 subset",
+        "Unlock checklist",
+        "park C-0e",
+        "C-4 remains `[x]`",
+        "no `resolver` / `installer` default behavior change",
+        "C-4e",
+    ] {
+        assert!(adr.contains(needle), "C-4f ADR must contain: {needle}");
+    }
+
+    let census = std::fs::read_to_string(
+        repo.join("plan/harness/census-docs/c-4f-manifest-lock-thick-residual-park-prep-census.md"),
+    )
+    .expect("read C-4f census");
+    for needle in [
+        "C-4f",
+        "Full manifest",
+        "infra fields",
+        "Cross-source",
+        "P014",
+        "park C-0e",
+        "C-4",
+        "[x]",
+        "46/46",
+        "Unlock",
+    ] {
+        assert!(
+            census.contains(needle),
+            "C-4f census must contain: {needle}"
+        );
+    }
+
+    // Matrix C-4e ≠ keywords + C-4f cross-link must remain.
+    let matrix = std::fs::read_to_string(repo.join("docs/gates/backend-ci-matrix.md"))
+        .expect("read matrix");
+    for needle in [
+        "manifest↔lock full reconcile",
+        "delete SyxLockfile infra fields",
+        "c-4f-manifest-lock-thick-residual-park-prep",
+    ] {
+        assert!(
+            matrix.contains(needle),
+            "matrix must retain C-4e ≠ / C-4f link: {needle}"
+        );
+    }
+
+    // Schema still carries infra fields (delete GA parked).
+    let lf = std::fs::read_to_string(repo.join("crates/syx-pkg/src/lockfile.rs"))
+        .expect("read lockfile.rs");
+    for needle in [
+        "artifact_cdn_base",
+        "farm_queue_url",
+        "billing_meter_id",
+        "marketplace_cdn_base",
+    ] {
+        assert!(
+            lf.contains(needle),
+            "SyxLockfile infra field must remain until delete-GA: {needle}"
+        );
+    }
+}

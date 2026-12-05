@@ -12,7 +12,7 @@ use crate::{
     type_id_to_name, type_name_to_id, Scope, ScopeError, Symbol, TypeId,
 };
 use smol_str::SmolStr;
-use syx_ast::{CallArg, Expr, Literal, ParamLabel};
+use syx_ast::{CallArg, Expr, Literal, ParamLabel, UnaryOp};
 use syx_diagnostics::{SyxDiagnostic, SyxResult};
 use syx_stdlib::{
     from_suffix, host_fn_id_by_name, host_fn_index_by_name, host_fn_return_type,
@@ -1459,59 +1459,94 @@ impl SemanticAnalyzer {
                 return Ok(());
             }
         }
-        if let Some(Expr::Literal { value, .. }) = init {
-            self.check_literal_in_range(value, &expected, diag_span);
-            if matches!(expected, TypeId::Named(ref n) if n.as_str() == "Character") {
-                if let Literal::String(s) = value {
-                    if s.chars().count() != 1 {
-                        self.errors.push(self.error_at(
-                            format!(
-                                "Type mismatch for '{name}': expected Character, found multi-scalar String literal"
-                            ),
-                            diag_span,
-                            "S004",
-                        ));
-                        return Ok(());
-                    }
-                    return Ok(());
-                }
-            }
-            // Integer suffix under a float annotation is not contextual (`1i16` → Float).
-            // Suffixed integers also must not use assign-site narrowing (`8i16` → Int8 → S004).
-            if let (
-                TypeId::Numeric(exp),
-                Literal::Integer {
-                    suffix: Some(suf), ..
-                },
-            ) = (&expected, value)
-            {
-                if let Some(found_kind) = from_suffix(suf) {
-                    if is_float(*exp) && is_integer(found_kind) {
-                        self.errors.push(self.error_at(
-                            format!(
-                                "Type mismatch for '{name}': expected {}, found {}",
-                                type_id_to_diag_name(&expected),
-                                type_id_to_diag_name(&TypeId::numeric(found_kind))
-                            ),
-                            diag_span,
-                            "S004",
-                        ));
-                        return Ok(());
-                    }
-                    if is_integer(*exp)
-                        && is_integer(found_kind)
-                        && !is_implicit_convertible(found_kind, *exp)
+        // C-0e-6: peel nested Group so `(128)` / `(8i16)` match bare-literal S011/S004.
+        // C-0e-8: after peel, fold one Unary Neg + Integer (`checked_neg`) → same S011/S004.
+        // ≠ as? · ≠ change is_integer_narrowing · ≠ Cast · ≠ MIR R003.
+        if let Some(init_expr) = init {
+            let peeled = self.peel_expr_groups(init_expr);
+            let folded_owned: Option<Literal> =
+                if let Expr::Unary {
+                    op: UnaryOp::Neg,
+                    expr: inner,
+                    ..
+                } = peeled
+                {
+                    if let Expr::Literal {
+                        value: Literal::Integer { value, suffix },
+                        ..
+                    } = inner.as_ref()
                     {
-                        self.errors.push(self.error_at(
-                            format!(
-                                "Type mismatch for '{name}': expected {}, found {}",
-                                type_id_to_diag_name(&expected),
-                                type_id_to_diag_name(&TypeId::numeric(found_kind))
-                            ),
-                            diag_span,
-                            "S004",
-                        ));
+                        value.checked_neg().map(|negated| Literal::Integer {
+                            value: negated,
+                            suffix: suffix.clone(),
+                        })
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
+            let value: Option<&Literal> = if let Some(ref owned) = folded_owned {
+                Some(owned)
+            } else if let Expr::Literal { value, .. } = peeled {
+                Some(value)
+            } else {
+                None
+            };
+            if let Some(value) = value {
+                self.check_literal_in_range(value, &expected, diag_span);
+                if matches!(expected, TypeId::Named(ref n) if n.as_str() == "Character") {
+                    if let Literal::String(s) = value {
+                        if s.chars().count() != 1 {
+                            self.errors.push(self.error_at(
+                                format!(
+                                    "Type mismatch for '{name}': expected Character, found multi-scalar String literal"
+                                ),
+                                diag_span,
+                                "S004",
+                            ));
+                            return Ok(());
+                        }
                         return Ok(());
+                    }
+                }
+                // Integer suffix under a float annotation is not contextual (`1i16` → Float).
+                // Suffixed integers also must not use assign-site narrowing (`8i16` → Int8 → S004).
+                if let (
+                    TypeId::Numeric(exp),
+                    Literal::Integer {
+                        suffix: Some(suf), ..
+                    },
+                ) = (&expected, value)
+                {
+                    if let Some(found_kind) = from_suffix(suf) {
+                        if is_float(*exp) && is_integer(found_kind) {
+                            self.errors.push(self.error_at(
+                                format!(
+                                    "Type mismatch for '{name}': expected {}, found {}",
+                                    type_id_to_diag_name(&expected),
+                                    type_id_to_diag_name(&TypeId::numeric(found_kind))
+                                ),
+                                diag_span,
+                                "S004",
+                            ));
+                            return Ok(());
+                        }
+                        if is_integer(*exp)
+                            && is_integer(found_kind)
+                            && !is_implicit_convertible(found_kind, *exp)
+                        {
+                            self.errors.push(self.error_at(
+                                format!(
+                                    "Type mismatch for '{name}': expected {}, found {}",
+                                    type_id_to_diag_name(&expected),
+                                    type_id_to_diag_name(&TypeId::numeric(found_kind))
+                                ),
+                                diag_span,
+                                "S004",
+                            ));
+                            return Ok(());
+                        }
                     }
                 }
             }

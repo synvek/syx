@@ -33,7 +33,7 @@ public class SIMD2 {
     }
     /// Store SIMD vector `v` into `items` at `offset` (host `SyxHost.simd_store_to_array`).
     public static func storeToArray(items: Array<Float64>, offset: Int, v: Object) -> Array<Float64> {
-        return SyxHost.simd_store_to_array(items, offset, v)
+        return SyxHost.simd_store_to_array_f64(items, offset, v)
     }
     /// Load a SIMD vector from `items` at `offset` (host `SyxHost.simd_load_from_array`).
     public static func loadFromArray(items: Array<Int64>, offset: Int) -> Object {
@@ -41,7 +41,7 @@ public class SIMD2 {
     }
     /// Store SIMD vector `v` into `items` at `offset` (host `SyxHost.simd_store_to_array`).
     public static func storeToArray(items: Array<Int64>, offset: Int, v: Object) -> Array<Int64> {
-        return SyxHost.simd_store_to_array(items, offset, v)
+        return SyxHost.simd_store_to_array_i64(items, offset, v)
     }
     /// Horizontal sum of lanes (host `SyxHost.simd_reduce_add`).
     public static func reduceAdd(_ v: Object) -> Int {
@@ -68,7 +68,7 @@ public class SIMD4 {
     }
     /// Store SIMD vector `v` into `items` at `offset` (host `SyxHost.simd_store_to_array`).
     public static func storeToArray(items: Array<Float32>, offset: Int, v: Object) -> Array<Float32> {
-        return SyxHost.simd_store_to_array(items, offset, v)
+        return SyxHost.simd_store_to_array_f32(items, offset, v)
     }
     /// Lane shuffle (reverse) (host `SyxHost.simd_shuffle`).
     public static func shuffleReverse(v: Object) -> Object {

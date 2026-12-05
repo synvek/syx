@@ -14,6 +14,8 @@ mod c8a_ch15_implicit_super_md_honesty;
 mod c8c_book_parser_fork_inventory;
 mod c8d_book_md_honesty;
 mod c8e_legacy_compat_notes;
+mod cross_axis_thick_unlock_convergence_ledger_contract;
+mod feedback_thick_residual_park_prep_contract;
 mod ch15_ch28_s020_honesty;
 mod check_multi_parse;
 mod check_multi_semantic;

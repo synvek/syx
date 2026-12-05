@@ -37,64 +37,64 @@ enum SyxHost {
         return __syx_actor_shared_pool_size()
     }
 
-    static func array_append(receiver: Object, item: Object) {
+    static func array_append(_ receiver: Any, _ item: Any) {
         __syx_array_append(receiver, item)
     }
 
-    static func array_binary_search(receiver: Object, item: Object) -> Int {
+    static func array_binary_search(_ receiver: Any, _ item: Any) -> Int {
         return __syx_array_binary_search(receiver, item)
     }
 
-    static func array_chunked(receiver: Object, size: Int) -> Array<UInt8> {
+    static func array_chunked(_ receiver: Any, _ size: Int) -> Array<Array> {
         return __syx_array_chunked(receiver, size)
     }
 
     // C-0v3: collection façades declare Bool/Array/String — host must not return Object.
-    static func array_contains(receiver: Object, item: Object) -> Bool {
+    static func array_contains(_ receiver: Any, _ item: Any) -> Bool {
         return __syx_array_contains(receiver, item)
     }
 
-    static func array_filter(receiver: Object, predicate: Object) -> Array {
+    static func array_filter(_ receiver: Any, _ predicate: Any) -> Array {
         return __syx_array_filter(receiver, predicate)
     }
 
-    static func array_flat_map(receiver: Object, transform: Object) -> Array<UInt8> {
+    static func array_flat_map(_ receiver: Any, _ transform: Any) -> Array {
         return __syx_array_flat_map(receiver, transform)
     }
 
-    static func array_joined(receiver: Object, sep: Object) -> String {
+    static func array_joined(_ receiver: Any, _ sep: Any) -> String {
         return __syx_array_joined(receiver, sep)
     }
 
-    static func array_len(receiver: Object) -> Int {
+    static func array_len(_ receiver: Any) -> Int {
         return __syx_array_len(receiver)
     }
 
-    static func array_map(receiver: Object, transform: Object) -> Array {
+    static func array_map(_ receiver: Any, _ transform: Any) -> Array {
         return __syx_array_map(receiver, transform)
     }
 
-    static func array_reduce(receiver: Object, initial: Object, combine: Object) -> Object {
+    static func array_reduce(_ receiver: Any, _ initial: Any, _ combine: Any) -> Object {
         return __syx_array_reduce(receiver, initial, combine)
     }
 
-    static func array_reverse(receiver: Object) -> Array {
+    static func array_reverse(_ receiver: Any) -> Array {
         return __syx_array_reverse(receiver)
     }
 
-    static func array_set_at(items: Array<String>, index: String, value: Object) -> Array<UInt8> {
+    static func array_set_at(_ items: Any, _ index: Any, _ value: Any) -> Array {
         return __syx_array_set_at(items, index, value)
     }
 
-    static func array_sort_by(receiver: Object, comparator: Object) -> Array<UInt8> {
+    static func array_sort_by(_ receiver: Any, _ comparator: Any) -> Array {
         return __syx_array_sort_by(receiver, comparator)
     }
 
-    static func array_zip(receiver: Object, other: Object) -> Array<UInt8> {
+    static func array_zip(_ receiver: Any, _ other: Any) -> Array {
         return __syx_array_zip(receiver, other)
     }
 
-    static func await_task(task: String) -> Object {
+    static func await_task(task: Dictionary) -> Sendable {
         return __syx_await_task(task)
     }
 
@@ -102,27 +102,27 @@ enum SyxHost {
         return __syx_base64_decode(encoded)
     }
 
-    static func base64_encode(data: Array<UInt8>) -> String {
+    static func base64_encode(data: String) -> String {
         return __syx_base64_encode(data)
     }
 
-    static func bigint_add(a: Float64, b: Float64) -> Object {
+    static func bigint_add(a: BigInt, b: BigInt) -> BigInt {
         return __syx_bigint_add(a, b)
     }
 
-    static func bigint_cmp(a: Float64, b: Float64) -> Object {
+    static func bigint_cmp(a: BigInt, b: BigInt) -> Int {
         return __syx_bigint_cmp(a, b)
     }
 
-    static func bigint_from_string(text: String) -> Object {
+    static func bigint_from_string(text: String) -> BigInt {
         return __syx_bigint_from_string(text)
     }
 
-    static func bigint_mul(a: Float64, b: Float64) -> Object {
+    static func bigint_mul(a: BigInt, b: BigInt) -> BigInt {
         return __syx_bigint_mul(a, b)
     }
 
-    static func bigint_sub(a: Float64, b: Float64) -> Object {
+    static func bigint_sub(a: BigInt, b: BigInt) -> BigInt {
         return __syx_bigint_sub(a, b)
     }
 
@@ -138,7 +138,7 @@ enum SyxHost {
         __syx_blocking_sleep(ms)
     }
 
-    static func bytes_concat(a: Float64, b: Float64) -> Array<UInt8> {
+    static func bytes_concat(a: Array<UInt8>, b: Array<UInt8>) -> Array<UInt8> {
         return __syx_bytes_concat(a, b)
     }
 
@@ -146,7 +146,7 @@ enum SyxHost {
         return __syx_bytes_from_array(data)
     }
 
-    static func bytes_slice(data: Array<UInt8>, start: String, end: String) -> Array<UInt8> {
+    static func bytes_slice(data: Array<UInt8>, start: Int, end: Int) -> Array<UInt8> {
         return __syx_bytes_slice(data, start, end)
     }
 
@@ -166,35 +166,35 @@ enum SyxHost {
         return __syx_channel_length(handle)
     }
 
-    static func channel_recv(handle: Int) -> Object {
+    static func channel_recv(handle: Int) -> Sendable {
         return __syx_channel_recv(handle)
     }
 
-    static func channel_select(channels: String) -> Array {
+    static func channel_select(channels: Array) -> Array {
         return __syx_channel_select(channels)
     }
 
-    static func channel_select_default(channels: String, miss: String) -> Array {
+    static func channel_select_default(channels: Array, miss: String) -> Array {
         return __syx_channel_select_default(channels, miss)
     }
 
-    static func channel_select_timeout(channels: String, ms: Int) -> Array {
+    static func channel_select_timeout(channels: Array, ms: Int) -> Array {
         return __syx_channel_select_timeout(channels, ms)
     }
 
-    static func channel_send(handle: Int, value: Object) -> Bool {
+    static func channel_send(handle: Int, value: Sendable) -> Bool {
         return __syx_channel_send(handle, value)
     }
 
-    static func channel_try_recv(handle: Int) -> Object {
+    static func channel_try_recv(handle: Int) -> Sendable {
         return __syx_channel_try_recv(handle)
     }
 
-    static func channel_try_send(handle: Int, value: Object) -> Bool {
+    static func channel_try_send(handle: Int, value: Sendable) -> Bool {
         return __syx_channel_try_send(handle, value)
     }
 
-    static func character_is_single_scalar(c: Float64) -> Bool {
+    static func character_is_single_scalar(c: String) -> Bool {
         return __syx_character_is_single_scalar(c)
     }
 
@@ -238,11 +238,11 @@ enum SyxHost {
         return __syx_child_wait_timeout(handle, timeoutMs)
     }
 
-    static func codable_decode_l14(s0: String, wire: String) -> String {
+    static func codable_decode_l14(s0: String, wire: Array) -> String {
         return __syx_codable_decode_l14(s0, wire)
     }
 
-    static func codable_encode_l14(name: String, s1: String) -> Array<UInt8> {
+    static func codable_encode_l14(name: String, s1: String) -> Array {
         return __syx_codable_encode_l14(name, s1)
     }
 
@@ -270,7 +270,7 @@ enum SyxHost {
         return __syx_crypto_hmac_sha256(key, message)
     }
 
-    static func crypto_pbkdf2(password: String, salt: String, iterations: String, dkLen: String) -> String {
+    static func crypto_pbkdf2(password: String, salt: String, iterations: Int, dkLen: Int) -> String {
         return __syx_crypto_pbkdf2(password, salt, iterations, dkLen)
     }
 
@@ -310,11 +310,11 @@ enum SyxHost {
         return __syx_datetime_timezone_offset(ms, timezone)
     }
 
-    static func deque_count(items: Array<String>) -> Int {
+    static func deque_count(_ items: Any) -> Int {
         return __syx_deque_count(items)
     }
 
-    static func deque_is_empty(items: Array<String>) -> Bool {
+    static func deque_is_empty(_ items: Any) -> Bool {
         return __syx_deque_is_empty(items)
     }
 
@@ -322,48 +322,48 @@ enum SyxHost {
         return __syx_deque_new()
     }
 
-    static func deque_pop_back(items: Array<String>) -> Object {
+    static func deque_pop_back(items: Deque) -> Int? {
         return __syx_deque_pop_back(items)
     }
 
-    static func deque_pop_front(items: Array<String>) -> Object {
+    static func deque_pop_front(items: Deque) -> Int? {
         return __syx_deque_pop_front(items)
     }
 
-    static func deque_push_back(items: Array<String>, item: Object) {
+    static func deque_push_back(_ items: Any, _ item: Any) {
         __syx_deque_push_back(items, item)
     }
 
-    static func deque_push_front(items: Array<String>, item: Object) {
+    static func deque_push_front(_ items: Any, _ item: Any) {
         __syx_deque_push_front(items, item)
     }
 
     // C-0v3: Dictionary/Object façades declare Bool/Array — host must not return Object.
-    static func dict_contains(dict: Object, key: String) -> Bool {
+    static func dict_contains(_ dict: Any, _ key: Any) -> Bool {
         return __syx_dict_contains(dict, key)
     }
 
-    static func dict_count(dict: Object) -> Int {
+    static func dict_count(_ dict: Any) -> Int {
         return __syx_dict_count(dict)
     }
 
-    static func dict_get(receiver: Object, key: String) -> Object {
+    static func dict_get(_ receiver: Any, _ key: Any) -> Object {
         return __syx_dict_get(receiver, key)
     }
 
-    static func dict_keys(dict: Object) -> Array {
+    static func dict_keys(_ dict: Any) -> Array {
         return __syx_dict_keys(dict)
     }
 
-    static func dict_remove(dict: Object, key: String) -> Bool {
+    static func dict_remove(_ dict: Any, _ key: Any) -> Bool {
         return __syx_dict_remove(dict, key)
     }
 
-    static func dict_set(receiver: Object, key: String, value: Object) -> Object {
+    static func dict_set(_ receiver: Any, _ key: Any, _ value: Any) -> Object {
         return __syx_dict_set(receiver, key, value)
     }
 
-    static func dict_values(dict: Object) -> Array {
+    static func dict_values(_ dict: Any) -> Array {
         return __syx_dict_values(dict)
     }
 
@@ -379,7 +379,7 @@ enum SyxHost {
         return __syx_dir_list(path)
     }
 
-    static func dns_resolve(host: String) -> Array<UInt8> {
+    static func dns_resolve(host: String) -> Array<String> {
         return __syx_dns_resolve(host)
     }
 
@@ -391,175 +391,175 @@ enum SyxHost {
         return __syx_env_get(key)
     }
 
-    static func env_set(key: String, value: Object) -> Bool {
-        return __syx_env_set(key, value)
+    static func env_set(key: String, value: String) -> Void {
+        __syx_env_set(key, value)
     }
 
-    static func f32_abs(x: Float64) -> Float32 {
+    static func f32_abs(x: Float32) -> Float32 {
         return __syx_f32_abs(x)
     }
 
-    static func f32_acos(x: Float64) -> Float32 {
+    static func f32_acos(x: Float32) -> Float32 {
         return __syx_f32_acos(x)
     }
 
-    static func f32_acosh(x: Float64) -> Float32 {
+    static func f32_acosh(x: Float32) -> Float32 {
         return __syx_f32_acosh(x)
     }
 
-    static func f32_asin(x: Float64) -> Float32 {
+    static func f32_asin(x: Float32) -> Float32 {
         return __syx_f32_asin(x)
     }
 
-    static func f32_asinh(x: Float64) -> Float32 {
+    static func f32_asinh(x: Float32) -> Float32 {
         return __syx_f32_asinh(x)
     }
 
-    static func f32_atan(x: Float64) -> Float32 {
+    static func f32_atan(x: Float32) -> Float32 {
         return __syx_f32_atan(x)
     }
 
-    static func f32_atan2(y: Float64, x: Float64) -> Float32 {
+    static func f32_atan2(y: Float32, x: Float32) -> Float32 {
         return __syx_f32_atan2(y, x)
     }
 
-    static func f32_atanh(x: Float64) -> Float32 {
+    static func f32_atanh(x: Float32) -> Float32 {
         return __syx_f32_atanh(x)
     }
 
-    static func f32_cbrt(x: Float64) -> Float32 {
+    static func f32_cbrt(x: Float32) -> Float32 {
         return __syx_f32_cbrt(x)
     }
 
-    static func f32_ceil(x: Float64) -> Float32 {
+    static func f32_ceil(x: Float32) -> Float32 {
         return __syx_f32_ceil(x)
     }
 
-    static func f32_copysign(mag: Float64, sign: Float64) -> Float32 {
+    static func f32_copysign(mag: Float32, sign: Float32) -> Float32 {
         return __syx_f32_copysign(mag, sign)
     }
 
-    static func f32_cos(x: Float64) -> Float32 {
+    static func f32_cos(x: Float32) -> Float32 {
         return __syx_f32_cos(x)
     }
 
-    static func f32_cosh(x: Float64) -> Float32 {
+    static func f32_cosh(x: Float32) -> Float32 {
         return __syx_f32_cosh(x)
     }
 
-    static func f32_erf(x: Float64) -> Float32 {
+    static func f32_erf(x: Float32) -> Float32 {
         return __syx_f32_erf(x)
     }
 
-    static func f32_erfc(x: Float64) -> Float32 {
+    static func f32_erfc(x: Float32) -> Float32 {
         return __syx_f32_erfc(x)
     }
 
-    static func f32_exp(x: Float64) -> Float32 {
+    static func f32_exp(x: Float32) -> Float32 {
         return __syx_f32_exp(x)
     }
 
-    static func f32_exp2(x: Float64) -> Float32 {
+    static func f32_exp2(x: Float32) -> Float32 {
         return __syx_f32_exp2(x)
     }
 
-    static func f32_expm1(x: Float64) -> Float32 {
+    static func f32_expm1(x: Float32) -> Float32 {
         return __syx_f32_expm1(x)
     }
 
-    static func f32_floor(x: Float64) -> Float32 {
+    static func f32_floor(x: Float32) -> Float32 {
         return __syx_f32_floor(x)
     }
 
-    static func f32_fmod(x: Float64, y: Float64) -> Float32 {
+    static func f32_fmod(x: Float32, y: Float32) -> Float32 {
         return __syx_f32_fmod(x, y)
     }
 
-    static func f32_hypot(x: Float64, y: Float64) -> Float32 {
+    static func f32_hypot(x: Float32, y: Float32) -> Float32 {
         return __syx_f32_hypot(x, y)
     }
 
-    static func f32_isfinite(x: Float64) -> Bool {
+    static func f32_isfinite(x: Float32) -> Bool {
         return __syx_f32_isfinite(x)
     }
 
-    static func f32_isinf(x: Float64) -> Bool {
+    static func f32_isinf(x: Float32) -> Bool {
         return __syx_f32_isinf(x)
     }
 
-    static func f32_isnan(x: Float64) -> Bool {
+    static func f32_isnan(x: Float32) -> Bool {
         return __syx_f32_isnan(x)
     }
 
-    static func f32_lgamma(x: Float64) -> Float32 {
+    static func f32_lgamma(x: Float32) -> Float32 {
         return __syx_f32_lgamma(x)
     }
 
-    static func f32_log(x: Float64) -> Float32 {
+    static func f32_log(x: Float32) -> Float32 {
         return __syx_f32_log(x)
     }
 
-    static func f32_log10(x: Float64) -> Float32 {
+    static func f32_log10(x: Float32) -> Float32 {
         return __syx_f32_log10(x)
     }
 
-    static func f32_log1p(x: Float64) -> Float32 {
+    static func f32_log1p(x: Float32) -> Float32 {
         return __syx_f32_log1p(x)
     }
 
-    static func f32_log2(x: Float64) -> Float32 {
+    static func f32_log2(x: Float32) -> Float32 {
         return __syx_f32_log2(x)
     }
 
-    static func f32_mul_add(a: Float64, b: Float64, c: Float64) -> Float32 {
+    static func f32_mul_add(a: Float32, b: Float32, c: Float32) -> Float32 {
         return __syx_f32_mul_add(a, b, c)
     }
 
-    static func f32_next_down(x: Float64) -> Float32 {
+    static func f32_next_down(x: Float32) -> Float32 {
         return __syx_f32_next_down(x)
     }
 
-    static func f32_next_up(x: Float64) -> Float32 {
+    static func f32_next_up(x: Float32) -> Float32 {
         return __syx_f32_next_up(x)
     }
 
-    static func f32_pow(base: Float64, exp: Float64) -> Float32 {
+    static func f32_pow(base: Float32, exp: Float32) -> Float32 {
         return __syx_f32_pow(base, exp)
     }
 
-    static func f32_remainder(x: Float64, y: Float64) -> Float32 {
+    static func f32_remainder(x: Float32, y: Float32) -> Float32 {
         return __syx_f32_remainder(x, y)
     }
 
-    static func f32_round(x: Float64) -> Float32 {
+    static func f32_round(x: Float32) -> Float32 {
         return __syx_f32_round(x)
     }
 
-    static func f32_sin(x: Float64) -> Float32 {
+    static func f32_sin(x: Float32) -> Float32 {
         return __syx_f32_sin(x)
     }
 
-    static func f32_sinh(x: Float64) -> Float32 {
+    static func f32_sinh(x: Float32) -> Float32 {
         return __syx_f32_sinh(x)
     }
 
-    static func f32_sqrt(x: Float64) -> Float32 {
+    static func f32_sqrt(x: Float32) -> Float32 {
         return __syx_f32_sqrt(x)
     }
 
-    static func f32_tan(x: Float64) -> Float32 {
+    static func f32_tan(x: Float32) -> Float32 {
         return __syx_f32_tan(x)
     }
 
-    static func f32_tanh(x: Float64) -> Float32 {
+    static func f32_tanh(x: Float32) -> Float32 {
         return __syx_f32_tanh(x)
     }
 
-    static func f32_tgamma(x: Float64) -> Float32 {
+    static func f32_tgamma(x: Float32) -> Float32 {
         return __syx_f32_tgamma(x)
     }
 
-    static func f32_trunc(x: Float64) -> Float32 {
+    static func f32_trunc(x: Float32) -> Float32 {
         return __syx_f32_trunc(x)
     }
 
@@ -775,7 +775,7 @@ enum SyxHost {
         return __syx_file_move(from, to)
     }
 
-    static func file_open(path: String, mode: Int) -> Int {
+    static func file_open(path: String, mode: String) -> Int {
         return __syx_file_open(path, mode)
     }
 
@@ -819,7 +819,7 @@ enum SyxHost {
         __syx_file_stream_close(handle)
     }
 
-    static func file_stream_open(path: String, mode: Int) -> Int {
+    static func file_stream_open(path: String, mode: String) -> Int {
         return __syx_file_stream_open(path, mode)
     }
 
@@ -847,7 +847,7 @@ enum SyxHost {
         return __syx_file_watcher_poll(handle)
     }
 
-    static func file_with_open(path: String, mode: Int, body: Object) -> Int {
+    static func file_with_open(path: String, mode: String, body: Function) -> Int {
         return __syx_file_with_open(path, mode, body)
     }
 
@@ -863,23 +863,23 @@ enum SyxHost {
         return __syx_file_write_chunk(handle, bytes)
     }
 
-    static func fmt_debug(value: Object) -> String {
+    static func fmt_debug(value: Sendable) -> String {
         return __syx_fmt_debug(value)
     }
 
-    static func fmt_format(pattern: String, args: Array<String>) -> String {
+    static func fmt_format(pattern: String, args: Array<Sendable>) -> String {
         return __syx_fmt_format(pattern, args)
     }
 
-    static func fmt_print(value: Object) {
+    static func fmt_print(value: Sendable) {
         __syx_fmt_print(value)
     }
 
-    static func fmt_print_line(value: Object) {
+    static func fmt_print_line(value: Sendable) {
         __syx_fmt_print_line(value)
     }
 
-    static func grpc_unary(method: String, body: Object) -> String {
+    static func grpc_unary(method: String, body: String) -> String {
         return __syx_grpc_unary(method, body)
     }
 
@@ -899,7 +899,7 @@ enum SyxHost {
         return __syx_hex_decode(encoded)
     }
 
-    static func hex_encode(data: Array<UInt8>) -> String {
+    static func hex_encode(data: String) -> String {
         return __syx_hex_encode(data)
     }
 
@@ -943,7 +943,7 @@ enum SyxHost {
         __syx_http_serve_shutdown()
     }
 
-    static func i128_abs(x: Float64) -> Int {
+    static func i128_abs(x: Int128) -> Int128 {
         return __syx_i128_abs(x)
     }
 
@@ -951,15 +951,15 @@ enum SyxHost {
         return __syx_instant_now_ms()
     }
 
-    static func int_abs(x: Float64) -> Int {
+    static func int_abs(x: Int) -> Int {
         return __syx_int_abs(x)
     }
 
-    static func int_max(a: Int, b: Int) -> Object {
+    static func int_max(a: Int, b: Int) -> Int {
         return __syx_int_max(a, b)
     }
 
-    static func int_min(a: Int, b: Int) -> Object {
+    static func int_min(a: Int, b: Int) -> Int {
         return __syx_int_min(a, b)
     }
 
@@ -995,7 +995,7 @@ enum SyxHost {
         return __syx_json_stream_decode_next(handle, typeName)
     }
 
-    static func json_stream_feed(handle: Int, chunk: Array<UInt8>) -> Void {
+    static func json_stream_feed(handle: Int, chunk: String) -> Void {
         return __syx_json_stream_feed(handle, chunk)
     }
 
@@ -1019,11 +1019,11 @@ enum SyxHost {
         return __syx_keypath_get(parsed, typeName, field, flag)
     }
 
-    static func kvo_observe(object: String, key: String) -> Bool {
+    static func kvo_observe(object: Object, key: String) -> Bool {
         return __syx_kvo_observe(object, key)
     }
 
-    static func leading_zeros128(x: Float64) -> Int {
+    static func leading_zeros128(x: UInt128) -> Int {
         return __syx_leading_zeros128(x)
     }
 
@@ -1031,7 +1031,7 @@ enum SyxHost {
         __syx_log_debug(message)
     }
 
-    static func log_debug_fields(message: String, fields: String) -> String {
+    static func log_debug_fields(message: String, fields: Dictionary) -> String {
         return __syx_log_debug_fields(message, fields)
     }
 
@@ -1039,7 +1039,7 @@ enum SyxHost {
         __syx_log_error(message)
     }
 
-    static func log_error_fields(message: String, fields: String) -> String {
+    static func log_error_fields(message: String, fields: Dictionary) -> String {
         return __syx_log_error_fields(message, fields)
     }
 
@@ -1047,7 +1047,7 @@ enum SyxHost {
         __syx_log_info(message)
     }
 
-    static func log_info_fields(message: String, fields: String) -> String {
+    static func log_info_fields(message: String, fields: Dictionary) -> String {
         return __syx_log_info_fields(message, fields)
     }
 
@@ -1071,11 +1071,11 @@ enum SyxHost {
         __syx_log_warn(message)
     }
 
-    static func log_warn_fields(message: String, fields: String) -> String {
+    static func log_warn_fields(message: String, fields: Dictionary) -> String {
         return __syx_log_warn_fields(message, fields)
     }
 
-    static func main_actor_run(name: String) -> Object {
+    static func main_actor_run(name: String) -> Sendable {
         return __syx_main_actor_run(name)
     }
 
@@ -1083,15 +1083,15 @@ enum SyxHost {
         return __syx_metrics_counter_get(name)
     }
 
-    static func metrics_counter_get_labels(name: String, labels: String) -> Int {
+    static func metrics_counter_get_labels(name: String, labels: Dictionary) -> Int {
         return __syx_metrics_counter_get_labels(name, labels)
     }
 
-    static func metrics_counter_inc(name: String, delta: String) -> Int {
+    static func metrics_counter_inc(name: String, delta: Int) -> Int {
         return __syx_metrics_counter_inc(name, delta)
     }
 
-    static func metrics_counter_inc_labels(name: String, delta: String, labels: String) -> Int {
+    static func metrics_counter_inc_labels(name: String, delta: Int, labels: Dictionary) -> Int {
         return __syx_metrics_counter_inc_labels(name, delta, labels)
     }
 
@@ -1103,7 +1103,7 @@ enum SyxHost {
         return __syx_metrics_gauge_get(name)
     }
 
-    static func metrics_gauge_set(name: String, value: Object) -> Int {
+    static func metrics_gauge_set(name: String, value: Int) -> Int {
         return __syx_metrics_gauge_set(name, value)
     }
 
@@ -1119,15 +1119,15 @@ enum SyxHost {
         return __syx_mutex_create()
     }
 
-    static func mutex_lock_wait(mutex: String) -> Bool {
+    static func mutex_lock_wait(mutex: Int) -> Bool {
         return __syx_mutex_lock_wait(mutex)
     }
 
-    static func mutex_unlock(mutex: String) -> Bool {
+    static func mutex_unlock(mutex: Int) -> Bool {
         return __syx_mutex_unlock(mutex)
     }
 
-    static func mutex_unlock_quiet(mutexId: String) -> Bool {
+    static func mutex_unlock_quiet(mutexId: Int) -> Bool {
         return __syx_mutex_unlock_quiet(mutexId)
     }
 
@@ -1136,11 +1136,11 @@ enum SyxHost {
     }
 
     // R-41: public OrderedSet façade uses OrderedSet/Sendable; host keeps bag runtime.
-    static func ordered_set_contains(set: OrderedSet, item: Sendable) -> Bool {
+    static func ordered_set_contains(_ set: OrderedSet, _ item: Sendable) -> Bool {
         return __syx_ordered_set_contains(set, item)
     }
 
-    static func ordered_set_insert(set: OrderedSet, item: Sendable) -> OrderedSet {
+    static func ordered_set_insert(_ set: OrderedSet, _ item: Sendable) -> OrderedSet {
         return __syx_ordered_set_insert(set, item)
     }
 
@@ -1152,23 +1152,23 @@ enum SyxHost {
         return __syx_orm_delete_where(table, col, val)
     }
 
-    static func orm_delete_where_on(connId: String, table: String, col: String, val: String) -> Int {
+    static func orm_delete_where_on(connId: Int, table: String, col: String, val: String) -> Int {
         return __syx_orm_delete_where_on(connId, table, col, val)
     }
 
-    static func orm_find_where(table: String, col: String, val: String) -> Array<UInt8> {
+    static func orm_find_where(table: String, col: String, val: String) -> Array {
         return __syx_orm_find_where(table, col, val)
     }
 
-    static func orm_find_where_on(connId: String, table: String, col: String, val: String) -> Array<UInt8> {
+    static func orm_find_where_on(connId: Int, table: String, col: String, val: String) -> Array {
         return __syx_orm_find_where_on(connId, table, col, val)
     }
 
-    static func orm_save(table: String, record: String) -> Bool {
+    static func orm_save(table: String, record: Any) -> Bool {
         return __syx_orm_save(table, record)
     }
 
-    static func orm_save_on(connId: String, table: String, record: String) -> Bool {
+    static func orm_save_on(connId: Int, table: String, record: Any) -> Bool {
         return __syx_orm_save_on(connId, table, record)
     }
 
@@ -1176,7 +1176,7 @@ enum SyxHost {
         return __syx_orm_update_where(table, col, val, newCol, newVal)
     }
 
-    static func orm_update_where_on(connId: String, table: String, col: String, val: String, newCol: String, newVal: String) -> Int {
+    static func orm_update_where_on(connId: Int, table: String, col: String, val: String, newCol: String, newVal: String) -> Int {
         return __syx_orm_update_where_on(connId, table, col, val, newCol, newVal)
     }
 
@@ -1252,7 +1252,7 @@ enum SyxHost {
         __syx_process_builder_cwd(builder, path)
     }
 
-    static func process_builder_env(builder: Int, key: String, value: Object) {
+    static func process_builder_env(builder: Int, key: String, value: String) {
         __syx_process_builder_env(builder, key, value)
     }
 
@@ -1344,7 +1344,7 @@ enum SyxHost {
         return __syx_regex_compile(pattern)
     }
 
-    static func regex_find_all(text: String, pattern: String) -> Array<UInt8> {
+    static func regex_find_all(text: String, pattern: String) -> Array<String> {
         return __syx_regex_find_all(text, pattern)
     }
 
@@ -1356,23 +1356,23 @@ enum SyxHost {
         return __syx_regex_replace_all(text, pattern, replacement)
     }
 
-    static func result_err(value: Object) -> Object {
+    static func result_err(value: String) -> Result<String, String> {
         return __syx_result_err(value)
     }
 
-    static func result_is_err(result: String) -> Object {
+    static func result_is_err(result: Result<String, String>) -> Bool {
         return __syx_result_is_err(result)
     }
 
-    static func result_is_ok(result: String) -> Object {
+    static func result_is_ok(result: Result<String, String>) -> Bool {
         return __syx_result_is_ok(result)
     }
 
-    static func result_ok(value: Object) -> Object {
+    static func result_ok(value: String) -> Result<String, String> {
         return __syx_result_ok(value)
     }
 
-    static func semaphore_create(permits: String) -> Int {
+    static func semaphore_create(permits: Int) -> Int {
         return __syx_semaphore_create(permits)
     }
 
@@ -1380,19 +1380,19 @@ enum SyxHost {
         return __syx_semaphore_policy()
     }
 
-    static func semaphore_signal(sem: String) -> Bool {
+    static func semaphore_signal(sem: Int) -> Bool {
         return __syx_semaphore_signal(sem)
     }
 
-    static func semaphore_signal_quiet(semId: String) -> Bool {
+    static func semaphore_signal_quiet(semId: Int) -> Bool {
         return __syx_semaphore_signal_quiet(semId)
     }
 
-    static func semaphore_try_wait(sem: String) -> Bool {
+    static func semaphore_try_wait(sem: Int) -> Bool {
         return __syx_semaphore_try_wait(sem)
     }
 
-    static func semaphore_wait(sem: String) -> Bool {
+    static func semaphore_wait(sem: Int) -> Bool {
         return __syx_semaphore_wait(sem)
     }
 
@@ -1425,279 +1425,293 @@ enum SyxHost {
     }
 
     // C-0v3: Set façades declare Bool/Set — host must not return Object.
-    static func set_contains(items: Array<String>, item: Object) -> Bool {
+    static func set_contains(_ items: Any, _ item: Any) -> Bool {
         return __syx_set_contains(items, item)
     }
 
-    static func set_count(items: Array<String>) -> Int {
+    static func set_count(_ items: Any) -> Int {
         return __syx_set_count(items)
     }
 
-    static func set_insert(items: Array<String>, item: Object) -> Bool {
+    static func set_insert(_ items: Any, _ item: Any) -> Bool {
         return __syx_set_insert(items, item)
     }
 
-    static func set_intersection(receiver: Object, other: Object) -> Set {
+    static func set_intersection(_ receiver: Any, _ other: Any) -> Set {
         return __syx_set_intersection(receiver, other)
     }
 
-    static func set_remove(items: Array<String>, item: Object) -> Bool {
+    static func set_remove(_ items: Any, _ item: Any) -> Bool {
         return __syx_set_remove(items, item)
     }
 
-    static func set_union(receiver: Object, other: Object) -> Set {
+    static func set_union(_ receiver: Any, _ other: Any) -> Set {
         return __syx_set_union(receiver, other)
     }
 
-    static func simd_and(a: Float64, b: Float64) -> Object {
+    static func simd_and(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_and(a, b)
     }
 
-    static func simd_f32_add(a: Float64, b: Float64) -> Object {
+    static func simd_f32_add(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_f32_add(a, b)
     }
 
-    static func simd_f32_div(a: Float64, b: Float64) -> Object {
+    static func simd_f32_div(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_f32_div(a, b)
     }
 
-    static func simd_f32_mul(a: Float64, b: Float64) -> Object {
+    static func simd_f32_mul(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_f32_mul(a, b)
     }
 
-    static func simd_f32_sub(a: Float64, b: Float64) -> Object {
+    static func simd_f32_sub(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_f32_sub(a, b)
     }
 
-    static func simd_f64_add(a: Float64, b: Float64) -> Object {
+    static func simd_f64_add(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_f64_add(a, b)
     }
 
-    static func simd_f64_div(a: Float64, b: Float64) -> Object {
+    static func simd_f64_div(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_f64_div(a, b)
     }
 
-    static func simd_f64_mul(a: Float64, b: Float64) -> Object {
+    static func simd_f64_mul(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_f64_mul(a, b)
     }
 
-    static func simd_f64_sub(a: Float64, b: Float64) -> Object {
+    static func simd_f64_sub(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_f64_sub(a, b)
     }
 
-    static func simd_from_array(items: Array<String>, n1: Int) -> Object {
+    // C-0v5: SyxHost SIMD façades ↔ packages/core/simd.sy
+    static func simd_from_array(_ items: Array<Int>, _ n1: Int) -> Object {
         return __syx_simd_from_array(items, n1)
     }
 
-    static func simd_i16_add(a: Float64, b: Float64) -> Object {
+    static func simd_i16_add(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i16_add(a, b)
     }
 
-    static func simd_i16_mul(a: Float64, b: Float64) -> Object {
+    static func simd_i16_mul(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i16_mul(a, b)
     }
 
-    static func simd_i64_add(a: Float64, b: Float64) -> Object {
+    static func simd_i64_add(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i64_add(a, b)
     }
 
-    static func simd_i8_abs(v: String) -> Object {
+    static func simd_i8_abs(_ v: Object) -> Object {
         return __syx_simd_i8_abs(v)
     }
 
-    static func simd_i8_add(a: Float64, b: Float64) -> Object {
+    static func simd_i8_add(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_add(a, b)
     }
 
-    static func simd_i8_add_sat(a: Float64, b: Float64) -> Object {
+    static func simd_i8_add_sat(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_add_sat(a, b)
     }
 
-    static func simd_i8_all_true(v: String) -> Bool {
+    static func simd_i8_all_true(_ v: Object) -> Bool {
         return __syx_simd_i8_all_true(v)
     }
 
-    static func simd_i8_and(a: Float64, b: Float64) -> Object {
+    static func simd_i8_and(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_and(a, b)
     }
 
-    static func simd_i8_any_true(v: String) -> Bool {
+    static func simd_i8_any_true(_ v: Object) -> Bool {
         return __syx_simd_i8_any_true(v)
     }
 
-    static func simd_i8_avgr_u(a: Float64, b: Float64) -> Object {
+    static func simd_i8_avgr_u(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_avgr_u(a, b)
     }
 
-    static func simd_i8_bitmask(v: String) -> Object {
+    static func simd_i8_bitmask(_ v: Object) -> Int {
         return __syx_simd_i8_bitmask(v)
     }
 
-    static func simd_i8_eq(a: Float64, b: Float64) -> Object {
+    static func simd_i8_eq(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_eq(a, b)
     }
 
-    static func simd_i8_extract(v: String, lane: String) -> Int {
+    static func simd_i8_extract(_ v: Object, _ lane: Int) -> Int {
         return __syx_simd_i8_extract(v, lane)
     }
 
-    static func simd_i8_ge(a: Float64, b: Float64) -> Object {
+    static func simd_i8_ge(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_ge(a, b)
     }
 
-    static func simd_i8_gt(a: Float64, b: Float64) -> Object {
+    static func simd_i8_gt(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_gt(a, b)
     }
 
-    static func simd_i8_le(a: Float64, b: Float64) -> Object {
+    static func simd_i8_le(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_le(a, b)
     }
 
-    static func simd_i8_lt(a: Float64, b: Float64) -> Object {
+    static func simd_i8_lt(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_lt(a, b)
     }
 
-    static func simd_i8_max(a: Int, b: Int) -> Object {
+    static func simd_i8_max(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_max(a, b)
     }
 
-    static func simd_i8_min(a: Int, b: Int) -> Object {
+    static func simd_i8_min(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_min(a, b)
     }
 
-    static func simd_i8_mul(a: Float64, b: Float64) -> Object {
+    static func simd_i8_mul(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_mul(a, b)
     }
 
-    static func simd_i8_ne(a: Float64, b: Float64) -> Object {
+    static func simd_i8_ne(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_ne(a, b)
     }
 
-    static func simd_i8_neg(v: String) -> Object {
+    static func simd_i8_neg(_ v: Object) -> Object {
         return __syx_simd_i8_neg(v)
     }
 
-    static func simd_i8_not(v: String) -> Object {
+    static func simd_i8_not(_ v: Object) -> Object {
         return __syx_simd_i8_not(v)
     }
 
-    static func simd_i8_or(a: Float64, b: Float64) -> Object {
+    static func simd_i8_or(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_or(a, b)
     }
 
-    static func simd_i8_popcnt(v: String) -> Object {
+    static func simd_i8_popcnt(_ v: Object) -> Object {
         return __syx_simd_i8_popcnt(v)
     }
 
-    static func simd_i8_replace(v: String, lane: String, value: Object) -> Object {
+    static func simd_i8_replace(_ v: Object, _ lane: Int, _ value: Int) -> Object {
         return __syx_simd_i8_replace(v, lane, value)
     }
 
-    static func simd_i8_shl(v: String, amount: String) -> Object {
+    static func simd_i8_shl(_ v: Object, _ amount: Int) -> Object {
         return __syx_simd_i8_shl(v, amount)
     }
 
-    static func simd_i8_shr(v: String, amount: String) -> Object {
+    static func simd_i8_shr(_ v: Object, _ amount: Int) -> Object {
         return __syx_simd_i8_shr(v, amount)
     }
 
-    static func simd_i8_shuffle(v: String, mode: Int) -> Object {
+    static func simd_i8_shuffle(_ v: Object, _ mode: Int) -> Object {
         return __syx_simd_i8_shuffle(v, mode)
     }
 
-    static func simd_i8_sub(a: Float64, b: Float64) -> Object {
+    static func simd_i8_sub(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_sub(a, b)
     }
 
-    static func simd_i8_sub_sat(a: Float64, b: Float64) -> Object {
+    static func simd_i8_sub_sat(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_sub_sat(a, b)
     }
 
-    static func simd_i8_umax(a: Float64, b: Float64) -> Object {
+    static func simd_i8_umax(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_umax(a, b)
     }
 
-    static func simd_i8_umin(a: Float64, b: Float64) -> Object {
+    static func simd_i8_umin(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_umin(a, b)
     }
 
-    static func simd_i8_xor(a: Float64, b: Float64) -> Object {
+    static func simd_i8_xor(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_i8_xor(a, b)
     }
 
-    static func simd_load_from_array(items: Array<String>, offset: Int, n2: Int) -> Object {
+    static func simd_load_from_array(_ items: Any, _ offset: Int, _ n2: Int) -> Object {
         return __syx_simd_load_from_array(items, offset, n2)
     }
 
-    static func simd_max(a: Int, b: Int) -> Object {
+    static func simd_max(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_max(a, b)
     }
 
-    static func simd_min(a: Int, b: Int) -> Object {
+    static func simd_min(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_min(a, b)
     }
 
-    static func simd_not(v: String) -> Object {
+    static func simd_not(_ v: Object) -> Object {
         return __syx_simd_not(v)
     }
 
-    static func simd_or(a: Float64, b: Float64) -> Object {
+    static func simd_or(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_or(a, b)
     }
 
-    static func simd_reduce_add(v: String) -> Object {
+    static func simd_reduce_add(_ v: Object) -> Int {
         return __syx_simd_reduce_add(v)
     }
 
-    static func simd_shl(v: String, amount: String) -> Object {
+    static func simd_shl(_ v: Object, _ amount: Int) -> Object {
         return __syx_simd_shl(v, amount)
     }
 
-    static func simd_shr(v: String, amount: String) -> Object {
+    static func simd_shr(_ v: Object, _ amount: Int) -> Object {
         return __syx_simd_shr(v, amount)
     }
 
-    static func simd_shuffle(v: String, n1: Int) -> Object {
+    static func simd_shuffle(_ v: Object, _ n1: Int) -> Object {
         return __syx_simd_shuffle(v, n1)
     }
 
-    static func simd_store_to_array(items: Array<String>, offset: Int, v: String) -> Array<UInt8> {
+    // C-0v5: per-elem store overloads (Int path + f32/f64/i64).
+    static func simd_store_to_array(_ items: Array<Int>, _ offset: Int, _ v: Object) -> Array<Int> {
         return __syx_simd_store_to_array(items, offset, v)
     }
 
-    static func simd_xor(a: Float64, b: Float64) -> Object {
+    static func simd_store_to_array_f32(_ items: Array<Float32>, _ offset: Int, _ v: Object) -> Array<Float32> {
+        return __syx_simd_store_to_array(items, offset, v)
+    }
+
+    static func simd_store_to_array_f64(_ items: Array<Float64>, _ offset: Int, _ v: Object) -> Array<Float64> {
+        return __syx_simd_store_to_array(items, offset, v)
+    }
+
+    static func simd_store_to_array_i64(_ items: Array<Int64>, _ offset: Int, _ v: Object) -> Array<Int64> {
+        return __syx_simd_store_to_array(items, offset, v)
+    }
+
+    static func simd_xor(_ a: Object, _ b: Object) -> Object {
         return __syx_simd_xor(a, b)
     }
 
-    static func sql_begin_transaction() -> Bool {
-        return __syx_sql_begin_transaction()
+    static func sql_begin_transaction() -> Void {
+        __syx_sql_begin_transaction()
     }
 
-    static func sql_begin_transaction_on(connId: String) -> Void {
+    static func sql_begin_transaction_on(connId: Int) -> Void {
         return __syx_sql_begin_transaction_on(connId)
     }
 
-    static func sql_bind_prepared_on(connId: String, stmtId: String, value: Object) -> Int {
+    static func sql_bind_prepared_on(connId: Int, stmtId: Int, value: String) -> Int {
         return __syx_sql_bind_prepared_on(connId, stmtId, value)
     }
 
-    static func sql_bind_step(sql: String, value: Object) -> Int {
+    static func sql_bind_step(sql: String, value: String) -> Int {
         return __syx_sql_bind_step(sql, value)
     }
 
-    static func sql_bind_step_on(connId: String, sql: String, value: Object) -> Int {
+    static func sql_bind_step_on(connId: Int, sql: String, value: String) -> Int {
         return __syx_sql_bind_step_on(connId, sql, value)
     }
 
-    static func sql_close(connId: String) -> Void {
+    static func sql_close(connId: Int) -> Void {
         return __syx_sql_close(connId)
     }
 
-    static func sql_commit_transaction() -> Bool {
-        return __syx_sql_commit_transaction()
+    static func sql_commit_transaction() -> Void {
+        __syx_sql_commit_transaction()
     }
 
-    static func sql_commit_transaction_on(connId: String) -> Void {
+    static func sql_commit_transaction_on(connId: Int) -> Void {
         return __syx_sql_commit_transaction_on(connId)
     }
 
@@ -1705,7 +1719,7 @@ enum SyxHost {
         return __syx_sql_exec(sql)
     }
 
-    static func sql_exec_on(connId: String, sql: String) -> Int {
+    static func sql_exec_on(connId: Int, sql: String) -> Int {
         return __syx_sql_exec_on(connId, sql)
     }
 
@@ -1717,19 +1731,19 @@ enum SyxHost {
         return __syx_sql_open(dsn)
     }
 
-    static func sql_pool_acquire(poolId: String) -> Int {
+    static func sql_pool_acquire(poolId: Int) -> Int {
         return __syx_sql_pool_acquire(poolId)
     }
 
-    static func sql_pool_close(poolId: String) {
+    static func sql_pool_close(poolId: Int) -> Void {
         __syx_sql_pool_close(poolId)
     }
 
-    static func sql_pool_create(dsn: String, maxSize: String) -> Int {
+    static func sql_pool_create(dsn: String, maxSize: Int) -> Int {
         return __syx_sql_pool_create(dsn, maxSize)
     }
 
-    static func sql_pool_release(poolId: String, connId: String) {
+    static func sql_pool_release(poolId: Int, connId: Int) -> Void {
         __syx_sql_pool_release(poolId, connId)
     }
 
@@ -1737,31 +1751,31 @@ enum SyxHost {
         return __syx_sql_prepare(sql)
     }
 
-    static func sql_prepare_on(connId: String, sql: String) -> Int {
+    static func sql_prepare_on(connId: Int, sql: String) -> Int {
         return __syx_sql_prepare_on(connId, sql)
     }
 
-    static func sql_query(sql: String) -> Array<UInt8> {
+    static func sql_query(sql: String) -> Array {
         return __syx_sql_query(sql)
     }
 
-    static func sql_query_on(connId: String, sql: String) -> Array<UInt8> {
+    static func sql_query_on(connId: Int, sql: String) -> Array {
         return __syx_sql_query_on(connId, sql)
     }
 
-    static func sql_rollback_transaction() -> Bool {
-        return __syx_sql_rollback_transaction()
+    static func sql_rollback_transaction() -> Void {
+        __syx_sql_rollback_transaction()
     }
 
-    static func sql_rollback_transaction_on(connId: String) -> Void {
+    static func sql_rollback_transaction_on(connId: Int) -> Void {
         return __syx_sql_rollback_transaction_on(connId)
     }
 
-    static func sql_row_column_names(row: Dictionary) -> Array<String> {
+    static func sql_row_column_names(row: Dictionary) -> Array {
         return __syx_sql_row_column_names(row)
     }
 
-    static func sql_row_get_blob(row: Dictionary, name: String) -> Array<UInt8> {
+    static func sql_row_get_blob(row: Dictionary, name: String) -> Array {
         return __syx_sql_row_get_blob(row, name)
     }
 
@@ -1797,7 +1811,8 @@ enum SyxHost {
         return __syx_str_lowercased(text)
     }
 
-    static func str_matches(text: String, pattern: String) -> Array<UInt8> {
+    // C-0v6a: align with string.sy matches → Array (≠ Array<UInt8>).
+    static func str_matches(_ text: String, _ pattern: String) -> Array {
         return __syx_str_matches(text, pattern)
     }
 
@@ -1809,7 +1824,8 @@ enum SyxHost {
         return __syx_str_normalized_nfd(text)
     }
 
-    static func str_split(text: String, sep: Object) -> Array<UInt8> {
+    // C-0v6a: align with string.sy split(sep: String) → Array (≠ Object/Array<UInt8>).
+    static func str_split(_ text: String, _ sep: String) -> Array {
         return __syx_str_split(text, sep)
     }
 
@@ -1821,7 +1837,8 @@ enum SyxHost {
         return __syx_str_unicode_scalar_count(text)
     }
 
-    static func str_unicode_scalars(text: String) -> Array<UInt8> {
+    // C-0v6a: align with string.sy unicodeScalars → Array.
+    static func str_unicode_scalars(_ text: String) -> Array {
         return __syx_str_unicode_scalars(text)
     }
 
@@ -1829,7 +1846,8 @@ enum SyxHost {
         return __syx_str_uppercased(text)
     }
 
-    static func str_utf8_bytes(text: String) -> Array<UInt8> {
+    // C-0v6a: align with string.sy utf8Bytes → Array.
+    static func str_utf8_bytes(_ text: String) -> Array {
         return __syx_str_utf8_bytes(text)
     }
 
@@ -1921,7 +1939,7 @@ enum SyxHost {
         return __syx_synui_button_on_click(viewHandle, handlerName)
     }
 
-    static func synui_checkbox(label: String, checked: String) -> String {
+    static func synui_checkbox(label: String, checked: Bool) -> String {
         return __syx_synui_checkbox(label, checked)
     }
 
@@ -1929,7 +1947,7 @@ enum SyxHost {
         return __syx_synui_column(children)
     }
 
-    static func synui_divider(orientationOrThickness: String) -> String {
+    static func synui_divider(orientationOrThickness: Float) -> String {
         return __syx_synui_divider(orientationOrThickness)
     }
 
@@ -1945,7 +1963,7 @@ enum SyxHost {
         return __syx_synui_label(text)
     }
 
-    static func synui_list(items: Array<String>) -> String {
+    static func synui_list(items: String) -> String {
         return __syx_synui_list(items)
     }
 
@@ -1953,11 +1971,11 @@ enum SyxHost {
         return __syx_synui_navigation(routes, destinations)
     }
 
-    static func synui_picker(options: Object, selected: String) -> String {
+    static func synui_picker(options: String, selected: Int) -> String {
         return __syx_synui_picker(options, selected)
     }
 
-    static func synui_progress(value: Object) -> String {
+    static func synui_progress(value: Float) -> String {
         return __syx_synui_progress(value)
     }
 
@@ -1965,7 +1983,7 @@ enum SyxHost {
         return __syx_synui_pump()
     }
 
-    static func synui_radio(label: String, selected: String) -> String {
+    static func synui_radio(label: String, selected: Bool) -> String {
         return __syx_synui_radio(label, selected)
     }
 
@@ -1985,47 +2003,47 @@ enum SyxHost {
         return __syx_synui_scroll_view(children)
     }
 
-    static func synui_signal_bool_get(handle: Int) -> String {
+    static func synui_signal_bool_get(handle: String) -> Bool {
         return __syx_synui_signal_bool_get(handle)
     }
 
-    static func synui_signal_bool_new(initial: Object) -> String {
+    static func synui_signal_bool_new(initial: Bool) -> String {
         return __syx_synui_signal_bool_new(initial)
     }
 
-    static func synui_signal_bool_set(handle: Int, value: Object) -> String {
+    static func synui_signal_bool_set(handle: String, value: Bool) -> String {
         return __syx_synui_signal_bool_set(handle, value)
     }
 
-    static func synui_signal_get(handle: Int) -> String {
+    static func synui_signal_get(handle: String) -> String {
         return __syx_synui_signal_get(handle)
     }
 
-    static func synui_signal_new(initial: Object) -> String {
+    static func synui_signal_new(initial: String) -> String {
         return __syx_synui_signal_new(initial)
     }
 
-    static func synui_signal_number_get(handle: Int) -> String {
+    static func synui_signal_number_get(handle: String) -> Float {
         return __syx_synui_signal_number_get(handle)
     }
 
-    static func synui_signal_number_new(initial: Object) -> String {
+    static func synui_signal_number_new(initial: Float) -> String {
         return __syx_synui_signal_number_new(initial)
     }
 
-    static func synui_signal_number_set(handle: Int, value: Object) -> String {
+    static func synui_signal_number_set(handle: String, value: Float) -> String {
         return __syx_synui_signal_number_set(handle, value)
     }
 
-    static func synui_signal_set(handle: Int, value: Object) -> String {
+    static func synui_signal_set(handle: String, value: String) -> String {
         return __syx_synui_signal_set(handle, value)
     }
 
-    static func synui_slider(value: Object, min: String, max: String) -> String {
+    static func synui_slider(value: Float, min: Float, max: Float) -> String {
         return __syx_synui_slider(value, min, max)
     }
 
-    static func synui_spacer(size: Int, weight: String) -> String {
+    static func synui_spacer(size: Float, weight: Float) -> String {
         return __syx_synui_spacer(size, weight)
     }
 
@@ -2033,7 +2051,7 @@ enum SyxHost {
         return __syx_synui_stack(children)
     }
 
-    static func synui_switch(on: String) -> String {
+    static func synui_switch(on: Bool) -> String {
         return __syx_synui_switch(on)
     }
 
@@ -2049,7 +2067,7 @@ enum SyxHost {
         return __syx_synui_text_field(placeholder)
     }
 
-    static func task_cancel(task: String) -> Bool {
+    static func task_cancel(task: Dictionary) -> Bool {
         return __syx_task_cancel(task)
     }
 
@@ -2057,31 +2075,31 @@ enum SyxHost {
         return __syx_task_core_pool_size()
     }
 
-    static func task_detach(name: String) -> Object {
+    static func task_detach(name: String) -> Dictionary {
         return __syx_task_detach(name)
     }
 
-    static func task_detach(name: String, args: Array<String>) -> Object {
+    static func task_detach(name: String, args: Array<Sendable>) -> Dictionary {
         return __syx_task_detach(name, args)
     }
 
-    static func task_group_add(group: String, task: String) -> Bool {
+    static func task_group_add(group: Dictionary, task: Dictionary) -> Bool {
         return __syx_task_group_add(group, task)
     }
 
-    static func task_group_cancel(group: String) {
+    static func task_group_cancel(group: Dictionary) {
         __syx_task_group_cancel(group)
     }
 
-    static func task_group_create() -> Object {
+    static func task_group_create() -> Dictionary {
         return __syx_task_group_create()
     }
 
-    static func task_group_wait(group: String) {
+    static func task_group_wait(group: Dictionary) {
         __syx_task_group_wait(group)
     }
 
-    static func task_join(task: String) -> Object {
+    static func task_join(task: Dictionary) -> Dictionary {
         return __syx_task_join(task)
     }
 
@@ -2097,11 +2115,11 @@ enum SyxHost {
         return __syx_task_live_worker_count()
     }
 
-    static func task_local_get(key: String) -> Object {
+    static func task_local_get(key: String) -> Sendable {
         return __syx_task_local_get(key)
     }
 
-    static func task_local_set(key: String, value: Object) {
+    static func task_local_set(key: String, value: Sendable) {
         __syx_task_local_set(key, value)
     }
 
@@ -2181,23 +2199,23 @@ enum SyxHost {
         return __syx_tcp_read_async(handle, maxBytes)
     }
 
-    static func tcp_write(handle: Int, data: Array<UInt8>) -> String {
+    static func tcp_write(handle: Int, data: String) -> Int {
         return __syx_tcp_write(handle, data)
     }
 
-    static func testing_assert(condition: String, s1: String) {
+    static func testing_assert(condition: Bool, s1: String) {
         __syx_testing_assert(condition, s1)
     }
 
-    static func testing_assert_eq(actual: String, expected: String, s2: String) {
+    static func testing_assert_eq(actual: Sendable, expected: Sendable, s2: String) {
         __syx_testing_assert_eq(actual, expected, s2)
     }
 
-    static func testing_expect_equal(actual: String, expected: String, s2: String) {
+    static func testing_expect_equal(actual: Sendable, expected: Sendable, s2: String) {
         __syx_testing_expect_equal(actual, expected, s2)
     }
 
-    static func testing_test(name: String, fn: String) {
+    static func testing_test(name: String, fn: Function) {
         __syx_testing_test(name, fn)
     }
 
@@ -2241,7 +2259,7 @@ enum SyxHost {
         return __syx_udp_recv_from(socket, maxBytes)
     }
 
-    static func udp_send_to(socket: Int, host: String, port: Int, data: Array<UInt8>) -> Int {
+    static func udp_send_to(socket: Int, host: String, port: Int, data: String) -> Int {
         return __syx_udp_send_to(socket, host, port, data)
     }
 
@@ -2269,7 +2287,7 @@ enum SyxHost {
         return __syx_value_compare(a0, s1)
     }
 
-    static func value_debug_description(receiver: Object) -> String {
+    static func value_debug_description(_ receiver: Object) -> String {
         return __syx_value_debug_description(receiver)
     }
 

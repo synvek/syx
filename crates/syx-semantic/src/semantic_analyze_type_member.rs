@@ -1089,7 +1089,12 @@ impl SemanticAnalyzer {
             } => {
                 let is_static = attrs.iter().any(|a| a.name.as_str() == "static");
                 if is_static {
-                    return self.analyze_decl(member);
+                    // C-0v6k: keep class context for SyxHost bare-Array param carve-out (S040).
+                    let prev_class = self.current_class_context.clone();
+                    self.current_class_context = Some(type_name.clone());
+                    let r = self.analyze_decl(member);
+                    self.current_class_context = prev_class;
+                    return r;
                 }
                 let prev_class = self.current_class_context.clone();
                 let prev_mutating = self.current_function_is_mutating;

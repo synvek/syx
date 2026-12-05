@@ -586,6 +586,122 @@ mod c1a_default_degrade_tests {
     }
 }
 
+/// C-1e: ManagedHeap thick residual park-prep inventory (≠ algorithm GA / ≠ default-on opt-in).
+#[cfg(test)]
+mod c1e_managed_heap_thick_residual_park_prep_tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn repo_root() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("repo root")
+    }
+
+    fn read_rel(rel: &str) -> String {
+        std::fs::read_to_string(repo_root().join(rel))
+            .unwrap_or_else(|e| panic!("read {rel}: {e}"))
+    }
+
+    #[test]
+    fn c1e_adr_and_census_four_buckets_ok() {
+        let adr = read_rel("docs/adr/managed-heap-thick-residual-park-prep.md");
+        for needle in [
+            "Opt-in generational / promotion 算法 GA",
+            "Card table / young-gen 不变量 GA",
+            "Deep roots / relocating compact 正确性 GA",
+            "Opt-in 层产品叙事统一（v9…v13 / bridge / GcChurn）",
+            "Unlock checklist",
+            "park C-0e",
+            "C-1 remains `[x]`",
+            "no ManagedHeap default path / opt-in switch behavior change",
+            "C-1a…C-1d",
+        ] {
+            assert!(adr.contains(needle), "C-1e ADR must contain: {needle}");
+        }
+
+        let census = read_rel(
+            "plan/harness/census-docs/c-1e-managed-heap-thick-residual-park-prep-census.md",
+        );
+        for needle in [
+            "C-1e",
+            "promotion",
+            "card table",
+            "deep roots",
+            "GcChurn",
+            "park C-0e",
+            "C-1",
+            "[x]",
+            "46/46",
+            "Unlock",
+        ] {
+            assert!(
+                census.contains(needle),
+                "C-1e census must contain: {needle}"
+            );
+        }
+    }
+
+    #[test]
+    fn c1e_c1a_defaults_still_off_and_c1d_nonclaims_ok() {
+        for k in [
+            "SYX_HEAP_V9_GENERATIONAL",
+            "SYX_HEAP_V10",
+            "SYX_HEAP_V11",
+            "SYX_HEAP_V11_BRIDGE_PROD",
+            "SYX_HEAP_V13_GENERATIONAL",
+            "SYX_HEAP_COMPACT",
+            "SYX_GC_CHURN_STDOUT",
+        ] {
+            std::env::remove_var(k);
+        }
+        assert!(!ManagedHeap::heap_v9_generational_enabled());
+        assert!(!ManagedHeap::heap_v10_enabled());
+        assert!(!ManagedHeap::heap_v11_enabled());
+        assert!(!ManagedHeap::heap_v11_bridge_prod_enabled());
+        assert!(!ManagedHeap::compact_enabled());
+        assert!(!heap_v13_generational());
+        assert!(!gc_churn_stdout_enabled());
+        assert!(ManagedHeap::enabled());
+
+        let c1a = read_rel("plan/harness/census-docs/c-1a-heap-default-degrade-census.md");
+        for needle in [
+            "promotion / card table / deep roots",
+            "C-1a+",
+            "C-1e",
+        ] {
+            assert!(
+                c1a.contains(needle),
+                "C-1a census must retain / cross-link: {needle}"
+            );
+        }
+
+        let c1d = read_rel("plan/harness/census-docs/c-1d-churn-narrative-census.md");
+        for needle in [
+            "GcChurnHeap",
+            "≠ 把 `GcChurnHeap` 标 supported",
+            "promotion / card table / deep roots",
+        ] {
+            assert!(
+                c1d.contains(needle),
+                "C-1d Non-claims must still contain: {needle}"
+            );
+        }
+
+        let matrix = read_rel("docs/gates/backend-ci-matrix.md");
+        for needle in [
+            "### C-1e",
+            "c-1e-managed-heap-thick-residual-park-prep",
+        ] {
+            assert!(
+                matrix.contains(needle),
+                "matrix must contain C-1e: {needle}"
+            );
+        }
+    }
+}
+
 #[cfg(test)]
 mod deep_field_graph_gc_walk_tests {
     use super::*;

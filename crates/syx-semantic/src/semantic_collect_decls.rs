@@ -1107,6 +1107,7 @@ impl SemanticAnalyzer {
                             access,
                             return_type,
                             params,
+                            type_params,
                             ..
                         } = method
                         {
@@ -1144,8 +1145,18 @@ impl SemanticAnalyzer {
                             }
                             // Keep mangled `__get_`/`__set_` symbols for Call resolution.
                             let mangled = SmolStr::new(format!("{type_name}_{name}"));
-                            // C-0s: extension subscript index params (≠ close soft arm / C-0a+).
-                            if matches!(name.as_str(), "__subscript_get" | "__subscript_set") {
+                            let is_prop_accessor = name.as_str().starts_with("__get_")
+                                || name.as_str().starts_with("__set_");
+                            // SyxHost façades land as pending Extension (SA-4-04); do not
+                            // attach C-0w param sinks — host Object/Any honesty is façade-only
+                            // (≠ MethodId GA; keeps Hashable scalars calling hasher_combine).
+                            let is_host_facade = type_name.as_str() == "SyxHost";
+                            // C-0s: extension subscript index params.
+                            // C-0w: ordinary extension method params for Member Unknown→ground
+                            // sink (≠ host MethodId GA / generic extension / close soft arm).
+                            // Type sink only (C-0w). Do not attach function_param_labels here —
+                            // stdlib extension label tables are incomplete vs call sites (S042).
+                            if !is_prop_accessor && !is_host_facade && type_params.is_empty() {
                                 self.function_params.insert(
                                     mangled.clone(),
                                     params

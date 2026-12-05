@@ -86,6 +86,7 @@ mod build_optional_weak_deinit;
 mod compile_run_batch;
 mod compile_run_smoke;
 mod driver_gate;
+mod test_signal_thick_residual_park_prep_contract;
 
 // --- current audit fill (prior p105–p117 pad files deleted) ---
 mod os_concurrency;
