@@ -20,11 +20,7 @@ fn jump_if_succ_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::Syx
 }
 
 fn jump_if_target(op: &MirOp) -> Option<(u32, &'static str)> {
-    match op {
-        MirOp::JumpIfFalse(t) => Some((*t, "JumpIfFalse")),
-        MirOp::JumpIfNil(t) => Some((*t, "JumpIfNil")),
-        _ => None,
-    }
+    crate::mir_op_conditional_jump_target(op)
 }
 
 fn verify_block_jump_if_succ(

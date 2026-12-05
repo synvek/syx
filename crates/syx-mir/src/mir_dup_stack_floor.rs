@@ -33,46 +33,9 @@ fn is_trackable(op: &MirOp) -> bool {
     is_dup_op(op) || is_suite1_pilot_mir_op(op)
 }
 
+/// P1-1a: SYX-ARCH-003 stack Δ SSOT.
 fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>, by_index: &[u32]) -> Option<(u32, u32)> {
-    match op {
-        // Peek + push copy: need ≥1, net +1 → (1, 2).
-        MirOp::Dup => Some((1, 2)),
-        MirOp::ArraySet => Some((3, 1)),
-        MirOp::ObjectSet => Some((3, 1)),
-        MirOp::ToStr => Some((1, 1)),
-        MirOp::Not => Some((1, 1)),
-        MirOp::Neg { .. } => Some((1, 1)),
-        MirOp::BitNot { .. } => Some((1, 1)),
-        MirOp::NumericCast { .. } => Some((1, 1)),
-        MirOp::ArrSorted => Some((1, 1)),
-        MirOp::MakeIterator => Some((1, 1)),
-        MirOp::ActorRegister => Some((1, 1)),
-        MirOp::TaskJoin => Some((1, 1)),
-        MirOp::AwaitSuspend { .. } => Some((1, 1)),
-        MirOp::IteratorNext => Some((1, 1)),
-        MirOp::CallClosure => Some((1, 1)),
-        MirOp::ConstI32(_)
-        | MirOp::ConstStr(_)
-        | MirOp::ConstBool(_)
-        | MirOp::ConstNil
-        | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
-        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop | MirOp::Throw | MirOp::ReturnErr => Some((1, 0)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } | MirOp::Shr { .. } => {
-            Some((2, 1))
-        }
-        MirOp::Print => Some((1, 1)),
-        MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
-        MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
-        MirOp::Return => None, // handled inline (Nil pad)
-        MirOp::Call(name) | MirOp::ActorCall(name) | MirOp::ActorSend(name) | MirOp::TaskSpawn(name) | MirOp::CallSuper(name) => callees.get(name).map(|&n| (n, 1)),
-        MirOp::ArrayBuild(n) | MirOp::SetBuild(n) => Some((*n, 1)),
-        MirOp::DictBuild(n) => Some((n.saturating_mul(2), 1)),
-        MirOp::MakeClosure(_, cap) => Some((*cap, 1)),
-        MirOp::CallIndirect(n) => Some((*n + 1, 1)),
-        MirOp::CallWitness(_, method) => by_index.get(*method as usize).copied().map(|n| (n, 1)),
-        MirOp::CallHost(_) => None,
-        _ => None,
-    }
+    crate::mir_op_stack_effect(op, callees, by_index)
 }
 
 fn op_label(op: &MirOp) -> &'static str {

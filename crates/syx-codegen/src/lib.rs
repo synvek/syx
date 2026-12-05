@@ -742,162 +742,16 @@ impl CodeGenerator {
         let mut mir_owned = mir.clone();
         syx_mir::demote_unresolved_const_fn_index(&mut mir_owned);
         let mir = &mir_owned;
-        // C-3b: thin CFG / terminator floor before body selection / emit.
-        syx_mir::verify_mir_cfg_floor(mir)?;
-        // C-3a: fail-closed on conflicting same-name MIR bodies (no silent quality pick).
+        // P1-1a / SYX-ARCH-003: unique bodies then verify_mir_functions facade.
         let best_by_name = Self::unique_mir_functions_by_name(&mir.functions)?;
-        // C-3c: identity table over unique MIR bodies (name → dense FuncId).
-        // Reused by C-3p named-callee floor.
         let mir_fn_index =
             syx_mir::MirFnIndex::build_from_functions(best_by_name.values().copied())?;
-        // C-3d: pilot stack-height floor on post-unique bodies (MIR004).
-        syx_mir::verify_mir_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3e: pilot type-tag floor on post-unique bodies (MIR005).
-        syx_mir::verify_mir_type_floor_functions(best_by_name.values().copied())?;
-        // C-3f: JumpIfFalse condition tag floor on post-unique bodies (MIR006).
-        syx_mir::verify_mir_branch_floor_functions(best_by_name.values().copied())?;
-        // C-3g: JumpIfNil condition tag floor on post-unique bodies (MIR007).
-        syx_mir::verify_mir_nil_branch_floor_functions(best_by_name.values().copied())?;
-        // C-3h: module name → ModuleId after nil-branch (empty module_names OK).
-        let _mod_index = syx_mir::MirModIndex::build(mir)?;
-        // C-3i: try/catch pairing floor on post-unique bodies (MIR009).
-        syx_mir::verify_mir_try_floor_functions(best_by_name.values().copied())?;
-        // C-3j: optional owner_module Def floor on post-unique bodies (MIR010).
-        syx_mir::verify_mir_def_floor_functions(
-            mir.module_names.len(),
-            best_by_name.values().copied(),
-        )?;
-        // C-3k: LoadLocal/StoreLocal slot OOB floor on post-unique bodies (MIR011).
-        syx_mir::verify_mir_local_floor_functions(best_by_name.values().copied())?;
-        // C-3l: LoadGlobal/StoreGlobal slot OOB floor on post-unique bodies (MIR012).
-        syx_mir::verify_mir_global_floor_functions(
-            mir.global_count,
-            best_by_name.values().copied(),
-        )?;
-        // C-3m: absolute CallHost index floor on post-unique bodies (MIR013).
-        syx_mir::verify_mir_call_host_floor_functions(best_by_name.values().copied())?;
-        // C-3n: param_count ≤ local_count metadata floor on post-unique bodies (MIR014).
-        syx_mir::verify_mir_param_local_floor_functions(best_by_name.values().copied())?;
-        // C-3o: CallWitness / AwaitSuspend.resume_fn fn-lit OOB on post-unique bodies (MIR015).
-        // Bound = full module function count (indices relative to mir, not best_by_name).
-        syx_mir::verify_mir_fn_lit_floor_functions(
+        syx_mir::verify_mir_functions(
+            mir,
+            &mir_fn_index,
             mir.functions.len() as u32,
             best_by_name.values().copied(),
         )?;
-        // C-3p: named callee resolve on post-unique bodies (MIR016); ConstFnIndex not scanned.
-        syx_mir::verify_mir_named_callee_floor_functions(
-            &mir_fn_index,
-            best_by_name.values().copied(),
-        )?;
-        // C-3q: Array/Dict/SetBuild stack-height floor on post-unique bodies (MIR017).
-        syx_mir::verify_mir_build_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3r: non-empty local debug vectors vs local_count on post-unique bodies (MIR018).
-        syx_mir::verify_mir_local_debug_floor_functions(best_by_name.values().copied())?;
-        // C-3s: aot_export_roots names must resolve to functions[].name (MIR019) after local-debug.
-        syx_mir::verify_mir_aot_export_floor(mir)?;
-        // C-3t: init_body_pc/init_wrap_pc bounds on post-unique bodies (MIR020) after aot-export.
-        syx_mir::verify_mir_init_pc_floor_functions(best_by_name.values().copied())?;
-        // C-3u: MirBlock.id uniqueness on post-unique bodies (MIR021) after init-pc.
-        syx_mir::verify_mir_block_id_floor_functions(best_by_name.values().copied())?;
-        // C-3v: flat↔blocks instruction-count on post-unique bodies (MIR022) after block-id.
-        syx_mir::verify_mir_flat_blocks_floor_functions(best_by_name.values().copied())?;
-        // C-3w: terminator Jump* target ∈ successors on post-unique bodies (MIR023) after flat-blocks.
-        syx_mir::verify_mir_succ_term_floor_functions(best_by_name.values().copied())?;
-        // C-3x: Pop stack-height on post-unique bodies (MIR024) after succ-term.
-        syx_mir::verify_mir_pop_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3y: non-empty MirFunction.name (MIR025) after pop-stack.
-        syx_mir::verify_mir_fn_name_floor_functions(best_by_name.values().copied())?;
-        // C-3z: non-empty block instructions (MIR026) after fn-name.
-        syx_mir::verify_mir_block_instr_floor_functions(best_by_name.values().copied())?;
-        // C-3aa: non-empty module_names entries (MIR027) after block-instr.
-        syx_mir::verify_mir_module_names_floor(mir)?;
-        // C-3ab: unique MirBlock.successors (MIR028) after module-names.
-        syx_mir::verify_mir_succ_unique_floor_functions(best_by_name.values().copied())?;
-        // C-3ac: unique aot_export_roots (MIR029) after succ-unique.
-        syx_mir::verify_mir_aot_export_unique_floor(mir)?;
-        // C-3ad: non-empty local_types ban empty slots (MIR030) after aot-export-unique.
-        syx_mir::verify_mir_local_types_empty_floor_functions(best_by_name.values().copied())?;
-        // C-3ae: non-empty local_names ban empty slots (MIR031) after local-types-empty.
-        syx_mir::verify_mir_local_names_empty_floor_functions(best_by_name.values().copied())?;
-        // C-3af: Dup stack-height floor (MIR032) after local-names-empty.
-        syx_mir::verify_mir_dup_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3ag: ToStr stack-height floor (MIR033) after dup-stack.
-        syx_mir::verify_mir_tostr_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3ah: Not stack-height floor (MIR034) after tostr-stack.
-        syx_mir::verify_mir_not_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3ai: Neg stack-height floor (MIR035) after not-stack.
-        syx_mir::verify_mir_neg_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3aj: BitNot stack-height floor (MIR036) after neg-stack.
-        syx_mir::verify_mir_bitnot_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3ak: NumericCast stack-height floor (MIR037) after bitnot-stack.
-        syx_mir::verify_mir_numeric_cast_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3al: MakeClosure stack-height floor (MIR038) after numeric-cast-stack.
-        syx_mir::verify_mir_make_closure_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3am: BitAnd stack-height floor (MIR039) after make-closure-stack.
-        syx_mir::verify_mir_bitand_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3an: BitOr stack-height floor (MIR040) after bitand-stack.
-        syx_mir::verify_mir_bitor_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3ao: BitXor stack-height floor (MIR041) after bitor-stack.
-        syx_mir::verify_mir_bitxor_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3ap: Shl stack-height floor (MIR042) after bitxor-stack.
-        syx_mir::verify_mir_shl_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3aq: Shr stack-height floor (MIR043) after shl-stack.
-        syx_mir::verify_mir_shr_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_mod_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_eq_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_ne_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_lt_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_le_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_gt_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_ge_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_and_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_or_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_concat_str_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_value_eq_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_value_ne_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_ref_eq_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_ref_ne_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_array_get_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_object_get_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_array_set_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_object_set_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_opaque_value_eq_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_store_global_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_arr_sorted_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_call_indirect_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_actor_register_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_make_iterator_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_task_join_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_await_suspend_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_throw_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_return_err_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_actor_send_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_task_spawn_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_jump_if_nil_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_actor_call_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_iterator_next_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_call_witness_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_call_super_stack_floor_functions(best_by_name.values().copied())?;
-        syx_mir::verify_mir_call_closure_stack_floor_functions(best_by_name.values().copied())?;
-        // C-3cd: ConstFnIndex name resolve floor (MIR080) after CallClosure stack; R-33.
-        syx_mir::verify_mir_const_fn_index_floor_functions(
-            &mir_fn_index,
-            best_by_name.values().copied(),
-        )?;
-        // C-3ce: CallHost pilot arity stack floor (MIR081) after ConstFnIndex floor.
-        syx_mir::verify_mir_call_host_arity_floor_functions(best_by_name.values().copied())?;
-        // C-3cf: Def↔Fn consistency floor (MIR082) after CallHost arity; same MirFnIndex.
-        syx_mir::verify_mir_def_fn_consistency_floor_functions(
-            &mir_fn_index,
-            mir.module_names.len(),
-            best_by_name.values().copied(),
-        )?;
-        // C-3ch: BindResult mid-block successor floor (MIR083) after Def↔Fn.
-        syx_mir::verify_mir_bind_result_succ_floor_functions(best_by_name.values().copied())?;
-        // C-3ci: mid-block JumpIfFalse/JumpIfNil successor floor (MIR084) after BindResult succ.
-        syx_mir::verify_mir_jump_if_succ_floor_functions(best_by_name.values().copied())?;
-        // C-3cj: BeginTry successor floor (MIR085) after JumpIf succ.
-        syx_mir::verify_mir_begin_try_succ_floor_functions(best_by_name.values().copied())?;
         for func in best_by_name.values() {
             if !program.functions.iter().any(|f| f.name == func.name) {
                 program.functions.push(FunctionUnit {

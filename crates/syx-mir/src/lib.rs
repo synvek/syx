@@ -12,6 +12,10 @@ pub use mir_types::{
 
 mod mir_codec;
 mod mir_diag;
+mod mir_op_effect;
+pub use mir_op_effect::mir_op_stack_effect;
+mod mir_op_succ;
+pub use mir_op_succ::{mir_op_conditional_jump_target, mir_op_jump_target};
 mod mir_verify_floor;
 pub use mir_verify_floor::verify_mir_cfg_floor;
 mod mir_fn_index;
@@ -312,6 +316,8 @@ mod mir_begin_try_succ_floor;
 pub use mir_begin_try_succ_floor::{
     verify_mir_begin_try_succ_floor, verify_mir_begin_try_succ_floor_functions,
 };
+mod mir_verify;
+pub use mir_verify::{verify_mir, verify_mir_functions};
 pub use mir_codec::{
     aot_embed_execution_omitted, decode_module, decode_module_dual_blob_package,
     decode_module_metadata_sidecar, dual_blob_package_execution_bytes,

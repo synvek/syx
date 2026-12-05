@@ -21,10 +21,7 @@ fn succ_term_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDia
 }
 
 fn terminator_jump_target(op: &MirOp) -> Option<u32> {
-    match op {
-        MirOp::Jump(t) | MirOp::JumpIfFalse(t) | MirOp::JumpIfNil(t) => Some(*t),
-        _ => None,
-    }
+    crate::mir_op_jump_target(op)
 }
 
 fn verify_function_succ_term_floor(func: &MirFunction) -> SyxResult<()> {

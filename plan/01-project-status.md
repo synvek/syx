@@ -4,12 +4,12 @@
 > **活 backlog：** [`02-improvement-roadmap.md`](02-improvement-roadmap.md)（**可用性恢复期 · P0–P3**）  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **系统分析（本轮 SSOT 输入）：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-05 · **P0e `[x]` / M1 `[x]`**；tutorial **33/33**；known-failures **0**；**默认下一 = P1-1**。
+> **最近更新：** 2026-12-06 · **P1-1a `[x]`**（MIR SSOT + `verify_mir` 门面）；M1 `[x]`；KF **0**；**默认下一 = P1-1b**。
 
 ## 1. 一句话现状
 
 **SYX 0.4.3 已达 M1（可用性恢复）：** tutorial **33/33**，examples 入口全绿（`corpus-skip` 除外），corpus known-failures **空**，D1–D10 关。  
-P0a…P0e 完成语料闸门与回归修复。综合成熟度仍约 **2.6/5**（研究型 beta）；**不**宣称语言 GA / C-3 / C-5。默认下一 = **P1-1**（单一 MIR verifier）。
+P0a…P0e 完成语料闸门与回归修复；P1-1a 落地 `mir_op_stack_effect` / `verify_mir` 门面（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.md)）。综合成熟度仍约 **2.6/5**；**不**宣称 M2 / 语言 GA。默认下一 = **P1-1b**（合并 stack floor → 单遍）。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -47,7 +47,7 @@ P0a…P0e 完成语料闸门与回归修复。综合成熟度仍约 **2.6/5**（
 | wasm 行为套件 | **46 / 46** | 不破 |
 | browser failed | **0** | 不破 |
 | CI `continue-on-error`（ci.yml） | **21** | ≤ 5（M3） |
-| `syx-mir` floor 文件 | **82** | ≤ 单一 verifier + 薄测试（M2） |
+| `syx-mir` floor 文件 | **82**（~30.3k LOC；P1-1a 未减文件数） | ≤ 单一 verifier + 薄测试（M2 / P1-1b） |
 
 **硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
 

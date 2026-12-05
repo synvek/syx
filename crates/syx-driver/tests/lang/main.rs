@@ -100,6 +100,7 @@ mod while_let_comma;
 mod writing_blockers;
 mod differential_floor;
 mod mir_consumer_contract;
+mod mir_verify_positive;
 mod r22_copy_eq_symmetry_contract;
 mod system_import_smoke;
 mod r20_dataclass_ops_contract;
