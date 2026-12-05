@@ -507,3 +507,109 @@ public func main() {
     );
     let _ = std::fs::remove_file(&path);
 }
+
+/// P0c D7: synthetic memberwise subclass ctor pads inherited defaults (≠ CallSuper).
+#[test]
+fn p0c_d7_subclass_empty_ctor_pads_inherited_default() {
+    let path = write_temp(
+        r#"
+class A {
+    var t: Int = 1
+}
+class D: A {}
+public func main() {
+    let x = D()
+    print(x.t)
+}
+"#,
+    );
+    let (code, printed) =
+        syx_driver::run_file_printed(&path, &syx_driver::DriverOptions::default())
+            .expect("D7 subclass empty ctor must run");
+    assert_eq!(code, 0, "exit {code}, printed={printed:?}");
+    assert_eq!(printed.iter().map(|s| s.trim()).collect::<Vec<_>>(), ["1"]);
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn p0c_d7_tutorial_shape_dog_no_init() {
+    let path = write_temp(
+        r#"
+class Animal {
+    var name: String = "anon"
+    var age: Int = 0
+}
+class Dog: Animal {
+    var breed: String = "unknown"
+}
+public func main() {
+    let d = Dog()
+    print(d.name)
+    print(d.age)
+    print(d.breed)
+}
+"#,
+    );
+    let (code, printed) =
+        syx_driver::run_file_printed(&path, &syx_driver::DriverOptions::default())
+            .expect("D7 Dog() without init must run");
+    assert_eq!(code, 0, "exit {code}, printed={printed:?}");
+    assert_eq!(
+        printed.iter().map(|s| s.trim()).collect::<Vec<_>>(),
+        ["anon", "0", "unknown"]
+    );
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn p0c_d7_two_level_inherited_defaults() {
+    let path = write_temp(
+        r#"
+class Grand {
+    var g: Int = 0
+}
+class Mid: Grand {
+    var m: Int = 1
+}
+class Leaf: Mid {}
+public func main() {
+    let x = Leaf()
+    print(x.g)
+    print(x.m)
+}
+"#,
+    );
+    let (code, printed) =
+        syx_driver::run_file_printed(&path, &syx_driver::DriverOptions::default())
+            .expect("D7 two-level inherited defaults must run");
+    assert_eq!(code, 0, "exit {code}, printed={printed:?}");
+    assert_eq!(
+        printed.iter().map(|s| s.trim()).collect::<Vec<_>>(),
+        ["0", "1"]
+    );
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn p0c_d7_explicit_empty_init_still_zero_arg() {
+    let path = write_temp(
+        r#"
+class Base {
+    var a: Int = 1
+}
+class Child: Base {
+    init() {}
+}
+public func main() {
+    let c = Child()
+    print(c.a)
+}
+"#,
+    );
+    let (code, printed) =
+        syx_driver::run_file_printed(&path, &syx_driver::DriverOptions::default())
+            .expect("D7 explicit init() {} still 0-arg");
+    assert_eq!(code, 0, "exit {code}, printed={printed:?}");
+    assert_eq!(printed.iter().map(|s| s.trim()).collect::<Vec<_>>(), ["1"]);
+    let _ = std::fs::remove_file(&path);
+}

@@ -32,6 +32,8 @@ pub struct TypeMetadata {
     /// Parallel to `fields`. Trailing `?` marks Optional. Empty = unknown type.
     /// Identity strings (may be mangled); do **not** demangle for VM `reflect_type` lookups.
     pub field_types: Vec<SmolStr>,
+    /// P0c D9: immediate superclass name for runtime `is` / `as?` upcast (None = root).
+    pub parent: Option<SmolStr>,
 }
 
 impl TypeMetadata {
@@ -153,6 +155,15 @@ pub fn register_type(name: &str, fields: Vec<&str>) {
 
 /// Register type metadata with field type names (Optional marked with trailing `?`).
 pub fn register_type_with_field_types(name: &str, fields: Vec<(SmolStr, SmolStr)>) {
+    register_type_with_parent(name, fields, None);
+}
+
+/// P0c D9: register reflect metadata including optional superclass for cast upcast.
+pub fn register_type_with_parent(
+    name: &str,
+    fields: Vec<(SmolStr, SmolStr)>,
+    parent: Option<SmolStr>,
+) {
     let mut reg = TYPE_REGISTRY.lock().expect("TYPE_REGISTRY poisoned");
     let (field_names, field_types): (Vec<_>, Vec<_>) = fields.into_iter().unzip();
     reg.insert(
@@ -161,6 +172,7 @@ pub fn register_type_with_field_types(name: &str, fields: Vec<(SmolStr, SmolStr)
             name: SmolStr::new(name),
             fields: field_names,
             field_types,
+            parent,
         },
     );
 }

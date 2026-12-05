@@ -134,6 +134,8 @@ pub fn compile_file_with_context(
         Some(source),
         &core_prelude_generic_class_methods(options),
     )?;
+    // P0c D9: parent chain for runtime `is`/`as?` (embed path already calls this).
+    semantic.register_reflect_types();
     if let Some(err) = main_actor_await_errors.first() {
         return Err(err.clone());
     }

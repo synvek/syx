@@ -128,6 +128,10 @@ pub(crate) struct ModuleIndex {
     pub(crate) actor_types: IndexSet<SmolStr>,
     /// Phase 101: types that declare an explicit `deinit`.
     pub(crate) types_with_deinit: IndexSet<SmolStr>,
+    /// P0c D7: class/actor declared any `init` (≠ synthetic memberwise `{T}_init`).
+    pub(crate) class_explicit_init: IndexSet<SmolStr>,
+    /// P0c D7: class/actor has `init()` with empty params (call site pushes 0; body pads).
+    pub(crate) class_zero_arg_init: IndexSet<SmolStr>,
     pub(crate) generic_templates: IndexSet<SmolStr>,
     /// S1-I5: type-parameter arity for mono mangling (`compose<A,B,C>` → 3).
     pub(crate) generic_template_arity: IndexMap<SmolStr, usize>,
@@ -526,6 +530,12 @@ impl ModuleIndex {
                         idx.types_with_deinit.insert(name.clone());
                     }
                     for member in members {
+                        if let Decl::Init { params, .. } = member {
+                            idx.class_explicit_init.insert(name.clone());
+                            if params.is_empty() {
+                                idx.class_zero_arg_init.insert(name.clone());
+                            }
+                        }
                         if let Decl::VarGlobal {
                             name: field,
                             will_set,

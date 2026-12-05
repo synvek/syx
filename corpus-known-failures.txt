@@ -1,9 +1,7 @@
 tutorial/02-the-basics.sy
 tutorial/06-control-flow.sy
 tutorial/09-enumerations.sy
-tutorial/14-inheritance.sy
 tutorial/15-initialization.sy
-tutorial/20-type-casting.sy
 tutorial/21-nested-types.sy
 tutorial/26-memory-management.sy
 tutorial/32-operators-vs-host.sy

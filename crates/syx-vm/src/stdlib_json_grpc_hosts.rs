@@ -36,12 +36,17 @@ pub fn runtime_cast_matches(type_name: &str, value: &Value) -> bool {
     if let Some(inner) = Value::mut_ref_cell_inner(&resolved) {
         resolved = Value::resolve_heap_slot(&inner);
     }
+    let expected_base = type_base(type_name);
+    // P0c D9: `is Any` / `AnyObject` — any non-nil value.
+    if matches!(expected_base, "Any" | "AnyObject") {
+        return !matches!(resolved, Value::Nil);
+    }
     if let Some(actual) = resolved.object_ref_type_name() {
-        return type_name_matches(actual.as_str(), type_name);
+        return runtime_subtype_of(actual.as_str(), type_name);
     }
     // Builtin / collection values before reflect_type: Array/Set/Dict are registered
     // in meta, but runtime values are not ObjectRef and have no __type field.
-    match (type_base(type_name), &resolved) {
+    match (expected_base, &resolved) {
         ("String", Value::Str(_)) => return true,
         ("Bool", Value::Bool(_)) => return true,
         ("Int" | "Int32" | "Int64", Value::I32(_) | Value::I64(_)) => return true,
@@ -52,20 +57,21 @@ pub fn runtime_cast_matches(type_name: &str, value: &Value) -> bool {
         ("Nil" | "Optional", Value::Nil) => return true,
         _ => {}
     }
-    if let Some(meta) = syx_meta::reflect_type(type_base(type_name)) {
+    if let Some(meta) = syx_meta::reflect_type(expected_base) {
         let Some(obj_type) = object_type_name(&resolved) else {
             return false;
         };
-        if !type_name_matches(obj_type.as_str(), type_name) {
+        if !runtime_subtype_of(obj_type.as_str(), type_name) {
             return false;
         }
         let (Value::Object(map) | Value::Dict(map)) = &resolved else {
             return false;
         };
+        // Expected type's fields must be present (subclass instances satisfy superclass).
         return meta.fields.iter().all(|f| map.contains_key(f.as_str()));
     }
     matches!(
-        (&resolved, type_base(type_name)),
+        (&resolved, expected_base),
         (Value::Object(_) | Value::Dict(_), name)
             if object_type_name(&resolved).as_deref() == Some(name)
     )
@@ -77,6 +83,29 @@ fn type_base(type_name: &str) -> &str {
 
 fn type_name_matches(actual: &str, expected: &str) -> bool {
     actual == expected || type_base(actual) == type_base(expected)
+}
+
+/// P0c D9: walk `TypeMetadata.parent` from actual toward expected.
+fn runtime_subtype_of(actual: &str, expected: &str) -> bool {
+    if type_name_matches(actual, expected) {
+        return true;
+    }
+    let expected_base = type_base(expected);
+    let mut cur = Some(type_base(actual).to_string());
+    let mut guard = 0usize;
+    while let Some(name) = cur {
+        if guard > 64 {
+            break;
+        }
+        guard += 1;
+        if type_name_matches(&name, expected_base) {
+            return true;
+        }
+        cur = syx_meta::reflect_type(&name)
+            .and_then(|m| m.parent)
+            .map(|p| p.to_string());
+    }
+    false
 }
 
 /// Phase 87: `as?` downcast using `syx_meta` type registry + structural field check.
@@ -685,6 +714,25 @@ mod tests {
         let v = Value::mut_ref_cell_from_map(wrap);
         assert_eq!(v.object_ref_type_name().as_deref(), Some("Point"));
         assert!(runtime_cast_matches("Point", &v));
+    }
+
+    #[test]
+    fn p0c_d9_runtime_subtype_walks_parent_and_any() {
+        use smol_str::SmolStr;
+        syx_meta::register_type_with_parent("Animal", Vec::new(), None);
+        syx_meta::register_type_with_parent(
+            "Dog",
+            vec![(SmolStr::new("breed"), SmolStr::new("String"))],
+            Some(SmolStr::new("Animal")),
+        );
+        let mut map = HashMap::new();
+        map.insert("__type".into(), Value::Str("Dog".into()));
+        map.insert("breed".into(), Value::Str("lab".into()));
+        let v = Value::object_ref_from_map(map, true);
+        assert!(runtime_cast_matches("Dog", &v));
+        assert!(runtime_cast_matches("Animal", &v));
+        assert!(runtime_cast_matches("Any", &v));
+        assert!(!runtime_cast_matches("Cat", &v));
     }
 
     #[test]

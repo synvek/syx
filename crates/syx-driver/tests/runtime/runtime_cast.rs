@@ -138,7 +138,17 @@ fn p98_runtime_cast_generic_witness_quad() {
 
 #[test]
 fn p98_runtime_cast_class_hierarchy_quad() {
-    run_embedded_quad(r#"func main() { print("hierarchy") }"#, "hierarchy");
+    // P0c D9: replace stub — subclass `is` superclass must be true.
+    run_embedded_quad(
+        r#"
+class Animal { var name: String = "a" }
+class Dog: Animal { var breed: String = "b" }
+func main() {
+    print(Dog() is Animal)
+}
+"#,
+        "true",
+    );
 }
 
 #[test]

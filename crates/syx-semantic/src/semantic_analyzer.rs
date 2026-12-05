@@ -190,15 +190,25 @@ impl SemanticAnalyzer {
 
     /// Phase 87: register analyzed dataclass field metadata for reflect/codable L4.
     /// ADR-231: also register field type names (Optional as `T?`) for recursive JSONEncoder.
+    /// P0c D9: also write `parent` from `class_superclasses` for runtime `is`/`as?` upcast.
     pub fn register_reflect_types(&self) {
         for (name, fields) in &self.dataclass_fields {
-            syx_meta::register_type_with_field_types(
+            let parent = self.class_superclasses.get(name).cloned();
+            syx_meta::register_type_with_parent(
                 name.as_str(),
                 fields
                     .iter()
                     .map(|(f, ty)| (f.clone(), type_id_to_name(ty)))
                     .collect(),
+                parent,
             );
+        }
+        // Classes with no stored fields still need a meta row for parent-chain walks.
+        for (name, parent) in &self.class_superclasses {
+            if self.dataclass_fields.contains_key(name) {
+                continue;
+            }
+            syx_meta::register_type_with_parent(name.as_str(), Vec::new(), Some(parent.clone()));
         }
     }
 

@@ -4,13 +4,13 @@
 > **活 backlog：** [`02-improvement-roadmap.md`](02-improvement-roadmap.md)（**可用性恢复期 · P0–P3**）  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **系统分析（本轮 SSOT 输入）：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-05 · **P0b2 `[x]`**（D5 泛型 ctor + D8 struct 协议符合性）；corpus 关沙箱口径 tutorial **24/33**；known-failures **16**；**默认下一 = P0c（D7/D9/D10）**。
+> **最近更新：** 2026-12-05 · **P0c `[x]`**（D7 继承空 init + D9 `is` 上溯 + D10 沙箱粒度）；tutorial **26/33**；known-failures **14**；corpus **默认沙箱**；**默认下一 = P0d（余债 → M1）**。
 
 ## 1. 一句话现状
 
 **SYX 0.4.3 是工程资产显著增强、用户可见可用性正在回升的研究型 beta。**  
-P0a/P0b/P0b2 已上线语料闸门并修复可选值三件套 + 标签/闭包 + 泛型 ctor + struct 协议符合性；tutorial **24/33**（corpus 关沙箱口径）。仍阻断：继承 pad、`is` 上溯、沙箱粒度（D7/D9/D10；06/32 等次因）。  
-最大阻断不在「再开 floor」，而在：**P0 余债（P0-4）**；闸门清单只减不增。
+P0a…P0c 已上线语料闸门并修复可选值 / 语义误报 / 继承构造 / `is` 上溯 / 沙箱用户调用点；tutorial **26/33**；corpus 已收回默认关沙箱。仍余：**P0d**（`02/06/09/15/21/26/32` + 7 examples）。  
+最大阻断不在「再开 floor」，而在：**P0 余债教程/示例**；闸门清单只减不增。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -40,9 +40,9 @@ P0a/P0b/P0b2 已上线语料闸门并修复可选值三件套 + 标签/闭包 + 
 
 | 指标 | 现状 | 目标（M1） |
 |------|------|-------------------|
-| tutorial（corpus 关沙箱口径） | **24 / 33** | **33 / 33** |
-| tutorial（默认沙箱、无 header） | 仍低（D10） | **33 / 33** |
-| corpus known-failures | **16**（只减不增） | **0**（skip 除外） |
+| tutorial（corpus 默认沙箱口径） | **26 / 33** | **33 / 33** |
+| tutorial（默认沙箱、无 header） | 与 corpus 同口径（D10 已关） | **33 / 33** |
+| corpus known-failures | **14**（只减不增） | **0**（skip 除外） |
 | examples 入口（corpus 口径） | 多数已绿（见闸门 `passed=`） | 入口全绿（`corpus-skip.txt` 除外） |
 | 冷启动 `hello.sy` | **~0.08 s** | 不回退 |
 | wasm 行为套件 | **46 / 46** | 不破 |
@@ -52,7 +52,7 @@ P0a/P0b/P0b2 已上线语料闸门并修复可选值三件套 + 标签/闭包 + 
 
 **硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
 
-**corpus 摘要（P0b2 · release · 默认 `--no-permission-sandbox`）：** `known_failures=16 baseline_count=16` · `passed=64` · `failed=16` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
+**corpus 摘要（P0c · release · 默认沙箱）：** `known_failures=14 baseline_count=14` · `passed=66` · `failed=14` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
 
 ## 4. 阻断级已知回归（D1–D10）
 
@@ -64,10 +64,10 @@ P0a/P0b/P0b2 已上线语料闸门并修复可选值三件套 + 标签/闭包 + 
 | **D4** | data class 标签构造 → `S042` | **已关（P0b）**；合成 init = `Same` |
 | **D5** | 泛型构造未实例化 → `S004` | **已关（P0b2）**；`tutorial/24` 绿 |
 | **D6** | 闭包传参/返回 → `S004` | **已关短修（P0b）**；`07`/`08` 绿；`06`/`32` 仍有次因 |
-| **D7** | 带字段父类的子类空 init → `MIR004` | 高 · **P0c** |
+| **D7** | 带字段父类的子类空 init → `MIR004` | **已关（P0c）**；call-site `merged_class_fields` + `lookup_field_default`；`14` 绿 |
 | **D8** | 协议存在类型赋值拒收 | **已关（P0b2）**；struct `: Proto` → `type_conformances` |
-| **D9** | `is` / `as?` 向上转型仍为精确名比较 | 高 · **P0c** |
-| **D10** | 权限沙箱误伤包内 env/fs；诊断 span 错位 | 高 · **P0c**（闸门暂默认关沙箱） |
+| **D9** | `is` / `as?` 向上转型仍为精确名比较 | **已关（P0c）**；`TypeMetadata.parent` + `runtime_subtype_of`；`20` 绿 |
+| **D10** | 权限沙箱误伤包内 env/fs；诊断 span 错位 | **已关（P0c）**；stdlib  façade 体豁免 S024；corpus 收回默认 nosandbox |
 
 详复现与根因见分析文档 §4 / 附录 B–C。次要项 D11–D19 见 `02` P1/P2。
 
@@ -76,17 +76,17 @@ P0a/P0b/P0b2 已上线语料闸门并修复可选值三件套 + 标签/闭包 + 
 | 领域 | /5 | 判断 |
 |------|---:|------|
 | 语法 / 诊断 | 2.5 | 表面广；用户诊断渗入内部编号；多诊断未落地 |
-| 语义 / 泛型 / 引用 | **2.2** | D4/D5/D6/D8 关；类默认泛型 ctor 仍薄 |
-| MIR / VM | 2.5 | floor 变厚；`!`/`?.`/`??` 与标签/闭包面已关 |
+| 语义 / 泛型 / 引用 | **2.3** | D4–D6/D8/D9 关；类默认泛型 ctor 仍薄 |
+| MIR / VM | **2.6** | D7 继承空 init pad 关；floor 仍厚 |
 | Wasm | 3.0 | 46/46 仍在；性能与语料端到端未绑死 |
 | Native LLVM | 2.9 | paid 矩阵仍在；非本轮 P0 |
 | JIT | 1.5 | 非生产默认；扩面冻结 |
-| stdlib / HostFn | 2.5 / 2.0 | 沙箱粒度伤导入体验 |
-| package / security | 2.5 | 默认沙箱方向对；触发点与 span 错 |
+| stdlib / HostFn | **2.6** / 2.2 | D10 后空 import 默认可跑 |
+| package / security | **2.7** | 默认沙箱 + 用户调用点 S024 |
 | CI / docs / release | 2.4 | 语料闸门 required + 超时；软失败 21 |
 | LSP / DX | 3.5 | 编辑器面仍强 |
 
-**综合：约 2.3/5 — 研究型 beta；可用性自 11/33 回升到 24/33（关沙箱口径），仍未恢复到 0.3.0（29/33）。**  
+**综合：约 2.4/5 — 研究型 beta；可用性自 11/33 回升到 26/33，仍未恢复到 0.3.0（29/33）。**  
 不宣称 C-3 / C-5 / C-0e / 语言 GA / M1 `[x]`。
 
 ## 6. 开放债（对接 `02`）
@@ -97,7 +97,7 @@ P0a/P0b/P0b2 已上线语料闸门并修复可选值三件套 + 标签/闭包 + 
 2. **P0-1** 语料闸门进 CI — **`[x]`（P0a）**  
 3. **P0-2** 可选值三件套 — **`[x]`（P0a）**  
 4. **P0-3** 语义误报（D4/D5/D6/D8）— **`[x]`（P0b2）**  
-5. **P0-4** 继承 / `is` / 沙箱 — `[ ]`（P0c）  
+5. **P0-4** 继承 / `is` / 沙箱 — **`[x]`（P0c）**；余债 → **P0d**  
 
 ### P1 — 结构收敛（语料全绿后）
 

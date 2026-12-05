@@ -979,6 +979,8 @@ pub(crate) fn build_mir_from_graph(
         &import_symbols,
         &core_prelude_generic_class_methods(options),
     )?;
+    // P0c D9: class parent chain for runtime cast (parity with compile_file_context).
+    semantic.register_reflect_types();
     inject_imported_dataclass_decls(
         &mut module,
         &entry.path,

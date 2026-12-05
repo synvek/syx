@@ -140,6 +140,22 @@ impl SemanticAnalyzer {
         }
     }
 
+    /// P0c D10: S024 only at user call sites — skip while lowering stdlib/prelude
+    /// façades (injected `Env`/`File`/… bodies) so bare `import Synchronization`
+    /// does not trip env/fs grants. User `Env.get(...)` still checks (no class ctx).
+    fn permission_sandbox_exempt(&self) -> bool {
+        if self.skip_prelude_name_shadow {
+            return true;
+        }
+        let Some(ty) = self.current_class_context.as_ref() else {
+            return false;
+        };
+        if ty.as_str() == "SyxHost" {
+            return true;
+        }
+        syx_stdlib::lookup_manifest_entry(ty.as_str()).is_some()
+    }
+
     pub(crate) fn check_host_fn_allowed(&mut self, id: HostFnId, span: syx_diagnostics::Span) {
         let cfg = syx_config::runtime_config();
         let crypto_host = matches!(
@@ -173,37 +189,40 @@ impl SemanticAnalyzer {
             ));
         }
         // M3-E02 / ADR-310–311 / C-5h: permission sandbox default-on — net + fs domains.
-        let net_host = matches!(id, HostFnId::TcpConnect | HostFnId::HttpGet);
-        if net_host && cfg.permission.sandbox && !cfg.permission.allow_net {
-            self.errors.push(self.error_at(
-                "net Host functions require permission grant; pass --allow-net (or SYX_ALLOW_NET=1), or opt out with --no-permission-sandbox",
-                span,
-                "S024",
-            ));
-        }
-        let fs_host = matches!(id, HostFnId::FileRead | HostFnId::FileWrite);
-        if fs_host && cfg.permission.sandbox && !cfg.permission.allow_fs {
-            self.errors.push(self.error_at(
-                "fs Host functions require permission grant; pass --allow-fs (or SYX_ALLOW_FS=1), or opt out with --no-permission-sandbox",
-                span,
-                "S024",
-            ));
-        }
-        let env_host = matches!(id, HostFnId::EnvGet | HostFnId::EnvSet);
-        if env_host && cfg.permission.sandbox && !cfg.permission.allow_env {
-            self.errors.push(self.error_at(
-                "env Host functions require permission grant; pass --allow-env (or SYX_ALLOW_ENV=1), or opt out with --no-permission-sandbox",
-                span,
-                "S024",
-            ));
-        }
-        let process_host = matches!(id, HostFnId::ProcessExec | HostFnId::ProcessSpawn);
-        if process_host && cfg.permission.sandbox && !cfg.permission.allow_process {
-            self.errors.push(self.error_at(
-                "process Host functions require permission grant; pass --allow-process (or SYX_ALLOW_PROCESS=1), or opt out with --no-permission-sandbox",
-                span,
-                "S024",
-            ));
+        // P0c D10: do not fire S024 for package-internal façade bodies.
+        if !self.permission_sandbox_exempt() {
+            let net_host = matches!(id, HostFnId::TcpConnect | HostFnId::HttpGet);
+            if net_host && cfg.permission.sandbox && !cfg.permission.allow_net {
+                self.errors.push(self.error_at(
+                    "net Host functions require permission grant; pass --allow-net (or SYX_ALLOW_NET=1), or opt out with --no-permission-sandbox",
+                    span,
+                    "S024",
+                ));
+            }
+            let fs_host = matches!(id, HostFnId::FileRead | HostFnId::FileWrite);
+            if fs_host && cfg.permission.sandbox && !cfg.permission.allow_fs {
+                self.errors.push(self.error_at(
+                    "fs Host functions require permission grant; pass --allow-fs (or SYX_ALLOW_FS=1), or opt out with --no-permission-sandbox",
+                    span,
+                    "S024",
+                ));
+            }
+            let env_host = matches!(id, HostFnId::EnvGet | HostFnId::EnvSet);
+            if env_host && cfg.permission.sandbox && !cfg.permission.allow_env {
+                self.errors.push(self.error_at(
+                    "env Host functions require permission grant; pass --allow-env (or SYX_ALLOW_ENV=1), or opt out with --no-permission-sandbox",
+                    span,
+                    "S024",
+                ));
+            }
+            let process_host = matches!(id, HostFnId::ProcessExec | HostFnId::ProcessSpawn);
+            if process_host && cfg.permission.sandbox && !cfg.permission.allow_process {
+                self.errors.push(self.error_at(
+                    "process Host functions require permission grant; pass --allow-process (or SYX_ALLOW_PROCESS=1), or opt out with --no-permission-sandbox",
+                    span,
+                    "S024",
+                ));
+            }
         }
         // M3-E03 / ADR-313: opt-in capability-table gate — overall status unsupported → S026.
         if cfg.ir_capability_gate {

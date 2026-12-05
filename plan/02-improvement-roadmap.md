@@ -4,7 +4,7 @@
 > **状态页：** [`01-project-status.md`](01-project-status.md)  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **分析输入：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-05 · **P0b2 `[x]`**（D5 + D8）；tutorial **24/33**（corpus 关沙箱）；known-failures **16**；**默认下一 = P0c（D7/D9/D10）**；仍冻结 floor / park-prep / façade。
+> **最近更新：** 2026-12-05 · **P0c `[x]`**（D7+D9+D10）；tutorial **26/33**；known-failures **14**；corpus 默认沙箱；**默认下一 = P0d（余债 → M1）**；仍冻结 floor / park-prep / façade。
 
 ## 0. 时代切换
 
@@ -64,9 +64,9 @@ flowchart TD
 
 | 项 | 内容 |
 |----|------|
-| 落地 | [`scripts/verify_corpus.sh`](../scripts/verify_corpus.sh) + [`corpus-known-failures.txt`](../corpus-known-failures.txt)（**16**）+ [`corpus-skip.txt`](../corpus-skip.txt) + [`corpus-known-failures.count`](../corpus-known-failures.count)；CI job **`Corpus gate`**；无 header 时默认 `--no-permission-sandbox`（至 D10）+ 每文件超时 |
+| 落地 | [`scripts/verify_corpus.sh`](../scripts/verify_corpus.sh) + [`corpus-known-failures.txt`](../corpus-known-failures.txt)（**14**）+ [`corpus-skip.txt`](../corpus-skip.txt) + [`corpus-known-failures.count`](../corpus-known-failures.count)；CI job **`Corpus gate`**；**默认沙箱**（D10 已关）+ 每文件超时；需权限文件用 `// syx-run-args:` |
 | DoD（本窗） | 闸门 required；清单只减不增；`syx --version` = workspace **0.4.3** |
-| 余债 | P0 总验收时 known-failures 须空（skip 除外）；可选 `*.expected` stdout 比对尚未做；D10 后收回默认关沙箱 |
+| 余债 | P0 总验收时 known-failures 须空（skip 除外）；可选 `*.expected` stdout 比对尚未做 |
 
 详设计见 [`03`](03-maintainer-harness-governance.md) §2。
 
@@ -93,15 +93,15 @@ flowchart TD
 
 **DoD（整包）：** D4/D5/D6/D8 关；`24` 绿。余 `06/15/21/26/32` 等属次因 / P0-4，不挡 P0-3 `[x]`。
 
-### P0-4 · 继承 / `is` / 沙箱（D7 / D9 / D10） — `[ ]`（默认下一 = **P0c**）
+### P0-4 · 继承 / `is` / 沙箱（D7 / D9 / D10） — `[x]`（P0c）
 
-| 项 | 方向 |
+| 项 | 状态 |
 |----|------|
-| D7 | 子类空 init 继承字段压栈与 Call 一致 |
-| D9 | `TypeMetadata.parent`；`runtime_cast_matches` 上溯；`Any` 兜底；三后端共用 |
-| D10 | 权限检查移到用户调用点；修 span；`syx.toml` `[permissions]` |
+| D7 | **关**：call-site `merged_class_fields` + `lookup_field_default`；显式 `init() {}` 仍 0-arg；`14` 出清单 |
+| D9 | **关**：`TypeMetadata.parent` + `register_reflect_types`；`runtime_subtype_of` / `Any`；`20` 出清单 |
+| D10 | **关**：stdlib/façade 体豁免 S024；corpus 收回默认 nosandbox；`18/29/31/33` 默认沙箱绿 |
 
-**DoD：** tutorial `14/18/20/29/31/33` 绿；`Dog() is Animal` / `is Any` 为 true；空 `import Synchronization` 默认可跑；S024 指向用户源码。
+**DoD：** tutorial `14/18/20/29/31/33` 绿；`Dog() is Animal` / `is Any` 为 true；空 `import Synchronization` 默认可跑。
 
 ### P0 总验收（M1）
 
@@ -153,17 +153,17 @@ flowchart TD
 | 里程碑 | 验收 |
 |--------|------|
 | **M1（0.4.3）** | tutorial 33/33；examples 入口全绿；corpus required；D1–D10 关 |
-| **M2（0.5.0）** | 单一 MIR verifier；floor 源 ≤ 5k；semantic 测 ≥ 300；用户诊断无内部编号 |
+| **M2** | 单一 MIR verifier；floor 源 ≤ 5k；semantic 测 ≥ 300；用户诊断无内部编号 |
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P0b2 后）
+## 7. 立即可执行的前 5 步（P0c 后 · **P0d**）
 
-1. **P0c / D7**：子类空 init 与继承字段压栈（解锁 `15` 等）。  
-2. **D9**：`is` / `as?` 上溯（`TypeMetadata.parent`；解锁 `14`/`20`）。  
-3. **D10**：沙箱粒度 + 诊断 span（收回 corpus 默认关沙箱）。  
-4. 顺带次因：`06` if-let / `09` MIR026 / `21` MIR084 / `26` R003 / `32` S002（非本窗必达）。  
-5. 每修一处 → 从 `corpus-known-failures.txt` **删对应行**并下调 `.count`。
+1. **15** 初始化余债（当前 R003 / inheritInit 次因，≠ 已关 D7 主路径）。  
+2. **06** if-let / **09** MIR026 / **21** MIR084。  
+3. **26** R003 / **32** S004 次因 / **02** D13。  
+4. examples 入口余债（7 项；缺权限用 `// syx-run-args:`，**不**增 KF）。  
+5. 每修一处 → 从 `corpus-known-failures.txt` **删对应行**并下调 `.count`；逼近 M1 33/33。
 
 ## 8. 与冻结 C-* 账本的关系
 

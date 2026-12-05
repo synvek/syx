@@ -1,7 +1,8 @@
 ### SYX 0.4.3
+- fix (P0c): subclass empty ctor pads via `merged_class_fields` + `lookup_field_default` (D7); `TypeMetadata.parent` + runtime `is`/`as?` upcast/`Any` (D9); S024 only at user call sites, corpus default sandbox restored (D10); `tutorial/14`/`20` green
 - fix (P0b2): generic struct/data-class ctor instantiate (`generic_type_ctors` + subst); `tutorial/24` green; struct `: Proto` kept in AST/parser → `type_conformances` (existential / `Array<Proto>`)
 - fix (P0b): data class memberwise init labels (`ParamLabel::Same`, book `Point(x:y:)`); closure→`Closure` on return/args; `Array.map(f)` opaque Closure → soft `InferenceVar` U
-- chore (P0b): corpus gate defaults `--no-permission-sandbox` until D10; per-file timeout; known-failures shrink-only
+- chore (P0b→P0c): corpus gate per-file timeout; known-failures shrink-only; default sandbox restored after D10
 - fix: optional trio MIR lower — `??` CFG successors, `!` → R007 on nil, `?.` ObjectGet; delete `lower_expr` wildcard swallow; corpus gate (`scripts/verify_corpus.sh`, CI required; known-failures monotonic)
 
 ### SYX 0.4.2

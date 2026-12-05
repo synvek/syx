@@ -83,13 +83,9 @@ run_one() {
   fi
   local extra
   extra=$(read_args "$src")
-  # Recovery-period default: opt out of permission sandbox unless the file
-  # declares // syx-run-args:. Stdlib/prelude currently touches env/fs on many
-  # empty programs (D10); known-failures must not grow, so the gate measures
-  # "program runs" on the no-sandbox口径 until P0-4 lands.
-  if [[ -z "$extra" ]]; then
-    extra="--no-permission-sandbox"
-  fi
+  # P0c D10: default-on permission sandbox is the corpus口径 again.
+  # Files that need grants declare `// syx-run-args: --allow-*` (or project
+  # `[permissions]`); do not grow known-failures for missing grants.
   # Per-file wall clock (hangs ≠ pass). macOS has no GNU timeout; use perl alarm.
   local ec=0
   # shellcheck disable=SC2086

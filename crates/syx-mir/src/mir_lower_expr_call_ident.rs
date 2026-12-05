@@ -3,6 +3,7 @@
 
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
+use crate::mir_lower_type_members::merged_class_fields;
 use crate::mir_module_index::FieldDefaultLit;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::{
@@ -533,107 +534,122 @@ pub(crate) fn lower_expr_call_ident(
     {
         // R-35: Ident `Type(...)` is classified ArgsEarly (non-Member), which
         // skips the empty-args pre-pass — still pad memberwise defaults here.
-        let mut fields = ctx
-            .module
-            .dataclass_fields
-            .get(name)
-            .cloned()
-            .unwrap_or_default();
-        if fields.is_empty() {
-            for (ty, field) in ctx.module.dataclass_field_defaults.keys() {
-                if ty == name && !fields.iter().any(|f| f == field) {
-                    fields.push(field.clone());
-                }
-            }
-            if let Some(m) = ctx.module.class_field_types.get(name) {
-                for field in m.keys() {
-                    if !fields.iter().any(|f| f == field) {
-                        fields.push(field.clone());
-                    }
-                }
-            }
-        }
-        if !fields.is_empty() {
-            // S1-I2 / R-35: stack-materialize defaults (dest: None).
-            for field in &fields {
-                let arg = args
-                    .iter()
-                    .find(|a| a.label.as_deref() == Some(field.as_str()))
-                    .or_else(|| {
-                        let idx = fields.iter().position(|f| f == field)?;
-                        args.get(idx).filter(|a| a.label.is_none())
-                    });
-                if let Some(arg) = arg {
-                    if !lower_args_early {
-                        let r = ctx.fresh_reg();
-                        lower_expr(&arg.value, r, ctx, block);
-                    }
-                } else if let Some(lit) = ctx
+        // P0c D7: synthetic class `_init` arity = merged_class_fields; call-site
+        // must pad the same list via lookup_field_default (U-38). Explicit
+        // `init() {}` stays 0-arg Call (body pads). Explicit designated init
+        // keeps the prior own-field / labeled-arg path.
+        let is_class_or_actor = ctx.module.class_types.contains_key(name)
+            || ctx.module.actor_types.contains(name);
+        let zero_arg_explicit = ctx.module.class_zero_arg_init.contains(name);
+        let synthetic_memberwise =
+            is_class_or_actor && !ctx.module.class_explicit_init.contains(name);
+
+        if zero_arg_explicit {
+            // `init() {}`: Call expects 0; defaults applied inside lower_class_init.
+        } else {
+            let fields = if synthetic_memberwise {
+                merged_class_fields(&ctx.module, name)
+            } else {
+                let mut fields = ctx
                     .module
-                    .dataclass_field_defaults
-                    .get(&(name.clone(), field.clone()))
+                    .dataclass_fields
+                    .get(name)
                     .cloned()
-                {
-                    // U-33 / U-35: pad Int / Bool / String / Double defaults (not ConstNil).
-                    // Num uses dest: Some so mir-run keeps full u64 bits (dest: None truncates).
-                    match lit {
-                        FieldDefaultLit::Int(v) => {
-                            ctx.emit(
-                                block,
-                                MirInstr {
-                                    dest: None,
-                                    op: MirOp::ConstI32(v as i32),
-                                    span: None,
-                                },
-                            );
-                        }
-                        FieldDefaultLit::Bool(b) => {
-                            ctx.emit(
-                                block,
-                                MirInstr {
-                                    dest: None,
-                                    op: MirOp::ConstBool(b),
-                                    span: None,
-                                },
-                            );
-                        }
-                        FieldDefaultLit::Str(s) => {
-                            ctx.emit(
-                                block,
-                                MirInstr {
-                                    dest: None,
-                                    op: MirOp::ConstStr(s),
-                                    span: None,
-                                },
-                            );
-                        }
-                        FieldDefaultLit::Num { kind, bits } => {
-                            let r = ctx.fresh_reg();
-                            ctx.emit(
-                                block,
-                                MirInstr {
-                                    dest: Some(r),
-                                    op: MirOp::ConstNumeric { kind, bits },
-                                    span: None,
-                                },
-                            );
+                    .unwrap_or_default();
+                if fields.is_empty() {
+                    for (ty, field) in ctx.module.dataclass_field_defaults.keys() {
+                        if ty == name && !fields.iter().any(|f| f == field) {
+                            fields.push(field.clone());
                         }
                     }
-                } else {
-                    ctx.emit(
-                        block,
-                        MirInstr {
-                            dest: None,
-                            op: MirOp::ConstNil,
-                            span: None,
-                        },
-                    );
+                    if let Some(m) = ctx.module.class_field_types.get(name) {
+                        for field in m.keys() {
+                            if !fields.iter().any(|f| f == field) {
+                                fields.push(field.clone());
+                            }
+                        }
+                    }
                 }
-            }
-        } else if !lower_args_early {
-            for arg in args {
-                let r = ctx.fresh_reg();
-                lower_expr(&arg.value, r, ctx, block);
+                fields
+            };
+            if !fields.is_empty() {
+                // S1-I2 / R-35: stack-materialize defaults (dest: None).
+                for field in &fields {
+                    let arg = args
+                        .iter()
+                        .find(|a| a.label.as_deref() == Some(field.as_str()))
+                        .or_else(|| {
+                            let idx = fields.iter().position(|f| f == field)?;
+                            args.get(idx).filter(|a| a.label.is_none())
+                        });
+                    if let Some(arg) = arg {
+                        if !lower_args_early {
+                            let r = ctx.fresh_reg();
+                            lower_expr(&arg.value, r, ctx, block);
+                        }
+                    } else if let Some(lit) = ctx.module.lookup_field_default(name, field) {
+                        // U-33 / U-35 / P0c D7: pad Int / Bool / String / Double
+                        // defaults; ancestor walk via lookup_field_default.
+                        // Num uses dest: Some so mir-run keeps full u64 bits.
+                        match lit {
+                            FieldDefaultLit::Int(v) => {
+                                ctx.emit(
+                                    block,
+                                    MirInstr {
+                                        dest: None,
+                                        op: MirOp::ConstI32(v as i32),
+                                        span: None,
+                                    },
+                                );
+                            }
+                            FieldDefaultLit::Bool(b) => {
+                                ctx.emit(
+                                    block,
+                                    MirInstr {
+                                        dest: None,
+                                        op: MirOp::ConstBool(b),
+                                        span: None,
+                                    },
+                                );
+                            }
+                            FieldDefaultLit::Str(s) => {
+                                ctx.emit(
+                                    block,
+                                    MirInstr {
+                                        dest: None,
+                                        op: MirOp::ConstStr(s),
+                                        span: None,
+                                    },
+                                );
+                            }
+                            FieldDefaultLit::Num { kind, bits } => {
+                                let r = ctx.fresh_reg();
+                                ctx.emit(
+                                    block,
+                                    MirInstr {
+                                        dest: Some(r),
+                                        op: MirOp::ConstNumeric { kind, bits },
+                                        span: None,
+                                    },
+                                );
+                            }
+                        }
+                    } else {
+                        ctx.emit(
+                            block,
+                            MirInstr {
+                                dest: None,
+                                op: MirOp::ConstNil,
+                                span: None,
+                            },
+                        );
+                    }
+                }
+            } else if !lower_args_early {
+                for arg in args {
+                    let r = ctx.fresh_reg();
+                    lower_expr(&arg.value, r, ctx, block);
+                }
             }
         }
         let init_fn = SmolStr::new(format!("{name}_init"));

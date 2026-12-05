@@ -84,6 +84,8 @@ mod s020_bag_honesty;
 mod set_element_check;
 mod stmt_semicolon;
 mod struct_protocol;
+mod type_is_hierarchy;
+mod permission_user_site;
 mod string_subscript_oob;
 mod struct_book_first_slice;
 mod syxhost_compare_and_filepath_exists;
