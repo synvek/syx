@@ -546,34 +546,10 @@ pub(crate) fn lower_expr_call_ident(
 
         if zero_arg_explicit {
             // `init() {}`: Call expects 0; defaults applied inside lower_class_init.
-        } else {
-            let fields = if synthetic_memberwise {
-                merged_class_fields(&ctx.module, name)
-            } else {
-                let mut fields = ctx
-                    .module
-                    .dataclass_fields
-                    .get(name)
-                    .cloned()
-                    .unwrap_or_default();
-                if fields.is_empty() {
-                    for (ty, field) in ctx.module.dataclass_field_defaults.keys() {
-                        if ty == name && !fields.iter().any(|f| f == field) {
-                            fields.push(field.clone());
-                        }
-                    }
-                    if let Some(m) = ctx.module.class_field_types.get(name) {
-                        for field in m.keys() {
-                            if !fields.iter().any(|f| f == field) {
-                                fields.push(field.clone());
-                            }
-                        }
-                    }
-                }
-                fields
-            };
+        } else if synthetic_memberwise {
+            // P0c D7 / synthetic `_init`: pad merged fields.
+            let fields = merged_class_fields(&ctx.module, name);
             if !fields.is_empty() {
-                // S1-I2 / R-35: stack-materialize defaults (dest: None).
                 for field in &fields {
                     let arg = args
                         .iter()
@@ -588,9 +564,112 @@ pub(crate) fn lower_expr_call_ident(
                             lower_expr(&arg.value, r, ctx, block);
                         }
                     } else if let Some(lit) = ctx.module.lookup_field_default(name, field) {
-                        // U-33 / U-35 / P0c D7: pad Int / Bool / String / Double
-                        // defaults; ancestor walk via lookup_field_default.
-                        // Num uses dest: Some so mir-run keeps full u64 bits.
+                        match lit {
+                            FieldDefaultLit::Int(v) => {
+                                ctx.emit(
+                                    block,
+                                    MirInstr {
+                                        dest: None,
+                                        op: MirOp::ConstI32(v as i32),
+                                        span: None,
+                                    },
+                                );
+                            }
+                            FieldDefaultLit::Bool(b) => {
+                                ctx.emit(
+                                    block,
+                                    MirInstr {
+                                        dest: None,
+                                        op: MirOp::ConstBool(b),
+                                        span: None,
+                                    },
+                                );
+                            }
+                            FieldDefaultLit::Str(s) => {
+                                ctx.emit(
+                                    block,
+                                    MirInstr {
+                                        dest: None,
+                                        op: MirOp::ConstStr(s),
+                                        span: None,
+                                    },
+                                );
+                            }
+                            FieldDefaultLit::Num { kind, bits } => {
+                                let r = ctx.fresh_reg();
+                                ctx.emit(
+                                    block,
+                                    MirInstr {
+                                        dest: Some(r),
+                                        op: MirOp::ConstNumeric { kind, bits },
+                                        span: None,
+                                    },
+                                );
+                            }
+                        }
+                    } else {
+                        ctx.emit(
+                            block,
+                            MirInstr {
+                                dest: None,
+                                op: MirOp::ConstNil,
+                                span: None,
+                            },
+                        );
+                    }
+                }
+            } else if !lower_args_early {
+                for arg in args {
+                    let r = ctx.fresh_reg();
+                    lower_expr(&arg.value, r, ctx, block);
+                }
+            }
+        } else if is_class_or_actor && ctx.module.class_explicit_init.contains(name) {
+            // P0d: designated `init(...)` arity = params, not stored fields.
+            // Field-pad here drained the wrong stack top into locals (R003).
+            if !lower_args_early {
+                for arg in args {
+                    let r = ctx.fresh_reg();
+                    lower_expr(&arg.value, r, ctx, block);
+                }
+            }
+        } else {
+            // Dataclass / memberwise: pad by fields.
+            let mut fields = ctx
+                .module
+                .dataclass_fields
+                .get(name)
+                .cloned()
+                .unwrap_or_default();
+            if fields.is_empty() {
+                for (ty, field) in ctx.module.dataclass_field_defaults.keys() {
+                    if ty == name && !fields.iter().any(|f| f == field) {
+                        fields.push(field.clone());
+                    }
+                }
+                if let Some(m) = ctx.module.class_field_types.get(name) {
+                    for field in m.keys() {
+                        if !fields.iter().any(|f| f == field) {
+                            fields.push(field.clone());
+                        }
+                    }
+                }
+            }
+            if !fields.is_empty() {
+                for field in &fields {
+                    let arg = args
+                        .iter()
+                        .find(|a| a.label.as_deref() == Some(field.as_str()))
+                        .or_else(|| {
+                            let idx = fields.iter().position(|f| f == field)?;
+                            args.get(idx).filter(|a| a.label.is_none())
+                        });
+                    if let Some(arg) = arg {
+                        if !lower_args_early {
+                            let r = ctx.fresh_reg();
+                            lower_expr(&arg.value, r, ctx, block);
+                        }
+                    } else if let Some(lit) = ctx.module.lookup_field_default(name, field) {
                         match lit {
                             FieldDefaultLit::Int(v) => {
                                 ctx.emit(

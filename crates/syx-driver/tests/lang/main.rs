@@ -71,6 +71,7 @@ mod named_move;
 mod object_keys_type;
 mod object_values_type;
 mod optional_trio;
+mod residual;
 mod operators;
 mod ordered_set_shell;
 mod overflow_wrap;

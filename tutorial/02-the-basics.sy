@@ -114,7 +114,7 @@ func demo_bool_alias_tuple() {
     print(formatId(n: 7))
 
     // 8) Flattened record types
-    let inner = OuterMarker_Inner(7)
+    let inner = OuterMarker_Inner(value: 7)
     print(inner.value)
 
     // 9) Tuples

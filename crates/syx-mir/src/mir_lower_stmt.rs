@@ -109,9 +109,13 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
         Stmt::Expr { expr, .. } => {
             let dest = ctx.fresh_reg();
             lower_expr(expr, dest, ctx, block);
+            // P0d: CompoundAssign (`+=`) is void like Assign — no value to Pop (MIR024).
             if !matches!(
                 expr,
-                Expr::Assign { .. } | Expr::MemberAssign { .. } | Expr::IndexAssign { .. }
+                Expr::Assign { .. }
+                    | Expr::CompoundAssign { .. }
+                    | Expr::MemberAssign { .. }
+                    | Expr::IndexAssign { .. }
             ) {
                 let cur = ctx.active_block;
                 ctx.emit(
@@ -322,23 +326,19 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             else_branch,
             ..
         } => {
+            // P0d: JumpIfNil floor Δ=(1,0) disagrees with VM non-nil preserve, so
+            // StoreLocal-after-JumpIfNil underflows (MIR004). Store the optional
+            // first, then ValueNe+JumpIfFalse (floor/VM agree on bool pop).
             let dest = ctx.fresh_reg();
             lower_expr(pattern, dest, ctx, block);
             let cur = ctx.active_block;
             let end_block = ctx.fresh_block();
+            let then_block = ctx.fresh_block();
             let else_block = if else_branch.is_some() {
                 ctx.fresh_block()
             } else {
                 end_block
             };
-            ctx.emit(
-                cur,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::JumpIfNil(else_block),
-                    span: None,
-                },
-            );
             let slot = ctx.alloc_local(name);
             ctx.emit(
                 cur,
@@ -348,7 +348,49 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     span: None,
                 },
             );
-            ctx.active_block = cur;
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(slot),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstNil,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ValueNe,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::JumpIfFalse(else_block),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(then_block),
+                    span: None,
+                },
+            );
+            ctx.link(cur, then_block);
+            ctx.link(cur, else_block);
+            ctx.active_block = then_block;
             for s in body {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
@@ -364,7 +406,6 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             );
             ctx.link(then_end, end_block);
             if let Some(else_b) = else_branch {
-                ctx.link(cur, else_block);
                 ctx.active_block = else_block;
                 for s in else_b {
                     let b = ctx.active_block;
@@ -380,8 +421,6 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     },
                 );
                 ctx.link(else_end, end_block);
-            } else {
-                ctx.link(cur, end_block);
             }
             ctx.active_block = end_block;
         }
@@ -392,19 +431,13 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             else_branch,
             ..
         } => {
+            // P0d: same StoreLocal + ValueNe + JumpIfFalse shape as IfLet (MIR004).
             let dest = ctx.fresh_reg();
             lower_expr(pattern, dest, ctx, block);
             let cur = ctx.active_block;
             let end_block = ctx.fresh_block();
+            let then_block = ctx.fresh_block();
             let else_block = ctx.fresh_block();
-            ctx.emit(
-                cur,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::JumpIfNil(else_block),
-                    span: None,
-                },
-            );
             let slot = ctx.alloc_local(name);
             ctx.emit(
                 cur,
@@ -414,7 +447,49 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     span: None,
                 },
             );
-            ctx.active_block = cur;
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(slot),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstNil,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ValueNe,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::JumpIfFalse(else_block),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(then_block),
+                    span: None,
+                },
+            );
+            ctx.link(cur, then_block);
+            ctx.link(cur, else_block);
+            ctx.active_block = then_block;
             for s in body {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
@@ -429,7 +504,6 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 },
             );
             ctx.link(then_end, end_block);
-            ctx.link(cur, else_block);
             ctx.active_block = else_block;
             for s in else_branch {
                 let b = ctx.active_block;
@@ -848,6 +922,8 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                         span: None,
                     },
                 );
+                // P0d: JumpIfFalse target must be a successor (MIR084 / describeState).
+                ctx.link(current_block, next_block);
                 bind_pattern(&case.pattern, case_slot, ctx, current_block);
                 // S1-I5: `where` guard after bindings so `case .err(let e) where e.count > 0` works.
                 if let Some(guard) = &case.guard {
@@ -927,33 +1003,62 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             );
             lower_switch_pattern_match(pattern, case_slot, ctx, block);
             let fail_block = ctx.fresh_block();
+            let then_block = ctx.fresh_block();
+            let match_block = ctx.active_block;
             ctx.emit(
-                block,
+                match_block,
                 MirInstr {
                     dest: None,
                     op: MirOp::JumpIfFalse(fail_block),
                     span: None,
                 },
             );
-            bind_pattern(pattern, case_slot, ctx, block);
+            ctx.emit(
+                match_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(then_block),
+                    span: None,
+                },
+            );
+            // P0d: both JumpIfFalse and fallthrough Jump are successors (MIR084);
+            // fail path gets an explicit Jump so the block is non-empty (MIR026).
+            ctx.link(match_block, fail_block);
+            ctx.link(match_block, then_block);
+            ctx.active_block = then_block;
+            bind_pattern(pattern, case_slot, ctx, then_block);
             for s in body {
-                lower_stmt(s, ctx, block);
+                let b = ctx.active_block;
+                lower_stmt(s, ctx, b);
             }
             let end_block = ctx.fresh_block();
+            let then_end = ctx.active_block;
             ctx.emit(
-                block,
+                then_end,
                 MirInstr {
                     dest: None,
                     op: MirOp::Jump(end_block),
                     span: None,
                 },
             );
-            ctx.link(block, end_block);
+            ctx.link(then_end, end_block);
             if let Some(else_b) = else_branch {
                 ctx.active_block = fail_block;
                 for s in else_b {
-                    lower_stmt(s, ctx, fail_block);
+                    let b = ctx.active_block;
+                    lower_stmt(s, ctx, b);
                 }
+                let else_end = ctx.active_block;
+                ctx.emit(
+                    else_end,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::Jump(end_block),
+                        span: None,
+                    },
+                );
+                ctx.link(else_end, end_block);
+            } else {
                 ctx.emit(
                     fail_block,
                     MirInstr {
@@ -962,8 +1067,6 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                         span: None,
                     },
                 );
-                ctx.link(fail_block, end_block);
-            } else {
                 ctx.link(fail_block, end_block);
             }
             ctx.active_block = end_block;

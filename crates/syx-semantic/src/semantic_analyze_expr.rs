@@ -8,7 +8,7 @@ use crate::{
     Scope, Symbol, TypeId,
 };
 use smol_str::SmolStr;
-use syx_ast::{AccessLevel, BinOp, Expr, Literal, TypeExpr, UnaryOp};
+use syx_ast::{AccessLevel, BinOp, Expr, Literal, Stmt, TypeExpr, UnaryOp};
 use syx_diagnostics::SyxResult;
 use syx_stdlib::{
     default_float_kind, default_integer_kind, from_suffix, int_range, is_float,
@@ -1103,16 +1103,20 @@ impl SemanticAnalyzer {
                     parent,
                     ..Default::default()
                 };
-                for param in params {
+                // P0d: HOF context (`Array.map` / `reduce`) may supply untyped param types.
+                let ctx_params = self.closure_param_tys.clone();
+                for (i, param) in params.iter().enumerate() {
+                    let ty = param.ty.as_ref().map(type_expr_to_id).unwrap_or_else(|| {
+                        ctx_params
+                            .as_ref()
+                            .and_then(|v| v.get(i).cloned())
+                            .unwrap_or(TypeId::Unknown)
+                    });
                     self.define_in_scope(
                         &mut closure_scope,
                         Symbol {
                             name: param.name.clone(),
-                            ty: param
-                                .ty
-                                .as_ref()
-                                .map(type_expr_to_id)
-                                .unwrap_or(TypeId::Unknown),
+                            ty,
                             mutable: false,
                             access: AccessLevel::Internal,
                         },
@@ -1138,8 +1142,20 @@ impl SemanticAnalyzer {
                 } else {
                     match body {
                         syx_ast::ClosureBody::Expr(e) => self.analyze_expr(e),
+                        // P0d: block closures expose last `return` type (HOF U), not Unknown.
                         syx_ast::ClosureBody::Block(stmts) => match self.analyze_block(stmts) {
-                            Ok(()) => Ok(TypeId::Unknown),
+                            Ok(()) => {
+                                let ret_ty = stmts.iter().rev().find_map(|s| match s {
+                                    Stmt::Return {
+                                        value: Some(v), ..
+                                    } => self
+                                        .expr_types
+                                        .get(&crate::expr_span_start(v))
+                                        .cloned(),
+                                    _ => None,
+                                });
+                                Ok(ret_ty.unwrap_or(TypeId::Unknown))
+                            }
                             Err(e) => Err(e),
                         },
                     }

@@ -4,7 +4,7 @@
 > **状态页：** [`01-project-status.md`](01-project-status.md)  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **分析输入：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-05 · **P0c `[x]`**（D7+D9+D10）；tutorial **26/33**；known-failures **14**；corpus 默认沙箱；**默认下一 = P0d（余债 → M1）**；仍冻结 floor / park-prep / façade。
+> **最近更新：** 2026-12-05 · **P0d `[x]`**（tutorial 33/33）；known-failures **5**；**默认下一 = P0e（examples → M1）**；仍冻结 floor / park-prep / façade；**不**宣称 M1。
 
 ## 0. 时代切换
 
@@ -64,7 +64,7 @@ flowchart TD
 
 | 项 | 内容 |
 |----|------|
-| 落地 | [`scripts/verify_corpus.sh`](../scripts/verify_corpus.sh) + [`corpus-known-failures.txt`](../corpus-known-failures.txt)（**14**）+ [`corpus-skip.txt`](../corpus-skip.txt) + [`corpus-known-failures.count`](../corpus-known-failures.count)；CI job **`Corpus gate`**；**默认沙箱**（D10 已关）+ 每文件超时；需权限文件用 `// syx-run-args:` |
+| 落地 | [`scripts/verify_corpus.sh`](../scripts/verify_corpus.sh) + [`corpus-known-failures.txt`](../corpus-known-failures.txt)（**5**）+ [`corpus-skip.txt`](../corpus-skip.txt) + [`corpus-known-failures.count`](../corpus-known-failures.count)；CI job **`Corpus gate`**；**默认沙箱**（D10 已关）+ 每文件超时；需权限文件用 `// syx-run-args:` |
 | DoD（本窗） | 闸门 required；清单只减不增；`syx --version` = workspace **0.4.3** |
 | 余债 | P0 总验收时 known-failures 须空（skip 除外）；可选 `*.expected` stdout 比对尚未做 |
 
@@ -103,12 +103,23 @@ flowchart TD
 
 **DoD：** tutorial `14/18/20/29/31/33` 绿；`Dog() is Animal` / `is Any` 为 true；空 `import Synchronization` 默认可跑。
 
+### P0d · tutorial 余债 — `[x]`
+
+| 族 | 状态 |
+|----|------|
+| if-let / HOF `_` | **关**：Optional 解包；map/reduce 闭包形参上下文；`+=` 不 Pop |
+| typealias (D13) | **关**：`expand_type_aliases` 于兼容/赋值 |
+| MIR CFG (D12 / switch) | **关**：if-case/switch `JumpIfFalse` successors + 非空 fail 块 |
+| designated init 实参 | **关**：显式 `init` 调用点按形参压栈（≠ 字段 pad） |
+| 清单 | tutorial **33/33**；examples 薄修剪 `deps` / `plugin_demo` |
+
 ### P0 总验收（M1）
 
-- tutorial **33/33**；examples 入口全绿（skip 除外）  
+- tutorial **33/33**（**已达**）；examples 入口全绿（skip 除外）— **余 P0e**  
 - D1–D10 关闭  
 - `corpus` 为 required  
 - 发布 **0.4.3**；CHANGELOG 列回归修复 + Known issues 小节  
+- **本窗不勾 M1**（examples 仍 5 红）
 
 ## 3. P1 —— 结构性收敛（建议 2–5 周 · 语料全绿后）
 
@@ -157,13 +168,13 @@ flowchart TD
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P0c 后 · **P0d**）
+## 7. 立即可执行的前 5 步（P0d 后 · **P0e**）
 
-1. **15** 初始化余债（当前 R003 / inheritInit 次因，≠ 已关 D7 主路径）。  
-2. **06** if-let / **09** MIR026 / **21** MIR084。  
-3. **26** R003 / **32** S004 次因 / **02** D13。  
-4. examples 入口余债（7 项；缺权限用 `// syx-run-args:`，**不**增 KF）。  
-5. 每修一处 → 从 `corpus-known-failures.txt` **删对应行**并下调 `.count`；逼近 M1 33/33。
+1. **HTTP** handler：`Object` vs `HTTPResponse`（`http_server_tool` / `httpserver_demo`）。  
+2. **service_di**：`CyclePing` vs `Object`。  
+3. **codable_associated_enum**：关联值 `_` 洞。  
+4. **comprehensive_demo**：`expected T, found T`（深；可拆）。  
+5. 每修一处 → 删 KF 行并下调 `.count`；全绿后勾 **M1**（仍不跳 P1）。
 
 ## 8. 与冻结 C-* 账本的关系
 

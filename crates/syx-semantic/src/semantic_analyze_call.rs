@@ -7,9 +7,10 @@ use crate::import_resolver::{
 use crate::semantic_analyzer::SemanticAnalyzer;
 use crate::type_checker::check_assignable;
 use crate::{
-    expr_span, is_compatible, is_retired_collection_methodcall, reflect_type_lower,
-    simd_lanes_from_type_name, type_collection_surface, type_expr_to_id, type_id_to_diag_name,
-    type_id_to_name, type_name_to_id, Scope, ScopeError, Symbol, TypeId,
+    expr_span, expr_span_start, is_compatible, is_retired_collection_methodcall, reflect_type_lower,
+    simd_lanes_from_type_name, type_collection_surface, type_expr_to_id,
+    type_expr_to_id_with_aliases, type_id_to_diag_name, type_id_to_name, type_name_to_id, Scope,
+    ScopeError, Symbol, TypeId,
 };
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr, Literal, ParamLabel, UnaryOp};
@@ -1216,6 +1217,12 @@ impl SemanticAnalyzer {
                 };
                 // S1-06: reject mutating methods / Array.append on `let` bindings.
                 self.check_mutating_call_on_immutable(object, &obj_ty, name.as_str(), *span);
+                // P0d: Array HOF before mangled `Array_map`/`Array_reduce` façade params
+                // (those expect opaque Function and skip element contextualization).
+                let array_hof = matches!(
+                    lookup_array_method(name.as_str()),
+                    Some(MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce)
+                ) || name.as_str() == "flatMap";
                 if let Some((elem, role)) = collection_elem {
                     let found = self.analyze_expr_with_expected(&args[0].value, Some(&elem))?;
                     // C-0f: Unknown → ground collection element (same sink as free-fn args).
@@ -1233,6 +1240,50 @@ impl SemanticAnalyzer {
                         Some(&args[0].value),
                         *span,
                     )?;
+                } else if array_hof {
+                    if let TypeId::Array(elem) = &obj_ty {
+                        match lookup_array_method(name.as_str()) {
+                            Some(MethodId::ArrReduce) => {
+                                if let Some(init) = args.first() {
+                                    let _ = self.analyze_expr(&init.value)?;
+                                }
+                                if let Some(clos) = args.get(1) {
+                                    let acc = args
+                                        .first()
+                                        .and_then(|a| {
+                                            self.expr_types
+                                                .get(&expr_span_start(&a.value))
+                                                .cloned()
+                                        })
+                                        .unwrap_or(TypeId::Unknown);
+                                    let prev = self.closure_param_tys.take();
+                                    if matches!(clos.value, Expr::Closure { .. }) {
+                                        self.closure_param_tys =
+                                            Some(vec![acc, elem.as_ref().clone()]);
+                                    }
+                                    let t = self.analyze_expr(&clos.value);
+                                    self.closure_param_tys = prev;
+                                    t?;
+                                }
+                            }
+                            _ => {
+                                for arg in args {
+                                    let prev = self.closure_param_tys.take();
+                                    if matches!(arg.value, Expr::Closure { .. }) {
+                                        self.closure_param_tys =
+                                            Some(vec![elem.as_ref().clone()]);
+                                    }
+                                    let t = self.analyze_expr(&arg.value);
+                                    self.closure_param_tys = prev;
+                                    t?;
+                                }
+                            }
+                        }
+                    } else {
+                        for arg in args {
+                            self.analyze_expr(&arg.value)?;
+                        }
+                    }
                 } else {
                     let mangled = match &obj_ty {
                         TypeId::Named(t) => Some(SmolStr::new(format!("{t}_{name}"))),
@@ -1359,14 +1410,16 @@ impl SemanticAnalyzer {
                     }
                 }
                 // Array.map: result Array<U> from transform closure result type.
+                // Args already analyzed above (P0d contextual params for closures).
                 if matches!(lookup_array_method(name.as_str()), Some(MethodId::ArrMap)) {
                     if matches!(obj_ty, TypeId::Array(_)) {
                         let u = match args.first() {
-                            // Closure *literal* analyze yields body result (HOF U).
-                            // Opaque `Closure` value (param/binding) has no result slot —
-                            // use InferenceVar so `arr.map(f)` stays soft (P0b D6).
                             Some(arg) => {
-                                let t = self.analyze_expr(&arg.value)?;
+                                let t = self
+                                    .expr_types
+                                    .get(&expr_span_start(&arg.value))
+                                    .cloned()
+                                    .unwrap_or(TypeId::Unknown);
                                 match t {
                                     TypeId::Named(ref n) if n.as_str() == "Closure" => {
                                         TypeId::InferenceVar
@@ -1383,7 +1436,11 @@ impl SemanticAnalyzer {
                 if name.as_str() == "flatMap" {
                     if matches!(obj_ty, TypeId::Array(_)) {
                         let r = match args.first() {
-                            Some(arg) => self.analyze_expr(&arg.value)?,
+                            Some(arg) => self
+                                .expr_types
+                                .get(&expr_span_start(&arg.value))
+                                .cloned()
+                                .unwrap_or(TypeId::Unknown),
                             None => TypeId::Unknown,
                         };
                         return Ok(match r {
@@ -1399,7 +1456,11 @@ impl SemanticAnalyzer {
                 ) {
                     if matches!(obj_ty, TypeId::Array(_)) {
                         let u = match args.first() {
-                            Some(arg) => self.analyze_expr(&arg.value)?,
+                            Some(arg) => self
+                                .expr_types
+                                .get(&expr_span_start(&arg.value))
+                                .cloned()
+                                .unwrap_or(TypeId::Unknown),
                             None => TypeId::Unknown,
                         };
                         return Ok(u);
@@ -1486,12 +1547,19 @@ impl SemanticAnalyzer {
 
     pub(crate) fn infer_pattern_type(&self, pattern: &Expr) -> SyxResult<TypeId> {
         match pattern {
-            Expr::Ident { name, .. } => Ok(self
-                .scope
-                .lookup(name)
-                .or_else(|| self.globals.get(name))
-                .map(|s| s.ty.clone())
-                .unwrap_or(TypeId::Unknown)),
+            // P0d: `if let v = x` / `guard let` bind the unwrapped Optional payload.
+            Expr::Ident { name, .. } => {
+                let ty = self
+                    .scope
+                    .lookup(name)
+                    .or_else(|| self.globals.get(name))
+                    .map(|s| s.ty.clone())
+                    .unwrap_or(TypeId::Unknown);
+                Ok(match ty {
+                    TypeId::Optional(inner) => *inner,
+                    other => other,
+                })
+            }
             Expr::Member { object, name, .. } => {
                 if let Expr::Ident { name: obj_name, .. } = object.as_ref() {
                     if let Some(sym) = self
@@ -1535,6 +1603,8 @@ impl SemanticAnalyzer {
         name: &str,
         span: syx_diagnostics::Span,
     ) -> SyxResult<()> {
+        let expected = self.expand_type_aliases(&expected);
+        let found = self.expand_type_aliases(&found);
         if let (TypeId::Named(base), TypeId::Named(sub)) = (&expected, &found) {
             if self.is_subclass_of(sub.as_str(), base.as_str()) {
                 return Ok(());
@@ -1934,19 +2004,52 @@ impl SemanticAnalyzer {
         self.analyze_expr(expr)
     }
 
+    /// P0d D13: expand top-level `typealias` names before compatibility.
+    pub(crate) fn expand_type_aliases(&self, ty: &TypeId) -> TypeId {
+        match ty {
+            TypeId::Named(n) => {
+                if let Some(alias) = self.type_aliases.get(n) {
+                    return self.expand_type_aliases(&type_expr_to_id_with_aliases(
+                        alias,
+                        &self.type_aliases,
+                    ));
+                }
+                ty.clone()
+            }
+            TypeId::Optional(inner) => {
+                TypeId::Optional(Box::new(self.expand_type_aliases(inner)))
+            }
+            TypeId::Array(inner) => TypeId::Array(Box::new(self.expand_type_aliases(inner))),
+            TypeId::Set(inner) => TypeId::Set(Box::new(self.expand_type_aliases(inner))),
+            TypeId::Reference(inner) => {
+                TypeId::Reference(Box::new(self.expand_type_aliases(inner)))
+            }
+            TypeId::MutReference(inner) => {
+                TypeId::MutReference(Box::new(self.expand_type_aliases(inner)))
+            }
+            TypeId::Dictionary { key, value } => TypeId::Dictionary {
+                key: Box::new(self.expand_type_aliases(key)),
+                value: Box::new(self.expand_type_aliases(value)),
+            },
+            other => other.clone(),
+        }
+    }
+
     pub(crate) fn is_compatible(&self, expected: &TypeId, found: &TypeId) -> bool {
-        if is_compatible(expected, found) {
+        let expected = self.expand_type_aliases(expected);
+        let found = self.expand_type_aliases(found);
+        if is_compatible(&expected, &found) {
             return true;
         }
-        if self.type_satisfies_as_protocol_bound(expected, found) {
+        if self.type_satisfies_as_protocol_bound(&expected, &found) {
             return true;
         }
-        if let (TypeId::Named(base), TypeId::Named(sub)) = (expected, found) {
+        if let (TypeId::Named(base), TypeId::Named(sub)) = (&expected, &found) {
             if self.is_subclass_of(sub.as_str(), base.as_str()) {
                 return true;
             }
         }
-        if let (TypeId::Array(a), TypeId::Array(b)) = (expected, found) {
+        if let (TypeId::Array(a), TypeId::Array(b)) = (&expected, &found) {
             return self.is_compatible(a, b) || self.type_satisfies_as_protocol_bound(a, b);
         }
         false

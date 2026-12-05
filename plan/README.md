@@ -8,7 +8,7 @@
 
 | 文件 | 用途 |
 |------|------|
-| [01-project-status.md](01-project-status.md) | **当前整体状态**（语料指标驱动；~2.4/5；tutorial 26/33） |
+| [01-project-status.md](01-project-status.md) | **当前整体状态**（语料指标驱动；~2.5/5；tutorial 33/33） |
 | [02-improvement-roadmap.md](02-improvement-roadmap.md) | **活 backlog**（P0 止血 → P1 结构 → P2 文档 → P3 能力） |
 | [03-maintainer-harness-governance.md](03-maintainer-harness-governance.md) | **语料闸门 + 证据链治理**（C-9 已归档；对接 P0-1） |
 | [ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md) | **2026-12 系统分析**（D1–D10 / 附录复现；本轮整合输入） |
@@ -41,4 +41,4 @@
 6. **不要**在 `archive/*-ledger.md` 上继续当 backlog 打勾。  
 7. 开新窗口：引用 `02` 的 **P0-*** ID；需要施工步骤时再建 `.cursor/plans/*.plan.md`。
 
-**当前提示：** **P0c 已关**（D7+D9+D10）；**默认下一 = P0d（余债 → M1）**。workspace **0.4.3**；tutorial **26/33**；corpus known-failures **14**。冻结新 floor / park-prep / façade。C-* / C-0e unpark / MethodId GA / JIT 扩面 / 产品伞仍 park。
+**当前提示：** **P0d 已关**（tutorial 余债）；**默认下一 = P0e（examples → M1）**。workspace **0.4.3**；tutorial **33/33**；corpus known-failures **5**。冻结新 floor / park-prep / façade。C-* / C-0e unpark / MethodId GA / JIT 扩面 / 产品伞仍 park。不宣称 M1。

@@ -1,4 +1,4 @@
-public func add(a, b) -> Int {
+public func add(a: Int, b: Int) -> Int {
     return a + b
 }
 

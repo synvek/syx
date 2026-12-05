@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- fix (P0d): if-let Optional unwrap + MIR StoreLocal/ValueNe; Array map/reduce closure param context; typealias expand; designated class init call-site args (≠ field pad); if-case/switch CFG links; CompoundAssign no Pop; tutorial **33/33**
 - fix (P0c): subclass empty ctor pads via `merged_class_fields` + `lookup_field_default` (D7); `TypeMetadata.parent` + runtime `is`/`as?` upcast/`Any` (D9); S024 only at user call sites, corpus default sandbox restored (D10); `tutorial/14`/`20` green
 - fix (P0b2): generic struct/data-class ctor instantiate (`generic_type_ctors` + subst); `tutorial/24` green; struct `: Proto` kept in AST/parser → `type_conformances` (existential / `Array<Proto>`)
 - fix (P0b): data class memberwise init labels (`ParamLabel::Same`, book `Point(x:y:)`); closure→`Closure` on return/args; `Array.map(f)` opaque Closure → soft `InferenceVar` U

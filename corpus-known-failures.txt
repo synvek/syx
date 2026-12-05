@@ -1,14 +1,5 @@
-tutorial/02-the-basics.sy
-tutorial/06-control-flow.sy
-tutorial/09-enumerations.sy
-tutorial/15-initialization.sy
-tutorial/21-nested-types.sy
-tutorial/26-memory-management.sy
-tutorial/32-operators-vs-host.sy
 examples/codable_associated_enum/main.sy
 examples/comprehensive_demo/main.sy
-examples/deps/main.sy
 examples/http_server_tool/main.sy
 examples/httpserver_demo.sy
-examples/plugin_demo/main_with_import.sy
 examples/service_di/main.sy

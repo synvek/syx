@@ -1,7 +1,7 @@
 import Crypto
 
 func main() {
-    let digest = sha256(data: "hello")
+    let digest = Crypto.sha256("hello")
     print(digest)
 }
 

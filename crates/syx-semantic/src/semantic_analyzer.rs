@@ -140,6 +140,8 @@ pub struct SemanticAnalyzer {
     pub(crate) current_type_params: HashSet<SmolStr>,
     /// C-0a: parameter names with no type annotation in the current function body.
     pub(crate) current_untyped_params: HashSet<SmolStr>,
+    /// P0d: contextual types for untyped closure params (e.g. `Array.map` element).
+    pub(crate) closure_param_tys: Option<Vec<TypeId>>,
     /// Phase 20: `@MainActor` async mutable locals in scope.
     pub(crate) main_actor_mutable_locals: HashSet<SmolStr>,
     /// Phase 20: snapshot of mutable locals at the last `await` in `@MainActor` async fn.
