@@ -836,14 +836,14 @@ impl SemanticAnalyzer {
                         .collect();
                     self.dataclass_fields
                         .insert(name.clone(), field_types.clone());
-                    // C-0o: DataClass memberwise ctor params (≠ Module.Type / C-0a+).
-                    // Positional surface `P(3, 4)` — Omitted labels (≠ Struct Same).
+                    // DataClass memberwise ctor labels match Struct / book `Point(x:y:)`.
+                    // (Was C-0o Omitted → labeled calls S042; P0b D4 restores Same.)
                     let init_name = SmolStr::new(format!("{name}_init"));
                     self.function_param_labels.insert(
                         init_name.clone(),
                         field_types
                             .iter()
-                            .map(|(f, _)| (ParamLabel::Omitted, f.clone()))
+                            .map(|(f, _)| (ParamLabel::Same, f.clone()))
                             .collect(),
                     );
                     self.function_params.insert(

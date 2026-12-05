@@ -1,3 +1,4 @@
+// syx-run-args: --no-permission-sandbox
 // =============================================================================
 // tutorial/07-functions.sy
 // Corresponds to Chapter 7 "Functions" of the *SYX Language Guide*

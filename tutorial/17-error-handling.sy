@@ -1,3 +1,4 @@
+// syx-run-args: --no-permission-sandbox
 // =============================================================================
 // tutorial/17-error-handling.sy
 // Corresponds to Chapter 17 "Error Handling" of the *SYX Language Guide*

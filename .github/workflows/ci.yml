@@ -349,6 +349,39 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  # P0a / SYX-QUAL-001: tutorial + examples corpus (known-failures only shrink).
+  test-corpus:
+    name: Corpus gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [fmt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release syx
+        run: cargo build -p syx-cli --release
+      - name: Verify corpus (known-failures monotonic)
+        run: |
+          set -euo pipefail
+          SYX=./target/release/syx bash scripts/verify_corpus.sh | tee /tmp/syx-corpus.out
+      - name: Summarize corpus failures
+        if: failure()
+        run: |
+          {
+            echo "## Corpus gate"
+            echo '```'
+            rg -n 'UNEXPECTED|STALE|FAIL |corpus_gate' /tmp/syx-corpus.out | tail -80 || tail -80 /tmp/syx-corpus.out
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: corpus-gate-log
+          path: /tmp/syx-corpus.out
+          retention-days: 7
+          if-no-files-found: warn
+
   # Aggregator keeps the historical required check name "Core driver".
   test-driver:
     name: Core driver
@@ -358,9 +391,10 @@ jobs:
       - test-driver-lang
       - test-driver-mir-floor
       - test-driver-concurrency
+      - test-corpus
     steps:
       - name: Required Core driver suites passed
-        run: echo "data+lang+mir_floor+concurrency green"
+        run: echo "data+lang+mir_floor+concurrency+corpus green"
 
   # ---------------------------------------------------------------------------
   # Required: WASM / browser compiler artifacts

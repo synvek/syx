@@ -31,6 +31,7 @@ use crate::mir_lower_expr_ternary::lower_expr_ternary;
 use crate::mir_lower_expr_tuple::lower_expr_tuple;
 use crate::mir_lower_expr_type_self::lower_expr_type_self;
 use crate::mir_lower_expr_unary::lower_expr_unary;
+use crate::mir_types::{MirInstr, MirOp};
 use syx_ast::Expr;
 
 pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32) {
@@ -141,6 +142,136 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
         Expr::Super { .. } => {
             lower_expr_super(dest, ctx, block);
         }
-        _ => {}
+        // P0a/D1: force-unwrap — nil → R007 via Throw (align legacy codegen).
+        Expr::ForceUnwrap { expr: inner, .. } => {
+            lower_expr(inner, dest, ctx, block);
+            let cur = ctx.active_block;
+            let trap = ctx.fresh_block();
+            let end = ctx.fresh_block();
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::JumpIfNil(trap),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(end),
+                    span: None,
+                },
+            );
+            ctx.link(cur, trap);
+            ctx.link(cur, end);
+            // JumpIfNil already popped nil; Throw needs a payload → R007.
+            ctx.emit(
+                trap,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(
+                        "Unexpectedly found nil while unwrapping an Optional value".into(),
+                    ),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                trap,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Throw,
+                    span: None,
+                },
+            );
+            ctx.active_block = end;
+        }
+        // P0a/D2: optional chain `obj?.name` — nil object → nil; else ObjectGet.
+        // Dup before JumpIfNil so linear stack floors keep a receiver for ObjectGet
+        // (VM non-nil path also keeps the value; nil path pops the Dup'd copy).
+        Expr::OptionalChain {
+            object, name, ..
+        } => {
+            lower_expr(object, dest, ctx, block);
+            let cur = ctx.active_block;
+            let nil_block = ctx.fresh_block();
+            let end = ctx.fresh_block();
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Dup,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::JumpIfNil(nil_block),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(name.to_string()),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::ObjectGet,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(end),
+                    span: None,
+                },
+            );
+            ctx.link(cur, nil_block);
+            ctx.link(cur, end);
+            // Nil: JumpIfNil popped one copy; drop the Dup'd leftover → ConstNil.
+            ctx.emit(
+                nil_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Pop,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                nil_block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::ConstNil,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                nil_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(end),
+                    span: None,
+                },
+            );
+            ctx.link(nil_block, end);
+            ctx.active_block = end;
+        }
+        // Patterns are not expression values; frontend must not reach here.
+        Expr::TuplePattern { .. } | Expr::VariantPattern { .. } => {
+            unreachable!(
+                "MIR lower_expr: pattern expr must not appear in value position"
+            );
+        }
     }
 }

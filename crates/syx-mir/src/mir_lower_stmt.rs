@@ -565,17 +565,20 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             );
             ctx.link(block, loop_header);
             let cond_reg = ctx.fresh_reg();
+            // P0a: condition lowers must target the header (not stale entry active_block).
+            ctx.active_block = loop_header;
             lower_expr(condition, cond_reg, ctx, loop_header);
+            let cond_end = ctx.active_block;
             ctx.emit(
-                loop_header,
+                cond_end,
                 MirInstr {
                     dest: None,
                     op: MirOp::JumpIfFalse(exit_block),
                     span: None,
                 },
             );
-            ctx.link(loop_header, body_block);
-            ctx.link(loop_header, exit_block);
+            ctx.link(cond_end, body_block);
+            ctx.link(cond_end, exit_block);
             // Same as If: body stmts must see active_block == body entry.
             // Otherwise VarDecl/Print (which store via active_block after ?? fix)
             // emit into the pre-loop block after Jump — dead code, loop locals stay nil.

@@ -59,8 +59,8 @@ fn r20_dataclass_equality_is_structural() {
 data class Point(x: Int, y: Int)
 
 func main() {
-    let p = Point(3, 4)
-    let q = Point(3, 4)
+    let p = Point(x: 3, y: 4)
+    let q = Point(x: 3, y: 4)
     let r = p.copy()
     print(p == q)
     print(p == r)

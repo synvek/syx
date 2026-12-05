@@ -39,11 +39,16 @@ pub(crate) fn lower_expr_call_ident(
         return;
     }
     if name == "print" {
+        // P0a: args like `??` / `!` / `?.` split CFG — continue from active_block.
+        let mut block = block;
         if !lower_args_early {
             for arg in args {
                 let r = ctx.fresh_reg();
                 lower_expr(&arg.value, r, ctx, block);
+                block = ctx.active_block;
             }
+        } else {
+            block = ctx.active_block;
         }
         for _ in args {
             ctx.emit(
@@ -55,6 +60,7 @@ pub(crate) fn lower_expr_call_ident(
                 },
             );
         }
+        ctx.active_block = block;
         return;
     }
     if name == "reflect" {

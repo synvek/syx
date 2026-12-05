@@ -1,6 +1,6 @@
 # plan/ — SYX 规划与状态 SSOT
 
-本目录是 **维护者规划主入口**。当前活轨道 = **收敛期（C-*)**。用户面向文档仍在 `docs/` 与 `books/`。
+本目录是 **维护者规划主入口**。当前活轨道 = **可用性恢复期（P0–P3）**。用户面向文档仍在 `docs/` 与 `books/`。
 
 > **plan-001（开源清理）：** 窗账本 / tip / `.cursor/plans` 迁往**内部私有兄弟仓**（`ledger/`）。本仓保留 [`plan-001-cleanup.md`](plan-001-cleanup.md) 与 [`cleanup-manifest/`](cleanup-manifest/)；**冻结**新增 `qs1_*_first_slice` 与功能窗 tip bump。双仓政策见 [`docs/dual-repo.md`](../docs/dual-repo.md)。
 
@@ -8,14 +8,13 @@
 
 | 文件 | 用途 |
 |------|------|
-| [01-project-status.md](01-project-status.md) | **当前整体状态**（收敛期；~2.5/5 研究型 beta） |
-| [02-improvement-roadmap.md](02-improvement-roadmap.md) | **活 backlog**（收敛期 C-*；默认下一见该文件页眉，**非** C-2b-6） |
-| [03-maintainer-harness-governance.md](03-maintainer-harness-governance.md) | **C-9 `[x]`**：credibility meta / census → `plan/harness/`；公开 CI = lang + mir_floor |
-| [harness/](harness/) | 维护者 census 脚本/文档与 meta 合约（不进公开默认 `cargo test`） |
+| [01-project-status.md](01-project-status.md) | **当前整体状态**（语料指标驱动；~2.1/5；tutorial 10/33） |
+| [02-improvement-roadmap.md](02-improvement-roadmap.md) | **活 backlog**（P0 止血 → P1 结构 → P2 文档 → P3 能力） |
+| [03-maintainer-harness-governance.md](03-maintainer-harness-governance.md) | **语料闸门 + 证据链治理**（C-9 已归档；对接 P0-1） |
+| [ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md) | **2026-12 系统分析**（D1–D10 / 附录复现；本轮整合输入） |
+| [harness/](harness/) | 维护者 census 脚本/文档（不进公开默认 `cargo test`） |
 | [syx-status-final-report.md](syx-status-final-report.md) | 外部只读审计输入（2026-11） |
-| [todo-003.md](todo-003.md) | Swift 对齐分析底稿（历史输入） |
-| [topics/](topics/) | 短专题：JIT、MIR/AOT、GC、profiles、HostFn、LLVM、插件 ABI v2 |
-| [archive/](archive/) | 冻结历史：M0–M4、Wave、可信度 0→4、**SA/R/U 全账**、[`window-plans/`](archive/window-plans/) |
+| [archive/](archive/) | 冻结历史：C-* 收敛期全账、SA/R/U、可信度、Wave… |
 
 产品名：**SYX**（sy-ex）；源扩展名 **`.sy`**；工程清单 **`syx.toml`**。
 
@@ -23,25 +22,23 @@
 
 | 位置 | 角色 |
 |------|------|
-| `plan/` | 活规划与状态（**C-***） |
+| `plan/` | 活规划与状态（**P0–P3**） |
+| `plan/archive/02-improvement-roadmap-convergence-c-star-ledger.md` | 收敛期 C-* 全账（冻结） |
 | `plan/archive/02-improvement-roadmap-sa-r-u-ledger.md` | SA-0…R-49 + U-0…U-40 详账（冻结） |
-| `plan/archive/01-project-status-pre-convergence.md` | 收敛前 `01` 快照 |
-| `plan/archive/*-pre-w559-ledger.md` | Wave A/B 逐窗详账（冻结） |
-| `plan/archive/window-plans/` | 历史 `.cursor/plans` 窗草稿 |
+| `plan/archive/03-maintainer-harness-governance-c9.md` | C-9 证据链原稿（冻结） |
 | `docs/adr/` | 绑定架构决议 |
 | `books/shared/implementation-status.md` | 能力现状表 |
-| `docs/*` | 技术/使用说明 |
 | `docs/gates/` | 工程闸门契约 |
-| `plan/archive/gates/` | 已退役闸门契约 |
 | `.cursor/plans/` | 当前窗施工草稿（**不**替代本目录勾选） |
 
 ## 如何更新
 
-1. 勾选 [02-improvement-roadmap.md](02-improvement-roadmap.md) 对应 **C-*** ID。  
-2. 冻结/成熟度变了 → 改 [01-project-status.md](01-project-status.md)。  
-3. 对外能力变了 → 同步 `implementation-status.md` + `capabilities.toml`。  
-4. 方向变更 → 先 `docs/adr/`，再改 `02`。  
-5. **不要**在 `archive/*-ledger.md` 上继续当 backlog 打勾。  
-6. 开新窗口：引用 `02` 的 **C-*** ID；需要施工步骤时再建 `.cursor/plans/*.plan.md`。
+1. 勾选 [02-improvement-roadmap.md](02-improvement-roadmap.md) 对应 **P0/P1…** ID。  
+2. 语料数字或成熟度变了 → 改 [01-project-status.md](01-project-status.md)（附 corpus 输出）。  
+3. 闸门/分桶规则变了 → 改 [03-maintainer-harness-governance.md](03-maintainer-harness-governance.md)。  
+4. 对外能力变了 → 同步 `implementation-status.md` + `capabilities.toml`。  
+5. 方向变更 → 先 `docs/adr/`，再改 `02`。  
+6. **不要**在 `archive/*-ledger.md` 上继续当 backlog 打勾。  
+7. 开新窗口：引用 `02` 的 **P0-*** ID；需要施工步骤时再建 `.cursor/plans/*.plan.md`。
 
-**当前提示：** **C-0u `[x]`**；**C-0a+ prep ready**（[`docs/adr/unknown-object-soft-arm.md`](../docs/adr/unknown-object-soft-arm.md)；仍 park）。**C-9 `[x]`**：[`harness/`](harness/)；公开 CI = `lang` + `mir_floor`；3600/1700。产品默认下一 = **C-0a+ 开刀候选**（C-0e park；C-3/C-5 `[~]`；成熟度 ~2.6/5）。U-41+ / JIT / SyxHost / 真 CallSuper / 产品伞 / Foundation 仍 park。
+**当前提示：** **P0a 已关**；**默认下一 = P0b（D4…）**。workspace **0.4.2**；tutorial **11/33**；corpus known-failures **53**。冻结新 floor / park-prep / façade。C-* / C-0e unpark / MethodId GA / JIT 扩面 / 产品伞仍 park。

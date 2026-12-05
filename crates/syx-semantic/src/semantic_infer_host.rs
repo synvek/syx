@@ -383,8 +383,10 @@ impl SemanticAnalyzer {
             if i < type_args.len() && type_args[i].as_str() == "Unknown" {
                 if let Some(ty) = self.expr_types.get(&expr_span_start(&arg.value)) {
                     // Prefer element of `Array<T>` / `Set<T>` when binding a lone type param.
+                    // Opaque Closure has no result slot (P0b D6) — leave Unknown for later fill.
                     type_args[i] = match ty {
                         TypeId::Array(inner) | TypeId::Set(inner) => type_id_to_name(inner),
+                        TypeId::Named(n) if n.as_str() == "Closure" => SmolStr::new("Unknown"),
                         other => type_id_to_name(other),
                     };
                 } else {
@@ -422,9 +424,18 @@ impl SemanticAnalyzer {
                 }
             }
         }
-        if type_args.iter().any(|t| t.as_str() == "Unknown")
-            && args.iter().any(|a| matches!(a.value, Expr::Closure { .. }))
-        {
+        let has_closure_arg = args.iter().any(|a| {
+            matches!(a.value, Expr::Closure { .. })
+                || matches!(&a.value, Expr::Ident { name, .. } if {
+                    self.scope
+                        .lookup(name)
+                        .or_else(|| self.globals.get(name))
+                        .is_some_and(|s| {
+                            matches!(&s.ty, TypeId::Named(n) if n.as_str() == "Closure")
+                        })
+                })
+        });
+        if type_args.iter().any(|t| t.as_str() == "Unknown") && has_closure_arg {
             let int_name = SmolStr::new(if cfg!(target_pointer_width = "64") {
                 "Int64"
             } else {
@@ -460,7 +471,16 @@ impl SemanticAnalyzer {
                 .scope
                 .lookup(name)
                 .or_else(|| self.globals.get(name))
-                .map(|s| type_id_to_name(&s.ty))
+                .map(|s| {
+                    let n = type_id_to_name(&s.ty);
+                    // Opaque `Closure` has no result slot — keep HOF U Unknown so
+                    // `arr.map(f)` does not become `Array<Closure>` (P0b D6).
+                    if n.as_str() == "Closure" {
+                        SmolStr::new("Unknown")
+                    } else {
+                        n
+                    }
+                })
                 .unwrap_or_else(|| SmolStr::new("Unknown")),
             Expr::Array { elements, .. } => {
                 let elem = elements

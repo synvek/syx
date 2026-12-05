@@ -1,3 +1,4 @@
+// syx-run-args: --no-permission-sandbox
 // =============================================================================
 // tutorial/08-closures.sy
 // Corresponds to Chapter 8 "Closures" of the *SYX Language Guide*

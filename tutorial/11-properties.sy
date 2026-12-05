@@ -1,3 +1,4 @@
+// syx-run-args: --no-permission-sandbox
 // =============================================================================
 // tutorial/11-properties.sy
 // Corresponds to Chapter 11 "Properties" of the *SYX Language Guide*

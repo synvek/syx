@@ -27,36 +27,42 @@ pub(crate) fn lower_expr_binary(
     if *op == BinOp::NilCoalesce {
         // JumpIfNil pops on nil and preserves the value when non-nil —
         // no Dup/Pop pair (that left a stale stack slot on the Some path).
+        // P0a/D3: continue from active_block after LHS; link both JumpIfNil and
+        // fallthrough Jump targets (MIR084).
         lower_expr(left, dest, ctx, block);
+        let cur = ctx.active_block;
         let right_block = ctx.fresh_block();
         let end_block = ctx.fresh_block();
         ctx.emit(
-            block,
+            cur,
             MirInstr {
                 dest: None,
                 op: MirOp::JumpIfNil(right_block),
                 span: None,
             },
         );
-        ctx.link(block, end_block);
         ctx.emit(
-            block,
+            cur,
             MirInstr {
                 dest: None,
                 op: MirOp::Jump(end_block),
                 span: None,
             },
         );
+        ctx.link(cur, right_block);
+        ctx.link(cur, end_block);
+        ctx.active_block = right_block;
         lower_expr(right, dest, ctx, right_block);
+        let right_end = ctx.active_block;
         ctx.emit(
-            right_block,
+            right_end,
             MirInstr {
                 dest: None,
                 op: MirOp::Jump(end_block),
                 span: None,
             },
         );
-        ctx.link(right_block, end_block);
+        ctx.link(right_end, end_block);
         ctx.active_block = end_block;
         return;
     }
@@ -176,8 +182,14 @@ pub(crate) fn lower_expr_binary(
         ctx.active_block = end_block;
         return;
     }
+    // P0a: sync active_block to the intended emit block (while/if pass header ids
+    // while active may still be the pre-jump block). LHS may then split CFG
+    // (`!` / `?.` / nested `??`); continue from active_block after each side.
+    ctx.active_block = block;
     lower_expr(left, dest, ctx, block);
-    lower_expr(right, dest + 1, ctx, block);
+    let after_left = ctx.active_block;
+    lower_expr(right, dest + 1, ctx, after_left);
+    let cur = ctx.active_block;
     let opaque_eq = expr_is_opaque_operand(left, ctx) || expr_is_opaque_operand(right, ctx);
     let left_ty = infer_object_type_name(left, ctx).unwrap_or_else(|| infer_expr_type_name(left));
     if let Some(op_sym) = binop_operator_symbol(*op) {
@@ -192,13 +204,14 @@ pub(crate) fn lower_expr_binary(
         {
             let fn_name = SmolStr::new(format!("{left_ty}_{op_sym}"));
             ctx.emit(
-                block,
+                cur,
                 MirInstr {
                     dest: Some(dest),
                     op: MirOp::Call(fn_name),
                     span: None,
                 },
             );
+            ctx.active_block = cur;
             return;
         }
     }
@@ -227,13 +240,14 @@ pub(crate) fn lower_expr_binary(
                 },
             };
             ctx.emit(
-                block,
+                cur,
                 MirInstr {
                     dest: Some(dest),
                     op: mir_op,
                     span: None,
                 },
             );
+            ctx.active_block = cur;
             return;
         }
     }
@@ -273,11 +287,12 @@ pub(crate) fn lower_expr_binary(
         BinOp::NilCoalesce => unreachable!(),
     };
     ctx.emit(
-        block,
+        cur,
         MirInstr {
             dest: Some(dest),
             op: mir_op,
             span: None,
         },
     );
+    ctx.active_block = cur;
 }

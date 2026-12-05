@@ -1,3 +1,4 @@
+// syx-run-args: --no-permission-sandbox
 // =============================================================================
 // tutorial/10-structures-and-classes.sy
 // Corresponds to Chapter 10 "Structures and Classes" of the *SYX Language Guide*
@@ -109,14 +110,14 @@ func demoClassRefs() {
 }
 
 func demoDataClass() {
-    let u1 = User(1, "Alice", "alice")
+    let u1 = User(id: 1, name: "Alice", email: "alice")
     let u3 = u1.copy()
     print(u1.description)
     print(u3.description)
     // note: == synthesis for multi-field data class may be missing on the syx run path; demonstrate with description / ===.
     print(u1 === u3)
 
-    let p1 = Point2D(3, 4)
+    let p1 = Point2D(x: 3, y: 4)
     let p2 = p1.copy()
     print(p1.description)
     print(p2.description)

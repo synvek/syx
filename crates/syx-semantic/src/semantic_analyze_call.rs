@@ -1234,8 +1234,18 @@ impl SemanticAnalyzer {
                 if matches!(lookup_array_method(name.as_str()), Some(MethodId::ArrMap)) {
                     if matches!(obj_ty, TypeId::Array(_)) {
                         let u = match args.first() {
-                            // Re-analyze: Closure expr type is its result (annotation / expr body).
-                            Some(arg) => self.analyze_expr(&arg.value)?,
+                            // Closure *literal* analyze yields body result (HOF U).
+                            // Opaque `Closure` value (param/binding) has no result slot —
+                            // use InferenceVar so `arr.map(f)` stays soft (P0b D6).
+                            Some(arg) => {
+                                let t = self.analyze_expr(&arg.value)?;
+                                match t {
+                                    TypeId::Named(ref n) if n.as_str() == "Closure" => {
+                                        TypeId::InferenceVar
+                                    }
+                                    other => other,
+                                }
+                            }
                             None => TypeId::Unknown,
                         };
                         return Ok(TypeId::Array(Box::new(u)));
@@ -1664,6 +1674,18 @@ impl SemanticAnalyzer {
         expr: &Expr,
         expected: Option<&TypeId>,
     ) -> SyxResult<TypeId> {
+        // P0b D6: under `: Closure` / `(T)->U` (encoded as Named("Closure")), a
+        // closure literal is the callable itself — not its body result / Unknown.
+        if let Some(TypeId::Named(n)) = expected {
+            if n.as_str() == "Closure" {
+                if matches!(expr, Expr::Closure { .. }) {
+                    let _ = self.analyze_expr(expr)?;
+                    let ty = TypeId::Named(SmolStr::new("Closure"));
+                    self.record_expr_type(expr, ty.clone());
+                    return Ok(ty);
+                }
+            }
+        }
         if let Some(TypeId::Named(n)) = expected {
             if n.as_str() == "Object" {
                 if let Expr::Literal {

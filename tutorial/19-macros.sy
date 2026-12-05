@@ -1,3 +1,4 @@
+// syx-run-args: --no-permission-sandbox
 // =============================================================================
 // tutorial/19-macros.sy
 // Corresponds to Chapter 19 "Macros" of the *SYX Language Guide*

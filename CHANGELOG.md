@@ -1,3 +1,8 @@
+### SYX 0.4.3
+- fix (P0b): data class memberwise init labels (`ParamLabel::Same`, book `Point(x:y:)`); closure→`Closure` on return/args; `Array.map(f)` opaque Closure → soft `InferenceVar` U
+- chore (P0b): corpus gate defaults `--no-permission-sandbox` until D10; per-file timeout; known-failures shrink-only
+- fix: optional trio MIR lower — `??` CFG successors, `!` → R007 on nil, `?.` ObjectGet; delete `lower_expr` wildcard swallow; corpus gate (`scripts/verify_corpus.sh`, CI required; known-failures monotonic)
+
 ### SYX 0.4.2
 - fix: integer literal / `Group` / Unary Neg static gates on assign & forced `as` (S011/S004); assign float-Group Double→integer **S004** (mirror cast); MIR Group/Unary infer so in-range casts use NumericCast (≠ TypeCast R003; as?/variable R003 intact; integer narrowing GA still park)
 - fix: SyxHost façade honesty batches — SIMD + same-shape clusters (str/dns/array/regex/bytes/channel/bigint/math/`f32_*`/sql/task/synui/testing/…); Sendable assign; wasm 46/46

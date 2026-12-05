@@ -1,3 +1,4 @@
+// syx-run-args: --no-permission-sandbox
 // =============================================================================
 // tutorial/16-deinitialization.sy
 // Corresponds to Chapter 16 "Deinitialization" of the *SYX Language Guide*

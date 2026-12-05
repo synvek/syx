@@ -176,7 +176,14 @@ impl SemanticAnalyzer {
             Stmt::Return { value, span } => {
                 // C-0b: declared return type must accept the returned expression (S004).
                 if let Some(v) = value {
-                    let found = self.analyze_expr(v)?;
+                    // Closure expr analyze returns body result (HOF); return sites need
+                    // the callable surface type (P0b D6 — mirror let/global remap).
+                    let found = if matches!(v, Expr::Closure { .. }) {
+                        let _ = self.analyze_expr(v)?;
+                        TypeId::Named(SmolStr::new("Closure"))
+                    } else {
+                        self.analyze_expr(v)?
+                    };
                     self.check_return_lifetime(v);
                     if let Expr::Borrow { expr, .. } = v {
                         if let Expr::Ident { name, .. } = expr.as_ref() {

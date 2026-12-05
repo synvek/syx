@@ -1,3 +1,4 @@
+// syx-run-args: --no-permission-sandbox
 // =============================================================================
 // tutorial/30-advanced-operators.sy
 // Advanced operators: bitwise, identity, ranges, nil-coalescing, compound assign.

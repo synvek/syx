@@ -80,8 +80,8 @@ fn r21_data_class_members_agree_across_paths() {
 data class Point(x: Int, y: Int)
 
 func main() {
-    let p = Point(3, 4)
-    let q = Point(3, 4)
+    let p = Point(x: 3, y: 4)
+    let q = Point(x: 3, y: 4)
     print(p.x)
     print(p == q)
     print(p.description)
