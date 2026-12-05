@@ -62,8 +62,8 @@ func runStructsClasses() -> (Int, Int, Int) {
     let t = ScToken(value: "abc")
     check("final_class", t.value == "abc")
 
-    // data class 构造与字段（合成 init 要位置实参；== 见 macros）
-    let u1 = ScUser("A", 30)
+    // data class 构造与字段（合成 init Same 标签；== 见 macros）
+    let u1 = ScUser(name: "A", age: 30)
     check("data_class_field", u1.name == "A")
     check("data_class_field_age", u1.age == 30)
     skipCase("data_class_eq", "@Equatable 与泛型枚举单态化冲突，见 macros 套件")

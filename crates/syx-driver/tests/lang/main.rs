@@ -75,6 +75,7 @@ mod residual;
 mod operators;
 mod ordered_set_shell;
 mod overflow_wrap;
+mod lazy_codable_gebox;
 mod pilot_mir_op;
 mod polymorphic_base_ref;
 mod property_observers;

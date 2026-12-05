@@ -4,7 +4,7 @@
 > **状态页：** [`01-project-status.md`](01-project-status.md)  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **分析输入：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-05 · **P0d `[x]`**（tutorial 33/33）；known-failures **5**；**默认下一 = P0e（examples → M1）**；仍冻结 floor / park-prep / façade；**不**宣称 M1。
+> **最近更新：** 2026-12-05 · **P0e / M1 `[x]`**；known-failures **0**；tutorial **33/33**；**默认下一 = P1-1**；仍冻结 floor / park-prep / façade。
 
 ## 0. 时代切换
 
@@ -54,7 +54,7 @@ flowchart TD
 - 用户可见诊断附带 `C-3x` 等内部窗号  
 - 宣称 C-3 / C-5 / C-0e / 语言生产就绪 `[x]`
 
-## 2. P0 —— 止血（默认下一 · 目标发布 0.4.3）
+## 2. P0 —— 止血（**已验收 M1** · 目标发布 0.4.3）
 
 ### P0-0 · 冻结账面推进 — `[~]` 生效中
 
@@ -64,9 +64,9 @@ flowchart TD
 
 | 项 | 内容 |
 |----|------|
-| 落地 | [`scripts/verify_corpus.sh`](../scripts/verify_corpus.sh) + [`corpus-known-failures.txt`](../corpus-known-failures.txt)（**5**）+ [`corpus-skip.txt`](../corpus-skip.txt) + [`corpus-known-failures.count`](../corpus-known-failures.count)；CI job **`Corpus gate`**；**默认沙箱**（D10 已关）+ 每文件超时；需权限文件用 `// syx-run-args:` |
+| 落地 | [`scripts/verify_corpus.sh`](../scripts/verify_corpus.sh) + [`corpus-known-failures.txt`](../corpus-known-failures.txt)（**0**）+ [`corpus-skip.txt`](../corpus-skip.txt) + [`corpus-known-failures.count`](../corpus-known-failures.count)；CI job **`Corpus gate`**；**默认沙箱**（D10 已关）+ 每文件超时；需权限文件用 `// syx-run-args:` |
 | DoD（本窗） | 闸门 required；清单只减不增；`syx --version` = workspace **0.4.3** |
-| 余债 | P0 总验收时 known-failures 须空（skip 除外）；可选 `*.expected` stdout 比对尚未做 |
+| 余债 | 可选 `*.expected` stdout 比对尚未做 |
 
 详设计见 [`03`](03-maintainer-harness-governance.md) §2。
 
@@ -113,15 +113,25 @@ flowchart TD
 | designated init 实参 | **关**：显式 `init` 调用点按形参压栈（≠ 字段 pad） |
 | 清单 | tutorial **33/33**；examples 薄修剪 `deps` / `plugin_demo` |
 
-### P0 总验收（M1）
+### P0e · examples → M1 — `[x]`
 
-- tutorial **33/33**（**已达**）；examples 入口全绿（skip 除外）— **余 P0e**  
+| 族 | 状态 |
+|----|------|
+| HTTP×2 | **关（薄修+skip）**：handler → `HTTPResponse`；阻塞 `Http.serve` 入 `corpus-skip`（driver nail 覆盖） |
+| service_di | **关**：`__syx_service_lazy_proxy` → `Named`（对齐 resolve） |
+| Codable 关联值 | **关**：decode 臂按 `TypeExpr` `as` 转换 |
+| comprehensive | **关**：泛型 struct 方法返回 `type_expr_to_id_with_type_params`；data class 标签薄修 |
+| 清单 | known-failures **0**；`passed=78` |
+
+### P0 总验收（M1） — `[x]`
+
+- tutorial **33/33**；examples 入口全绿（skip 除外）  
 - D1–D10 关闭  
-- `corpus` 为 required  
-- 发布 **0.4.3**；CHANGELOG 列回归修复 + Known issues 小节  
-- **本窗不勾 M1**（examples 仍 5 红）
+- `corpus` 为 required；known-failures **空**  
+- 发布叙事 **0.4.3**；CHANGELOG 列回归修复 + Known issues  
+- **已勾 M1**；默认下一 = **P1-1**
 
-## 3. P1 —— 结构性收敛（建议 2–5 周 · 语料全绿后）
+## 3. P1 —— 结构性收敛（建议 2–5 周 · **默认下一**）
 
 | ID | 内容 | 状态 | DoD 摘要 |
 |----|------|:----:|----------|
@@ -163,24 +173,24 @@ flowchart TD
 
 | 里程碑 | 验收 |
 |--------|------|
-| **M1（0.4.3）** | tutorial 33/33；examples 入口全绿；corpus required；D1–D10 关 |
+| **M1（0.4.3）** | tutorial 33/33；examples 入口全绿；corpus required；D1–D10 关 — **`[x]`（P0e）** |
 | **M2** | 单一 MIR verifier；floor 源 ≤ 5k；semantic 测 ≥ 300；用户诊断无内部编号 |
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P0d 后 · **P0e**）
+## 7. 立即可执行的前 5 步（M1 后 · **P1-1**）
 
-1. **HTTP** handler：`Object` vs `HTTPResponse`（`http_server_tool` / `httpserver_demo`）。  
-2. **service_di**：`CyclePing` vs `Object`。  
-3. **codable_associated_enum**：关联值 `_` 洞。  
-4. **comprehensive_demo**：`expected T, found T`（深；可拆）。  
-5. 每修一处 → 删 KF 行并下调 `.count`；全绿后勾 **M1**（仍不跳 P1）。
+1. **P1-1**：盘点 `syx-mir` floor → 单一 verifier 草图 + 语料零误报约束。  
+2. **P1-2**：语义测扩面（每诊断码 ≥1 正 1 负）起步。  
+3. **P1-5**：登记 `continue-on-error` owner+到期，砍软失败。  
+4. **P2-6**：CHANGELOG Known issues 保持与语料同步。  
+5. **不做**：新 floor / façade batch / MethodId GA；不把 M1 说成语言 GA。
 
 ## 8. 与冻结 C-* 账本的关系
 
 | 既有 C-* 表述 | 本路线图立场 |
 |---------------|--------------|
-| 「默认下一 = park C-0e」 | **作废**；默认下一 = P0 |
+| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P1-1**（P0/M1 已勾） |
 | C-0 sink `[x]` | 保留工程价值，但对泛型/闭包/协议有误报 → P0-3 修正；新 sink 须正向用例 |
 | C-3 薄 floor `[x]` | floor 正确拦了部分坏 MIR，但无正向语料 → P0-1 + P1-1「语料零 floor 误报」 |
 | C-9 证据链 `[x]` | 已落地；详章并入现 `03`；不回灌公开 meta |

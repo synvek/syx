@@ -948,9 +948,11 @@ impl SemanticAnalyzer {
                             ..
                         } = member
                         {
+                            // P0e: struct type formals must mark method returns/params as
+                            // GenericParam (fields already use type_expr_to_id_with_type_params).
                             let ret = return_type
                                 .as_ref()
-                                .map(type_expr_to_id)
+                                .map(|ty| type_expr_to_id_with_type_params(ty, type_params))
                                 .unwrap_or(TypeId::Void);
                             // C-0m: struct-body desugared subscript (≠ extension-only C-0k registration).
                             if method.as_str() == "__subscript_get" {
@@ -981,7 +983,9 @@ impl SemanticAnalyzer {
                                         .iter()
                                         .map(|p| {
                                             p.ty.as_ref()
-                                                .map(type_expr_to_id)
+                                                .map(|ty| {
+                                                    type_expr_to_id_with_type_params(ty, type_params)
+                                                })
                                                 .unwrap_or(TypeId::InferenceVar)
                                         })
                                         .collect(),

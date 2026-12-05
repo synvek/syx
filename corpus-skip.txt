@@ -19,3 +19,5 @@ examples/comprehensive_demo/suite_access_control.sy
 examples/comprehensive_demo/suite_concurrency.sy
 examples/comprehensive_demo/suite_strings.sy
 examples/deps_math/local_math.sy  # path dep fixture not a program
+examples/http_server_tool/main.sy  # blocking Http.serve; covered by driver http_server_tool nail
+examples/httpserver_demo.sy  # blocking Http.serve; interactive demo

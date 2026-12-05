@@ -1,6 +1,6 @@
 import Networking
 
-func handle(req) -> Object {
+func handle(req) -> HTTPResponse {
     let path = req.path
     if path == "/health"
     return Http.response(status: 200, body: "ok")
@@ -14,4 +14,3 @@ func main() {
     print(port)
     Http.serve(addr: addr, port: port, handler: "handle")
 }
-

@@ -1,4 +1,6 @@
 ### SYX 0.4.3
+- fix (P0e / M1): HTTP examples → `HTTPResponse`; `__syx_service_lazy_proxy` typed as Named; `@Codable` associated-enum decode casts; generic struct method returns via `type_expr_to_id_with_type_params`; corpus known-failures **0**; blocking `Http.serve` demos → skip (driver nails)
+- Known issues: GeBox ctor still SKIP in comprehensive (param subst); `@Lazy` cycle `tag()` may print nil at runtime; soft CI `continue-on-error` still high
 - fix (P0d): if-let Optional unwrap + MIR StoreLocal/ValueNe; Array map/reduce closure param context; typealias expand; designated class init call-site args (≠ field pad); if-case/switch CFG links; CompoundAssign no Pop; tutorial **33/33**
 - fix (P0c): subclass empty ctor pads via `merged_class_fields` + `lookup_field_default` (D7); `TypeMetadata.parent` + runtime `is`/`as?` upcast/`Any` (D9); S024 only at user call sites, corpus default sandbox restored (D10); `tutorial/14`/`20` green
 - fix (P0b2): generic struct/data-class ctor instantiate (`generic_type_ctors` + subst); `tutorial/24` green; struct `: Proto` kept in AST/parser → `type_conformances` (existential / `Array<Proto>`)

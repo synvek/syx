@@ -816,6 +816,11 @@ impl SemanticAnalyzer {
                 if name.as_str() == "__syx_service_resolve" {
                     return self.analyze_service_resolve(args, *span);
                 }
+                // P0e: `@Lazy` field Autowired injects `__syx_service_lazy_proxy("T")`;
+                // type as Named(T) like typed resolve (≠ Object → MemberAssign S004).
+                if name.as_str() == "__syx_service_lazy_proxy" {
+                    return self.analyze_service_resolve(args, *span);
+                }
                 if name.as_str() == "__syx_service_resolve_dynamic" {
                     if let Some(arg) = args.first() {
                         self.analyze_expr(&arg.value)?;

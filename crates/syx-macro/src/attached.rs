@@ -976,9 +976,17 @@ fn synthesize_enum_codable(
                 "  if (obj.__tag == \"{case}\") {{ return {type_name}.{case}() }}"
             ));
         } else {
+            // P0e: JSON bag members type as `_`; cast to associated payload types
+            // so enum case ctors do not trip check_unknown_to_ground_sink (S004).
             let args: Vec<String> = fields
                 .iter()
-                .map(|(f, _)| format!("{f}: obj.{f}"))
+                .map(|(f, ty)| {
+                    let cast = match ty {
+                        TypeExpr::Named { name, .. } => name.as_str(),
+                        _ => "Object",
+                    };
+                    format!("{f}: (obj.{f} as {cast})")
+                })
                 .collect();
             decode_arms.push(format!(
                 "  if (obj.__tag == \"{case}\") {{ return {type_name}.{case}({}) }}",

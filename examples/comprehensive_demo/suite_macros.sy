@@ -1,6 +1,6 @@
 // suite_macros.sy — 内置 derive 宏：@Equatable / @Hashable（声明与构造）。
 // @Codable data class/enum 合成在综合包语义分析下易 S004，本轮仅声明覆盖 + SKIP。
-// data class 合成 init 当前要求位置实参（带标签会 S042）。前缀 Mc。
+// data class 合成 init 为 Same 标签（P0b D4）。前缀 Mc。
 
 @Equatable
 data class McUser(name: String, age: Int)
@@ -11,15 +11,15 @@ data class McKey(id: Int)
 func runMacros() -> (Int, Int, Int) {
     beginSuite("lang.macros")
 
-    let u1 = McUser("A", 30)
-    let u2 = McUser("A", 30)
+    let u1 = McUser(name: "A", age: 30)
+    let u2 = McUser(name: "A", age: 30)
     check("equatable_equal", u1 == u2)
-    let u3 = McUser("B", 30)
+    let u3 = McUser(name: "B", age: 30)
     check("equatable_not_equal", (u1 == u3) == false)
-    let u4 = McUser("A", 31)
+    let u4 = McUser(name: "A", age: 31)
     check("equatable_field_diff", (u2 == u4) == false)
 
-    let k1 = McKey(1)
+    let k1 = McKey(id: 1)
     check("hashable_construct", k1.id == 1)
 
     skipCase("codable_encode_json", "@Codable data class 综合包下合成体 S004")

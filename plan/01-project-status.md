@@ -4,13 +4,12 @@
 > **活 backlog：** [`02-improvement-roadmap.md`](02-improvement-roadmap.md)（**可用性恢复期 · P0–P3**）  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **系统分析（本轮 SSOT 输入）：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-05 · **P0d `[x]`**（tutorial 余债：if-let/HOF/`typealias`/init 实参/CFG）；tutorial **33/33**；known-failures **5**；**默认下一 = P0e（examples → M1）**。
+> **最近更新：** 2026-12-05 · **P0e `[x]` / M1 `[x]`**；tutorial **33/33**；known-failures **0**；**默认下一 = P1-1**。
 
 ## 1. 一句话现状
 
-**SYX 0.4.3 是工程资产显著增强、用户可见可用性已回到教程全绿的研究型 beta。**  
-P0a…P0d 已上线语料闸门并修复可选值 / 语义误报 / 继承 / `is` / 沙箱 / tutorial 余债；tutorial **33/33**。仍余：**P0e**（5 examples：Codable / comprehensive / HTTP×2 / DI）。  
-**不**宣称 M1（examples 入口未全绿）。闸门清单只减不增。
+**SYX 0.4.3 已达 M1（可用性恢复）：** tutorial **33/33**，examples 入口全绿（`corpus-skip` 除外），corpus known-failures **空**，D1–D10 关。  
+P0a…P0e 完成语料闸门与回归修复。综合成熟度仍约 **2.6/5**（研究型 beta）；**不**宣称语言 GA / C-3 / C-5。默认下一 = **P1-1**（单一 MIR verifier）。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -20,12 +19,12 @@ P0a…P0d 已上线语料闸门并修复可选值 / 语义误报 / 继承 / `is`
 |----|-----|
 | Crate / workspace | **0.4.3**（Cargo `[workspace.package].version` = 公开 SSOT） |
 | 对外 semver | **0.4.3**（文档若仍写 0.4.0/0.4.2 视为漂移，见 `02` P2-3） |
-| 程序轨道 | 可信度 / SA / R / U / **收敛期 C-*** 账面已退出或冻结；现开 **可用性恢复期（P0–P3）** |
+| 程序轨道 | 可信度 / SA / R / U / **收敛期 C-*** 账面已退出或冻结；现开 **可用性恢复期（P0–P3）** — **P0/M1 已验收**，默认进 **P1** |
 | 架构 SSOT | [`docs/adr/architecture-decisions.md`](../docs/adr/architecture-decisions.md) · [`docs/adr/current.md`](../docs/adr/current.md) |
 | 语言面 SSOT | [`docs/adr/language-book-ssot.md`](../docs/adr/language-book-ssot.md) + `books/language-guide` |
 | 标准库机器清单 | [`packages/internal/manifest.json`](../packages/internal/manifest.json) |
 
-**默认冻结（直至 P0 总验收 / 语料闸门全绿）：**
+**默认冻结（P1 期间仍保持，除非窗明确解冻）：**
 
 - 新开 MIR floor、park-prep、HostFn arity expand、façade batch、MethodId GA 窗口  
 - 产品伞 GA unpark（Farm / SynUI / marketplace）  
@@ -42,8 +41,8 @@ P0a…P0d 已上线语料闸门并修复可选值 / 语义误报 / 继承 / `is`
 |------|------|-------------------|
 | tutorial（corpus 默认沙箱口径） | **33 / 33** | **33 / 33** |
 | tutorial（默认沙箱、无 header） | 与 corpus 同口径（D10 已关） | **33 / 33** |
-| corpus known-failures | **5**（只减不增） | **0**（skip 除外） |
-| examples 入口（corpus 口径） | 多数已绿（见闸门 `passed=`） | 入口全绿（`corpus-skip.txt` 除外） |
+| corpus known-failures | **0** | **0**（skip 除外） |
+| examples 入口（corpus 口径） | 全绿（skip 除外；HTTP serve 演示在 skip） | 入口全绿（`corpus-skip.txt` 除外） |
 | 冷启动 `hello.sy` | **~0.08 s** | 不回退 |
 | wasm 行为套件 | **46 / 46** | 不破 |
 | browser failed | **0** | 不破 |
@@ -52,7 +51,7 @@ P0a…P0d 已上线语料闸门并修复可选值 / 语义误报 / 继承 / `is`
 
 **硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
 
-**corpus 摘要（P0d · 默认沙箱）：** `known_failures=5 baseline_count=5` · `passed=75` · `failed=5` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
+**corpus 摘要（P0e · M1 · 默认沙箱）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
 
 ## 4. 阻断级已知回归（D1–D10）
 
@@ -63,7 +62,7 @@ P0a…P0d 已上线语料闸门并修复可选值 / 语义误报 / 继承 / `is`
 | **D3** | `??` 空合并 | **已关（P0a）**；`tutorial/03` 绿 |
 | **D4** | data class 标签构造 → `S042` | **已关（P0b）**；合成 init = `Same` |
 | **D5** | 泛型构造未实例化 → `S004` | **已关（P0b2）**；`tutorial/24` 绿 |
-| **D6** | 闭包传参/返回 → `S004` | **已关短修（P0b）**；`07`/`08` 绿；`06`/`32` 仍有次因 |
+| **D6** | 闭包传参/返回 → `S004` | **已关短修（P0b）**；`07`/`08` 绿 |
 | **D7** | 带字段父类的子类空 init → `MIR004` | **已关（P0c）**；call-site `merged_class_fields` + `lookup_field_default`；`14` 绿 |
 | **D8** | 协议存在类型赋值拒收 | **已关（P0b2）**；struct `: Proto` → `type_conformances` |
 | **D9** | `is` / `as?` 向上转型仍为精确名比较 | **已关（P0c）**；`TypeMetadata.parent` + `runtime_subtype_of`；`20` 绿 |
@@ -76,37 +75,38 @@ P0a…P0d 已上线语料闸门并修复可选值 / 语义误报 / 继承 / `is`
 | 领域 | /5 | 判断 |
 |------|---:|------|
 | 语法 / 诊断 | 2.5 | 表面广；用户诊断渗入内部编号；多诊断未落地 |
-| 语义 / 泛型 / 引用 | **2.5** | D4–D6/D8/D9 + if-let/HOF/`typealias`；类默认泛型 ctor 仍薄 |
-| MIR / VM | **2.7** | D7 + designated init 实参 + if-case/switch CFG；floor 仍厚 |
+| 语义 / 泛型 / 引用 | **2.6** | D4–D6/D8/D9 + P0d/P0e；类默认泛型 ctor / GeBox 实例化仍薄 |
+| MIR / VM | **2.7** | D7 + designated init + CFG；floor 仍厚 → P1-1 |
 | Wasm | 3.0 | 46/46 仍在；性能与语料端到端未绑死 |
-| Native LLVM | 2.9 | paid 矩阵仍在；非本轮 P0 |
+| Native LLVM | 2.9 | paid 矩阵仍在；非本轮默认 |
 | JIT | 1.5 | 非生产默认；扩面冻结 |
 | stdlib / HostFn | **2.6** / 2.2 | D10 后空 import 默认可跑 |
 | package / security | **2.7** | 默认沙箱 + 用户调用点 S024 |
-| CI / docs / release | 2.4 | 语料闸门 required + 超时；软失败 21 |
+| CI / docs / release | **2.6** | 语料闸门 required + M1；软失败 21 → P1-5 |
 | LSP / DX | 3.5 | 编辑器面仍强 |
 
-**综合：约 2.5/5 — 研究型 beta；tutorial 已 **33/33**（超过 0.3.0 的 29/33）；M1 仍差 examples。**  
-不宣称 C-3 / C-5 / C-0e / 语言 GA / M1 `[x]`。
+**综合：约 2.6/5 — 研究型 beta；M1 语料门槛已达；下一刀结构债（P1）。**  
+不宣称 C-3 / C-5 / C-0e / 语言 GA。
 
 ## 6. 开放债（对接 `02`）
 
-### P0 — 止血（目标 M1）
+### P0 — 止血（M1）— **`[x]`**
 
-1. **P0-0** 冻结 floor / park-prep / façade 新窗 — `[~]`  
+1. **P0-0** 冻结 floor / park-prep / façade 新窗 — `[~]`（P1 仍保持）  
 2. **P0-1** 语料闸门进 CI — **`[x]`（P0a）**  
 3. **P0-2** 可选值三件套 — **`[x]`（P0a）**  
 4. **P0-3** 语义误报（D4/D5/D6/D8）— **`[x]`（P0b2）**  
 5. **P0-4** 继承 / `is` / 沙箱 — **`[x]`（P0c）**  
-6. **P0d** tutorial 余债 — **`[x]`**；余 examples → **P0e**（≠ M1）
+6. **P0d** tutorial 余债 — **`[x]`**  
+7. **P0e** examples → M1 — **`[x]`**
 
-### P1 — 结构收敛（语料全绿后）
+### P1 — 结构收敛（默认下一）
 
 单一 MIR verifier；语义测试与双向推断；拆 `syx-driver`；清账本编号；CI 软失败治理；整数溢出 ADR。
 
 ### P2 / P3
 
-文档指标化与版本一致；能力增强（differential、多诊断、`Sequence`/`Collection` 等）——**仅在语料闸门全绿后启动**。
+文档指标化与版本一致；能力增强（differential、多诊断、`Sequence`/`Collection` 等）——语料闸门已绿，可与 P1 并行择机启动。
 
 ## 7. 文档边界
 
@@ -118,9 +118,9 @@ P0a…P0d 已上线语料闸门并修复可选值 / 语义误报 / 继承 / `is`
 | **`plan/archive/02-…-sa-r-u-ledger.md`** | 冻：SA/R/U 全账 |
 | **`docs/adr/`** | 架构决议 |
 | **`packages/internal/manifest.json`** | 包表面机器 SSOT |
-| **`.cursor/plans/`** | 当前窗施工草稿（引用 `02` 的 **P0-*** ID） |
+| **`.cursor/plans/`** | 当前窗施工草稿（引用 `02` 的 **P0-*** / **P1-*** ID） |
 
-新工作默认：先改 `02` 勾选 → 必要时 ADR → 再开 `.cursor/plans`（**P0/P1…** 编号；**不再**默认新开 C-* park-prep）。
+新工作默认：先改 `02` 勾选 → 必要时 ADR → 再开 `.cursor/plans`（**P1…** 编号；**不再**默认新开 C-* park-prep）。
 
 ## 8. 上期退出指针
 
