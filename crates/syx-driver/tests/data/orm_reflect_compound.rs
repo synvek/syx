@@ -1,4 +1,4 @@
-//! Phase 98: ORM reflect compound AND parameterized WHERE.
+//! ORM reflect compound AND parameterized WHERE.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 

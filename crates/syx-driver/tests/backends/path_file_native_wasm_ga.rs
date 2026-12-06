@@ -185,7 +185,7 @@ fn ec_m2_4_path_file_native_wasm_ga3_native_path_normalize_exec() {
         .expect("vm run")
         .printed
         .join("\n");
-    // C-2b: default CI ≠ native GA — skip when full-native AOT unavailable.
+    // Full-native gate: default CI ≠ native GA — skip when full-native AOT unavailable.
     let Some((code, native_out)) = try_run_native_strict(src, "path_ga") else {
         return;
     };
@@ -269,7 +269,7 @@ fn syx_path_literal(path: &std::path::Path) -> String {
         .replace('"', "\\\"")
 }
 
-/// C-2b: `None` when full-native AOT unavailable (skip; ≠ mirror VM).
+/// Full-native gate: `None` when full-native AOT unavailable (skip; ≠ mirror VM).
 fn run_path_exists_exec(src: &str) -> Option<(String, String)> {
     let vm_out = compile_and_run_embedded(src, &DriverOptions::default())
         .expect("vm run")

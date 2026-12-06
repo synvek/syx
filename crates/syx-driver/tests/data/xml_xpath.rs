@@ -1,4 +1,4 @@
-//! Phase 98: XML XPath strict 8/8 behavioral stdout gate.
+//! XML XPath strict 8/8 behavioral stdout gate.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 

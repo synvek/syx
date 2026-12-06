@@ -4,7 +4,7 @@
 //! Wave A W282 / ADR-626: net.http.timeout_tls + net.tls.client product wasm=real.
 //! Wave A W293 / ADR-637: net.http product native=real (status still partial; client-only).
 //! Wave A W294 / ADR-638: net.http.server product native=real (status still partial).
-//! C-2b: native parity only when `try_run_native_strict` returns Some; no VM mirror.
+//! Full-native gate: native parity only when `try_run_native_strict` returns Some; no VM mirror.
 // was: ec_m2_4_http_native_wasm_ga3
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
@@ -22,7 +22,7 @@ fn ec_m2_4_http_native_wasm_ga3_native_response_text_exec() {
         .expect("vm run")
         .printed
         .join("\n");
-    // C-2b: default CI ≠ native GA — skip when full-native AOT unavailable.
+    // Full-native gate: default CI ≠ native GA — skip when full-native AOT unavailable.
     let Some((code, native_out)) = try_run_native_strict(src, "http_ga") else {
         return;
     };

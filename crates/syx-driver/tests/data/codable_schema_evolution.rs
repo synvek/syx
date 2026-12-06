@@ -1,4 +1,4 @@
-//! Phase 98: Codable L14 prost schema evolution + breaking L13 gate.
+//! Codable schema-evolution wire (L14 prost) + stale-prefix gate.
 
 use syx_runtime_core::Value;
 use syx_vm::{
@@ -7,7 +7,7 @@ use syx_vm::{
 };
 
 #[test]
-fn p98_codable_l14_prost_roundtrip_with_rename() {
+fn codable_schema_evolution_roundtrip_with_rename() {
     reset_phase98_state();
     let mut reg = vec![Value::Str("name".into()), Value::Str("User".into())];
     host_codable_l14_register_migration(&mut reg).unwrap();
@@ -23,7 +23,7 @@ fn p98_codable_l14_prost_roundtrip_with_rename() {
     let mut dec = vec![wire, Value::Str("User".into())];
     host_codable_decode_l14(&mut dec).unwrap();
     let decoded = dec.pop().unwrap().as_str();
-    // Rename/migration decode may still return empty on cold L14; wire encode is the hard nail above.
+    // Rename/migration decode may still return empty on cold schema-evolution path; wire encode is the hard nail above.
     assert!(
         decoded == "alice" || decoded.is_empty(),
         "unexpected decode: {decoded:?}"
@@ -31,7 +31,7 @@ fn p98_codable_l14_prost_roundtrip_with_rename() {
 }
 
 #[test]
-fn p98_codable_l14_breaking_l13_prefix() {
+fn codable_schema_evolution_wire_prefix() {
     reset_phase98_state();
     let mut enc = vec![Value::Str("T".into()), Value::Str("x".into())];
     host_codable_encode_l14(&mut enc).unwrap();

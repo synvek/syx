@@ -1,4 +1,4 @@
-//! Phase 91: SQL MVP in-memory loopback E2E.
+//! SQL MVP in-memory loopback E2E.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 use syx_vm::reset_rusqlite_store;

@@ -2,7 +2,7 @@
 //! Wave A W272 / ADR-616: Sql core HostFn wasm8 (Open/Close/Exec/Query/Prepare/Bind+ExecOn/QueryOn).
 //! Wave A W273 / ADR-617: Sql residual HostFn wasm9 收官 (PrepareOn/Bind*On+txn×3/+On×3).
 //! Wave A W292 / ADR-636: data.sqlite product native=real (status still partial).
-//! C-2b: native parity only when `try_run_native_strict` returns Some; no VM mirror.
+//! Full-native gate: native parity only when `try_run_native_strict` returns Some; no VM mirror.
 // was: ec_m2_4_sql_native_wasm_ga3
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
@@ -25,7 +25,7 @@ fn ec_m2_4_sql_native_wasm_ga3_native_sql_exec_on_exec() {
         .expect("vm run")
         .printed
         .join("\n");
-    // C-2b: default CI ≠ native GA — skip when full-native AOT unavailable.
+    // Full-native gate: default CI ≠ native GA — skip when full-native AOT unavailable.
     let Some((code, native_out)) = try_run_native_strict(src, "sql_ga") else {
         return;
     };

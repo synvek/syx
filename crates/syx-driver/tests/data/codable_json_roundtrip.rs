@@ -1,4 +1,4 @@
-//! Phase 91: @Codable L5 JSON encode→decode roundtrip stdout hard.
+//! @Codable JSON encode→decode roundtrip stdout hard.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
@@ -11,7 +11,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_codable_l4_json_roundtrip_host_smoke() {
+fn codable_json_roundtrip_host_smoke() {
     let out = run(r#"func main() {
     let json = __syx_fmt_format("{{\"n\":{0}}}", [88])
     print(json)
@@ -22,7 +22,7 @@ fn p98_codable_l4_json_roundtrip_host_smoke() {
 }
 
 #[test]
-fn p98_codable_l4_embedded_struct_roundtrip() {
+fn codable_json_embedded_struct_roundtrip() {
     let out = run(r#"class Item { var n: Int; init(n: Int) { self.n = n } }
 func main() {
     let i = Item(n: 88)
@@ -35,7 +35,7 @@ func main() {
 }
 
 #[test]
-fn p98_codable_l4_attached_macro_fixture_compiles() {
+fn codable_attached_macro_fixture_compiles() {
     syx_host_plugin::register_echo_plugin_in_process();
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/macros/codable_l2_external.sy");

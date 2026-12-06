@@ -1,4 +1,4 @@
-//! Phase 91: ORM findWhere/update/delete roundtrip.
+//! ORM findWhere/update/delete roundtrip.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 

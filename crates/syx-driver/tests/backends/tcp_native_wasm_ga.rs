@@ -60,7 +60,7 @@ fn ec_m2_4_tcp_native_wasm_ga4_native_tcp_read_exec() {
         .expect("vm run")
         .printed
         .join("\n");
-    // C-2b: default CI ≠ native GA — skip when full-native AOT unavailable.
+    // Full-native gate: default CI ≠ native GA — skip when full-native AOT unavailable.
     let Some((code, native_out)) = try_run_native_strict(&src, "tcp_ga") else {
         stop.store(true, Ordering::Relaxed);
         let _ = join.join();

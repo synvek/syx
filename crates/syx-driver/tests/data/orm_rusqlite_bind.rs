@@ -1,4 +1,4 @@
-//! Phase 98: ORM rusqlite compound bind execution gate.
+//! ORM rusqlite compound bind execution gate.
 
 use std::collections::HashMap;
 

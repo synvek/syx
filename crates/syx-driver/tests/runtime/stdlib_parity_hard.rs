@@ -9,7 +9,7 @@ fn p98_parity_sources() -> Vec<PathBuf> {
         "runtime/runtime_cast.rs",
         "runtime/hof_generic_witness.rs",
         "runtime/net_http2.rs",
-        "data/codable_l4.rs",
+        "data/codable_json_roundtrip.rs",
         "runtime/select_async.rs",
         "runtime/reflect_witness_mandatory.rs",
         "platform/borrow_prover_mandatory.rs",

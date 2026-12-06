@@ -47,6 +47,6 @@ pub fn try_run_native_strict(src: &str, label: &str) -> Option<(i32, String)> {
     ))
 }
 
-// C-2b: `run_native_strict_or_mirror_vm` removed — mirroring VM stdout as
+// Full-native gate: `run_native_strict_or_mirror_vm` removed — mirroring VM stdout as
 // "native" parity was soft-green on default CI. Callers must use
 // `try_run_native_strict` and skip when `None` (default CI ≠ native GA).

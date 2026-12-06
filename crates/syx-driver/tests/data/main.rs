@@ -1,8 +1,8 @@
-//! SYX 96.0 / Phase 118 — data integration gates.
+//! Data integration gates (Codable / ORM / SQL / XML).
 
-mod codable_l14;
-mod codable_l14_surface;
-mod codable_l4;
+mod codable_json_roundtrip;
+mod codable_schema_evolution;
+mod codable_schema_evolution_surface;
 mod orm_bind_compound;
 mod orm_mvp;
 mod orm_prepare_bind;

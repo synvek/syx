@@ -1,4 +1,4 @@
-//! Phase 91: SQL migrations + prepare/bind E2E.
+//! SQL migrations + prepare/bind E2E.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 

@@ -12,6 +12,8 @@
 - **P1-4 residual**：driver/pkg **tests** 内 Phase/`C-*` 注释盐仍在；用户可见诊断已清（**≠** P1-4 `[x]`）
 - **已缓解（勿再当 open）**：PR job soft `continue-on-error` = **5**（P1-5）；D1–D10 已关（见 `plan/01` §4）
 
+- chore (P1-4am): neutralize `syx-driver/tests/data` `//! Phase` module docs; leave `reset_phase98_state`; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4al): neutralize `syx-driver/tests/backends` C-2b comments → Full-native gate; backends census ≈ **0**; **P1-4 `[~]`** (other tests residual); next **park**; ≠ language GA
 - chore (P1-4ak): neutralize `syx-driver/tests/native` Phase module docs + strict-parity message; native census ≈ **0**; **P1-4 `[~]`** (other tests residual); next **park**; ≠ language GA
 - chore (P1-4aj): neutralize `syx-driver/tests/farm` Phase comments (lease/TCP modules + `pkcs11_stub.c`); farm census ≈ **0**; **P1-4 `[~]`** (other tests residual); next **park**; ≠ language GA
 - docs (P2-5): `.gitignore` allow `plan/03` + `ProjectAnalysis*`; track analysis docs; **P2-5 `[x]`** · **P2 complete**; **P1-4 `[~]`**; next **park** (P3 / P1-4 tests elective); ≠ language GA

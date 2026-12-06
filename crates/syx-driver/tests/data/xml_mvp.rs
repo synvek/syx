@@ -1,4 +1,4 @@
-//! Phase 91: XML pull parser MVP E2E.
+//! XML pull parser MVP E2E.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 

@@ -1,4 +1,4 @@
-//! Phase 91: rusqlite embedded SQL E2E.
+//! Rusqlite embedded SQL E2E.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 use syx_vm::reset_rusqlite_store;

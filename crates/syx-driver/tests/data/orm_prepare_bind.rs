@@ -1,4 +1,4 @@
-//! Phase 98: ORM rusqlite prepare + bind row assert gate.
+//! ORM rusqlite prepare + bind row assert gate.
 
 use std::collections::HashMap;
 

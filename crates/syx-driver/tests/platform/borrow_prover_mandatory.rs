@@ -38,7 +38,7 @@ fn p98_borrow_mandatory_proof_files_export() {
     let files = borrow_regions_export_external_proof_files(&[
         "stdlib_parity",
         "browser_tier2k",
-        "codable_l4",
+        "codable_json_roundtrip",
     ]);
     assert!(!files.is_empty());
     assert!(files

@@ -1,4 +1,4 @@
-//! Phase 98: Codable L14 surface names — packages API roundtrip + wire prefix L14.
+//! Codable schema-evolution packages API roundtrip + wire prefix.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
@@ -11,7 +11,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_codable_l14_surface_roundtrip_embedded() {
+fn codable_schema_evolution_surface_roundtrip_embedded() {
     let out = run(r#"func main() {
     __syx_codable_l14_register_migration("name", "User")
     let wire = __syx_codable_encode_l14("alice", "User")
@@ -55,7 +55,7 @@ fn p98_codable_l14_surface_roundtrip_embedded() {
 }
 
 #[test]
-fn p98_codable_l14_surface_wire_prefix() {
+fn codable_schema_evolution_surface_wire_prefix() {
     let out = run(r#"func main() {
     let wire = __syx_codable_encode_l14("x", "T")
     print(wire[0])
