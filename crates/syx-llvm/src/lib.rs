@@ -2344,7 +2344,7 @@ fn emit_mir_instr(
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::LoadLocal(slot) => {
-            // Phase 103 v9: alloca cells hold pointers into the per-frame Value slab.
+            // Alloca cells hold pointers into the per-frame Value slab.
             if let Some(base) = locals_alloca {
                 let ptr = fresh_tmp(next_tmp);
                 out.push_str(&format!(
@@ -2361,7 +2361,7 @@ fn emit_mir_instr(
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::StoreLocal(slot) => {
-            // Phase 103 v9: pop Value → frame-local pointer stored in alloca.
+            // Pop Value → frame-local pointer stored in alloca.
             if let Some(base) = locals_alloca {
                 let ptr = fresh_tmp(next_tmp);
                 out.push_str(&format!(
@@ -4482,7 +4482,7 @@ mod tests {
         out
     }
 
-    /// Phase 107: every `@syx_rt_*` call in emit sources must have a matching declare.
+    /// Every `@syx_rt_*` call in emit sources must have a matching declare.
     #[test]
     fn p107_syx_rt_declare_covers_all_calls() {
         let src = include_str!("lib.rs");
