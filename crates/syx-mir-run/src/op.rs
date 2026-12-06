@@ -90,27 +90,27 @@ pub const SIMD_WASM_FILL: u32 = 100;
 pub const ARRAY_SORTED: u32 = 102;
 /// Phase 75: compact unified managed heap after collect.
 pub const HEAP_COMPACT: u32 = 105;
-/// Phase 108 Track B: simd128 Gt / bitwise And/Or/Xor.
+/// Track B: simd128 Gt / bitwise And/Or/Xor.
 pub const SIMD_GT: u32 = 106;
 pub const SIMD_AND: u32 = 107;
 pub const SIMD_OR: u32 = 108;
 pub const SIMD_XOR: u32 = 109;
-/// Phase 109 Track B: simd128 Ne/Le/Ge/Not/Shl.
+/// Track B: simd128 Ne/Le/Ge/Not/Shl.
 pub const SIMD_NE: u32 = 110;
 pub const SIMD_LE: u32 = 111;
 pub const SIMD_GE: u32 = 112;
 pub const SIMD_NOT: u32 = 113;
 pub const SIMD_SHL: u32 = 114;
-/// Phase 110 Track B: simd128 arithmetic right shift guest.
+/// Track B: simd128 arithmetic right shift guest.
 pub const SIMD_SHR: u32 = 115;
-/// Phase 111 Track B: simd128 lane-wise min/max + f32 add guest pilot.
+/// Track B: simd128 lane-wise min/max + f32 add guest pilot.
 pub const SIMD_MIN: u32 = 116;
 pub const SIMD_MAX: u32 = 117;
 pub const SIMD_F32_ADD: u32 = 118;
-/// Phase 112 Track B: simd128 lane-wise `f32x4` sub/mul guest.
+/// Track B: simd128 lane-wise `f32x4` sub/mul guest.
 pub const SIMD_F32_SUB: u32 = 119;
 pub const SIMD_F32_MUL: u32 = 120;
-/// Phase 113 Track B: simd128 lane-wise `f32x4` div + `f64x2` add guest.
+/// Track B: simd128 lane-wise `f32x4` div + `f64x2` add guest.
 pub const SIMD_F32_DIV: u32 = 121;
 pub const SIMD_F64_ADD: u32 = 122;
 pub const SIMD_I16_ADD: u32 = 130;
@@ -121,58 +121,58 @@ pub const SIMD_I8_AND: u32 = 137;
 pub const SIMD_I8_OR: u32 = 140;
 pub const SIMD_I8_XOR: u32 = 141;
 pub const SIMD_I8_NOT: u32 = 142;
-/// Phase 124: lane-wise `i8x16` min/max guest pilot (SIMD16 lane-min-max MVP).
+/// Lane-wise `i8x16` min/max guest pilot (SIMD16 lane-min-max MVP).
 pub const SIMD_I8_MIN: u32 = 143;
 pub const SIMD_I8_MAX: u32 = 144;
-/// Phase 130: lane-wise `i8x16` unsigned min guest pilot.
+/// Lane-wise `i8x16` unsigned min guest pilot.
 pub const SIMD_I8_UMIN: u32 = 153;
-/// Phase 130: lane-wise `i8x16` unsigned max guest pilot.
+/// Lane-wise `i8x16` unsigned max guest pilot.
 pub const SIMD_I8_UMAX: u32 = 154;
-/// Phase 131: lane-wise `i8x16` abs guest pilot.
+/// Lane-wise `i8x16` abs guest pilot.
 pub const SIMD_I8_ABS: u32 = 155;
-/// Phase 132: lane-wise `i8x16` neg guest pilot.
+/// Lane-wise `i8x16` neg guest pilot.
 pub const SIMD_I8_NEG: u32 = 156;
-/// Phase 125: `i8x16` extract/replace lane guest pilot (SIMD16 lane-extract-replace MVP).
+/// `i8x16` extract/replace lane guest pilot (SIMD16 lane-extract-replace MVP).
 pub const SIMD_I8_EXTRACT: u32 = 145;
 pub const SIMD_I8_REPLACE: u32 = 146;
 pub const SIMD_I8_EQ: u32 = 147;
 pub const SIMD_I8_NE: u32 = 157;
-/// Phase 134: lane-wise `i8x16` le guest pilot.
+/// Lane-wise `i8x16` le guest pilot.
 pub const SIMD_I8_LE: u32 = 158;
-/// Phase 135: lane-wise `i8x16` ge guest pilot.
+/// Lane-wise `i8x16` ge guest pilot.
 pub const SIMD_I8_GE: u32 = 159;
-/// Phase 136: lane-wise `i8x16` avgr_u guest pilot.
+/// Lane-wise `i8x16` avgr_u guest pilot.
 pub const SIMD_I8_AVGR_U: u32 = 160;
-/// Phase 137: lane-wise `i8x16` popcnt guest pilot.
+/// Lane-wise `i8x16` popcnt guest pilot.
 pub const SIMD_I8_POPCNT: u32 = 161;
-/// Phase 138: MSB bitmask (`i8x16.bitmask`) guest pilot.
+/// MSB bitmask (`i8x16.bitmask`) guest pilot.
 pub const SIMD_I8_BITMASK: u32 = 162;
-/// Phase 139: all lanes non-zero (`i8x16.all_true`) guest pilot.
+/// All lanes non-zero (`i8x16.all_true`) guest pilot.
 pub const SIMD_I8_ALL_TRUE: u32 = 163;
-/// Phase 139: any lane non-zero (`v128.any_true`) guest pilot.
+/// Any lane non-zero (`v128.any_true`) guest pilot.
 pub const SIMD_I8_ANY_TRUE: u32 = 164;
 pub const SIMD_I8_LT: u32 = 148;
 pub const SIMD_I8_GT: u32 = 149;
-/// Phase 127: lane-wise `i8x16` signed saturating add guest pilot.
+/// Lane-wise `i8x16` signed saturating add guest pilot.
 pub const SIMD_I8_ADD_SAT: u32 = 150;
-/// Phase 127: lane-wise `i8x16` signed saturating sub guest pilot.
+/// Lane-wise `i8x16` signed saturating sub guest pilot.
 pub const SIMD_I8_SUB_SAT: u32 = 151;
-/// Phase 128: fixed-mode `i8x16` shuffle MVP (mode in `a`: 0=reverse, 1=swap pairs).
+/// Fixed-mode `i8x16` shuffle MVP (mode in `a`: 0=reverse, 1=swap pairs).
 pub const SIMD_I8_SHUFFLE: u32 = 152;
 pub const SIMD_I8_SHL: u32 = 138;
 pub const SIMD_I8_SHR: u32 = 139;
 pub const SIMD_I16_SUB: u32 = 134;
 pub const SIMD_I16_MUL: u32 = 135;
 pub const SIMD_I64_ADD: u32 = 131;
-/// Phase 114: lane-wise `f64x2` sub guest pilot.
+/// Lane-wise `f64x2` sub guest pilot.
 pub const SIMD_F64_SUB: u32 = 123;
-/// Phase 114 guest-v7: push v128 from linear memory (Load GA; no SimdWasmFill).
+/// Guest-v7: push v128 from linear memory (Load GA; no SimdWasmFill).
 pub const SIMD_GUEST_PUSH_V128: u32 = 124;
-/// Phase 114 guest-v7: pop v128 to linear memory (Store GA; no SimdWasmSpill(0)).
+/// Guest-v7: pop v128 to linear memory (Store GA; no SimdWasmSpill(0)).
 pub const SIMD_GUEST_POP_V128: u32 = 125;
-/// Phase 115: lane-wise `f64x2` mul guest pilot.
+/// Lane-wise `f64x2` mul guest pilot.
 pub const SIMD_F64_MUL: u32 = 126;
-/// Phase 115: lane-wise `f64x2` div guest pilot.
+/// Lane-wise `f64x2` div guest pilot.
 pub const SIMD_F64_DIV: u32 = 127;
 /// Scalar bitwise ops (integer `& | ^ ~ << >>`).
 pub const BIT_AND: u32 = 165;

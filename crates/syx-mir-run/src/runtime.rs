@@ -90,7 +90,7 @@ pub struct MirRuntime {
     pub async_resume_fn: u32,
     pub async_state: u32,
     pub suspend_frame: Option<MirSuspendFrame>,
-    /// Phase 111: element kind for last guest simd128 spill/fill (f32 pilot).
+    /// Element kind for last guest simd128 spill/fill (f32 pilot).
     pub simd_guest_element: Option<syx_stdlib::NumericKind>,
 }
 
@@ -316,7 +316,7 @@ impl MirRuntime {
         )
     }
 
-    /// Phase 127: SIMD lane binops always take operands from SSA `dest`/`dest+1`
+    /// SIMD lane binops always take operands from SSA `dest`/`dest+1`
     /// (MIR lowers args into those regs). Do not trust stack depth — ArrayBuild /
     /// nested calls may leave scalar junk below the intended operands.
     fn is_ssa_simd_binop(op: &MirOp) -> bool {
@@ -997,7 +997,7 @@ impl MirRuntime {
                 self.exec_simd_stack_op(op::SIMD_F64_DIV)?;
             }
             op::SIMD_GUEST_PUSH_V128 => {
-                // Phase 117: a=element; stack-native path uses wasm V128 arg (see wasm-run linker).
+                // A=element; stack-native path uses wasm V128 arg (see wasm-run linker).
                 // Residual mir_exec still accepts scratch_base in b when memory is provided.
                 self.simd_guest_push_v128(a, b, pool)?;
             }
@@ -1379,7 +1379,7 @@ impl MirRuntime {
         let arg_count = func.param_count as usize;
         let start = self.stack.len().saturating_sub(arg_count);
         let mut args: Vec<Value> = self.stack.drain(start..).collect();
-        // Phase 128: materialize `@Lazy` proxy receivers before instance methods
+        // Materialize `@Lazy` proxy receivers before instance methods
         // (not init/deinit — first arg is a ctor parameter, not `self`).
         let is_ctor = func.name.ends_with("_init") || func.name.ends_with("_deinit");
         if func.name.ends_with("_deinit") {
@@ -1408,7 +1408,7 @@ impl MirRuntime {
         Ok(())
     }
 
-    /// Phase 125/126: MIR Call virtual dispatch (parity with VM `resolve_virtual_method`).
+    /// MIR Call virtual dispatch (parity with VM `resolve_virtual_method`).
     fn resolve_virtual_mir_fn(&self, static_name: &str, args: &[Value]) -> Option<usize> {
         let (static_class, method) = syx_ast::parse_mangled_instance_method(static_name)?;
         let static_class = static_class.as_str();
@@ -2116,7 +2116,7 @@ impl MirRuntime {
         scratch_base: i32,
         memory: &mut [u8],
     ) -> SyxResult<()> {
-        // Phase 113: slots -4/-5 (Array pack/unpack) are non-GA; guest LS uses ArrayGet/Set.
+        // Slots -4/-5 (Array pack/unpack) are non-GA; guest LS uses ArrayGet/Set.
         if slot == -2 {
             let v = self.stack.pop().unwrap_or(Value::Nil);
             let n = v.as_i32();
@@ -2127,7 +2127,7 @@ impl MirRuntime {
             return Ok(());
         }
         if slot == -3 {
-            // Phase 110: unary shift — pop amount then vector (host SimdShr order).
+            // Unary shift — pop amount then vector (host SimdShr order).
             let amount = self.stack.pop().unwrap_or(Value::I32(0)).as_i32();
             let v = self.stack.pop().unwrap_or(Value::Nil);
             let base = scratch_base.max(0) as usize;
@@ -2151,7 +2151,7 @@ impl MirRuntime {
             return Ok(());
         }
         if slot == -1 {
-            // Phase 110: thin binop spill — pop rhs then lhs into scratch+16 / scratch+0.
+            // Thin binop spill — pop rhs then lhs into scratch+16 / scratch+0.
             let rhs = self.stack.pop().unwrap_or(Value::Nil);
             let lhs = self.stack.pop().unwrap_or(Value::Nil);
             for (v, slot_idx) in [(lhs, 0i32), (rhs, 1i32)] {
@@ -2195,7 +2195,7 @@ impl MirRuntime {
     }
 
     fn simd_wasm_fill(&mut self, slot: i32, scratch_base: i32, memory: &mut [u8]) -> SyxResult<()> {
-        // Phase 113: slot >= 100 encodes element kind as `100 + element_byte` (guest LS typed fill).
+        // Slot >= 100 encodes element kind as `100 + element_byte` (guest LS typed fill).
         let (fill_slot, typed_element) = if slot >= 100 {
             (
                 0,
@@ -2231,7 +2231,7 @@ impl MirRuntime {
         Ok(())
     }
 
-    /// Phase 117 guest-v10: push v128 bits onto RT (stack-native AOT) or from scratch (residual).
+    /// Guest-v10: push v128 bits onto RT (stack-native AOT) or from scratch (residual).
     fn simd_guest_push_v128(
         &mut self,
         element_byte: i32,
@@ -2270,7 +2270,7 @@ impl MirRuntime {
         Ok(())
     }
 
-    /// Phase 117 guest-v10: pop RT simd; optionally write to scratch (residual) or leave for V128 return.
+    /// Guest-v10: pop RT simd; optionally write to scratch (residual) or leave for V128 return.
     fn simd_guest_pop_v128(&mut self, scratch_base: i32, memory: &mut [u8]) -> SyxResult<()> {
         let v = self.stack.pop().unwrap_or(Value::Nil);
         let Value::Simd {
@@ -2296,7 +2296,7 @@ impl MirRuntime {
         Ok(())
     }
 
-    /// Phase 117: pop RT simd and return first 16 bytes as u128 (stack-native wasm V128).
+    /// Pop RT simd and return first 16 bytes as u128 (stack-native wasm V128).
     pub fn simd_guest_pop_v128_bits(&mut self) -> u128 {
         let v = self.stack.pop().unwrap_or(Value::Nil);
         let Value::Simd {
@@ -2314,7 +2314,7 @@ impl MirRuntime {
         u128::from_le_bytes(bits[..16].try_into().unwrap_or([0; 16]))
     }
 
-    /// Phase 117: push u128 bits as RT simd (stack-native wasm V128).
+    /// Push u128 bits as RT simd (stack-native wasm V128).
     pub fn simd_guest_push_v128_bits(&mut self, element_byte: i32, bits128: u128) -> SyxResult<()> {
         let element = syx_stdlib::NumericKind::from_byte(element_byte as u8)
             .map(syx_stdlib::resolve_alias)
@@ -2665,7 +2665,7 @@ impl MirRuntime {
         Ok(())
     }
 
-    /// Phase 101: invoke `Type_deinit` (W527 collect sweep; StoreLocal/deinits
+    /// Invoke `Type_deinit` (W527 collect sweep; StoreLocal/deinits
     /// no longer call this via RC — W528 / ADR-872).
     fn run_deinit_for_value(&mut self, value: &Value, memory: &mut [u8]) -> SyxResult<()> {
         let Some(type_name) = value.object_ref_type_name() else {
