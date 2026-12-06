@@ -469,10 +469,10 @@ pub struct FunctionUnit {
     /// Source file path/name for `instruction_spans` offsets (debug breakpoint mapping).
     #[serde(default)]
     pub source_name: SmolStr,
-    /// Phase 134: PC of first init body stmt (after dict/vtable setup) for `CallSuper` on `_init`.
+    /// PC of first init body stmt (after dict/vtable setup) for `CallSuper` on `_init`.
     #[serde(default)]
     pub init_body_pc: u32,
-    /// Phase 134: PC of MutRefCell wrap epilogue (super init stops here).
+    /// PC of MutRefCell wrap epilogue (super init stops here).
     #[serde(default)]
     pub init_wrap_pc: u32,
     /// S3-I64: compile-time cache — body contains `BeginTry` (VM try-free Call gate).
@@ -621,7 +621,7 @@ impl CodeGenerator {
         }
     }
 
-    /// Body identity for duplicate-name detection (C-3a). Not a quality/score gate.
+    /// Body identity for duplicate-name detection. Not a quality/score gate.
     fn mir_function_fingerprint(func: &MirFunction) -> (u32, usize) {
         (
             func.param_count,
@@ -629,7 +629,7 @@ impl CodeGenerator {
         )
     }
 
-    /// C-3a: same-name MIR bodies must not be silently quality-selected.
+    /// Same-name MIR bodies must not be silently quality-selected.
     /// Identical fingerprints keep the first; conflicting fingerprints fail closed.
     fn unique_mir_functions_by_name<'a>(
         functions: impl IntoIterator<Item = &'a MirFunction>,
@@ -698,7 +698,7 @@ impl CodeGenerator {
         new_param_count: u32,
         new_instruction_count: usize,
     ) -> bool {
-        // Phase 125: MIR `lower_class_init` is the authoritative init body; codegen shells
+        // MIR `lower_class_init` is the authoritative init body; codegen shells
         // include vtable setup that inflates instruction count and must not block replacement.
         if existing.name.ends_with("_init") && new_instruction_count > 0 {
             return true;
@@ -738,7 +738,7 @@ impl CodeGenerator {
                 .map(String::from)
                 .collect();
         }
-        // C-3cd: demote unresolved ConstFnIndex → ConstI32(-1) before MIR080 floor.
+        // Demote unresolved ConstFnIndex → ConstI32(-1) before MIR080 floor.
         let mut mir_owned = mir.clone();
         syx_mir::demote_unresolved_const_fn_index(&mut mir_owned);
         let mir = &mir_owned;
@@ -1024,7 +1024,7 @@ impl CodeGenerator {
                 gen.program.globals.push(name.clone());
             }
         }
-        // C-3l: keep MIR global_count ≥ registered VarGlobal table (AST→MIR path).
+        // Keep MIR global_count ≥ registered VarGlobal table (AST→MIR path).
         syx_mir::absorb_mir_global_count(&mut mir_work, gen.program.globals.len() as u32);
         syx_mir::merge_mir_functions(&mut mir_work, syx_mir::lower_varglobal_inits(module)?);
         // S2-I138 / ADR stage2-s2-03-type-shell-delete: no compile_type_shells hook.
@@ -1034,7 +1034,7 @@ impl CodeGenerator {
             &mut gen.program,
             gen.source_name.as_str(),
         )?;
-        // C-3a: same fail-closed uniqueness for program.mir_functions (skip thin stubs < 4).
+        // Same fail-closed uniqueness for program.mir_functions (skip thin stubs < 4).
         let best_mir = Self::unique_owned_mir_functions_by_name(&mir_work.functions, 4)?;
         gen.program.mir_functions.extend(best_mir);
         gen.tag_untagged_functions_source();
@@ -1073,7 +1073,7 @@ impl CodeGenerator {
         name: &SmolStr,
         span: Span,
     ) -> SyxResult<u32> {
-        // C-3c: fail-closed identity resolve (MIR003); no silent bind to fn 0.
+        // Fail-closed identity resolve (MIR003); no silent bind to fn 0.
         program
             .functions
             .iter()
@@ -1419,7 +1419,7 @@ impl CodeGenerator {
             }
             MirOp::CallIndirect(n) => Instruction::CallIndirect(*n),
             MirOp::ConstFnIndex(name) => {
-                // C-3cd / R-33: ConstFnIndex must resolve (MIR080). Optional missing
+                // R-33: ConstFnIndex must resolve (MIR080). Optional missing
                 // shells demote to MirOp::ConstI32(-1) before floors — no silent -1 here.
                 let name = SmolStr::new(name.as_str());
                 Instruction::ConstFnIndex(Self::resolve_fn_index(program, &name)?)
@@ -2630,7 +2630,7 @@ impl CodeGenerator {
                     }
                     return Ok(());
                 }
-                // Phase 125: `String + String` / string-like Add → ConcatStr (not NumericAdd→0).
+                // `String + String` / string-like Add → ConcatStr (not NumericAdd→0).
                 if *op == BinOp::Add
                     && (self.expr_is_string_like(left) || self.expr_is_string_like(right))
                 {
@@ -2731,7 +2731,7 @@ impl CodeGenerator {
                                 }
                                 let fn_name = SmolStr::new(format!("{super_class}_{method}"));
                                 out.push(Instruction::CallSuper(self.function_index(&fn_name)));
-                                // Phase 135 A0: `super.init` may return an updated ObjectRef /
+                                // A0: `super.init` may return an updated ObjectRef
                                 // MutRefCell; write it back so subclass field readback sees parent stores.
                                 if method.as_str() == "init" {
                                     if let Some(&slot) = self.locals.get("self") {
@@ -3055,7 +3055,7 @@ impl CodeGenerator {
                                 object.as_ref(),
                                 Expr::Ident { name: recv, .. } if recv == &type_name
                             );
-                            // Phase 125: prefer Call + resolve_virtual_method (__type) over
+                            // Prefer Call + resolve_virtual_method (__type) over
                             // CallIndirect vtable slots. Unconditional vtable dispatch breaks when
                             // function_index falls back to 0 (wrong host / resolve) before methods
                             // are registered — DI polymorphic inject must not hit that path.

@@ -25,7 +25,7 @@ pub enum TypeExpr {
         params: Vec<TypeExpr>,
         returns: Option<Box<TypeExpr>>,
     },
-    /// Phase 139 L2: product tuple type `(T, U)` / `(x: Int, y: Int)`.
+    /// L2: product tuple type `(T, U)` / `(x: Int, y: Int)`.
     Tuple {
         elements: Vec<(Option<SmolStr>, TypeExpr)>,
     },
@@ -185,7 +185,7 @@ pub enum Expr {
         span: Span,
         expr: Box<Expr>,
     },
-    /// Phase 139 L2: tuple literal `(a, b)` / `(x: 1, y: 2)`.
+    /// L2: tuple literal `(a, b)` / `(x: 1, y: 2)`.
     Tuple {
         span: Span,
         elements: Vec<(Option<SmolStr>, Expr)>,
@@ -353,7 +353,7 @@ pub enum Stmt {
         span: Span,
         stmts: Vec<Stmt>,
     },
-    /// Phase 139: statement sequence in the same scope (tuple destructure desugar).
+    /// Statement sequence in the same scope (tuple destructure desugar).
     Seq {
         span: Span,
         stmts: Vec<Stmt>,
@@ -424,7 +424,7 @@ pub enum Stmt {
     },
 }
 
-/// Phase 139 L6: external argument label at call sites.
+/// L6: external argument label at call sites.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParamLabel {
     /// `name:` — call site uses the internal name as label.
@@ -456,7 +456,7 @@ pub struct Param {
     pub isolated: bool,
     /// Phase 11 AV1: `sending` parameter ownership transfer at isolation boundary.
     pub sending: bool,
-    /// Phase 120: parameter attributes (e.g. `@Inject` for Service DI ctor inject).
+    /// Parameter attributes (e.g. `@Inject` for Service DI ctor inject).
     pub attrs: Vec<Attribute>,
 }
 
@@ -583,7 +583,7 @@ pub enum Decl {
     },
     Protocol {
         span: Span,
-        /// W687 / C-06: access was previously discarded at parse — required for honest fmt.
+        /// W687: access was previously discarded at parse — required for honest fmt.
         access: AccessLevel,
         name: SmolStr,
         /// W687: `protocol Codable: Encodable, Decodable` inherited list.
@@ -603,13 +603,13 @@ pub enum Decl {
         /// Phase 64: property observer blocks on stored properties.
         will_set: Option<Vec<Stmt>>,
         did_set: Option<Vec<Stmt>>,
-        /// Phase 134: class computed property `{ get { … } }` (mutually exclusive with init/observers).
+        /// Class computed property `{ get { … } }` (mutually exclusive with init/observers).
         computed_getter: Option<Vec<Stmt>>,
-        /// Phase 135: optional `{ set { … } }` body (`newValue` binding).
+        /// Optional `{ set { … } }` body (`newValue` binding).
         computed_setter: Option<Vec<Stmt>>,
-        /// Phase 135: `override var` on computed property in subclass.
+        /// `override var` on computed property in subclass.
         is_override: bool,
-        /// Phase 134: class `lazy var` — first read runs initializer (non-thread-safe MVP).
+        /// Class `lazy var` — first read runs initializer (non-thread-safe MVP).
         is_lazy: bool,
     },
     Extension {
@@ -849,7 +849,7 @@ impl Decl {
     }
 }
 
-/// Phase 134: `@static` on class/extension members.
+/// `@static` on class/extension members.
 pub fn var_global_is_static(attrs: &[Attribute]) -> bool {
     attrs.iter().any(|a| a.name.as_str() == "static")
 }

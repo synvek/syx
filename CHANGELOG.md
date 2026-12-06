@@ -1,4 +1,6 @@
 ### SYX 0.4.3
+- chore (P1-4w): neutralize `syx-ast` Phase/C-06 comments (`lib.rs` tuple/computed/lazy/access docs); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4x** (cli comments); ≠ language GA
+- chore (P1-4v): neutralize `syx-codegen` Phase/C-3* comments (`lib.rs` init/CallSuper/ConstFnIndex docs); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4w** (ast comments); ≠ language GA
 - chore (P1-4u): neutralize `syx-parser` Phase comments (`lib.rs` select/mixed+await/weak/Service docs); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4v** (codegen comments); ≠ language GA
 - chore (P1-4t): neutralize `syx-meta` Phase comments (`lib.rs` generic/witness/DI docs); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4u** (parser comments); ≠ language GA
 - chore (P1-4s): neutralize `syx-pkg/src` Phase/C-* comments (installer/lib/lock/sources/…); src match ≈ **0** (tests residual remains); **P1-4 `[~]`**; next **P1-4t** (meta comments); ≠ language GA
