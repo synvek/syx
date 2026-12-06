@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P1-4af): neutralize `syx-wasm-run` Phase 100/101 comments (guest i32 placeholders + ConstStr RT stack); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ag** (cst comments); ≠ language GA
 - chore (P1-4ae): neutralize `syx-lexer` Phase 111 token docs (select `timeout`/`deadline` arms); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4af** (wasm-run comments); ≠ language GA
 - chore (P1-4ad): neutralize `syx-frontend` Phase 136/137 desugar comments (computed get/set + `@Published` willSet); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ae** (lexer comments); ≠ language GA
 - chore (P1-4ac): neutralize `syx-capabilities` C-2b+ trail comments (hosted/website/marketing native=partial); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ad** (frontend comments); ≠ language GA

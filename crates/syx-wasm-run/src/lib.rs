@@ -1695,7 +1695,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     })?;
             }
             aot::CONCAT_STR => {
-                // Phase 101: ignore guest i32 placeholders; RT stack order is MIR [left,right]
+                // Ignore guest i32 placeholders; RT stack order is MIR [left,right]
                 // (STORE_LOCAL must consume ConstStr into locals so LoadLocal re-pushes right).
                 linker
                     .func_wrap(
@@ -1837,7 +1837,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                                 &mut owned
                             };
                             let rt = &mut caller.data_mut().rt;
-                            // Phase 100: guest ConstStr/ConcatStr leave the value on the RT stack;
+                            // Guest ConstStr/ConcatStr leave the value on the RT stack;
                             // do not overwrite with the wasm i32 handle (often 0).
                             rt.exec(op::PRINT, 0, 0, 0, memory)
                                 .unwrap_or_else(|e| panic!("aot import: {e}"));
