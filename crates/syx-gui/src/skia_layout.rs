@@ -1,4 +1,4 @@
-//! Phase 118 Track A: skia-safe paragraph layout + paint (OS-only all APIs + OT-aligned).
+//! Track A: skia-safe paragraph layout + paint (OS-only all APIs + OT-aligned).
 //! Fingerprints: `gui-skia-paragraph-v6:os-ot-aligned`, `gui-font-system-v5:os-only-all-apis`
 //!
 //! Skia's paragraph builder uses HarfBuzz for shaping under the hood; wrap/bidi come
@@ -237,7 +237,7 @@ fn build_paragraph(
 
 /// Paragraph via skia-safe `textlayout::ParagraphBuilder` (line break + bidi + HB shaping).
 pub fn layout_paragraph(text: &str, max_width: f32) -> Option<(f32, u32)> {
-    // Phase 118: OS-only for all paragraph APIs (bundled only via explicit *_for_test / doctor).
+    // OS-only for all paragraph APIs (bundled only via explicit *_for_test / doctor).
     build_paragraph(text, max_width, false).map(|(_, height, lines)| (height, lines))
 }
 
@@ -291,7 +291,7 @@ pub fn paint_paragraph(
     text: &str,
     max_width: f32,
 ) -> Option<(f32, u32)> {
-    // Phase 117: OS-only FontMgr GA — bundled test fonts are doctor/CI only.
+    // OS-only FontMgr GA — bundled test fonts are doctor/CI only.
     let out = paint_paragraph_with_collection(buf, stride, x0, y0, text, max_width, false)?;
     if rgba_has_ink_from_buffer(buf) {
         mark_font_mgr_resolution(text);

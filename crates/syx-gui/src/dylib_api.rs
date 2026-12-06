@@ -1,4 +1,4 @@
-//! Phase 101: C ABI exports for `libloading` dlopen (interactive hit-test + layout).
+//! C ABI exports for `libloading` dlopen (interactive hit-test + layout).
 
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
@@ -370,7 +370,7 @@ pub extern "C" fn syx_gui_dylib_ime_preedit_digest() -> *const c_char {
 
 #[no_mangle]
 pub extern "C" fn syx_gui_dylib_doctor_coverage_digest() -> *const c_char {
-    c"gui-doctor-engine-v6:phase118".as_ptr()
+    c"gui-doctor-engine-v6:inv-tip-118".as_ptr()
 }
 
 #[no_mangle]

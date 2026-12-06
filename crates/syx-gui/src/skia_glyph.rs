@@ -1,4 +1,4 @@
-//! Phase 111 Track A: skia-safe glyph raster MVP (HB clusters → atlas pixels → wgpu).
+//! Track A: skia-safe glyph raster MVP (HB clusters → atlas pixels → wgpu).
 //! Fingerprint: `gui-skia-glyph-v1:raster-mvp`
 
 use std::collections::HashMap;

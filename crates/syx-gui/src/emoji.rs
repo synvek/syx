@@ -1,4 +1,4 @@
-//! Phase 117 Track A: CBDT CI font + font-file COLR Linear/Radial/Sweep (doctor synth ≠ GA).
+//! Track A: CBDT CI font + font-file COLR Linear/Radial/Sweep (doctor synth ≠ GA).
 //! Fingerprint: `gui-emoji-v9:font-radial-and-sweep`
 //!
 //! Primary atlas uses bundled CBDT (`emoji_cbdt.ttf`). COLR path uses
@@ -709,7 +709,7 @@ pub fn colr_sweep_doctor_used() -> bool {
 }
 
 pub fn probe_colr_sweep_paint() -> bool {
-    // Phase 117: GA requires font paint-tree Sweep; doctor synth alone is insufficient.
+    // GA requires font paint-tree Sweep; doctor synth alone is insufficient.
     COLR_SWEEP_USED.store(false, Ordering::Relaxed);
     COLR_SWEEP_DOCTOR.store(false, Ordering::Relaxed);
     let _ = prove_colr_sweep_doctor_paint();

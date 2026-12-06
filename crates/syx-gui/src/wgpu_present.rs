@@ -1,4 +1,4 @@
-//! Phase 110 Track A: egui-wgpu OS present + HB/emoji CPU texture composite.
+//! Track A: egui-wgpu OS present + HB/emoji CPU texture composite.
 //! Softbuffer only when `SYX_GUI_SOFTBUFFER=1`.
 //! Fingerprints:
 //!   gui-egui-wgpu-v1:winit-present

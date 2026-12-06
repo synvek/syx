@@ -1,4 +1,4 @@
-//! Phase 106: embedded CJK TTF subset rasterized via fontdue (small dylib).
+//! Embedded CJK TTF subset rasterized via fontdue (small dylib).
 //! Fingerprint: gui-ttf-expand-v1:cjk64-plus
 
 use fontdue::{Font, FontSettings};

@@ -1,4 +1,4 @@
-//! Phase 118 Track A: egui + egui-wgpu + all-widgets frame CPU ink + doctor v5.
+//! Track A: egui + egui-wgpu + all-widgets frame CPU ink + doctor v5.
 //! Fingerprints:
 //!   gui-egui-wgpu-v1:winit-present
 //!   gui-skia-paragraph-v6:os-ot-aligned
@@ -8,7 +8,7 @@
 //!   gui-font-system-v5:os-only-all-apis
 //!   gui-ot-features-v3:script-subset
 //!   gui-vertical-unify-v1:hb-advance
-//!   gui-doctor-engine-v6:phase118
+//!   gui-doctor-engine-v6:inv-tip-118
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -34,10 +34,10 @@ pub const EGUI_WGPU_DIGEST: &str = "gui-egui-wgpu-v1:winit-present";
 pub const HB_PAINT_DIGEST: &str = "gui-hb-paint-v1:string-shape";
 pub const EMOJI_DIGEST: &str = "gui-emoji-v9:font-radial-and-sweep";
 pub const VERTICAL_RL_DIGEST: &str = "gui-vertical-unify-v1:hb-advance";
-pub const DOCTOR_WGPU_DIGEST: &str = "gui-doctor-engine-v6:phase118";
+pub const DOCTOR_WGPU_DIGEST: &str = "gui-doctor-engine-v6:inv-tip-118";
 pub const PUMP_REENTRANCY_DIGEST: &str = "gui-pump-reentrancy-v1:dirty-defer";
 
-/// Legacy alias — Phase 109 present GA is wgpu, not softbuffer.
+/// Legacy alias — present GA is wgpu, not softbuffer.
 pub const EGUI_MVP_DIGEST: &str = EGUI_WGPU_DIGEST;
 pub const DOCTOR_EGUI_DIGEST: &str = DOCTOR_WGPU_DIGEST;
 

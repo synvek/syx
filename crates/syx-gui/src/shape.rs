@@ -1,7 +1,7 @@
-//! Phase 109 Track A: HarfBuzz whole-string shape on paint path.
-//! Phase 121 Track B: OT feature-matrix + VF variations wired into paint shaping.
-//! Phase 122 Track B: default-paint OT MVP (test-font hook — not OS FontMgr GA).
-//! Phase 123 Track B: OS FontMgr default-paint OT (FontMgr registration — not hook-only GA).
+//! Track A: HarfBuzz whole-string shape on paint path.
+//! Track B: OT feature-matrix + VF variations wired into paint shaping.
+//! Track B: default-paint OT MVP (test-font hook — not OS FontMgr GA).
+//! Track B: OS FontMgr default-paint OT (FontMgr registration — not hook-only GA).
 //! Fingerprint: `gui-hb-paint-v1:string-shape`
 //! Carry: `gui-harfbuzz-v1:shape-mvp`, `gui-font-fallback-v1:system-cjk`
 
@@ -55,7 +55,7 @@ static PAINT_LIGA_ENABLED: AtomicBool = AtomicBool::new(true);
 static PAINT_VF_WGHT_BITS: AtomicU32 = AtomicU32::new(400f32.to_bits());
 /// Gate/test hook: route latin ASCII on default paint path through OT proof TTF (honest non-OS GA).
 static DEFAULT_PAINT_OT_HOOK: AtomicBool = AtomicBool::new(false);
-/// Phase 123: resolve default-paint latin via FontMgr-registered proof family (v7 GA path).
+/// Resolve default-paint latin via FontMgr-registered proof family (v7 GA path).
 static DEFAULT_PAINT_OT_FONTMGR: AtomicBool = AtomicBool::new(false);
 static DEFAULT_PAINT_FONTMGR_USED: AtomicBool = AtomicBool::new(false);
 static OT_DEFAULT_PAINT_PROVEN: AtomicBool = AtomicBool::new(false);
@@ -383,7 +383,7 @@ fn shape_advance_for_vf_axes_opsz(ttf: &[u8], wght: f32, wdth: f32, opsz: f32) -
     positions[0].x_advance as f32
 }
 
-/// Phase 119: OT script-subset hard gate — latn-featured liga differs from dflt-disabled baseline.
+/// OT script-subset hard gate — latn-featured liga differs from dflt-disabled baseline.
 pub fn prove_ot_script_subset() -> bool {
     OT_SCRIPT_SUBST_PROVEN.store(false, Ordering::Relaxed);
     let Some(face) = Face::from_slice(OT_LIGA_PROOF_TTF, 0) else {
@@ -436,7 +436,7 @@ pub fn ot_script_subst_proven() -> bool {
     OT_SCRIPT_SUBST_PROVEN.load(Ordering::Relaxed)
 }
 
-/// Phase 120: OT feature-matrix MVP — smcp must change glyph-id sequence vs smcp-off baseline.
+/// OT feature-matrix MVP — smcp must change glyph-id sequence vs smcp-off baseline.
 pub fn prove_ot_feature_matrix() -> bool {
     OT_FEATURE_MATRIX_PROVEN.store(false, Ordering::Relaxed);
     let Some(face) = Face::from_slice(OT_SMCP_PROOF_TTF, 0) else {
@@ -458,7 +458,7 @@ pub fn ot_feature_matrix_proven() -> bool {
     OT_FEATURE_MATRIX_PROVEN.load(Ordering::Relaxed)
 }
 
-/// Phase 121: OT paint-matrix MVP — smcp and liga combos must differ on paint path.
+/// OT paint-matrix MVP — smcp and liga combos must differ on paint path.
 pub fn prove_ot_paint_matrix() -> bool {
     OT_PAINT_MATRIX_PROVEN.store(false, Ordering::Relaxed);
     PAINT_SMCP_ENABLED.store(false, Ordering::Relaxed);
@@ -487,7 +487,7 @@ pub fn ot_paint_matrix_proven() -> bool {
     OT_PAINT_MATRIX_PROVEN.load(Ordering::Relaxed)
 }
 
-/// Phase 123: default-paint OT via OS FontMgr — smcp toggle must change glyph ids on plain text.
+/// Default-paint OT via OS FontMgr — smcp toggle must change glyph ids on plain text.
 pub fn prove_ot_default_paint() -> bool {
     OT_DEFAULT_PAINT_PROVEN.store(false, Ordering::Relaxed);
     DEFAULT_PAINT_FONTMGR_USED.store(false, Ordering::Relaxed);
@@ -522,7 +522,7 @@ pub fn dylib_ot_vf_parity_digest() -> &'static str {
     DYLIB_OT_VF_PARITY_DIGEST
 }
 
-/// Phase 121: VF paint-variations MVP — wght axis must move paint-path advances.
+/// VF paint-variations MVP — wght axis must move paint-path advances.
 pub fn prove_vf_paint_variations() -> bool {
     VF_PAINT_VARIATIONS_USED.store(false, Ordering::Relaxed);
     if vf_axis_count(VF_AXES_GE3_PROOF_TTF) < 3 || !vf_has_axis(VF_AXES_GE3_PROOF_TTF, b"wght") {
@@ -557,7 +557,7 @@ fn vf_axis_count(ttf: &[u8]) -> usize {
     face.variation_axes().into_iter().count()
 }
 
-/// Phase 119: VF multi-axis MVP — wdth axis advances must differ (alongside inherited wght).
+/// VF multi-axis MVP — wdth axis advances must differ (alongside inherited wght).
 pub fn prove_vf_multi_axis() -> bool {
     VF_MULTI_AXIS_USED.store(false, Ordering::Relaxed);
     if !vf_has_axis(VF_MULTI_AXIS_PROOF_TTF, b"wght")
@@ -585,7 +585,7 @@ pub fn vf_multi_axis_used() -> bool {
     VF_MULTI_AXIS_USED.load(Ordering::Relaxed)
 }
 
-/// Phase 120: VF axes≥3 MVP — face must expose ≥3 axes; wght, wdth, opsz each move advances.
+/// VF axes≥3 MVP — face must expose ≥3 axes; wght, wdth, opsz each move advances.
 pub fn prove_vf_axes_ge3() -> bool {
     VF_AXES_GE3_USED.store(false, Ordering::Relaxed);
     if vf_axis_count(VF_AXES_GE3_PROOF_TTF) < 3

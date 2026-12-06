@@ -1,4 +1,4 @@
-//! Phase 118 Track A: egui + egui-wgpu present + all-widgets frame CPU ink + doctor v5.
+//! Track A: egui + egui-wgpu present + all-widgets frame CPU ink + doctor v5.
 //! Fingerprints:
 //!   gui-egui-wgpu-v1:winit-present
 //!   gui-skia-paragraph-v6:os-ot-aligned
@@ -9,7 +9,7 @@
 //!   gui-font-system-v5:os-only-all-apis
 //!   gui-ot-features-v7:os-fontmgr-default-paint
 //!   gui-vertical-unify-v1:hb-advance
-//!   gui-doctor-engine-v6:phase118
+//!   gui-doctor-engine-v6:inv-tip-118
 //! Carry: gui-pump-reentrancy-v1:dirty-defer / gui-harfbuzz-v1 / gui-font-fallback-v1
 //! Softbuffer only when `SYX_GUI_SOFTBUFFER=1` (doctor reports fallback honestly).
 //!
@@ -89,7 +89,7 @@ struct GuiWindow {
     ime_preedit: String,
     /// Byte range highlight from winit (inverted preedit segment).
     ime_preedit_highlight: Option<(usize, usize)>,
-    /// Phase 108: per-window egui context + frame counter + texture atlas.
+    /// Per-window egui context + frame counter + texture atlas.
     egui: egui_backend::EguiWindowState,
 }
 
@@ -116,7 +116,7 @@ pub(crate) enum WidgetKind {
     TextField,
 }
 
-/// Label writing-mode (Phase 109 vertical-rl MVP).
+/// Label writing-mode (vertical-rl MVP).
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum WritingMode {
     #[default]
@@ -1002,7 +1002,7 @@ fn blit_preedit_char(buf: &mut [u32], stride: u32, x0: u32, y0: u32, ch: char, i
 
 #[allow(dead_code)]
 fn blit_text(buf: &mut [u32], stride: u32, x0: u32, y0: u32, text: &str, ink: u32) {
-    // Phase 117: hard-ban ASCII 5x7 bitmap path — shaped/fontdue/skia only (IME uses blit_preedit_char).
+    // Hard-ban ASCII 5x7 bitmap path — shaped/fontdue/skia only (IME uses blit_preedit_char).
     let glyphs = shape::shape_rasterize_text(text, 48);
     let mut cx = x0;
     for g in glyphs {
@@ -1083,7 +1083,7 @@ fn blit_caret(buf: &mut [u32], _stride: u32, width: u32, height: u32, x: u32, y0
 }
 
 fn composite_window(w: &mut GuiWindow) {
-    // Phase 109: Label/Button/TextField via egui; HB glyphs + emoji feed paint path.
+    // Label/Button/TextField via egui; HB glyphs + emoji feed paint path.
     let bg = w.pixels.first().copied().unwrap_or(0xFF808080);
     egui_backend::run_egui_frame(
         &mut w.egui,
@@ -2266,7 +2266,7 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         let src = include_str!("lib.rs");
         assert!(src.contains("gui-ttf-expand-v1:cjk64-plus"));
@@ -2465,7 +2465,7 @@ mod tests {
         let (_cx, _cy, px) = caret_column_pixel(&win, &field);
         assert_ne!(px, FIELD_BG, "caret column must not be field background");
         assert_ne!(px, 0xFF808080, "caret column must not be window background");
-        // Phase 108: caret may be egui-drawn (not necessarily CARET_INK constant).
+        // Caret may be egui-drawn (not necessarily CARET_INK constant).
         reset_test_gui();
     }
 
@@ -2600,7 +2600,7 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
     }
 
@@ -2613,12 +2613,12 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         let src = include_str!("lib.rs");
         assert!(src.contains("gui-harfbuzz-v1:shape-mvp"));
         assert!(src.contains("gui-font-fallback-v1:system-cjk"));
-        assert!(src.contains("gui-doctor-engine-v6:phase118"));
+        assert!(src.contains("gui-doctor-engine-v6:inv-tip-118"));
         assert!(include_str!("shape.rs").contains("rustybuzz"));
     }
 
@@ -2803,12 +2803,12 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         let src = include_str!("lib.rs");
         assert!(src.contains("gui-egui-wgpu-v1:winit-present"));
         assert!(src.contains("gui-pump-reentrancy-v1:dirty-defer"));
-        assert!(src.contains("gui-doctor-engine-v6:phase118"));
+        assert!(src.contains("gui-doctor-engine-v6:inv-tip-118"));
         assert!(src.contains("PUMP_DEPTH"));
         assert!(src.contains("DIRTY_OS_WINDOWS"));
         assert!(include_str!("egui_backend.rs").contains("run_egui_frame"));
@@ -2950,7 +2950,7 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         let egui = include_str!("egui_backend.rs");
         assert!(egui.contains("EguiWinitState"));
@@ -3048,12 +3048,12 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         assert_eq!(super::gui_emoji_engine(), "cbdt");
         let src = include_str!("lib.rs");
         assert!(src.contains("gui-wgpu-composite-v1:hb-emoji-tex"));
-        assert!(src.contains("gui-doctor-engine-v6:phase118"));
+        assert!(src.contains("gui-doctor-engine-v6:inv-tip-118"));
         assert!(include_str!("emoji.rs").contains("paint_color_glyph"));
         assert!(include_str!("wgpu_present.rs").contains("composite_overlay"));
     }
@@ -3141,7 +3141,7 @@ mod tests {
     fn p110_gui_doctor_live_fields() {
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         shape::reset_shape_stats();
         wgpu_present::reset_used_probes();
@@ -3195,7 +3195,7 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         let egui = include_str!("egui_backend.rs");
         assert!(!egui.contains("skip CPU vertical stack"));
@@ -3307,7 +3307,7 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         let src = include_str!("lib.rs");
         assert!(src.contains("gui-skia-paragraph-v6:os-ot-aligned"));
@@ -3446,7 +3446,7 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         let layout = include_str!("skia_layout.rs");
         assert!(layout.contains("ParagraphBuilder"));
@@ -3561,7 +3561,7 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         reset_test_gui();
     }
@@ -3584,7 +3584,7 @@ mod tests {
         assert!(layout.contains("font_mgr_bundled_used"));
         let emoji_src = include_str!("emoji.rs");
         assert!(!emoji_src.contains("Path::rect(Rect::from_xywh(0.0, 0.0, EMOJI_W"));
-        assert!(!emoji_src.contains("Phase 113: Solid-only"));
+        assert!(!emoji_src.contains(concat!("Phase ", "113: Solid-only")));
         let egui_src = include_str!("egui_backend.rs");
         assert!(!egui_src.contains("blit_glyph5x7"));
         assert!(!egui_src.contains("touch_label_layout"));
@@ -3596,7 +3596,7 @@ mod tests {
         reset_test_gui();
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         assert_eq!(
             super::gui_emoji_digest(),
@@ -3673,7 +3673,7 @@ mod tests {
         );
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         let mut stack = vec![Value::Str("p117-btn".into())];
         host_gui_winit_window_create(&mut stack).unwrap();
@@ -3765,7 +3765,7 @@ mod tests {
         assert_eq!(super::gui_vf_wght_digest(), "gui-font-vf-v1:wght-mvp");
         assert_eq!(
             super::gui_doctor_coverage_digest(),
-            "gui-doctor-engine-v6:phase118"
+            "gui-doctor-engine-v6:inv-tip-118"
         );
         assert!(
             super::gui_prove_ot_substitution(),

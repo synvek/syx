@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P1-4q): neutralize `syx-gui` Phase comments; tip `gui-doctor-engine-v6:phase118` → `…:inv-tip-118` (const/dylib/self-tests); crate `*.rs` match ≈ **0**; **P1-4 `[~]`**; next **P1-4r** (mir-run comments); ≠ language GA
 - chore (P1-4p): neutralize `syx-driver/src` Phase/C-* comments (embed_v2/mir_unify/format_lint/…); drop evergreen soft nails that `contains("C-5*")` on embed_v2; src match ≈ **0** (tests residual remains); **P1-4 `[~]`**; next **P1-4q** (gui comments); ≠ language GA
 - chore (P1-4o): neutralize `syx-runtime-core` Phase/C-* comments (simd/value/managed_heap); rename `phase125_mutref_field_tests`; ADR contract needles via `concat!("C-", …)`; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4p** (driver src comments); ≠ language GA
 - chore (P1-4n): neutralize `syx-vm` Phase/C-* comments (synui/channel/service/hosts/…); rename `phase125_`/`phase126_` tests; drop `(Phase 100)` from gui_dlopen hard-fail string; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4o** (runtime-core comments); ≠ language GA
