@@ -116,6 +116,7 @@ pub fn embed_wasm_inprocess_fallback_allowed() -> bool {
 }
 
 /// Legacy name: whether in-process fallback is allowed (≠ “sandbox available”).
+#[allow(dead_code)] // legacy name alias for sandbox probe
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn embed_wasm_sandbox_probe() -> bool {
     embed_wasm_inprocess_fallback_allowed()

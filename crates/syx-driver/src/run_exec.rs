@@ -235,6 +235,7 @@ pub fn measure_tier2_bench_ratio(program: &CompiledProgram, func_name: &str, out
     (interp.as_secs_f64() * 1.05) / t2
 }
 
+#[allow(dead_code)] // non-strict wrapper; call sites use _with_strict
 fn run_compiled_program(program: CompiledProgram) -> SyxResult<()> {
     run_compiled_program_with_strict(program, false)
 }

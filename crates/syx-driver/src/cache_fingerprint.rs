@@ -2,16 +2,11 @@
 //!
 //! Bulk digests live in `syx-cache-fingerprint`; this module keeps
 //! `ModuleGraph` / `DriverOptions` seams so that crate stays free of `syx-driver`.
+//! Re-export only symbols the driver crate actually wires (P1-3d).
 
 pub use syx_cache_fingerprint::{
-    build_syx_plan_hash, cache_version_tag, compute_cache_version_tag,
-    dependency_hashes_still_valid, dependency_tree_digest, hash_source,
-    heap_v100_phase128_track_c_wasm_digest, host_feature_tag, module_hash,
-    phase107_track_b_fingerprint_seeds, phase108_track_b_fingerprint_seeds,
-    phase109_track_a_fingerprint_seeds, phase109_track_b_fingerprint_seeds,
-    phase110_track_b_fingerprint_seeds, phase111_track_b_fingerprint_seeds,
-    plugin_manifest_hash, read_module_source_for_cache, rustc_version_tag,
-    unified_mir_fn_count_digest, vtable_layout_digest, wasm_aot_tier_digest, witness_table_digest,
+    cache_version_tag, dependency_hashes_still_valid, dependency_tree_digest, hash_source,
+    module_hash,
 };
 
 use crate::{load_resolved_packages, DriverOptions, ModuleGraph};

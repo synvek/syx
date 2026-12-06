@@ -3,10 +3,8 @@
 
 use crate::compile_cache::{load_prelude_snapshot, store_prelude_snapshot};
 use crate::embedded_std;
-use crate::module_ref::ModuleRef;
 use crate::{
-    collect_stdlib_extension_methods, compile_to_program, cross_module_function_name,
-    inject_virtual_prelude_imports, merge_stdlib_mono_instances, mir_merge_stdlib_function,
+    collect_stdlib_extension_methods, compile_to_program, merge_stdlib_mono_instances, mir_merge_stdlib_function,
     resolve_module, DriverOptions, ModuleGraph, ModuleUnit,
 };
 use indexmap::IndexMap;
@@ -14,7 +12,7 @@ use smol_str::SmolStr;
 use std::path::{Path, PathBuf};
 use syx_ast::{AccessLevel, Decl};
 use syx_codegen::CompiledProgram;
-use syx_diagnostics::{SourceFile, SyxDiagnostic, SyxResult};
+use syx_diagnostics::{SourceFile, SyxResult};
 use syx_frontend::{expand_macros, FrontendOptions, FrontendPipeline, StopAfter};
 use syx_meta::register_data_classes;
 use syx_parser::Parser;

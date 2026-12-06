@@ -109,6 +109,7 @@ pub(crate) fn bincode_encode(unit: &ModuleUnit, graph: &ModuleGraph) -> Result<V
     bincode::serialize(&cached).map_err(|e| e.to_string())
 }
 
+#[allow(dead_code)] // roundtrip helper for cache debug / future load paths
 fn bincode_decode(bytes: &[u8]) -> Result<ModuleUnit, String> {
     // S3-I53: roundtrip requires FunctionUnit/CompiledProgram without skip_serializing_if.
     let cached: CachedModuleUnit = bincode::deserialize(bytes).map_err(|e| e.to_string())?;

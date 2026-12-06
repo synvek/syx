@@ -14,6 +14,7 @@ use syx_stdlib::{shake_domains_for_indices, HostShakeDomain};
 use crate::{driver_error_at, BuildProfile, DriverOptions};
 
 /// Isolated cargo target dir used by `scripts/build_native_shake_libs.sh` (dev / CI prebuild).
+#[allow(dead_code)] // public helper for scripts / doctor; not wired in lib paths yet
 pub fn native_shake_target_dir(workspace: &Path) -> PathBuf {
     workspace.join("target/native-host-shake")
 }
@@ -202,6 +203,7 @@ pub fn ensure_shake_archives(
 pub struct ShakeLinkArtifacts {
     pub rt_archive: PathBuf,
     pub host_archives: Vec<PathBuf>,
+    #[allow(dead_code)] // exposed for doctor / shake report consumers
     pub domains: Vec<HostShakeDomain>,
 }
 
@@ -216,6 +218,7 @@ pub fn domains_for_module(module: &MirModule) -> Vec<HostShakeDomain> {
 /// Install is now defined inside the AOT LLVM object (full-native embeds LLVM/LLD;
 /// SDK users must not need host `cc` / MSVC `cl.exe`). Kept as a no-op for API
 /// stability / older call sites.
+#[allow(dead_code)] // no-op retained for API stability / older call sites
 pub fn write_host_install_object(
     _out_dir: &Path,
     _domains: &[HostShakeDomain],

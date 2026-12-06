@@ -26,6 +26,7 @@ pub(crate) fn driver_error_at(
 }
 
 /// Convenience when no SourceFile / use DUMMY span.
+#[allow(dead_code)] // paired with driver_warning; call sites often use _at form
 pub(crate) fn driver_error(message: impl Into<String>, code: &str) -> SyxDiagnostic {
     driver_error_at(message, None, Span::DUMMY, code)
 }

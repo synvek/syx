@@ -566,7 +566,7 @@ pub fn test_project_with_format(
                     failure: None,
                 });
                 if tap {
-                    println!("ok 1 - main");
+                    println!("ok {index} - main");
                 }
             }
             Err(e) => {
@@ -578,7 +578,7 @@ pub fn test_project_with_format(
                     failure: Some(failure.clone()),
                 });
                 if tap {
-                    println!("not ok 1 - main # {failure}");
+                    println!("not ok {index} - main # {failure}");
                 } else if !continue_on_fail {
                     return Err(e);
                 }

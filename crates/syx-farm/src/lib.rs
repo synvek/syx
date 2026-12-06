@@ -1128,8 +1128,10 @@ struct FarmPkcs11FileSlotBridge {
 struct FarmPkcs11SoBridge {
     slot_label: String,
     session_handle: u64,
+    #[allow(dead_code)] // retained for PKCS#11 session metadata / future GA
     slot_id: u64,
     logged_in: bool,
+    #[allow(dead_code)] // retained for pin-persist audit surface
     pin_persisted: bool,
     _library: libloading::Library,
 }
@@ -3458,6 +3460,7 @@ pub fn farm_lease_token_hsm_ref_accept_lock(lock_hsm: Option<&str>) -> Result<()
     Ok(())
 }
 
+#[allow(dead_code)] // wire validator kept for hsm-ref MVP / future callers
 fn farm_lease_token_hsm_ref_validate_wire(hsm_ref: &str) -> Result<(), String> {
     if hsm_ref.is_empty() {
         return Err("hsm-ref must be non-empty".into());
@@ -3474,6 +3477,7 @@ fn farm_lease_token_hsm_ref_validate_wire(hsm_ref: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[allow(dead_code)] // gate helper kept for hsm-ref MVP / future callers
 fn farm_lease_token_hsm_ref_gate() -> Result<String, String> {
     farm_lease_token_hsm_ref_resolve()
         .ok_or_else(|| "hsm-ref MVP requires non-empty SYX_HSM_KEY_REF (not hardware GA)".into())

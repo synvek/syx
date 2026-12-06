@@ -38,6 +38,7 @@ pub(crate) struct RkyvStdlibImage {
 /// Process-wide hydrated graph template (skip re-deserialize / re-rkyv within one process).
 static HYDRATED: OnceLock<(String, Arc<ModuleGraph>)> = OnceLock::new();
 
+#[allow(dead_code)] // OnceLock cannot clear; placeholder for test API symmetry
 pub(crate) fn clear_hydrated_for_tests() {
     // OnceLock cannot clear; tests use unique processes. Placeholder for API symmetry.
 }

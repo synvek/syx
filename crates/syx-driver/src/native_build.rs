@@ -8,8 +8,7 @@ use crate::native_host_shake::{
 };
 use crate::{
     build_unified_mir, compile_module_recursive, compile_native_object,
-    compile_project_with_options, driver_error_at, ensure_project_lock,
-    native_executable_file_name, project_cache_dir, BuildProfile, DriverOptions, ModuleGraph,
+    compile_project_with_options, driver_error_at, ensure_project_lock, project_cache_dir, BuildProfile, DriverOptions, ModuleGraph,
     NativeBackend,
 };
 use std::path::{Path, PathBuf};

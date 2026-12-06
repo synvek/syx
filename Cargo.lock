@@ -7588,7 +7588,6 @@ name = "syx-driver"
 version = "0.4.3"
 dependencies = [
  "bincode",
- "cc",
  "criterion",
  "ed25519-dalek",
  "indexmap",

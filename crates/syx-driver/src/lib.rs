@@ -1,8 +1,3 @@
-#![allow(dead_code)]
-#![allow(unused_imports)]
-#![allow(unused_variables)]
-#![allow(unreachable_patterns)]
-#![allow(unused_assignments)]
 pub mod aot_matrix;
 
 /// Ensure host binaries resolve `syx_user_*` required by `syx_rt_start`.
@@ -66,18 +61,10 @@ mod stdlib_fastpath;
 mod stdlib_mir_image;
 mod test_runner;
 mod thin_host;
-pub(crate) use driver_diag::{driver_error, driver_error_at, driver_warning, driver_warning_at};
+pub(crate) use driver_diag::driver_error_at;
 
 use cache_fingerprint::{
-    build_syx_plan_hash, cache_version_tag, compute_cache_version_tag,
-    dependency_hashes_from_graph, dependency_hashes_still_valid, dependency_tree_digest,
-    driver_options_with_deps, hash_source, heap_v100_phase128_track_c_wasm_digest,
-    host_feature_tag, module_hash, phase107_track_b_fingerprint_seeds,
-    phase108_track_b_fingerprint_seeds, phase109_track_a_fingerprint_seeds,
-    phase109_track_b_fingerprint_seeds, phase110_track_b_fingerprint_seeds,
-    phase111_track_b_fingerprint_seeds, plugin_manifest_hash, read_module_source_for_cache,
-    rustc_version_tag, unified_mir_fn_count_digest, vtable_layout_digest, wasm_aot_tier_digest,
-    witness_table_digest,
+    dependency_hashes_still_valid, dependency_tree_digest, hash_source,
 };
 
 pub use compile_cache::{incremental_cache_path, purge_stale_incremental_caches};
@@ -194,31 +181,12 @@ pub use lsp_completion::{
     receiver_type_at_position,
 };
 
-use std::collections::HashSet;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::{Arc, OnceLock};
 
-use indexmap::IndexMap;
-use module_ref::{embedded_module, ModuleRef};
-use serde::{Deserialize, Serialize};
-use smol_str::SmolStr;
-use syx_ast::{AccessLevel, Decl};
-use syx_async::SyxRuntime;
-use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_debug::DebugSession;
-use syx_diagnostics::{SourceFile, Span, SyxDiagnostic, SyxResult};
+use module_ref::ModuleRef;
 pub use syx_frontend::{
     apply_meta_passes, desugar_top_level_stmts, diagnostic_codes, expand_macros, mir_module_hash,
     prepare_async_module, FrontendArtifact, FrontendOptions, FrontendPipeline, StopAfter,
 };
-use syx_lint::lint_source_auto;
-use syx_meta::{reflect_type, register_data_classes, TypeMetadata};
-use syx_mir::{lower_module, optimize, MirOp};
-use syx_mono::monomorphize_module;
-use syx_parser::{Parser, MAX_COLLECTED_PARSE_DIAGNOSTICS};
-use syx_semantic::{type_expr_to_id, SemanticAnalyzer, TypeId};
-use syx_vm::WasmVM;
 
 pub use syx_vm::{current_process_argv, set_process_argv};
 
@@ -298,9 +266,7 @@ pub use run_wasm::{
 
 pub use compile_cache::compile_with_cache;
 pub(crate) use compile_cache::{
-    bincode_encode, cache_entry_fresh, load_prelude_snapshot, prelude_cache_path,
-    store_prelude_snapshot, CachedModuleUnit, PreludeSnapshot, EMBEDDED_PRELUDE_SNAPSHOT,
-    PRELUDE_EMBED_HIT, PRELUDE_RKYV_HIT, PRELUDE_SNAPSHOT_HIT,
+    bincode_encode, cache_entry_fresh, CachedModuleUnit,
 };
 
 #[cfg(unix)]

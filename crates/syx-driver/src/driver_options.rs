@@ -5,7 +5,6 @@
 use crate::driver_error_at;
 use indexmap::IndexMap;
 use std::path::{Path, PathBuf};
-use syx_codegen::CompiledProgram;
 use syx_diagnostics::{SourceFile, Span, SyxResult};
 use syx_pkg::{InstalledPackage, SyxManifest};
 

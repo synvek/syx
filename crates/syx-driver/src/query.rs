@@ -43,6 +43,7 @@ struct ParseLayerEntry {
 #[derive(Debug, Clone)]
 struct SemanticDeclEntry {
     body_hash: String,
+    #[allow(dead_code)] // v3 semantic layer; count reserved for invalidation metrics
     diagnostic_count: usize,
 }
 

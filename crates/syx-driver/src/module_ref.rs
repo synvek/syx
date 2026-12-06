@@ -7,6 +7,7 @@ use crate::{driver_error_at, embedded_std};
 #[derive(Debug, Clone)]
 pub enum ModuleRef {
     File(PathBuf),
+    #[allow(dead_code)] // retained for embedded_std path keys / future ModuleRef::from_embedded
     Embedded {
         key: PathBuf,
         display_name: String,

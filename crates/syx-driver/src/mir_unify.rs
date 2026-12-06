@@ -209,6 +209,7 @@ pub(crate) fn is_stdlib_module_path(path: &Path) -> bool {
     path.to_string_lossy().contains("<stdlib>/")
 }
 
+#[allow(dead_code)] // export naming helper retained for cross-module unify paths
 pub(crate) fn should_prefix_cross_module_export(
     func_name: &str,
     dep_exports: &IndexMap<SmolStr, TypeId>,
