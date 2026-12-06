@@ -1,4 +1,4 @@
-//! Phase 109 Track C: Farm OS-process HA v3 + Raft quorum MVP.
+//! Farm lease: OS-process HA v3 + Raft quorum MVP.
 
 use std::thread;
 use std::time::{Duration, Instant};

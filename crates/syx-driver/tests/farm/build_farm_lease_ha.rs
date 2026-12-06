@@ -1,4 +1,4 @@
-//! Phase 107 Track D: farm lease dual-authority HA (primary → secondary failover).
+//! Farm lease: dual-authority HA (primary → secondary failover).
 
 use std::thread;
 use std::time::Duration;

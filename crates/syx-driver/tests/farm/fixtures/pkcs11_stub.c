@@ -1,4 +1,4 @@
-// Phase 123–124: PKCS#11 shared-library stub (symbol table + OpenSession/Login; not hardware GA).
+// PKCS#11 shared-library stub (symbol table + OpenSession/Login; not hardware GA).
 #include <stdint.h>
 
 void* C_GetFunctionList(void) { return (void*)0; }
@@ -10,7 +10,7 @@ uint32_t C_Finalize(void* reserved) {
     (void)reserved;
     return 0;
 }
-/* Phase 133: expose ≥2 slots for hsm-multi-slot MVP (not hardware GA). */
+/* Expose ≥2 slots for hsm-multi-slot MVP (not hardware GA). */
 uint32_t C_GetSlotList(unsigned char token_present, void* slot_list, unsigned long* count) {
     (void)token_present;
     if (count == 0) {
@@ -88,7 +88,7 @@ uint32_t C_Sign(
     return 0;
 }
 
-/* Phase 130: C_Verify stub accepts C_Sign stub signature (0xAB) for same payload (not hardware GA). */
+/* C_Verify stub accepts C_Sign stub signature (0xAB) for same payload (not hardware GA). */
 uint32_t C_Verify(
     unsigned long session,
     unsigned char* data,
@@ -105,7 +105,7 @@ uint32_t C_Verify(
     return 0;
 }
 
-/* Phase 131: C_Digest stub binds payload into a digest prefix 0xD1 (not hardware GA). */
+/* C_Digest stub binds payload into a digest prefix 0xD1 (not hardware GA). */
 uint32_t C_Digest(
     unsigned long session,
     unsigned char* data,
@@ -131,7 +131,7 @@ uint32_t C_Digest(
     return 0;
 }
 
-/* Phase 132: streaming digest Init/Update/Final (stub; not hardware GA). */
+/* Streaming digest Init/Update/Final (stub; not hardware GA). */
 #define SYX_DIGEST_STREAM_CAP 256
 static unsigned char g_digest_stream[SYX_DIGEST_STREAM_CAP];
 static unsigned long g_digest_stream_len = 0;
@@ -194,8 +194,8 @@ uint32_t C_DigestFinal(
     return 0;
 }
 
-/* Phase 128: C_GetAttributeValue stub returns bound HSM-ref (not hardware GA). */
-static const char kHsmRefBound[] = "pkcs11-so-hsm-ref-bound-p128";
+/* C_GetAttributeValue stub returns bound HSM-ref (not hardware GA). */
+static const char kHsmRefBound[] = "pkcs11-so-hsm-ref-bound";
 
 uint32_t C_GetAttributeValue(
     unsigned long session,

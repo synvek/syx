@@ -1,4 +1,4 @@
-//! Phase 101: farm worker pool + tenant-scoped cache (TCP GA; file:// archived).
+//! Farm worker pool + tenant-scoped cache (TCP GA; file:// archived).
 
 use syx_pkg::SyxLockfile;
 

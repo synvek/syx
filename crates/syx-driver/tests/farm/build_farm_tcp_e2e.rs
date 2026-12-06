@@ -1,4 +1,4 @@
-//! Phase 100: farm TCP frame protocol E2E — GET/PUT length-prefixed; worker get/put hit.
+//! Farm TCP frame protocol E2E — GET/PUT length-prefixed; worker get/put hit.
 
 use std::collections::HashMap;
 use std::thread;

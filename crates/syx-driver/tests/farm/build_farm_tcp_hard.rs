@@ -1,4 +1,4 @@
-//! Phase 101: Farm TCP hard — frame default tcp URL, mutex fetch, billing exit≠0.
+//! Farm TCP hard — frame default tcp URL, mutex fetch, billing exit≠0.
 
 use std::collections::HashMap;
 

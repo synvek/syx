@@ -1,4 +1,4 @@
-//! Phase 104 Track D: cross-node farm lease authority (TCP grant/renew).
+//! Farm lease: cross-node authority (TCP grant/renew).
 
 use std::collections::HashMap;
 use std::thread;

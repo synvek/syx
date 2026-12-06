@@ -1,4 +1,4 @@
-//! Phase 100/101: farm worker TCP production — frame protocol 3-node + worker cycle.
+//! Farm worker TCP production — frame protocol 3-node + worker cycle.
 
 use std::collections::HashMap;
 use std::thread;

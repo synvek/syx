@@ -1,6 +1,6 @@
 # SYX 改进路线图（可用性恢复期 · P0–P3）
 
-> **最近更新：** 2026-12-06 · **P2-5 `[x]`** · **P2 满** · **P1-4 `[~]`** · **默认下一 = park** · **≠ 语言 GA**；冻结新开 floor / park-prep / façade。  
+> **最近更新：** 2026-12-06 · **P1-4aj**（farm tests） · **P1-4 `[~]`** · **P2 满** · **默认下一 = park** · **≠ 语言 GA**；冻结新开 floor / park-prep / façade。  
 > **索引：** [`01`](01-project-status.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
 > **维护：** 勾选或默认下一变时更新本节 + §4。
 
@@ -136,7 +136,7 @@ flowchart TD
 | **P1-1** | 单一 MIR verifier（`SYX-ARCH-003`）：`MirOp` 栈效应/后继唯一来源；82 floor → 薄测试；失败报 ICE（无 `C-3x`）；正向语料零误报 | `[x]` | floor **18 / ~4.5k**（≤5k）；P1-1a/b/c 全勾；floor 诊断无 `C-3*` |
 | **P1-2** | `syx-semantic` 测试 ≥ 300；双向检查系统修 D5/D6/D8 类问题 | `[x]` | **443** 测；源码发出 **56** 码各 ≥1 正 1 负；全量双向重写仍 park |
 | **P1-3** | 拆 `syx-driver`（farm / marketing 迁出）；去 crate 级 `#![allow]` | `[x]` | P1-3a/b/c/d：迁出 + 去 allow + CI clippy；driver **14,747** |
-| **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[~]` | 用户可见 + lint + ICE `[x]`；**P1-4e…ai** 生产侧 ≈0；driver/pkg tests residual |
+| **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[~]` | 用户可见 + lint + ICE `[x]`；**P1-4e…ai** 生产侧 ≈0；**P1-4aj** `tests/farm` ≈0；其余 driver/pkg tests residual |
 | **P1-5** | `continue-on-error` 登记 owner+到期；required ≥ fmt/clippy/lang/corpus/mir_verify/fuzz-smoke | `[x]` | 登记册；PR job soft **5**；book/browser-e2e/gui → nightly |
 | **P1-6** | 整数溢出：默认 wrap（S1-07 / P1-6 ADR）；书 + MIR/WASM 钉一致 | `[x]` scoped | 默认 wrap；trap/`&+`/R011/LLVM `native_strict` park |
 
@@ -176,13 +176,13 @@ flowchart TD
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 — **`[x]`（P2-1）**；≠ 语言 GA |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P2 满后 · **park**）
+## 7. 立即可执行的前 5 步（P1-4aj 后 · **park**）
 
-1. （择机）P3-1 三后端 differential — **不**自动开。  
-2. （择机）P1-4 tests Phase/C residual bulk — **不**自动开。  
+1. （择机）下一 tests 薄片（如 `tests/native` / `data`）— **不**自动开 bulk。  
+2. （择机）P3-1 三后端 differential — **不**自动开。  
 3. （park）trap/`&+`/R011；其它 P3-2…7。  
-4. （park）P2 已无剩余勾选项。  
-5. **不做**：新 floor / façade batch / MethodId GA；**不**勾满 P1-4 `[x]` / **不**宣称语言 GA / **不**翻默认 trap。
+4. （park）P2 已无剩余勾选项；**不**勾满 P1-4 `[x]`。  
+5. **不做**：新 floor / façade batch / MethodId GA；**不**宣称语言 GA / **不**翻默认 trap。
 
 ## 8. 与冻结 C-* 账本的关系
 

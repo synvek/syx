@@ -1,4 +1,4 @@
-//! Phase 106 Track D: farm TCP **node** enforces lease (raw frames bypass client fail-closed).
+//! Farm TCP **node** enforces lease (raw frames bypass client fail-closed).
 
 use std::collections::HashMap;
 use std::thread;

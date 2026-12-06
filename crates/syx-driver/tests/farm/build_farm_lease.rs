@@ -1,4 +1,4 @@
-//! Phase 135 Track D: PKCS#11 key label bind/check on stub HSM path (multi-slot);
+//! Farm lease: PKCS#11 key label bind/check on stub HSM path (multi-slot);
 //! wrong label reject; file persist + reload (stub; not hardware GA).
 
 use std::fs;

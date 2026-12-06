@@ -1,4 +1,4 @@
-//! Phase 110 Track C: Raft v2 replicated log + WAL fsync + membership change MVP.
+//! Farm lease: Raft v2 replicated log + WAL fsync + membership change MVP.
 
 use std::fs;
 use std::thread;

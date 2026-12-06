@@ -1,13 +1,13 @@
 # SYX 项目整体状态
 
-> **最近更新：** 2026-12-06 · **P2-5 `[x]`**（分析文档入库） · **P2 满** · **P1-4 `[~]`** · **默认下一 = park** · **≠ 语言 GA**。  
+> **最近更新：** 2026-12-06 · **P1-4aj**（farm tests 注释盐） · **P1-4 `[~]`** · **P2 满** · **默认下一 = park** · **≠ 语言 GA**。  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
 > **维护：** 语料/成熟度变 → 改 §3 并附 `verify_corpus.sh` 摘要。
 
 ## 1. 一句话现状
 
 **SYX 0.4.3 已达 M1 + M2 + M3：** tutorial **33/33** · examples 闸门内 **45/45** · corpus `passed=78` / `corpus_gate_ok=1`；driver `src` **14,747**；soft≤5；版本 SSOT **0.4.3**。  
-综合成熟度约 **3.1/5**（以 §3 语料/硬 KPI 为据）。**不**宣称语言 GA。**P2-5 `[x]`**（分析/`03` 入库）；**P2 全勾**；**P1-4 `[~]`**（driver/pkg tests residual）；默认下一 = **park**（P3 / P1-4 tests 择机）。
+综合成熟度约 **3.1/5**（以 §3 语料/硬 KPI 为据）。**不**宣称语言 GA。**P2 全勾**；**P1-4aj** 已清 `tests/farm`；**P1-4 `[~]`**（其余 driver/pkg tests residual）；默认下一 = **park**（P3 / 余 tests 择机）。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -88,7 +88,7 @@
 | CI / docs / release | **3.2** | soft **5** · LOC **14,747** · 版本 **0.4.3** · 语料 `passed=78`；**M3 `[x]`** |
 | LSP / DX | 3.5 | 编辑器面仍强；非语料闸门指标 |
 
-**综合：约 3.1/5 — 研究型 beta；M1 + M2 + M3 已达（以 §3 语料为准）；P2 全勾；默认下一 park（P3 / P1-4 tests 择机）；P1-4 tests residual 仍 `[~]`。**  
+**综合：约 3.1/5 — 研究型 beta；M1 + M2 + M3 已达（以 §3 语料为准）；P2 全勾；P1-4aj farm 已清；默认下一 park；P1-4 其余 tests residual 仍 `[~]`。**  
 不宣称语言 GA。
 
 ## 6. 开放债（对接 `02`）
@@ -107,7 +107,7 @@
 
 1. **P1-1** 单一 MIR verifier — **`[x]`（P1-1c）**  
 2. **P1-2** `syx-semantic` 测 ≥ 300 — **`[x]`（443；每发出码正负成对）**  
-3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；**P1-4e…ai** 生产侧 ≈0；driver/pkg tests residual）  
+3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；**P1-4e…ai** 生产侧 ≈0；**P1-4aj** `tests/farm` ≈0；其余 driver/pkg tests residual）  
 4. **P1-5** CI soft 治理 — **`[x]`**（登记册；PR job soft **5**）  
 5. **P1-3** 拆 `syx-driver` — **`[x]`**（P1-3a/b/c/d；driver **14,747**）  
 6. **P1-6** 整数溢出 — **`[x]` scoped**（默认 wrap / S1-07；≠ trap/`&+`/R011）

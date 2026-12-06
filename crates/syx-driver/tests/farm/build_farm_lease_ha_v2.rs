@@ -1,4 +1,4 @@
-//! Phase 108 Track D: farm lease process-isolated HA (independent AuthorityState + SYNC).
+//! Farm lease: process-isolated HA (independent AuthorityState + SYNC).
 
 use std::thread;
 use std::time::Duration;

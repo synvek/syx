@@ -24,7 +24,7 @@ pub fn without_lease_auth<F: FnOnce()>(f: F) {
     f();
 }
 
-/// Phase 116 cross-host runtime fixtures (≥2 distinct non-loopback host keys).
+/// Cross-host runtime fixtures (≥2 distinct non-loopback host keys).
 pub const CROSS_HOST_RUNTIME_MEMBERS_3_JSON: &str = r#"[
     {"bind":"0.0.0.0:28770","host_key":"192.0.2.10:28770","region":"dc-west"},
     {"bind":"0.0.0.0:28771","host_key":"192.0.2.11:28771","region":"dc-east"},

@@ -1,4 +1,4 @@
-//! Phase 100: farm TCP tenant cache via frame GET/PUT.
+//! Farm TCP tenant cache via frame GET/PUT.
 
 use std::collections::HashMap;
 use std::thread;

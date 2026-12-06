@@ -1,4 +1,4 @@
-//! Phase 101/104: farm lease TTL + TCP frame ERR (not echo) on expired lease.
+//! Farm lease TTL + TCP frame ERR (not echo) on expired lease.
 
 use std::collections::HashMap;
 use std::thread;
