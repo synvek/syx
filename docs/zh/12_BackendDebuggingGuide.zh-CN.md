@@ -178,7 +178,7 @@ DAP 模式下向 stdin 写入带 `Content-Length` 头的 JSON 请求，stdout �
 
 ## VS Code Marketplace 发布草案（Phase 10）
 
-> 以下为草案流程，**不要求实际上架**；版本与 `syx-cli` 对齐（当前 `0.4.0` / SYX 4.0）。
+> 以下为草案流程，**不要求实际上架**；版本与 `syx-cli` 对齐（当前 `0.4.3` / workspace SSOT）。
 
 1. **前置**
    - `cargo build --release -p syx-cli`（用户机器需能调用 `syx lsp` / `syx debug --dap`）
@@ -186,7 +186,7 @@ DAP 模式下向 stdin 写入带 `Content-Length` 头的 JSON 请求，stdout �
 2. **打包**
    ```bash
    cd editors/vscode-syx
-   npm run package    # vsce package → syx-language-0.4.0.vsix
+   npm run package    # vsce package → syx-language-0.4.3.vsix
    ```
 3. **本地验证**
    - VS Code：**Install from VSIX…** 安装生成的 `.vsix`

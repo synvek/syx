@@ -74,6 +74,9 @@ jobs:
       - name: IR capability tables up to date
         run: python3 scripts/gen_ir_capabilities.py --check
 
+      - name: Version SSOT (banners + capability + manifest)
+        run: bash scripts/verify_version_ssot.sh
+
       - name: No internal tip fingerprints in public tests
         run: |
           if rg -n 'A-W[0-9]|one-thousand-and-' crates/syx-driver/tests; then

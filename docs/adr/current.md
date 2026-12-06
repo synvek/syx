@@ -2,7 +2,7 @@
 
 **Living decisions for open-source readers.** Prefer this list over the historical mega-ledger [`architecture-decisions.md`](architecture-decisions.md) (transition only; many retired `native/` / `lang/` links unrepaired by design).
 
-Crate / docs banner version: **0.4.0** (Cargo workspace SSOT · C-6a).
+Crate / docs banner version: **0.4.3** (Cargo workspace SSOT · C-6a / P2-3).
 
 | # | Doc | Role |
 |---|-----|------|

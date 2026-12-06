@@ -263,7 +263,7 @@ Four thick residual buckets inventoried (full syscall·seccomp GA / true OS sand
 
 ### C-6a (done · version SSOT align)
 
-Public semver SSOT = root `Cargo.toml` `[workspace.package].version` (currently **0.4.0**). Aligned: docs/books/`current.md` banners, `plan/01`, three capability TOML `syx_version` (+ generated), credibility nails, R-49/S2-07 probes. Census: [`c-6a-version-ssot-census`](../census/README.md).
+Public semver SSOT = root `Cargo.toml` `[workspace.package].version` (currently **0.4.3**). Aligned: docs/books/`current.md` banners, `plan/01`, three capability TOML `syx_version` (+ generated); CI: `scripts/verify_version_ssot.sh` (P2-3). Maintainer census: [`c-6a-version-ssot-census`](../census/README.md).
 
 ### C-6b (done · gen-from-Cargo)
 

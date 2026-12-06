@@ -1,12 +1,12 @@
 {
   "meta": {
     "version": "0.1",
-    "syx_version": "0.4.0",
+    "syx_version": "0.4.3",
     "phase": 139,
     "schema": "syx-mir-op-capability-v0",
     "kind": "mir_op",
     "default": "unsupported",
-    "count": 143,
+    "count": 144,
     "backend_keys": [
       "vm",
       "mir",
@@ -200,6 +200,19 @@
     },
     {
       "name": "SimdDiv",
+      "status": "unsupported",
+      "backends": {
+        "vm": "unsupported",
+        "mir": "unsupported",
+        "llvm": "unsupported",
+        "wasm": "unsupported",
+        "cranelift": "unsupported"
+      },
+      "notes": "",
+      "pilot": ""
+    },
+    {
+      "name": "SimdRem",
       "status": "unsupported",
       "backends": {
         "vm": "unsupported",

@@ -177,7 +177,7 @@ In DAP mode, write JSON requests with `Content-Length` headers to stdin; stdout 
 
 ## VS Code Marketplace publish draft (Phase 10)
 
-> Draft process only; **no requirement to actually publish**. Version aligns with `syx-cli` (currently `0.4.0` / SYX 4.0).
+> Draft process only; **no requirement to actually publish**. Version aligns with `syx-cli` (currently `0.4.3` / workspace SSOT).
 
 1. **Prerequisites**
    - `cargo build --release -p syx-cli` (user machines need `syx lsp` / `syx debug --dap`)
@@ -185,7 +185,7 @@ In DAP mode, write JSON requests with `Content-Length` headers to stdin; stdout 
 2. **Package**
    ```bash
    cd editors/vscode-syx
-   npm run package    # vsce package → syx-language-0.4.0.vsix
+   npm run package    # vsce package → syx-language-0.4.3.vsix
    ```
 3. **Local verify**
    - VS Code: **Install from VSIX…** with the generated `.vsix`
