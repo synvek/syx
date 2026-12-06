@@ -435,9 +435,8 @@ fn c5h_permission_sandbox_default_on_and_opt_out() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cfg_src = std::fs::read_to_string(root.join("crates/syx-config/src/lib.rs")).expect("config");
     assert!(
-        cfg_src.contains("env_falsey_opt_out(\"SYX_PERMISSION_SANDBOX\", true)")
-            && cfg_src.contains("C-5h"),
-        "PermissionGrants must default-on via env_falsey_opt_out (C-5h)"
+        cfg_src.contains("env_falsey_opt_out(\"SYX_PERMISSION_SANDBOX\", true)"),
+        "PermissionGrants must default-on via env_falsey_opt_out"
     );
     let cli = std::fs::read_to_string(root.join("crates/syx-cli/src/main.rs")).expect("cli");
     assert!(

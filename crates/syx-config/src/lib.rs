@@ -105,11 +105,11 @@ impl Default for CraneliftConfig {
     }
 }
 
-/// M3-E02 / ADR-310–311 + W1035 / ADR-1379 + W1036 / ADR-1380 + C-5h:
+/// M3-E02 / ADR-310–311 + W1035 / ADR-1379 + W1036 / ADR-1380:
 /// permission sandbox **default-on** + domain grants (opt-out via env/CLI).
 #[derive(Debug, Clone)]
 pub struct PermissionGrants {
-    /// When true, un-granted domains fail closed at semantic check (C-5h: default on).
+    /// When true, un-granted domains fail closed at semantic check (default on).
     pub sandbox: bool,
     /// Blanket grant for the `net` domain (TcpConnect / HttpGet thin slice).
     pub allow_net: bool,
@@ -126,7 +126,7 @@ pub struct PermissionGrants {
 impl Default for PermissionGrants {
     fn default() -> Self {
         Self {
-            // C-5h: default **on**; opt out with SYX_PERMISSION_SANDBOX=0/false.
+            // Default **on**; opt out with SYX_PERMISSION_SANDBOX=0/false.
             sandbox: env_falsey_opt_out("SYX_PERMISSION_SANDBOX", true),
             allow_net: env_truthy("SYX_ALLOW_NET"),
             allow_fs: env_truthy("SYX_ALLOW_FS"),
@@ -178,7 +178,7 @@ pub struct SyxRuntimeConfig {
     pub llvm: LlvmConfig,
     pub cranelift: CraneliftConfig,
     pub native_backend: NativeBackendChoice,
-    /// M3-E02 / C-5h permission grants (sandbox default **on** / env-backed; opt-out `=0`).
+    /// M3-E02 / permission grants (sandbox default **on** / env-backed; opt-out `=0`).
     pub permission: PermissionGrants,
     /// M3-E03 / ADR-313: opt-in HostFn capability-table compile gate (`unsupported` → S026).
     pub ir_capability_gate: bool,
@@ -341,7 +341,7 @@ pub fn wasm_aot_tier3_enabled() -> bool {
         .unwrap_or(true)
 }
 
-/// Phase 106 GA: forbid `SYX_WASM_MIR_EXEC_ONLY` and tier3-off as production WASM paths.
+/// GA: forbid `SYX_WASM_MIR_EXEC_ONLY` and tier3-off as production WASM paths.
 pub fn wasm_ga_production_wasm_path() -> bool {
     let mir_exec_only = runtime_lock().wasm.mir_exec_only
         || std::env::var("SYX_WASM_MIR_EXEC_ONLY")
@@ -493,13 +493,13 @@ mod tests {
         let cfg = SyxRuntimeConfig::default();
         assert!(
             cfg.permission.sandbox,
-            "C-5h: permission.sandbox must default on when env unset"
+ "permission.sandbox must default on when env unset"
         );
         std::env::set_var("SYX_PERMISSION_SANDBOX", "0");
         let off = SyxRuntimeConfig::default();
         assert!(
             !off.permission.sandbox,
-            "C-5h: SYX_PERMISSION_SANDBOX=0 must opt out"
+ "SYX_PERMISSION_SANDBOX=0 must opt out"
         );
         match prev {
             Some(v) => std::env::set_var("SYX_PERMISSION_SANDBOX", v),
