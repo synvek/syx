@@ -1,4 +1,4 @@
-//! Phase 134 Track E3: bounded Task queue Abort MVP.
+//! Track E3: bounded Task queue Abort MVP.
 //! Fingerprint: `runtime-concurrency-v2:bounded-queue-abort-mvp`
 
 #[test]

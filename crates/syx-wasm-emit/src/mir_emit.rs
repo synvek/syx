@@ -408,7 +408,7 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                             used.insert(aot::Import::SimdLoad);
                         }
                         if syx_config::wasm_simd128_enabled() {
-                            // Phase 117 guest-v10: ArrayGet + lane pack + stack-native push.
+                            // Guest-v10: ArrayGet + lane pack + stack-native push.
                             used.insert(aot::Import::StoreLocal);
                             used.insert(aot::Import::LoadLocal);
                             used.insert(aot::Import::ArrayGet);
@@ -433,7 +433,7 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                             used.insert(aot::Import::SimdStore);
                         }
                         if syx_config::wasm_simd128_enabled() {
-                            // Phase 117 guest-v10: stack-native pop + lane unpack + ArraySet.
+                            // Guest-v10: stack-native pop + lane unpack + ArraySet.
                             used.insert(aot::Import::SimdGuestPopV128);
                             used.insert(aot::Import::StoreLocal);
                             used.insert(aot::Import::LoadLocal);
@@ -492,7 +492,7 @@ fn collect_used_host_indices(module: &MirModule) -> BTreeSet<u32> {
     used
 }
 
-/// Phase 100: JumpIfFalse / JumpIfNil / Pop / ConstStr / ConcatStr are guest-only (no mir_exec).
+/// JumpIfFalse / JumpIfNil / Pop / ConstStr / ConcatStr are guest-only (no mir_exec).
 fn module_needs_guest_control(module: &MirModule) -> bool {
     for func in &module.functions {
         for block in &func.blocks {
@@ -518,7 +518,7 @@ fn build_emit_plan(module: &MirModule, aot: bool) -> EmitPlan {
     let mut aot_import_map = HashMap::new();
     let mut host_import_map = HashMap::new();
     if aot {
-        // Phase 90 tier-3: ExecOp only when tier-3 disabled; otherwise fall back to mir_exec.
+        // Tier-3: ExecOp only when tier-3 disabled; otherwise fall back to mir_exec.
         if !syx_config::wasm_aot_tier3_enabled() {
             aot_import_map.insert(aot::Import::ExecOp, 0);
         }
@@ -539,7 +539,7 @@ fn build_emit_plan(module: &MirModule, aot: bool) -> EmitPlan {
             import_count += 1;
         }
     } else {
-        // Phase 100/101: guest imports on residual interpreter path (no mir_exec prologue/string).
+        // Guest imports on residual interpreter path (no mir_exec prologue/string).
         aot_import_map.insert(aot::Import::SetFnIndex, import_count);
         import_count += 1;
         aot_import_map.insert(aot::Import::BeginFn, import_count);
@@ -642,7 +642,7 @@ pub fn emit_wasm(module: &MirModule) -> SyxResult<Vec<u8>> {
 
 pub fn emit_wasm_with_options(module: &MirModule, aot: bool) -> SyxResult<Vec<u8>> {
     aot_emit_hard_fail_reset();
-    // Phase 100: guest control/string opcodes require AOT stack typing (no mir_exec POP_BOOL/CONST_STR).
+    // Guest control/string opcodes require AOT stack typing (no mir_exec POP_BOOL/CONST_STR).
     let wants_guest_control = module_needs_guest_control(module);
     if syx_config::wasm_mir_exec_only() && wants_guest_control {
         return Err(wasm_emit_error_at("wasm AOT hard-zero emit failed: guest control (JumpIfFalse/ConstStr/Pop) is incompatible with SYX_WASM_MIR_EXEC_ONLY", None, Span::DUMMY, "W001"));
@@ -695,26 +695,26 @@ pub fn emit_wasm_with_options(module: &MirModule, aot: bool) -> SyxResult<Vec<u8
         ],
         [ValType::I32],
     );
-    // Phase 115: typed f64 RT stack bridge for guest SIMD reduce / f64 LS.
+    // Typed f64 RT stack bridge for guest SIMD reduce / f64 LS.
     types.ty().function([], [ValType::F64]);
     types.ty().function([ValType::F64], []);
-    // Phase 116: typed f32 RT stack bridge for guest SIMD f32 LS.
+    // Typed f32 RT stack bridge for guest SIMD f32 LS.
     types.ty().function([], [ValType::F32]);
     types.ty().function([ValType::F32], []);
-    // Phase 117 guest-v10: stack-native v128 RT bridge + typed i64 LS.
+    // Guest-v10: stack-native v128 RT bridge + typed i64 LS.
     types.ty().function([], [ValType::V128]);
     types.ty().function([ValType::I32, ValType::V128], []);
     types.ty().function([], [ValType::I64]);
     types.ty().function([ValType::I64], []);
 
     let mut imports = ImportSection::new();
-    // Phase 99: never rename mir_exec → __syx_aot_run_op (hard-zero policy).
+    // Never rename mir_exec → __syx_aot_run_op (hard-zero policy).
     imports.import(
         host::MODULE,
         host::MIR_EXEC,
         EntityType::Function(host::TYPE_MIR_EXEC),
     );
-    // EmitPlan order: aot imports (incl. Phase 100 ConstStr/ConcatStr guest) then host imports.
+    // EmitPlan order: aot imports (incl. ConstStr/ConcatStr guest) then host imports.
     let mut aot_by_idx: Vec<(u32, aot::Import)> = plan
         .aot_import_map
         .iter()
@@ -1136,7 +1136,7 @@ fn emit_cfg_body(
                         MirOp::JumpIfFalse(t) => t,
                         _ => unreachable!(),
                     };
-                    // Phase 100: JumpIfFalse is true guest (i32.eqz) — never POP_BOOL via mir_exec.
+                    // JumpIfFalse is true guest (i32.eqz) — never POP_BOOL via mir_exec.
                     emit_wasm_instr(body, &WasmInstr::I32Eqz);
                     emit_wasm_instr(body, &WasmInstr::If(wasm_encoder::BlockType::Empty));
                     let t = *block_pos.get(&target).unwrap_or(&(block_idx + 1)) as i32;
@@ -1286,7 +1286,7 @@ fn emit_call_host_take_catch(body: &mut Function, br_to_loop: u32) {
     emit_wasm_instr(body, &WasmInstr::LocalGet(0));
 }
 
-/// Phase 110: one host spill call for both binop SIMD operands (slot `-1`).
+/// One host spill call for both binop SIMD operands (slot `-1`).
 /// Retained only for non-simd128 residual host paths; guest-v11 GA pilots do not use spill/fill.
 #[allow(dead_code)]
 const SIMD_SPILL_BINOP_PAIR: i32 = -1;
@@ -1314,7 +1314,7 @@ fn collect_guest_v8_arith_imports(used: &mut BTreeSet<aot::Import>, fallback: ao
     }
 }
 
-/// Phase 116 guest-v9 / Phase 117 guest-v10: stack-native unary/shift/shuffle (no spill/fill).
+/// Guest-v9 / guest-v10: stack-native unary/shift/shuffle (no spill/fill).
 /// Fingerprint: `wasm-simd128-guest-v11:zero-scratch-simd16`
 fn collect_guest_v9_unary_imports(
     used: &mut BTreeSet<aot::Import>,
@@ -1335,7 +1335,7 @@ fn collect_guest_v9_unary_imports(
     }
 }
 
-/// Phase 118 guest-v11: stack-native guest binops (no spill/fill; no extra aot Import).
+/// Guest-v11: stack-native guest binops (no spill/fill; no extra aot Import).
 fn collect_guest_v11_arith_imports(used: &mut BTreeSet<aot::Import>) {
     if !syx_config::wasm_simd128_enabled() {
         used.insert(aot::Import::CallHost);
@@ -1345,7 +1345,7 @@ fn collect_guest_v11_arith_imports(used: &mut BTreeSet<aot::Import>) {
     }
 }
 
-/// Phase 121 guest-v11: unary shift import collect without stale spill/fill.
+/// Guest-v11: unary shift import collect without stale spill/fill.
 fn collect_guest_v11_shift_imports(used: &mut BTreeSet<aot::Import>) {
     if !syx_config::wasm_simd128_enabled() {
         used.insert(aot::Import::CallHost);
@@ -1356,7 +1356,7 @@ fn collect_guest_v11_shift_imports(used: &mut BTreeSet<aot::Import>) {
     }
 }
 
-/// Phase 118 guest-v11: cmp/bitwise/minmax import collect without stale spill/fill.
+/// Guest-v11: cmp/bitwise/minmax import collect without stale spill/fill.
 fn collect_guest_v11_cmp_imports(used: &mut BTreeSet<aot::Import>, fallback: aot::Import) {
     if !syx_config::wasm_simd128_enabled() {
         used.insert(fallback);
@@ -1372,7 +1372,7 @@ fn collect_guest_v11_cmp_imports(used: &mut BTreeSet<aot::Import>, fallback: aot
 /// RT local slot used to hold the Array receiver across guest Load/Store lane loops.
 const SIMD_LS_ARRAY_LOCAL: i32 = 240;
 
-/// Phase 117 guest-v10: push wasm v128 (on stack) into RT simd — stack-native ABI.
+/// Guest-v10: push wasm v128 (on stack) into RT simd — stack-native ABI.
 /// Fingerprint: `wasm-simd128-guest-v11:zero-scratch-simd16`
 fn emit_simd_guest_push_v128(body: &mut Function, plan: &EmitPlan, tmp_local: u32, element: u8) {
     emit_wasm_instr(body, &WasmInstr::LocalSet(tmp_local));
@@ -1384,7 +1384,7 @@ fn emit_simd_guest_push_v128(body: &mut Function, plan: &EmitPlan, tmp_local: u3
     );
 }
 
-/// Phase 117 guest-v10: pop RT simd onto wasm v128 stack — stack-native ABI.
+/// Guest-v10: pop RT simd onto wasm v128 stack — stack-native ABI.
 fn emit_simd_guest_pop_v128(body: &mut Function, plan: &EmitPlan) {
     emit_wasm_instr(
         body,
@@ -1458,7 +1458,7 @@ fn emit_push_rt_i64(body: &mut Function, plan: &EmitPlan) {
     );
 }
 
-/// Phase 117 guest-v10: stack-native v128 binop (pop→v128 stack→op→push; no scratch ABI).
+/// Guest-v10: stack-native v128 binop (pop→v128 stack→op→push; no scratch ABI).
 /// Fingerprint: `wasm-simd128-guest-v11:zero-scratch-simd16`
 fn emit_simd_export_host_call(body: &mut Function, plan: &EmitPlan, host: syx_stdlib::HostFnId) {
     let idx = syx_stdlib::host_fn_index(host);
@@ -1553,7 +1553,7 @@ fn emit_v128_store_to_scratch(body: &mut Function, tmp_local: u32, scratch_offse
     );
 }
 
-/// Phase 114: F64/I64/U64 literals need full 64-bit guest push (PushRtNumeric truncates to i32).
+/// F64/I64/U64 literals need full 64-bit guest push (PushRtNumeric truncates to i32).
 fn const_numeric_needs_128_emit(kind: u8) -> bool {
     syx_stdlib::NumericKind::from_byte(kind)
         .map(|k| syx_stdlib::bit_width(syx_stdlib::resolve_alias(k)) > 32)
@@ -1586,7 +1586,7 @@ fn emit_const_numeric128_guest(body: &mut Function, plan: &EmitPlan, kind: u8, l
     emit_wasm_instr(body, &WasmInstr::Drop);
 }
 
-/// Phase 111: Add/Sub/Mul (and Div operand load) guest-v8 nospill binops.
+/// Add/Sub/Mul (and Div operand load) guest-v8 nospill binops.
 /// Fingerprint: wasm-simd128-guest-v8:nospill-binop-f64muldiv-reduce
 fn emit_simd_binop_i32x4_thin(
     body: &mut Function,
@@ -1672,9 +1672,9 @@ fn emit_simd_mul_i32x4_pilot(
     );
 }
 
-/// Phase 109 honest path: Wasm SIMD has **no** `i32x4.div_*` opcode.
+/// Honest path: Wasm SIMD has **no** `i32x4.div_*` opcode.
 /// Guest emit uses lane-wise `i32.div_s` via extract/replace (not host Call).
-/// Phase 117: stack-native pop/push; scratch only for lane scratchpad.
+/// Stack-native pop/push; scratch only for lane scratchpad.
 fn emit_simd_div_i32x4_pilot(
     body: &mut Function,
     plan: &EmitPlan,
@@ -1753,7 +1753,7 @@ fn emit_simd_max_i32x4_pilot(
     );
 }
 
-/// Phase 111: `f32x4` add guest pilot (honest float lane semantics).
+/// `f32x4` add guest pilot (honest float lane semantics).
 fn emit_simd_add_f32x4_pilot(
     body: &mut Function,
     plan: &EmitPlan,
@@ -1776,7 +1776,7 @@ fn emit_simd_add_f32x4_pilot(
     );
 }
 
-/// Phase 112: `f32x4` sub guest pilot.
+/// `f32x4` sub guest pilot.
 fn emit_simd_sub_f32x4_pilot(
     body: &mut Function,
     plan: &EmitPlan,
@@ -1799,7 +1799,7 @@ fn emit_simd_sub_f32x4_pilot(
     );
 }
 
-/// Phase 112: `f32x4` mul guest pilot.
+/// `f32x4` mul guest pilot.
 fn emit_simd_mul_f32x4_pilot(
     body: &mut Function,
     plan: &EmitPlan,
@@ -1822,7 +1822,7 @@ fn emit_simd_mul_f32x4_pilot(
     );
 }
 
-/// Phase 113: `f32x4` div guest pilot (`wasm-simd128-guest-v6:f32div-guest-ls-f64`).
+/// `f32x4` div guest pilot (`wasm-simd128-guest-v6:f32div-guest-ls-f64`).
 fn emit_simd_div_f32x4_pilot(
     body: &mut Function,
     plan: &EmitPlan,
@@ -1845,7 +1845,7 @@ fn emit_simd_div_f32x4_pilot(
     );
 }
 
-/// Phase 114: `f64x2` sub guest pilot (`wasm-simd128-guest-v7:f64reduce-guest-ls-f64sub`).
+/// `f64x2` sub guest pilot (`wasm-simd128-guest-v7:f64reduce-guest-ls-f64sub`).
 fn emit_simd_sub_f64x2_pilot(
     body: &mut Function,
     plan: &EmitPlan,
@@ -1890,7 +1890,7 @@ fn emit_simd_add_f64x2_pilot(
     );
 }
 
-/// Phase 117: `i16x8` add guest pilot (SIMD8 equivalent of i32×8).
+/// `i16x8` add guest pilot (SIMD8 equivalent of i32×8).
 /// Fingerprint: `wasm-simd128-guest-v11:zero-scratch-simd16`
 fn emit_simd_add_i16x8_pilot(
     body: &mut Function,
@@ -2002,7 +2002,7 @@ fn emit_simd_sub_i8x16_pilot(
     );
 }
 
-/// Phase 119: `i8x16` mul guest pilot (matrix-expand; host lane mul — no WASM `i8x16.mul` opcode).
+/// `i8x16` mul guest pilot (matrix-expand; host lane mul — no WASM `i8x16.mul` opcode).
 /// Fingerprint: `wasm-simd16-guest-v2:matrix-expand`
 fn emit_simd_mul_i8x16_pilot(
     body: &mut Function,
@@ -2018,7 +2018,7 @@ fn emit_simd_mul_i8x16_pilot(
     emit_simd_export_host_call(body, plan, syx_stdlib::HostFnId::SimdI8Mul);
 }
 
-/// Phase 120: `i8x16` and guest pilot (logic-or-shift tail; native wasm `i8x16.and`).
+/// `i8x16` and guest pilot (logic-or-shift tail; native wasm `i8x16.and`).
 /// Fingerprint: `wasm-simd16-guest-v3:logic-or-shift`
 fn emit_simd_and_i8x16_pilot(
     body: &mut Function,
@@ -2042,7 +2042,7 @@ fn emit_simd_and_i8x16_pilot(
     );
 }
 
-/// Phase 122: `i8x16` or guest pilot (logic-or-xor MVP; native wasm `v128.or`).
+/// `i8x16` or guest pilot (logic-or-xor MVP; native wasm `v128.or`).
 /// Fingerprint: `wasm-simd16-guest-v5:logic-or-xor`
 fn emit_simd_or_i8x16_pilot(
     body: &mut Function,
@@ -2066,7 +2066,7 @@ fn emit_simd_or_i8x16_pilot(
     );
 }
 
-/// Phase 122: `i8x16` xor guest pilot (logic-or-xor MVP; native wasm `v128.xor`).
+/// `i8x16` xor guest pilot (logic-or-xor MVP; native wasm `v128.xor`).
 /// Fingerprint: `wasm-simd16-guest-v5:logic-or-xor`
 fn emit_simd_xor_i8x16_pilot(
     body: &mut Function,
@@ -2090,7 +2090,7 @@ fn emit_simd_xor_i8x16_pilot(
     );
 }
 
-/// Phase 123: `i8x16` not guest pilot (logic-not MVP; native wasm `v128.not`).
+/// `i8x16` not guest pilot (logic-not MVP; native wasm `v128.not`).
 /// Fingerprint: `wasm-simd16-guest-v6:logic-not`
 fn emit_simd_not_i8x16_pilot(
     body: &mut Function,
@@ -2114,7 +2114,7 @@ fn emit_simd_not_i8x16_pilot(
     );
 }
 
-/// Phase 124: `i8x16` min guest pilot (lane-min-max MVP; native wasm `i8x16.min_s`).
+/// `i8x16` min guest pilot (lane-min-max MVP; native wasm `i8x16.min_s`).
 /// Fingerprint: `wasm-simd16-guest-v7:lane-min-max`
 fn emit_simd_min_i8x16_pilot(
     body: &mut Function,
@@ -2138,7 +2138,7 @@ fn emit_simd_min_i8x16_pilot(
     );
 }
 
-/// Phase 124: `i8x16` max guest pilot (lane-min-max MVP; native wasm `i8x16.max_s`).
+/// `i8x16` max guest pilot (lane-min-max MVP; native wasm `i8x16.max_s`).
 /// Fingerprint: `wasm-simd16-guest-v7:lane-min-max`
 fn emit_simd_max_i8x16_pilot(
     body: &mut Function,
@@ -2162,7 +2162,7 @@ fn emit_simd_max_i8x16_pilot(
     );
 }
 
-/// Phase 130: `i8x16` unsigned min guest pilot (unsigned-min-max MVP; native wasm `i8x16.min_u`).
+/// `i8x16` unsigned min guest pilot (unsigned-min-max MVP; native wasm `i8x16.min_u`).
 /// Fingerprint: `wasm-simd16-guest-v13:unsigned-min-max-mvp`
 fn emit_simd_umin_i8x16_pilot(
     body: &mut Function,
@@ -2186,7 +2186,7 @@ fn emit_simd_umin_i8x16_pilot(
     );
 }
 
-/// Phase 130: `i8x16` unsigned max guest pilot (unsigned-min-max MVP; native wasm `i8x16.max_u`).
+/// `i8x16` unsigned max guest pilot (unsigned-min-max MVP; native wasm `i8x16.max_u`).
 /// Fingerprint: `wasm-simd16-guest-v13:unsigned-min-max-mvp`
 fn emit_simd_umax_i8x16_pilot(
     body: &mut Function,
@@ -2210,7 +2210,7 @@ fn emit_simd_umax_i8x16_pilot(
     );
 }
 
-/// Phase 131: `i8x16` abs guest pilot (abs MVP; native wasm `i8x16.abs`).
+/// `i8x16` abs guest pilot (abs MVP; native wasm `i8x16.abs`).
 /// Fingerprint: `wasm-simd16-guest-v14:abs-mvp`
 fn emit_simd_abs_i8x16_pilot(
     body: &mut Function,
@@ -2234,7 +2234,7 @@ fn emit_simd_abs_i8x16_pilot(
     );
 }
 
-/// Phase 132: `i8x16` neg guest pilot (neg MVP; native wasm `i8x16.neg`).
+/// `i8x16` neg guest pilot (neg MVP; native wasm `i8x16.neg`).
 /// Fingerprint: `wasm-simd16-guest-v15:neg-mvp`
 fn emit_simd_neg_i8x16_pilot(
     body: &mut Function,
@@ -2258,7 +2258,7 @@ fn emit_simd_neg_i8x16_pilot(
     );
 }
 
-/// Phase 126: `i8x16` eq guest pilot (compare-lane MVP; native wasm `i8x16.eq`).
+/// `i8x16` eq guest pilot (compare-lane MVP; native wasm `i8x16.eq`).
 /// Fingerprint: `wasm-simd16-guest-v9:compare-lane-mvp`
 fn emit_simd_eq_i8x16_pilot(
     body: &mut Function,
@@ -2282,7 +2282,7 @@ fn emit_simd_eq_i8x16_pilot(
     );
 }
 
-/// Phase 133: `i8x16` ne guest pilot (ne MVP; native wasm `i8x16.ne`).
+/// `i8x16` ne guest pilot (ne MVP; native wasm `i8x16.ne`).
 /// Fingerprint: `wasm-simd16-guest-v16:ne-mvp`
 fn emit_simd_ne_i8x16_pilot(
     body: &mut Function,
@@ -2306,7 +2306,7 @@ fn emit_simd_ne_i8x16_pilot(
     );
 }
 
-/// Phase 134: `i8x16` le guest pilot (le MVP; native wasm `i8x16.le_s`).
+/// `i8x16` le guest pilot (le MVP; native wasm `i8x16.le_s`).
 /// Fingerprint: `wasm-simd16-guest-v17:le-mvp`
 fn emit_simd_le_i8x16_pilot(
     body: &mut Function,
@@ -2330,7 +2330,7 @@ fn emit_simd_le_i8x16_pilot(
     );
 }
 
-/// Phase 135: `i8x16` ge guest pilot (ge MVP; native wasm `i8x16.ge_s`).
+/// `i8x16` ge guest pilot (ge MVP; native wasm `i8x16.ge_s`).
 /// Fingerprint: `wasm-simd16-guest-v18:ge-mvp`
 fn emit_simd_ge_i8x16_pilot(
     body: &mut Function,
@@ -2354,7 +2354,7 @@ fn emit_simd_ge_i8x16_pilot(
     );
 }
 
-/// Phase 136: `i8x16` avgr_u guest pilot (avgr_u MVP; native wasm `i8x16.avgr_u`).
+/// `i8x16` avgr_u guest pilot (avgr_u MVP; native wasm `i8x16.avgr_u`).
 /// Fingerprint: `wasm-simd16-guest-v19:avgr-u-mvp`
 fn emit_simd_avgr_u_i8x16_pilot(
     body: &mut Function,
@@ -2378,7 +2378,7 @@ fn emit_simd_avgr_u_i8x16_pilot(
     );
 }
 
-/// Phase 137: `i8x16` popcnt guest pilot (popcnt MVP; native wasm `i8x16.popcnt`).
+/// `i8x16` popcnt guest pilot (popcnt MVP; native wasm `i8x16.popcnt`).
 /// Fingerprint: `wasm-simd16-guest-v20:popcnt-mvp`
 fn emit_simd_popcnt_i8x16_pilot(
     body: &mut Function,
@@ -2402,7 +2402,7 @@ fn emit_simd_popcnt_i8x16_pilot(
     );
 }
 
-/// Phase 138: `i8x16` bitmask guest pilot (bitmask MVP; native wasm `i8x16.bitmask`).
+/// `i8x16` bitmask guest pilot (bitmask MVP; native wasm `i8x16.bitmask`).
 /// Fingerprint: `wasm-simd16-guest-v21:bitmask-mvp`
 fn emit_simd_bitmask_i8x16_pilot(
     body: &mut Function,
@@ -2420,7 +2420,7 @@ fn emit_simd_bitmask_i8x16_pilot(
     let _ = br_to_loop;
 }
 
-/// Phase 139: `i8x16.all_true` guest pilot (all-any-true MVP; native wasm `i8x16.all_true`).
+/// `i8x16.all_true` guest pilot (all-any-true MVP; native wasm `i8x16.all_true`).
 /// Fingerprint: `wasm-simd16-guest-v22:all-any-true-mvp`
 fn emit_simd_all_true_i8x16_pilot(
     body: &mut Function,
@@ -2438,7 +2438,7 @@ fn emit_simd_all_true_i8x16_pilot(
     let _ = br_to_loop;
 }
 
-/// Phase 139: `v128.any_true` guest pilot (all-any-true MVP; native wasm `v128.any_true`).
+/// `v128.any_true` guest pilot (all-any-true MVP; native wasm `v128.any_true`).
 /// Fingerprint: `wasm-simd16-guest-v22:all-any-true-mvp`
 fn emit_simd_any_true_i8x16_pilot(
     body: &mut Function,
@@ -2456,7 +2456,7 @@ fn emit_simd_any_true_i8x16_pilot(
     let _ = br_to_loop;
 }
 
-/// Phase 126: `i8x16` lt guest pilot (compare-lane MVP; native wasm `i8x16.lt_s`).
+/// `i8x16` lt guest pilot (compare-lane MVP; native wasm `i8x16.lt_s`).
 /// Fingerprint: `wasm-simd16-guest-v9:compare-lane-mvp`
 fn emit_simd_lt_i8x16_pilot(
     body: &mut Function,
@@ -2480,7 +2480,7 @@ fn emit_simd_lt_i8x16_pilot(
     );
 }
 
-/// Phase 126: `i8x16` gt guest pilot (compare-lane MVP; native wasm `i8x16.gt_s`).
+/// `i8x16` gt guest pilot (compare-lane MVP; native wasm `i8x16.gt_s`).
 /// Fingerprint: `wasm-simd16-guest-v9:compare-lane-mvp`
 fn emit_simd_gt_i8x16_pilot(
     body: &mut Function,
@@ -2504,7 +2504,7 @@ fn emit_simd_gt_i8x16_pilot(
     );
 }
 
-/// Phase 127: `i8x16` signed saturating add guest pilot (native wasm `i8x16.add_sat_s`).
+/// `i8x16` signed saturating add guest pilot (native wasm `i8x16.add_sat_s`).
 /// Fingerprint: `wasm-simd16-guest-v10:saturating-add-sub-mvp`
 fn emit_simd_add_sat_i8x16_pilot(
     body: &mut Function,
@@ -2528,7 +2528,7 @@ fn emit_simd_add_sat_i8x16_pilot(
     );
 }
 
-/// Phase 127: `i8x16` signed saturating sub guest pilot (native wasm `i8x16.sub_sat_s`).
+/// `i8x16` signed saturating sub guest pilot (native wasm `i8x16.sub_sat_s`).
 /// Fingerprint: `wasm-simd16-guest-v10:saturating-add-sub-mvp`
 fn emit_simd_sub_sat_i8x16_pilot(
     body: &mut Function,
@@ -2552,7 +2552,7 @@ fn emit_simd_sub_sat_i8x16_pilot(
     );
 }
 
-/// Phase 128: fixed-mode `i8x16` shuffle guest pilot (native wasm `i8x16.shuffle`).
+/// Fixed-mode `i8x16` shuffle guest pilot (native wasm `i8x16.shuffle`).
 /// Fingerprint: `wasm-simd16-guest-v11:shuffle-mvp`
 /// mode 0 = reverse, mode 1 = swap pairs, else identity (matches host `simd_shuffle_i8`).
 fn emit_simd_shuffle_i8x16_pilot(
@@ -2576,7 +2576,7 @@ fn emit_simd_shuffle_i8x16_pilot(
     let _ = br_to_loop;
 }
 
-/// Phase 125: `i8x16` extract lane guest pilot (lane-extract-replace MVP; native wasm `i8x16.extract_lane_s`).
+/// `i8x16` extract lane guest pilot (lane-extract-replace MVP; native wasm `i8x16.extract_lane_s`).
 /// Fingerprint: `wasm-simd16-guest-v8:lane-extract-replace`
 fn emit_simd_extract_i8x16_pilot(
     body: &mut Function,
@@ -2618,7 +2618,7 @@ fn emit_simd_extract_i8x16_pilot(
     let _ = br_to_loop;
 }
 
-/// Phase 125: `i8x16` replace lane guest pilot (lane-extract-replace MVP; native wasm `i8x16.replace_lane`).
+/// `i8x16` replace lane guest pilot (lane-extract-replace MVP; native wasm `i8x16.replace_lane`).
 /// Fingerprint: `wasm-simd16-guest-v8:lane-extract-replace`
 fn emit_simd_replace_i8x16_pilot(
     body: &mut Function,
@@ -2670,7 +2670,7 @@ fn emit_simd_replace_i8x16_pilot(
     let _ = br_to_loop;
 }
 
-/// Phase 121: `i8x16` shl guest pilot (shift lane MVP; native wasm `i8x16.shl`).
+/// `i8x16` shl guest pilot (shift lane MVP; native wasm `i8x16.shl`).
 /// Fingerprint: `wasm-simd16-guest-v4:shift-lane-mvp`
 fn emit_simd_shl_i8x16_pilot(
     body: &mut Function,
@@ -2694,7 +2694,7 @@ fn emit_simd_shl_i8x16_pilot(
     );
 }
 
-/// Phase 121: `i8x16` shr guest pilot (shift lane MVP; native wasm `i8x16.shr_s`).
+/// `i8x16` shr guest pilot (shift lane MVP; native wasm `i8x16.shr_s`).
 /// Fingerprint: `wasm-simd16-guest-v4:shift-lane-mvp`
 fn emit_simd_shr_i8x16_pilot(
     body: &mut Function,
@@ -2718,7 +2718,7 @@ fn emit_simd_shr_i8x16_pilot(
     );
 }
 
-/// Phase 117: `i64x2` add guest pilot.
+/// `i64x2` add guest pilot.
 fn emit_simd_add_i64x2_pilot(
     body: &mut Function,
     plan: &EmitPlan,
@@ -3085,8 +3085,8 @@ fn simd_guest_lane_count(lanes: u8, element: u8) -> u8 {
     }
 }
 
-/// Phase 118 guest-v11: stack-native ArrayGet lane pack (no V128Load/Store scratch).
-/// Phase 129: i8x16 load MVP via same pilot (`lanes=16`, `element=I8`) — no spill/fill.
+/// Guest-v11: stack-native ArrayGet lane pack (no V128Load/Store scratch).
+/// I8x16 load MVP via same pilot (`lanes=16`, `element=I8`) — no spill/fill.
 /// Fingerprint: `wasm-simd128-guest-v11:zero-scratch-simd16`
 /// Fingerprint: `wasm-simd16-guest-v12:load-store-mvp`
 fn emit_simd_load_v128_pilot(
@@ -3197,8 +3197,8 @@ fn emit_simd_load_v128_pilot(
     let _ = br_to_loop;
 }
 
-/// Phase 118 guest-v11: stack-native pop + extract lanes + ArraySet (no scratch pad).
-/// Phase 129: i8x16 store MVP — leave updated array on RT stack (LoadLocal) for dest/chains.
+/// Guest-v11: stack-native pop + extract lanes + ArraySet (no scratch pad).
+/// I8x16 store MVP — leave updated array on RT stack (LoadLocal) for dest/chains.
 /// Fingerprint: `wasm-simd16-guest-v12:load-store-mvp`
 fn emit_simd_store_v128_pilot(
     body: &mut Function,
@@ -3282,7 +3282,7 @@ fn emit_simd_store_v128_pilot(
     let _ = br_to_loop;
 }
 
-/// Phase 118 guest-v11: horizontal reduceAdd via extract lanes + add (stack-native pop).
+/// Guest-v11: horizontal reduceAdd via extract lanes + add (stack-native pop).
 fn emit_simd_reduce_add_pilot(
     body: &mut Function,
     plan: &EmitPlan,
@@ -3375,7 +3375,7 @@ fn emit_simd_reduce_add_pilot(
 
 /// Fixed 4-lane i32 shuffle modes (matches host `host_simd_shuffle`):
 /// mode 0 = reverse, mode 1 = swap pairs, else identity.
-/// Phase 117 guest-v10: stack-native shuffle (no spill/fill).
+/// Guest-v10: stack-native shuffle (no spill/fill).
 fn emit_simd_shuffle_i32x4_pilot(
     body: &mut Function,
     plan: &EmitPlan,
@@ -3431,7 +3431,7 @@ fn emit_mir_instr(
             emit_wasm_instr(body, &WasmInstr::I32Const(*v));
             return;
         }
-        // Phase 126 / R-33: protocol/class witness slots emit ConstFnIndex before ObjectSet.
+        // R-33: protocol/class witness slots emit ConstFnIndex before ObjectSet.
         // Missing prelude shells → -1 (ignored by MakeIterator); never silent index 0.
         if let MirOp::ConstFnIndex(name) = &instr.op {
             let idx = module
@@ -3565,7 +3565,7 @@ fn emit_mir_instr(
             return;
         }
         if let MirOp::JumpIfFalse(target) = &instr.op {
-            // Phase 100: guest control — condition already on wasm stack as i32.
+            // Guest control — condition already on wasm stack as i32.
             emit_wasm_instr(body, &WasmInstr::I32Eqz);
             emit_wasm_instr(body, &WasmInstr::If(wasm_encoder::BlockType::Empty));
             let t = *block_pos.get(target).unwrap_or(&(current_block + 1)) as i32;
@@ -3580,7 +3580,7 @@ fn emit_mir_instr(
                 emit_wasm_instr(body, &WasmInstr::Call(import_idx));
                 emit_call_host_take_catch(body, br_to_loop);
             } else {
-                // Phase 99: missing host import is an emit hard-fail (no mir_exec escape).
+                // Missing host import is an emit hard-fail (no mir_exec escape).
                 aot_emit_hard_fail(&format!("CallHost({idx}) has no WASM host import"));
                 emit_wasm_instr(body, &WasmInstr::Unreachable);
             }
@@ -3651,7 +3651,7 @@ fn emit_mir_instr(
         }
         if let MirOp::ConstStr(s) = &instr.op {
             if let Some((off, len)) = str_map.get(s) {
-                // Phase 100: data-section off/len + dedicated ConstStr import (not mir_exec).
+                // Data-section off/len + dedicated ConstStr import (not mir_exec).
                 emit_wasm_instr(body, &WasmInstr::I32Const(*off));
                 emit_wasm_instr(body, &WasmInstr::I32Const(*len));
                 emit_wasm_instr(
@@ -5519,7 +5519,7 @@ fn emit_mir_instr(
         }
         if matches!(instr.op, MirOp::ConcatStr) {
             // R-24-03 (tracker: Point_describe ConcatStr underflow pops=2):
-            // Phase 101 type is (i32,i32)->i32; ConstStr/ObjectGet Drop their
+            // Type is (i32,i32)->i32; ConstStr/ObjectGet Drop their
             // guest stubs (RT owns Values), so push dummy placeholders here —
             // same pattern as Print's I32Const(0). Host pops RT [left,right].
             emit_wasm_instr(body, &WasmInstr::I32Const(0));
@@ -5553,7 +5553,7 @@ fn emit_mir_instr(
             );
             return;
         }
-        // Phase 99: ban silent catch-all emit_mir_exec on sync AOT hot path.
+        // Ban silent catch-all emit_mir_exec on sync AOT hot path.
         aot_emit_hard_fail(&format!("unmapped AOT sync opcode: {:?}", instr.op));
         emit_wasm_instr(body, &WasmInstr::Unreachable);
         return;
@@ -6288,7 +6288,7 @@ fn emit_mir_instr(
             emit_wasm_instr(body, &WasmInstr::Br(br_to_loop));
         }
         MirOp::JumpIfFalse(target) => {
-            // Phase 100: true guest — no POP_BOOL mir_exec.
+            // True guest — no POP_BOOL mir_exec.
             emit_wasm_instr(body, &WasmInstr::I32Eqz);
             emit_wasm_instr(body, &WasmInstr::If(wasm_encoder::BlockType::Empty));
             let t = *block_pos.get(target).unwrap_or(&(current_block + 1)) as i32;
@@ -6729,7 +6729,7 @@ fn emit_mir_instr(
     }
 }
 
-/// Phase 100/104: control/string/actor/task/call/SIMD/i128 opcodes must never go through `syx.mir_exec`.
+/// Control/string/actor/task/call/SIMD/i128 opcodes must never go through `syx.mir_exec`.
 fn mir_exec_op_banned(op: u32) -> bool {
     matches!(
         op,
@@ -6779,7 +6779,7 @@ fn mir_exec_op_banned(op: u32) -> bool {
     )
 }
 
-/// Phase 104: mir_exec residual allowlist is empty (`wasm-allowlist-empty-v1:phase104`).
+/// Mir_exec residual allowlist is empty (`wasm-allowlist-empty-v1:inv-tip-104`).
 fn mir_exec_op_allowlisted(_op: u32) -> bool {
     false
 }
@@ -6806,7 +6806,7 @@ fn emit_mir_exec(
         emit_wasm_instr(body, &WasmInstr::Unreachable);
         return;
     }
-    // Phase 104: SIMD/i128 are guest-only; mir_exec allowlist is empty.
+    // SIMD/i128 are guest-only; mir_exec allowlist is empty.
     if matches!(
         opcode,
         op::SIMD_WASM_SPILL

@@ -1,7 +1,7 @@
-//! Phase 70: single source of truth for WASM AOT tier import names.
-//! Phase 104 Track B: `wasm-simd-guest-v1:no-mir-exec-simd`, `wasm-i128-guest-v1:no-mir-exec-const128`, `wasm-allowlist-empty-v1:phase104`.
-//! Phase 105 Track B: `wasm-simd-full-v1:aot-ops-complete`, `wasm-no-mir-exec-catchall-v1:phase105`.
-//! Phase 106 Track B: `wasm-simd-lt-shuffle-v1:aot-complete`, `wasm-ga-no-mir-exec-env-v1:phase106`.
+//! Single source of truth for WASM AOT tier import names.
+//! Track B: `wasm-simd-guest-v1:no-mir-exec-simd`, `wasm-i128-guest-v1:no-mir-exec-const128`, `wasm-allowlist-empty-v1:inv-tip-104`.
+//! Track B: `wasm-simd-full-v1:aot-ops-complete`, `wasm-no-mir-exec-catchall-v1:inv-tip-105`.
+//! Track B: `wasm-simd-lt-shuffle-v1:aot-complete`, `wasm-ga-no-mir-exec-env-v1:inv-tip-106`.
 
 pub const TIER1_NAMES: &[&str] = &[
     "__syx_aot_load_global",
@@ -100,7 +100,7 @@ pub const TIER2F_NAMES: &[&str] = &[
     "__syx_aot_task_join",
 ];
 
-/// Phase 86: tier-2I = tier-2H + StringBuilder + reflect + net closure hosts.
+/// Tier-2I = tier-2H + StringBuilder + reflect + net closure hosts.
 pub const TIER2I_NAMES: &[&str] = &[
     "__syx_aot_make_closure",
     "__syx_aot_call_closure",
@@ -160,7 +160,7 @@ pub const TIER2I_NAMES: &[&str] = &[
     "__syx_reflect_specialization",
 ];
 
-/// Phase 85: tier-2H = tier-2G + SIMD110 + Try/Catch complete + stdlib prelude minimum.
+/// Tier-2H = tier-2G + SIMD110 + Try/Catch complete + stdlib prelude minimum.
 pub const TIER2H_NAMES: &[&str] = &[
     "__syx_aot_make_closure",
     "__syx_aot_call_closure",
@@ -213,7 +213,7 @@ pub const TIER2H_NAMES: &[&str] = &[
     "__syx_channel_recv",
 ];
 
-/// Phase 84: tier-2G = tier-2F + dict/try + stdlib hot hosts for browser hard run.
+/// Tier-2G = tier-2F + dict/try + stdlib hot hosts for browser hard run.
 pub const TIER2G_NAMES: &[&str] = &[
     "__syx_aot_make_closure",
     "__syx_aot_call_closure",
@@ -308,7 +308,7 @@ pub const NATIVE_TIER2_RT_NAMES: &[&str] = &[
     "syx_rt_heap_collect",
 ];
 
-/// Phase 90: tier-3 = tier-2I direct imports without `__syx_aot_exec_op`.
+/// Tier-3 = tier-2I direct imports without `__syx_aot_exec_op`.
 pub const TIER3_NAMES: &[&str] = &[
     "__syx_aot_make_closure",
     "__syx_aot_call_closure",

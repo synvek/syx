@@ -1,8 +1,8 @@
-// Phase 134 Track E: bounded Task queue + Abort reject MVP.
-// Phase 135 Track E: CallerRuns reject policy MVP.
-// Phase 136 Track E: Task pool core / max / keepAlive MVP.
-// Phase 137 Track E: DiscardOldest reject policy MVP.
-// Phase 138 Track E: Actor shared pool MVP (opt-in N threads drain multiple mailboxes).
+// Track E: bounded Task queue + Abort reject MVP.
+// Track E: CallerRuns reject policy MVP.
+// Track E: Task pool core / max / keepAlive MVP.
+// Track E: DiscardOldest reject policy MVP.
+// Track E: Actor shared pool MVP (opt-in N threads drain multiple mailboxes).
 // Fingerprint: `runtime-concurrency-v2:bounded-queue-abort-mvp`,
 // `runtime-concurrency-v3:caller-runs-mvp`,
 // `runtime-concurrency-v4:core-max-keepalive-mvp`,
@@ -32,11 +32,11 @@ static NEXT_GROUP_ID: AtomicU64 = AtomicU64::new(1);
 /// Rejection policy when the bounded Task queue is full.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaskRejectPolicy {
-    /// Fail with **C008** (Phase 134 default).
+    /// Fail with **C008** (default).
     Abort,
-    /// Run the task synchronously on the submitting thread (Phase 135).
+    /// Run the task synchronously on the submitting thread.
     CallerRuns,
-    /// Drop the oldest queued task and enqueue the new one (Phase 137).
+    /// Drop the oldest queued task and enqueue the new one.
     DiscardOldest,
 }
 
@@ -83,19 +83,19 @@ static CONFIGURED_WORKERS: AtomicUsize = AtomicUsize::new(0);
 static CONFIGURED_TASK_QUEUE_CAPACITY: AtomicI64 = AtomicI64::new(0);
 /// Task reject policy when bounded queue is full (`255` = unset; `0` = Abort; `1` = CallerRuns; `2` = DiscardOldest).
 static CONFIGURED_TASK_REJECT_POLICY: AtomicU8 = AtomicU8::new(255);
-/// Phase 136: core pool size (`0` → resolve via env / workers).
+/// Core pool size (`0` → resolve via env / workers).
 static CONFIGURED_CORE_POOL: AtomicUsize = AtomicUsize::new(0);
-/// Phase 136: maximum pool size (`0` → resolve via env / core).
+/// Maximum pool size (`0` → resolve via env / core).
 static CONFIGURED_MAX_POOL: AtomicUsize = AtomicUsize::new(0);
-/// Phase 136: idle keep-alive ms for non-core workers (`0` → resolve via env / default).
+/// Idle keep-alive ms for non-core workers (`0` → resolve via env / default).
 static CONFIGURED_KEEP_ALIVE_MS: AtomicI64 = AtomicI64::new(-1);
 /// Max live actor executors (`0` = unlimited).
 static MAX_ACTORS: AtomicI64 = AtomicI64::new(0);
 /// Default actor mailbox capacity (`0` = unbounded; `>0` bounded).
 static MAILBOX_CAPACITY: AtomicI64 = AtomicI64::new(0);
-/// Phase 138: opt-in shared actor pool (`false` = one thread per actor, default).
+/// Opt-in shared actor pool (`false` = one thread per actor, default).
 static ACTOR_SHARED_POOL_ENABLED: AtomicBool = AtomicBool::new(false);
-/// Phase 138: shared pool worker count (`0` = resolve via env / default 2).
+/// Shared pool worker count (`0` = resolve via env / default 2).
 static ACTOR_SHARED_POOL_SIZE: AtomicUsize = AtomicUsize::new(0);
 /// ADR-276 / M3-B01: blocking pool size (`0` → default 1).
 static CONFIGURED_BLOCKING_POOL_SIZE: AtomicUsize = AtomicUsize::new(0);
@@ -165,7 +165,7 @@ fn try_mir_fastpath(
     if !jit.fastpath_ready(func.name.as_str()) {
         return None;
     }
-    // Phase 14: tier-1 mir-run SSA when blocks are available.
+    // Tier-1 mir-run SSA when blocks are available.
     if std::env::var("SYX_JIT_MIR_RUN")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(true)
@@ -866,7 +866,7 @@ impl SyxRuntime {
         }
     }
 
-    /// Phase 133: set Task ThreadPool size; recreates the pool (also updates core).
+    /// Set Task ThreadPool size; recreates the pool (also updates core).
     pub fn set_worker_count(self: &Arc<Self>, n: usize) -> usize {
         let n = n.max(1);
         CONFIGURED_WORKERS.store(n, Ordering::Relaxed);
@@ -971,7 +971,7 @@ impl SyxRuntime {
         let _ = self.blocking_pool.lock().try_spawn(f);
     }
 
-    /// Phase 134: set Task submission queue capacity (`0` = unbounded); recreates the pool.
+    /// Set Task submission queue capacity (`0` = unbounded); recreates the pool.
     pub fn set_task_queue_capacity(self: &Arc<Self>, n: i64) -> i64 {
         let n = n.max(0);
         CONFIGURED_TASK_QUEUE_CAPACITY.store(n, Ordering::Relaxed);
@@ -991,7 +991,7 @@ impl SyxRuntime {
         self.worker_count.load(Ordering::Relaxed)
     }
 
-    /// Phase 136: set core pool size; recreates the pool.
+    /// Set core pool size; recreates the pool.
     pub fn set_core_pool_size(self: &Arc<Self>, n: usize) -> usize {
         let n = n.max(1);
         CONFIGURED_CORE_POOL.store(n, Ordering::Relaxed);
@@ -1013,7 +1013,7 @@ impl SyxRuntime {
         self.core_pool_size.load(Ordering::Relaxed)
     }
 
-    /// Phase 136: set maximum pool size; recreates the pool.
+    /// Set maximum pool size; recreates the pool.
     pub fn set_max_pool_size(self: &Arc<Self>, n: usize) -> usize {
         let core = self.core_pool_size.load(Ordering::Relaxed).max(1);
         let n = n.max(core);
@@ -1029,7 +1029,7 @@ impl SyxRuntime {
         self.max_pool_size.load(Ordering::Relaxed)
     }
 
-    /// Phase 136: set idle keep-alive milliseconds for non-core workers.
+    /// Set idle keep-alive milliseconds for non-core workers.
     pub fn set_keep_alive_ms(self: &Arc<Self>, ms: i64) -> i64 {
         let ms = ms.max(0);
         CONFIGURED_KEEP_ALIVE_MS.store(ms, Ordering::Relaxed);
@@ -1083,7 +1083,7 @@ pub fn resolve_worker_count() -> usize {
     }
 }
 
-/// Phase 136: resolve core pool size — `CONFIGURED_CORE_POOL` → `SYX_TASK_CORE` → workers.
+/// Resolve core pool size — `CONFIGURED_CORE_POOL` → `SYX_TASK_CORE` → workers.
 pub fn resolve_core_pool_size() -> usize {
     let configured = CONFIGURED_CORE_POOL.load(Ordering::Relaxed);
     if configured > 0 {
@@ -1098,7 +1098,7 @@ pub fn resolve_core_pool_size() -> usize {
     }
 }
 
-/// Phase 136: resolve max pool size — `CONFIGURED_MAX_POOL` → `SYX_TASK_MAX` → core.
+/// Resolve max pool size — `CONFIGURED_MAX_POOL` → `SYX_TASK_MAX` → core.
 pub fn resolve_max_pool_size(core: usize) -> usize {
     let configured = CONFIGURED_MAX_POOL.load(Ordering::Relaxed);
     if configured > 0 {
@@ -1113,7 +1113,7 @@ pub fn resolve_max_pool_size(core: usize) -> usize {
     }
 }
 
-/// Phase 136: resolve keep-alive ms — configured → `SYX_TASK_KEEPALIVE_MS` → 60_000.
+/// Resolve keep-alive ms — configured → `SYX_TASK_KEEPALIVE_MS` → 60_000.
 pub fn resolve_keep_alive_ms() -> u64 {
     let configured = CONFIGURED_KEEP_ALIVE_MS.load(Ordering::Relaxed);
     if configured >= 0 {
@@ -1271,7 +1271,7 @@ pub fn configured_task_queue_capacity() -> i64 {
     resolve_task_queue_capacity()
 }
 
-/// Phase 134: observable bounded-queue Abort probe for platform tests.
+/// Observable bounded-queue Abort probe for platform tests.
 /// Fingerprint: `runtime-concurrency-v2:bounded-queue-abort-mvp`
 pub fn probe_bounded_queue_abort_mvp() -> SyxResult<()> {
     let prev = CONFIGURED_TASK_REJECT_POLICY.swap(0, Ordering::Relaxed);
@@ -1284,7 +1284,7 @@ pub fn probe_bounded_queue_abort_mvp() -> SyxResult<()> {
     result
 }
 
-/// Phase 135: observable bounded-queue CallerRuns probe for platform tests.
+/// Observable bounded-queue CallerRuns probe for platform tests.
 /// Fingerprint: `runtime-concurrency-v3:caller-runs-mvp`
 pub fn probe_bounded_queue_caller_runs_mvp() -> SyxResult<()> {
     let prev = CONFIGURED_TASK_REJECT_POLICY.swap(1, Ordering::Relaxed);
@@ -1328,7 +1328,7 @@ pub fn probe_bounded_queue_caller_runs_mvp() -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 137: observable bounded-queue DiscardOldest probe for platform tests.
+/// Observable bounded-queue DiscardOldest probe for platform tests.
 /// Fingerprint: `runtime-concurrency-v5:discard-oldest-mvp`
 pub fn probe_bounded_queue_discard_oldest_mvp() -> SyxResult<()> {
     let prev = CONFIGURED_TASK_REJECT_POLICY.swap(2, Ordering::Relaxed);
@@ -1394,7 +1394,7 @@ fn probe_bounded_queue_flood_mvp() -> SyxResult<()> {
     pool.try_spawn(|| ())
 }
 
-/// Phase 136: observable core/max/keepAlive pool sizing probe.
+/// Observable core/max/keepAlive pool sizing probe.
 /// Fingerprint: `runtime-concurrency-v4:core-max-keepalive-mvp`
 pub fn probe_core_max_keepalive_mvp() -> SyxResult<()> {
     let prev_core = CONFIGURED_CORE_POOL.swap(1, Ordering::Relaxed);
@@ -1481,7 +1481,7 @@ pub fn mailbox_capacity() -> i64 {
     MAILBOX_CAPACITY.load(Ordering::Relaxed)
 }
 
-/// Phase 138: whether the shared actor pool is enabled (default `false` = one thread per actor).
+/// Whether the shared actor pool is enabled (default `false` = one thread per actor).
 pub fn actor_shared_pool_enabled() -> bool {
     if ACTOR_SHARED_POOL_ENABLED.load(Ordering::Relaxed) {
         return true;
@@ -1495,7 +1495,7 @@ pub fn actor_shared_pool_enabled() -> bool {
     }
 }
 
-/// Phase 138: resolve shared pool worker count — configured → `SYX_ACTOR_SHARED_POOL` numeric → `2`.
+/// Resolve shared pool worker count — configured → `SYX_ACTOR_SHARED_POOL` numeric → `2`.
 pub fn resolve_actor_shared_pool_size() -> usize {
     let configured = ACTOR_SHARED_POOL_SIZE.load(Ordering::Relaxed);
     if configured > 0 {
@@ -1525,7 +1525,7 @@ pub fn configured_actor_shared_pool_size() -> usize {
     resolve_actor_shared_pool_size()
 }
 
-/// Phase 138: observable shared actor pool config probe for platform tests.
+/// Observable shared actor pool config probe for platform tests.
 /// Fingerprint: `runtime-concurrency-v6:actor-shared-pool-mvp`
 pub fn probe_actor_shared_pool_mvp() -> SyxResult<()> {
     let prev_en = ACTOR_SHARED_POOL_ENABLED.swap(true, Ordering::Relaxed);
@@ -1787,7 +1787,7 @@ impl syx_vm::RuntimeBridge for RuntimeBridgeAdapter {
     }
 }
 
-// --- Phase 23 DD3: in-process distributed Actor MVP (route table + serialize smoke) ---
+// --- DD3: in-process distributed Actor MVP (route table + serialize smoke) ---
 
 static DIST_ACTOR_ROUTES: OnceLock<Mutex<Vec<(i64, i64, String)>>> = OnceLock::new();
 
@@ -1822,7 +1822,7 @@ pub fn dist_actor_clear_routes() {
     dist_routes().lock().clear();
 }
 
-/// Phase 26 DS2 / Phase 27 DX1: cross-process distributed Actor (UDS/pipe when enabled).
+/// DS2 / DX1: cross-process distributed Actor (UDS/pipe when enabled).
 pub fn dist_actor_process_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_PROCESS")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -1855,22 +1855,22 @@ pub fn dist_actor_clear_process_routes() {
     crate::dist_transport::transport_clear_process();
 }
 
-/// Phase 27 DX1: UDS transport gate.
+/// DX1: UDS transport gate.
 pub fn dist_actor_uds_enabled() -> bool {
     crate::dist_transport::dist_actor_uds_enabled()
 }
 
-/// Phase 28 EC1: UDS production mode (no memory fallback).
+/// EC1: UDS production mode (no memory fallback).
 pub fn dist_actor_uds_prod_enabled() -> bool {
     crate::dist_transport::dist_actor_uds_prod_enabled()
 }
 
-/// Phase 27 DX2: TLS cross-machine MVP gate.
+/// DX2: TLS cross-machine MVP gate.
 pub fn dist_actor_tls_enabled() -> bool {
     crate::dist_transport::dist_actor_tls_enabled()
 }
 
-/// Phase 28 EC2: TLS real handshake gate.
+/// EC2: TLS real handshake gate.
 pub fn dist_actor_tls_real_enabled() -> bool {
     crate::dist_transport::dist_actor_tls_real_enabled()
 }
@@ -1897,7 +1897,7 @@ pub fn dist_actor_tls_real_count() -> usize {
     crate::dist_transport::transport_tls_real_count()
 }
 
-/// Phase 29 EH3: rustls TLS handshake count.
+/// EH3: rustls TLS handshake count.
 pub fn dist_actor_tls_rustls_enabled() -> bool {
     crate::dist_transport::dist_actor_tls_rustls_enabled()
 }
@@ -1906,17 +1906,17 @@ pub fn dist_actor_tls_rustls_count() -> usize {
     crate::dist_transport::transport_tls_rustls_count()
 }
 
-/// Phase 29 EH2: Windows named pipe UDS gate.
+/// EH2: Windows named pipe UDS gate.
 pub fn dist_actor_win_pipe_enabled() -> bool {
     crate::dist_transport::dist_actor_win_pipe_enabled()
 }
 
-/// Phase 30 EM2: Windows named pipe prod gate.
+/// EM2: Windows named pipe prod gate.
 pub fn dist_actor_win_pipe_prod_enabled() -> bool {
     crate::dist_transport::dist_actor_win_pipe_prod_enabled()
 }
 
-/// Phase 30 EM3: TLS rustls prod gate.
+/// EM3: TLS rustls prod gate.
 pub fn dist_actor_tls_rustls_prod_enabled() -> bool {
     crate::dist_transport::dist_actor_tls_rustls_prod_enabled()
 }

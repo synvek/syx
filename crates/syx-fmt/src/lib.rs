@@ -34,7 +34,7 @@ pub fn format_source_cst(source: &SourceFile) -> SyxResult<String> {
 /// - `SYX_FMT_CST` is ignored (superseded by default CST-first).
 /// - CST success path uses reindent GA via [`format_source_cst`] (S2-I150).
 ///
-/// C-8b: this is the **explicit lossy** path. Default write/`--check`/LSP use
+/// This is the **explicit lossy** path. Default write/`--check`/LSP use
 /// [`format_dry_run`] / [`format_dry_run_with`] with [`FormatPolicy::allow_lossy`]
 /// = `false` (CST001 → `F003`, no silent comment-dropping write).
 pub fn format_source_auto(source: &SourceFile) -> SyxResult<String> {
@@ -49,11 +49,11 @@ pub fn format_source_auto(source: &SourceFile) -> SyxResult<String> {
     }
 }
 
-/// C-8b: formatter write/check policy.
+/// Formatter write/check policy.
 ///
 /// Default (`allow_lossy = false`): CST001 refuses with `F003` (no AST rewrite).
 /// `allow_lossy = true`: today's [`format_source_auto`] (CST001→AST; may drop trivia).
-/// ≠ format lossless GA (C-8f) — refuse-lossy is fail-closed, not a GA claim.
+/// ≠ format lossless GA — refuse-lossy is fail-closed, not a GA claim.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct FormatPolicy {
     pub allow_lossy: bool,
@@ -81,7 +81,7 @@ pub fn format_with_policy(source: &SourceFile, policy: FormatPolicy) -> SyxResul
     }
 }
 
-/// W683 / C-06: dry-run report (never writes disk).
+/// W683: dry-run report (never writes disk).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DryRunReport {
     pub formatted: String,
@@ -91,13 +91,13 @@ pub struct DryRunReport {
 
 /// Format without writing; assert idempotency `format(format(x)) == format(x)`.
 ///
-/// C-8b default: refuse-lossy ([`FormatPolicy::default`]) — CST001 → `F003`.
+/// Default: refuse-lossy ([`FormatPolicy::default`]) — CST001 → `F003`.
 /// Failures (F001 / F003 / parse) return `Err` — caller must not write.
 pub fn format_dry_run(source: &SourceFile) -> SyxResult<DryRunReport> {
     format_dry_run_with(source, FormatPolicy::default())
 }
 
-/// C-8b: dry-run with explicit [`FormatPolicy`] (`allow_lossy` → [`format_source_auto`]).
+/// Dry-run with explicit [`FormatPolicy`] (`allow_lossy` → [`format_source_auto`]).
 pub fn format_dry_run_with(source: &SourceFile, policy: FormatPolicy) -> SyxResult<DryRunReport> {
     let once = format_with_policy(source, policy)?;
     let again_src = SourceFile::new(source.name.clone(), once.as_str());
@@ -217,7 +217,7 @@ fn format_access(access: AccessLevel, out: &mut String) {
     }
 }
 
-/// W685–W687 / C-06: Class/Init/Extension/Protocol/Actor/Deinit + access honesty.
+/// W685–W687: Class/Init/Extension/Protocol/Actor/Deinit + access honesty.
 fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()> {
     let pad = "    ".repeat(indent);
     match decl {
@@ -237,7 +237,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             access,
             ..
         } => {
-            // W771–W774 / C-06: Function type_params + throws + effect + where 首片。
+            // W771–W774: Function type_params + throws + effect + where 首片。
             format_attrs(attrs, out, &pad)?;
             out.push_str(&pad);
             format_access(*access, out);
@@ -604,7 +604,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             methods,
             ..
         } => {
-            // W686–W766 / C-06: Extension + where 首片（WherePred 直印 type_name: constraint）。
+            // W686–W766: Extension + where 首片（WherePred 直印 type_name: constraint）。
             out.push_str(&pad);
             out.push_str("extension ");
             out.push_str(type_name);
@@ -644,7 +644,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             methods,
             ..
         } => {
-            // W686–W687 / W765 / C-06: Protocol + associatedtype 首片（哨兵 Any 省略 bound）。
+            // W686–W687 / W765: Protocol + associatedtype 首片（哨兵 Any 省略 bound）。
             out.push_str(&pad);
             format_access(*access, out);
             out.push_str("protocol ");
@@ -691,7 +691,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             cases,
             ..
         } => {
-            // W688–W767 / C-06: Enum + type_params 首片（SmolStr 直印 <T[, …]>）。
+            // W688–W767: Enum + type_params 首片（SmolStr 直印 <T[, …]>）。
             format_attrs(attrs, out, &pad)?;
             out.push_str(&pad);
             format_access(*access, out);
@@ -764,7 +764,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             fields,
             ..
         } => {
-            // W689–W769 / C-06: DataClass + type_params + where 首片（WherePred 直印，`)` 后）。
+            // W689–W769: DataClass + type_params + where 首片（WherePred 直印，`)` 后）。
             format_attrs(attrs, out, &pad)?;
             out.push_str(&pad);
             format_access(*access, out);
@@ -811,7 +811,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             variants,
             ..
         } => {
-            // W690–W770 / C-06: FinalClass + type_params 首片（`<T[, …]>`，name 后、`{` 前）。
+            // W690–W770: FinalClass + type_params 首片（`<T[, …]>`，name 后、`{` 前）。
             out.push_str(&pad);
             format_access(*access, out);
             out.push_str("final class ");
@@ -850,7 +850,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             Ok(())
         }
         Decl::GlobalActor { name, access, .. } => {
-            // W691 / C-06: GlobalActor 首片（parser 空体 MVP）。
+            // W691: GlobalActor 首片（parser 空体 MVP）。
             out.push_str(&pad);
             format_access(*access, out);
             out.push_str("global actor ");
@@ -867,7 +867,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             setter,
             ..
         } => {
-            // W692 / C-06: Subscript get-only；W694：补 setter（get+set）。
+            // W692: Subscript get-only；W694：补 setter（get+set）。
             out.push_str(&pad);
             out.push_str("subscript(");
             format_params(params, out)?;
@@ -903,7 +903,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             access,
             ..
         } => {
-            // W699 / C-06: OperatorFunc 首片（镜像 Function，无 override/final/async）。
+            // W699: OperatorFunc 首片（镜像 Function，无 override/final/async）。
             format_attrs(attrs, out, &pad)?;
             out.push_str(&pad);
             format_access(*access, out);
@@ -932,7 +932,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             ..
         } => {
             match implementation {
-                // W704 / C-06: BuiltIn MacroDecl — `macro Name = #builtInMacro("id")`.
+                // W704: BuiltIn MacroDecl — `macro Name = #builtInMacro("id")`.
                 MacroImplementation::BuiltIn { id } => {
                     format_attrs(attrs, out, &pad)?;
                     out.push_str(&pad);
@@ -944,7 +944,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
                     out.push_str("\")\n");
                     Ok(())
                 }
-                // W700–W706 / C-06: User MacroDecl；非空 decl_body 递归 format_decl.
+                // W700–W706: User MacroDecl；非空 decl_body 递归 format_decl.
                 MacroImplementation::User {
                     params,
                     body,
@@ -975,7 +975,7 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
                     Ok(())
                 }
                 MacroImplementation::External { module, type_name } => {
-                    // W705 / C-06: External MacroDecl — `macro Name = #externalMacro(module: "…", type: "…")`.
+                    // W705: External MacroDecl — `macro Name = #externalMacro(module: "…", type: "…")`.
                     format_attrs(attrs, out, &pad)?;
                     out.push_str(&pad);
                     format_access(*access, out);
@@ -991,14 +991,14 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
             }
         }
         Decl::MacroSiteInvoke { name, args, .. } => {
-            // W701 / C-06: MacroSiteInvoke — 模块级 `#name(args)`.
+            // W701: MacroSiteInvoke — 模块级 `#name(args)`.
             out.push_str(&pad);
             format_macro_invoke(name, args, out)?;
             out.push('\n');
             Ok(())
         }
         Decl::TopLevelStmt { stmt, .. } => {
-            // W703 / C-06: TopLevelStmt 首片 — 模块顶层 Stmt（indent=0）.
+            // W703: TopLevelStmt 首片 — 模块顶层 Stmt（indent=0）.
             format_stmt(stmt, out, 0)
         }
         // Keep catch-all for future Decl variants (fail-closed F001).
@@ -1036,7 +1036,7 @@ fn format_params(params: &[syx_ast::Param], out: &mut String) -> SyxResult<()> {
 }
 
 fn format_param(p: &syx_ast::Param, out: &mut String) -> SyxResult<()> {
-    // W775 / C-06: parameter attributes inline (`@Name[(args)] ` before label/name).
+    // W775: parameter attributes inline (`@Name[(args)] ` before label/name).
     for a in &p.attrs {
         out.push('@');
         out.push_str(&a.name);
@@ -1059,7 +1059,7 @@ fn format_param(p: &syx_ast::Param, out: &mut String) -> SyxResult<()> {
         }
         out.push(' ');
     }
-    // W776 / C-06: isolated/sending keywords (after attrs, before label/name).
+    // W776: isolated/sending keywords (after attrs, before label/name).
     if p.isolated {
         out.push_str("isolated ");
     }
@@ -1122,7 +1122,7 @@ fn format_type_expr(ty: &syx_ast::TypeExpr, out: &mut String) -> SyxResult<()> {
             out.push_str("Void");
             Ok(())
         }
-        // W732 / C-06: Tuple type for Seq destructure annotations — `(Int, Int)` / `(x: Int, y: Int)`.
+        // W732: Tuple type for Seq destructure annotations — `(Int, Int)` / `(x: Int, y: Int)`.
         syx_ast::TypeExpr::Tuple { elements } => {
             out.push('(');
             for (i, (label, t)) in elements.iter().enumerate() {
@@ -1138,23 +1138,23 @@ fn format_type_expr(ty: &syx_ast::TypeExpr, out: &mut String) -> SyxResult<()> {
             out.push(')');
             Ok(())
         }
-        // W782 / C-06: TypeExpr::Optional first slice — postfix `T?`.
+        // W782: TypeExpr::Optional first slice — postfix `T?`.
         syx_ast::TypeExpr::Optional(inner) => {
             format_type_expr(inner, out)?;
             out.push('?');
             Ok(())
         }
-        // W783 / C-06: TypeExpr::OpaqueSome first slice — `some T`.
+        // W783: TypeExpr::OpaqueSome first slice — `some T`.
         syx_ast::TypeExpr::OpaqueSome(inner) => {
             out.push_str("some ");
             format_type_expr(inner, out)
         }
-        // W784 / C-06: TypeExpr::OpaqueAny first slice — `any T`.
+        // W784: TypeExpr::OpaqueAny first slice — `any T`.
         syx_ast::TypeExpr::OpaqueAny(inner) => {
             out.push_str("any ");
             format_type_expr(inner, out)
         }
-        // W785 / C-06: TypeExpr::Function first slice — `(T, U) -> Ret` / `()`.
+        // W785: TypeExpr::Function first slice — `(T, U) -> Ret` / ``.
         syx_ast::TypeExpr::Function { params, returns } => {
             out.push('(');
             for (i, p) in params.iter().enumerate() {
@@ -1170,7 +1170,7 @@ fn format_type_expr(ty: &syx_ast::TypeExpr, out: &mut String) -> SyxResult<()> {
             }
             Ok(())
         }
-        // W786 / C-06: TypeExpr::Reference first slice — `&T` / `&mut T` / `&'a T`.
+        // W786: TypeExpr::Reference first slice — `&T` / `&mut T` / `&'a T`.
         syx_ast::TypeExpr::Reference(inner, mutable, lifetime) => {
             out.push('&');
             if let Some(lt) = lifetime {
@@ -1344,14 +1344,14 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
             Ok(())
         }
         Stmt::MacroInvoke { name, args, .. } => {
-            // W702 / C-06: Stmt MacroInvoke — `#name(args)` 语句位.
+            // W702: Stmt MacroInvoke — `#name(args)` 语句位.
             out.push_str(&pad);
             format_macro_invoke(name, args, out)?;
             out.push('\n');
             Ok(())
         }
         Stmt::Throw { expr, .. } => {
-            // W707 / C-06: Throw 首片 — `throw <expr>`.
+            // W707: Throw 首片 — `throw <expr>`.
             out.push_str(&pad);
             out.push_str("throw ");
             format_expr(expr, out, indent)?;
@@ -1396,7 +1396,7 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
             default,
             ..
         } => {
-            // W719 / W733–W761 / C-06: Switch — Literal | HalfOpenRange | ClosedRange |
+            // W719 / W733–W761: Switch — Literal | HalfOpenRange | ClosedRange |
             // VariantPattern | TuplePattern | Ident | Binary | Call | Member | Index |
             // OptionalChain | ForceUnwrap | KeyPath | Array | Unary | Await | Cast |
             // OptionalCast | TypeSelf | Super | Borrow | MacroInvoke | Closure | TaskBlock |
@@ -1452,7 +1452,7 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
                         out.push_str("is ");
                         format_type_expr(target, out)?;
                     } else {
-                        // W761 / C-06: non-desugar Is — `y is Int` via format_expr.
+                        // W761: non-desugar Is — `y is Int` via format_expr.
                         format_expr(&c.pattern, out, indent)?;
                     }
                 } else {
@@ -1485,7 +1485,7 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
             else_branch,
             ..
         } => {
-            // W720 / C-06: IfLet 首片 — `if let name = pattern { … } [else { … }]`（恒花括号）.
+            // W720: IfLet 首片 — `if let name = pattern { … } [else { … }]`（恒花括号）.
             out.push_str(&pad);
             out.push_str("if let ");
             out.push_str(name);
@@ -1516,7 +1516,7 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
             else_branch,
             ..
         } => {
-            // W721 / C-06: GuardLet 首片 — `guard let name = pattern else { … }\n{ … }`（先 else 后 body）.
+            // W721: GuardLet 首片 — `guard let name = pattern else { … }\n{ … }`（先 else 后 body）.
             out.push_str(&pad);
             out.push_str("guard let ");
             out.push_str(name);
@@ -1540,7 +1540,7 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
         Stmt::RepeatWhile {
             body, condition, ..
         } => {
-            // W722 / C-06: RepeatWhile 首片 — `repeat { … } while cond`（恒花括号）.
+            // W722: RepeatWhile 首片 — `repeat { … } while cond`（恒花括号）.
             out.push_str(&pad);
             out.push_str("repeat {\n");
             for s in body {
@@ -1559,7 +1559,7 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
             else_branch,
             ..
         } => {
-            // W723–W724 / W762–W764 / C-06: IfCase — Variant|Tuple|Literal|Range|Is.
+            // W723–W724 / W762–W764: IfCase — Variant|Tuple|Literal|Range|Is.
             if !matches!(
                 pattern,
                 Expr::VariantPattern { .. }
@@ -1604,7 +1604,7 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
             }
             Ok(())
         }
-        // W732 / C-06: Stmt::Seq 元组解构首片 — 识别 `__tuple_*` desugar，重建表面 `let`/`var (a, b) [= rhs]`.
+        // W732: Stmt::Seq 元组解构首片 — 识别 `__tuple_*` desugar，重建表面 `let`/`var (a, b) [= rhs]`.
         Stmt::Seq { stmts, .. } => match match_tuple_destructure_seq(stmts) {
             Some((mutable, names, ty, init)) => {
                 out.push_str(&pad);
@@ -1787,17 +1787,17 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
                 BinOp::Sub => "-",
                 BinOp::Mul => "*",
                 BinOp::Div => "/",
-                // W777 / C-06: BinOp::Mod first slice.
+                // W777: BinOp::Mod first slice.
                 BinOp::Mod => "%",
                 BinOp::Eq => "==",
                 BinOp::NotEq => "!=",
                 BinOp::IdenticalEq => "===",
                 BinOp::IdenticalNe => "!==",
                 BinOp::Lt => "<",
-                // W778 / C-06: BinOp::LtEq first slice.
+                // W778: BinOp::LtEq first slice.
                 BinOp::LtEq => "<=",
                 BinOp::Gt => ">",
-                // W779 / C-06: BinOp::GtEq first slice.
+                // W779: BinOp::GtEq first slice.
                 BinOp::GtEq => ">=",
                 BinOp::And => "&&",
                 BinOp::Or => "||",
@@ -1806,7 +1806,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
                 BinOp::BitXor => "^",
                 BinOp::Shl => "<<",
                 BinOp::Shr => ">>",
-                // W780 / C-06: BinOp::NilCoalesce first slice (Binary residual closed).
+                // W780: BinOp::NilCoalesce first slice (Binary residual closed).
                 BinOp::NilCoalesce => "??",
                 other => {
                     return Err(unsupported(&format!(
@@ -1819,7 +1819,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             format_expr(right, out, indent)
         }
         Expr::Unary { op, expr, .. } => {
-            // W781 / C-06: UnaryOp::Try first slice — postfix `expr?` (same AST as prefix `try expr`).
+            // W781: UnaryOp::Try first slice — postfix `expr?` (same AST as prefix `try expr`).
             if matches!(op, UnaryOp::Try) {
                 format_expr(expr, out, indent)?;
                 out.push('?');
@@ -1902,11 +1902,11 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             Ok(())
         }
         Expr::MacroInvoke { name, args, .. } => {
-            // W702 / C-06: Expr MacroInvoke — `#name(args)` 表达式位.
+            // W702: Expr MacroInvoke — `#name(args)` 表达式位.
             format_macro_invoke(name, args, out)
         }
         Expr::Closure { params, body, .. } => {
-            // W709 / C-06: Closure 首片 — `{ (params) in … }`；不重建 parser 丢弃的 `-> Ret`.
+            // W709: Closure 首片 — `{ (params) in … }`；不重建 parser 丢弃的 `-> Ret`.
             let pad = "    ".repeat(indent);
             out.push_str("{ (");
             format_params(params, out)?;
@@ -1929,56 +1929,56 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             Ok(())
         }
         Expr::Await { expr, .. } => {
-            // W710 / C-06: Await 首片 — `await <expr>`.
+            // W710: Await 首片 — `await <expr>`.
             out.push_str("await ");
             format_expr(expr, out, indent)
         }
         Expr::ForceUnwrap { expr, .. } => {
-            // W711 / C-06: ForceUnwrap 首片 — `<expr>!`.
+            // W711: ForceUnwrap 首片 — `<expr>!`.
             format_expr(expr, out, indent)?;
             out.push('!');
             Ok(())
         }
         Expr::Cast { expr, target, .. } => {
-            // W712 / C-06: Cast 首片 — `<expr> as <Type>`.
+            // W712: Cast 首片 — `<expr> as <Type>`.
             format_expr(expr, out, indent)?;
             out.push_str(" as ");
             format_type_expr(target, out)
         }
         Expr::OptionalCast { expr, target, .. } => {
-            // W713 / C-06: OptionalCast 首片 — `<expr> as? <Type>`.
+            // W713: OptionalCast 首片 — `<expr> as? <Type>`.
             format_expr(expr, out, indent)?;
             out.push_str(" as? ");
             format_type_expr(target, out)
         }
         Expr::Is { expr, target, .. } => {
-            // W714 / C-06: Is 首片 — `<expr> is <Type>`.
+            // W714: Is 首片 — `<expr> is <Type>`.
             format_expr(expr, out, indent)?;
             out.push_str(" is ");
             format_type_expr(target, out)
         }
         Expr::TypeSelf { type_name, .. } => {
-            // W715 / C-06: TypeSelf 首片 — `<Type>.self`.
+            // W715: TypeSelf 首片 — `<Type>.self`.
             out.push_str(type_name.as_str());
             out.push_str(".self");
             Ok(())
         }
         Expr::OptionalChain { object, name, .. } => {
-            // W716 / C-06: OptionalChain 首片 — `<expr>?.<name>`.
+            // W716: OptionalChain 首片 — `<expr>?.<name>`.
             format_expr(object, out, indent)?;
             out.push_str("?.");
             out.push_str(name.as_str());
             Ok(())
         }
         Expr::HalfOpenRange { start, end, .. } => {
-            // W717 / C-06: HalfOpenRange 首片 — `<i64>..<i64>`.
+            // W717: HalfOpenRange 首片 — `<i64>..<i64>`.
             out.push_str(&start.to_string());
             out.push_str("..<");
             out.push_str(&end.to_string());
             Ok(())
         }
         Expr::ClosedRange { start, end, .. } => {
-            // W718 / C-06: ClosedRange 首片 — `<i64>...<i64>`.
+            // W718: ClosedRange 首片 — `<i64>...<i64>`.
             out.push_str(&start.to_string());
             out.push_str("...");
             out.push_str(&end.to_string());
@@ -1987,7 +1987,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
         Expr::VariantPattern {
             variant, bindings, ..
         } => {
-            // W723 / C-06: VariantPattern — `.name` / `.name(let x)` / labeled binds.
+            // W723: VariantPattern — `.name` / `.name(let x)` / labeled binds.
             out.push('.');
             out.push_str(variant);
             if !bindings.is_empty() {
@@ -2008,7 +2008,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             Ok(())
         }
         Expr::TuplePattern { bindings, .. } => {
-            // W724 / C-06: TuplePattern 首片 — `(a, b)`（不重建 parser 丢弃的 let）.
+            // W724: TuplePattern 首片 — `(a, b)`（不重建 parser 丢弃的 let）.
             out.push('(');
             for (i, name) in bindings.iter().enumerate() {
                 if i > 0 {
@@ -2020,7 +2020,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             Ok(())
         }
         Expr::TaskBlock { detached, body, .. } => {
-            // W725 / C-06: TaskBlock 首片 — `Task {…}` / `Task.detached {…}`.
+            // W725: TaskBlock 首片 — `Task {…}` / `Task.detached {…}`.
             let pad = "    ".repeat(indent);
             if *detached {
                 out.push_str("Task.detached {");
@@ -2036,7 +2036,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             Ok(())
         }
         Expr::Borrow { mutable, expr, .. } => {
-            // W726 / C-06: Borrow 首片 — `&expr` / `&mut expr`.
+            // W726: Borrow 首片 — `&expr` / `&mut expr`.
             if *mutable {
                 out.push_str("&mut ");
             } else {
@@ -2050,7 +2050,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             optional,
             ..
         } => {
-            // W727 / C-06: KeyPath 首片 — `\Root.prop` / `\Root?.prop`.
+            // W727: KeyPath 首片 — `\Root.prop` / `\Root?.prop`.
             out.push('\\');
             out.push_str(root_type);
             if *optional {
@@ -2063,7 +2063,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
         Expr::CompoundAssign {
             name, op, value, ..
         } => {
-            // W728 / C-06: CompoundAssign 首片 — `name op= value`.
+            // W728: CompoundAssign 首片 — `name op= value`.
             out.push_str(name);
             out.push(' ');
             out.push_str(match op {
@@ -2087,7 +2087,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             value,
             ..
         } => {
-            // W729 / C-06: IndexAssign 首片 — `object[index] = value`.
+            // W729: IndexAssign 首片 — `object[index] = value`.
             format_expr(object, out, indent)?;
             out.push('[');
             format_expr(index, out, indent)?;
@@ -2095,7 +2095,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             format_expr(value, out, indent)
         }
         Expr::Tuple { elements, .. } => {
-            // W730 / C-06: Tuple 字面首片 — `(a, b)` / `(x: 1, y: 2)`.
+            // W730: Tuple 字面首片 — `(a, b)` / `(x: 1, y: 2)`.
             out.push('(');
             for (i, (label, expr)) in elements.iter().enumerate() {
                 if i > 0 {
@@ -2111,7 +2111,7 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             Ok(())
         }
         Expr::Super { .. } => {
-            // W731 / C-06: Super 首片 — `super`（Member/Call 承接 .speak / .init）。
+            // W731: Super 首片 — `super`（Member/Call 承接 .speak / .init）。
             out.push_str("super");
             Ok(())
         }

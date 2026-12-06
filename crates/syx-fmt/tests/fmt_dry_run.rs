@@ -1,4 +1,4 @@
-//! W683–W799 / ADR-1027–1143 / C-06: dry-run idempotency + CST print/let/var/typed/return/bare/multi-func.
+//! W683–W799 / ADR-1027–1143: dry-run idempotency + CST print/let/var/typed/return/bare/multi-func.
 
 use syx_diagnostics::SourceFile;
 use syx_fmt::{format_dry_run, format_source_cst};
@@ -2010,7 +2010,7 @@ fn fmt_default_cst_preserves_comments() {
 
 #[test]
 fn fmt_default_cst_fallback_ast_f001() {
-    // C-8b: default dry-run refuses CST001→AST (F003). allow_lossy restores W873 auto.
+    // Default dry-run refuses CST001→AST (F003). allow_lossy restores W873 auto.
     use syx_fmt::{format_dry_run_with, FormatPolicy};
 
     let case_pat = SourceFile::new(

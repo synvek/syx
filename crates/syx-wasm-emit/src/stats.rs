@@ -1,4 +1,4 @@
-//! Phase 70 WASM AOT tier breakdown stats + mir_exec opcode histogram.
+//! WASM AOT tier breakdown stats + mir_exec opcode histogram.
 
 use std::collections::HashMap;
 
@@ -13,7 +13,7 @@ pub struct AotTierStats {
     pub tier2b: u32,
     pub tier2c: u32,
     pub mir_exec: u32,
-    /// Phase 92: `__syx_aot_run_op` import call count (runtime opcode fallback).
+    /// `__syx_aot_run_op` import call count (runtime opcode fallback).
     pub run_op: u32,
 }
 
@@ -116,7 +116,7 @@ pub fn measure_aot_mir_exec_histogram(wasm: &[u8]) -> HashMap<u32, u32> {
     hist
 }
 
-/// Phase 92: count `__syx_aot_run_op` import calls in WASM bytecode.
+/// Count `__syx_aot_run_op` import calls in WASM bytecode.
 pub fn measure_aot_run_op_count(wasm: &[u8]) -> u32 {
     measure_aot_tier_stats(wasm).run_op
 }

@@ -1,4 +1,9 @@
 ### SYX 0.4.3
+- chore (P1-4k): neutralize `syx-fmt` C-* comments (`lib.rs` + `fmt_dry_run`); strip `C-06`/`C-8b`/`C-8f`; keep W###/ADR/F003/CST001; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4l** (macro comments); ≠ language GA
+- chore (P1-4j): neutralize `syx-wasm-emit` Phase comments (`exec` / `mir_emit` / `tier_matrix` / `stats`); tip literals `…:phase104|105|106` → `…:inv-tip-NNN` (align fingerprint); keep `PHASE104_*` const ids; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4k** (fmt comments); ≠ language GA
+- chore (P1-4i): neutralize `syx-async` Phase comments (`dist_transport` / `runtime` / task + Abort test); keep **C008**; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4j** (wasm-emit comments); ≠ language GA
+- chore (P1-4h): neutralize `syx-stdlib` `registry.rs` Phase/C-* comments (SIMD docs + HostFn arity pilot notes); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4i** (async comments); ≠ language GA
+- chore (P1-4g): neutralize `syx-farm` Phase comment family (`lib.rs` + `farm_tcp.rs`); short module header; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4h** (stdlib comments); ≠ language GA
 - chore (P1-4f): neutralize `syx-mir` Phase/C-* comment family (~32 files); floor docs + leak-guard `concat!("C-", "3")`; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4g** (farm comments); ≠ language GA
 - chore (P1-4e): neutralize `syx-cache-fingerprint` phase tip salts / Phase doc wall; rename `heap_v100_phase128_track_c_wasm_digest` → `cache_invalidation_tip_digest`; crate `Phase|phaseNNN|C-*` ≈ **0**; **P1-4 `[~]`**; next **P1-4f** (MIR comments); ≠ language GA
 - chore (P2-2): slim `plan/01`/`02`/`03`/`README` headers to ≤5-line tips; **P2-2 `[x]`**; next **P1-4 residual**; ≠ language GA

@@ -1,13 +1,13 @@
 # SYX 项目整体状态
 
-> **最近更新：** 2026-12-06 · **P1-4f** MIR 注释 · **P1-4 `[~]`** · **默认下一 = P1-4g** · **≠ 语言 GA**。  
+> **最近更新：** 2026-12-06 · **P1-4k** fmt 注释 · **P1-4 `[~]`** · **默认下一 = P1-4l** · **≠ 语言 GA**。  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
 > **维护：** 语料/成熟度变 → 改 §3 并附 `verify_corpus.sh` 摘要。
 
 ## 1. 一句话现状
 
 **SYX 0.4.3 已达 M1 + M2 + M3：** tutorial **33/33** · examples 闸门内 **45/45** · corpus `passed=78` / `corpus_gate_ok=1`；driver `src` **14,747**；soft≤5；版本 SSOT **0.4.3**。  
-综合成熟度约 **3.1/5**（以 §3 语料/硬 KPI 为据）。**不**宣称语言 GA。**P1-4e/f** 已清 fingerprint 盐 + `syx-mir` 注释；默认下一 = **P1-4g**（farm 注释族）。
+综合成熟度约 **3.1/5**（以 §3 语料/硬 KPI 为据）。**不**宣称语言 GA。**P1-4e…k** 已清至 fmt 注释；默认下一 = **P1-4l**（`syx-macro` 注释族）。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -17,7 +17,7 @@
 |----|-----|
 | Crate / workspace | **0.4.3**（Cargo `[workspace.package].version` = 公开 SSOT） |
 | 对外 semver | **0.4.3**（P2-3：横幅/capability/CI 闸门对齐；历史 CHANGELOG 小节除外） |
-| 程序轨道 | 可信度 / SA / R / U / **收敛期 C-*** 账面已退出或冻结；**可用性恢复期（P0–P3）** — **P0/M1 + P1 结构主轴 + M3 + P2-1/2/3 + P1-4e/f 已验收**；默认下一 = **P1-4g** |
+| 程序轨道 | 可信度 / SA / R / U / **收敛期 C-*** 账面已退出或冻结；**可用性恢复期（P0–P3）** — **P0/M1 + P1 结构主轴 + M3 + P2-1/2/3 + P1-4e…k 已验收**；默认下一 = **P1-4l** |
 | 架构 SSOT | [`docs/adr/architecture-decisions.md`](../docs/adr/architecture-decisions.md) · [`docs/adr/current.md`](../docs/adr/current.md) |
 | 语言面 SSOT | [`docs/adr/language-book-ssot.md`](../docs/adr/language-book-ssot.md) + `books/language-guide` |
 | 标准库机器清单 | [`packages/internal/manifest.json`](../packages/internal/manifest.json) |
@@ -50,7 +50,7 @@
 | 版本 SSOT | **0.4.3**（P2-3 `[x]`；`scripts/verify_version_ssot.sh`） | = workspace（M3） |
 | `syx-mir` floor 文件 | **18**（~4.5k LOC；P1-1 `[x]`） | 维持 ≤5k；薄测守门 |
 | `syx-semantic` `#[test]` | **443**（P1-2 `[x]`） | 维持 ≥300；每发出码 ≥1 正 1 负 |
-| 用户诊断内部编号 | **无**（P1-4 用户可见 `[x]`；lint 钉；**P1-4e** fingerprint ≈0；**P1-4f** `syx-mir` ≈0） | 全量注释/`phase` 盐 → 0（余量；下一 **P1-4g**） |
+| 用户诊断内部编号 | **无**（P1-4 用户可见 `[x]`；lint 钉；**P1-4e…k** fingerprint…fmt ≈0） | 全量注释/`phase` 盐 → 0（余量；下一 **P1-4l**） |
 
 **硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
 
@@ -88,7 +88,7 @@
 | CI / docs / release | **3.2** | soft **5** · LOC **14,747** · 版本 **0.4.3** · 语料 `passed=78`；**M3 `[x]`** |
 | LSP / DX | 3.5 | 编辑器面仍强；非语料闸门指标 |
 
-**综合：约 3.1/5 — 研究型 beta；M1 + M2 + M3 已达（以 §3 语料为准）；下一刀 P1-4g（farm 注释）。**  
+**综合：约 3.1/5 — 研究型 beta；M1 + M2 + M3 已达（以 §3 语料为准）；下一刀 P1-4l（`syx-macro` 注释）。**  
 不宣称语言 GA。
 
 ## 6. 开放债（对接 `02`）
@@ -107,14 +107,14 @@
 
 1. **P1-1** 单一 MIR verifier — **`[x]`（P1-1c）**  
 2. **P1-2** `syx-semantic` 测 ≥ 300 — **`[x]`（443；每发出码正负成对）**  
-3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；**P1-4e/f** fingerprint + `syx-mir` 已清；余量 → **P1-4g**）  
+3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；**P1-4e…k** 已清至 fmt；余量 → **P1-4l**）  
 4. **P1-5** CI soft 治理 — **`[x]`**（登记册；PR job soft **5**）  
 5. **P1-3** 拆 `syx-driver` — **`[x]`**（P1-3a/b/c/d；driver **14,747**）  
 6. P1-6 — `[ ]`
 
-### P2 / P3（默认下一 = P1-4g）
+### P2 / P3（默认下一 = P1-4l）
 
-**P2-1/2/3 `[x]`**。P2-4…6 / P3 / M4 可择机；P1-4 全量注释/`phase` 盐仍为余量（fingerprint + `syx-mir` 已清）。
+**P2-1/2/3 `[x]`**。P2-4…6 / P3 / M4 可择机；P1-4 全量注释/`phase` 盐仍为余量（至 fmt 已清）。
 
 ## 7. 文档边界
 

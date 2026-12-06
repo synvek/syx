@@ -6,7 +6,7 @@ static FARM_TCP_FETCH_MUTEX: Mutex<()> = Mutex::new(());
 static LAST_CACHE_REMOTE_PUSH: Mutex<Option<String>> = Mutex::new(None);
 static LAST_CACHE_REMOTE_FETCH: Mutex<Option<String>> = Mutex::new(None);
 
-/// Phase 94: default farm worker cache URL (`tcp://` tenant path; override with `SYX_FARM_CACHE_URL`).
+/// Default farm worker cache URL (`tcp://` tenant path; override with `SYX_FARM_CACHE_URL`).
 pub fn default_farm_cache_url() -> String {
     std::env::var("SYX_FARM_CACHE_URL").unwrap_or_else(|_| {
         if let Ok(listener) = std::net::TcpListener::bind("127.0.0.1:0") {
@@ -18,7 +18,7 @@ pub fn default_farm_cache_url() -> String {
     })
 }
 
-/// Phase 94: TCP cache fetch with mutex to reduce concurrent flake in farm 3-node gates.
+/// TCP cache fetch with mutex to reduce concurrent flake in farm 3-node gates.
 pub fn fetch_cache_remote_hardened(url: &str) -> Result<Vec<u8>, String> {
     if url.starts_with("tcp://") {
         let _guard = FARM_TCP_FETCH_MUTEX
@@ -43,7 +43,7 @@ pub fn fetch_cache_remote_hardened(url: &str) -> Result<Vec<u8>, String> {
     fetch_cache_remote(url)
 }
 
-/// Phase 100: farm TCP frame status (`OK` payload / `MISS` / `ERR`).
+/// Farm TCP frame status (`OK` payload / `MISS` / `ERR`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FarmTcpResponse {
     Ok(Vec<u8>),
@@ -176,7 +176,7 @@ pub fn farm_tcp_roundtrip(host_port: &str, req: &[u8]) -> Result<Vec<u8>, String
 /// Spawn a farm TCP node that speaks GET/PUT frames for `max_conns` accepts.
 ///
 /// Callers that fail-closed without connecting must pass `max_conns = 0` so
-/// `JoinHandle::join` returns immediately (Phase 105).
+/// `JoinHandle::join` returns immediately.
 pub fn spawn_farm_tcp_node(
     initial: std::collections::HashMap<String, Vec<u8>>,
     max_conns: usize,
@@ -216,8 +216,8 @@ pub fn spawn_farm_tcp_node(
     (addr, handle)
 }
 
-/// Phase 70: single-node cache mirror fetch (`SYX_CACHE_REMOTE`, `file://`, `http(s)://`, or `tcp://`).
-/// Phase 100: `tcp://` uses length-prefixed GET/PUT frames (`OK|MISS|ERR`).
+/// Single-node cache mirror fetch (`SYX_CACHE_REMOTE`, `file://`, `http(s)://`, or `tcp://`).
+/// `tcp://` uses length-prefixed GET/PUT frames (`OK|MISS|ERR`).
 pub fn fetch_cache_remote(url: &str) -> Result<Vec<u8>, String> {
     if let Some(path) = url.strip_prefix("file://") {
         return std::fs::read(path).map_err(|e| e.to_string());
@@ -230,7 +230,7 @@ pub fn fetch_cache_remote(url: &str) -> Result<Vec<u8>, String> {
             .map(|b| b.to_vec());
     }
     if let Some(rest) = url.strip_prefix("tcp://") {
-        // Phase 105 fail-closed: missing authority OR inactive/expired lease → ERR
+        // Fail-closed: missing authority OR inactive/expired lease → ERR
         // without opening TCP (avoids farm-node accept/join hangs when clients stop early).
         if !crate::farm_lease_auth_is_configured() {
             return Err("tcp cache lease: farm lease authority not configured".into());
@@ -252,8 +252,8 @@ pub fn fetch_cache_remote(url: &str) -> Result<Vec<u8>, String> {
     Err(format!("unsupported SYX_CACHE_REMOTE URL: {url}"))
 }
 
-/// Phase 76: push compiled cache artifact to remote mirror (`file://` or `http(s)://` PUT).
-/// Phase 100: `tcp://` uses length-prefixed PUT frames; expects `OK`.
+/// Push compiled cache artifact to remote mirror (`file://` or `http(s)://` PUT).
+/// `tcp://` uses length-prefixed PUT frames; expects `OK`.
 pub fn push_cache_remote(url: &str, bytes: &[u8]) -> Result<(), String> {
     record_cache_remote_push(url);
     if let Some(path) = url.strip_prefix("file://") {
@@ -292,7 +292,7 @@ pub fn push_cache_remote(url: &str, bytes: &[u8]) -> Result<(), String> {
     Err(format!("unsupported cache push URL: {url}"))
 }
 
-/// Phase 76: broadcast cache artifact to `SYX_CACHE_REMOTE_NODES` (comma-separated).
+/// Broadcast cache artifact to `SYX_CACHE_REMOTE_NODES` (comma-separated).
 pub fn push_cache_remote_nodes(base: &str, key: &str, bytes: &[u8]) {
     let nodes: Vec<String> = std::env::var("SYX_CACHE_REMOTE_NODES")
         .ok()
@@ -328,7 +328,7 @@ pub fn record_cache_remote_fetch(url: &str) {
     }
 }
 
-/// Phase 76: last cache remote push/fetch URLs for doctor report.
+/// Last cache remote push/fetch URLs for doctor report.
 pub fn cache_remote_report() -> (Option<String>, Option<String>) {
     let push = LAST_CACHE_REMOTE_PUSH.lock().ok().and_then(|g| g.clone());
     let fetch = LAST_CACHE_REMOTE_FETCH.lock().ok().and_then(|g| g.clone());

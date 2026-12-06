@@ -1,27 +1,9 @@
-//! Phase 104–109: cross-node farm worker lease authority (TCP grant/renew/query).
+//! Cross-node farm worker lease authority (TCP grant/renew/query) + Raft HA.
 //! P1-3b: farm TCP / remote cache IO lives in [`farm_tcp`].
 //!
-//! Phase 107: dual-authority HA (shared Mutex — superseded).
-//! Phase 108: process-isolated HA — independent `AuthorityState` per node + SYNC
-//! replication so secondary can GRANT/validate after primary stop without sharing
-//! one Mutex. (Same-process thread+SYNC — **not** HA v3 GA.)
-//! Phase 109: OS-process HA v3 via `std::process::Command` + Raft quorum MVP.
-//! Phase 110: Raft v2 replicated log + WAL fsync + membership change MVP.
-//! Phase 111: configurable multihost members, tenant isolation MVP, WAL CRC.
-//! Phase 112: runtime member config (env/file JSON), WAL snapshot checkpoint, tenant token MVP.
-//! Phase 113: token default enforce (not RUNTIME_GA-only GA), WAL log compaction,
-//! variable member list (`Vec`, len ≥ 3 — not fixed `[String;3]`).
-//! Phase 114: token on all GRANT paths (HA + authority), reject legacy snap without token,
-//! region-tagged multi-DC discovery probe + failover MVP.
-//! Phase 115: multi-DC wired into runtime spawn, ban loopback GA fallback on runtime config,
-//! member registry reload+probe MVP.
-//! Phase 116: cross-host non-loopback member GA (≥2 distinct host keys), registry health-sync
-//! (leader MEMBER push after HEALTH prune), legacy loopback fallback banned on all paths.
-//! Phase 117: real-connect GA (≥2 non-loopback connect targets; ban 0.0.0.0→127 rewrite as GA),
-//! registry consensus-sync (membership change via Raft log observable by follower), tenant token rotate MVP.
-//! Phase 118: os-dual-process GA (≥2 independent OS child processes; ban TEST-NET hostkey-only),
-//! registry follower-view (follower MEMBER set matches leader after consensus-sync),
-//! durable token epoch file (rotate persists; old token invalid after restart).
+//! Capabilities: process-/OS-isolated HA, Raft log+WAL, multihost/runtime member
+//! config, tenant tokens (default-enforced), multi-DC / real-connect /
+//! os-dual-process GA gates (ban loopback / TEST-NET hostkey-only as GA).
 //!
 //! Gate fingerprints: `farm-lease-auth-v1:cross-node-ttl`,
 //! `farm-lease-failclosed-v1:no-auth-is-err`, `farm-lease-ha-v2:process-isolated`,
@@ -95,21 +77,21 @@ pub const ENV_OS_CHILD_FILTER: &str = "SYX_FARM_LEASE_OS_CHILD_FILTER";
 pub const ENV_OS_CHILD_WAL_DIR: &str = "SYX_FARM_LEASE_OS_CHILD_WAL_DIR";
 /// Env: durable tenant token epoch file (defaults to `{WAL_DIR}/token-epoch.dat`).
 pub const ENV_FARM_TOKEN_EPOCH_PATH: &str = "SYX_FARM_TOKEN_EPOCH_PATH";
-/// Env: JSON array of `host:port` Raft member binds (Phase 112 runtime GA).
+/// Env: JSON array of `host:port` Raft member binds (runtime GA).
 pub const ENV_FARM_LEASE_MEMBERS: &str = "SYX_FARM_LEASE_MEMBERS";
-/// Env: path to JSON file containing a `host:port` array (Phase 112 runtime GA).
+/// Env: path to JSON file containing a `host:port` array (runtime GA).
 pub const ENV_FARM_LEASE_MEMBERS_FILE: &str = "SYX_FARM_LEASE_MEMBERS_FILE";
-/// Env: when `1`, OS raft child marks runtime config GA (Phase 112 member JSON path).
-/// Phase 113: **not** the token-security GA — tokens are default-enforced on all raft GRANT.
+/// Env: when `1`, OS raft child marks runtime config GA (member JSON path).
+/// **not** the token-security GA — tokens are default-enforced on all raft GRANT.
 pub const ENV_RUNTIME_CONFIG_GA: &str = "SYX_FARM_LEASE_RUNTIME_GA";
-/// Env: when `1`, OS raft child marks dyn-list members GA (Phase 113 variable `Vec` members).
+/// Env: when `1`, OS raft child marks dyn-list members GA (variable `Vec` members).
 pub const ENV_DYN_MEMBERS_GA: &str = "SYX_FARM_LEASE_DYN_MEMBERS_GA";
 
 /// Fixed ports for Raft MVP (3-node quorum). Tests use `--test-threads=1`.
-/// Phase 111: **not** multihost GA — use [`spawn_farm_lease_raft_multihost`].
+/// **not** multihost GA — use [`spawn_farm_lease_raft_multihost`].
 pub const FARM_LEASE_RAFT_PORTS: [u16; 3] = [28_709, 28_710, 28_711];
 
-/// Phase 111 compile-time binds (127.0.0.1 + ::1). Phase 112: **not** runtime GA —
+/// Compile-time binds (127.0.0.1 + ::1). **not** runtime GA —
 /// load members via [`ENV_FARM_LEASE_MEMBERS`] / [`ENV_FARM_LEASE_MEMBERS_FILE`] and
 /// [`spawn_farm_lease_raft_runtime`].
 pub const FARM_LEASE_RAFT_MULTIHOST_BINDS: [&str; 3] =
@@ -118,7 +100,7 @@ pub const FARM_LEASE_RAFT_MULTIHOST_BINDS: [&str; 3] =
 /// Leader-election probe token (not a tenant secret; cleared via RESET after discovery).
 const RAFT_LEADER_PROBE_TOKEN: u32 = 0xA11C_E000;
 
-/// Phase 114: default tenant token for [`farm_lease_acquire`] / [`farm_lease_acquire_tenant`].
+/// Default tenant token for [`farm_lease_acquire`] / [`farm_lease_acquire_tenant`].
 pub const FARM_LEASE_DEFAULT_TOKEN: u32 = 0xFA11_4000;
 
 fn now_ms() -> u64 {
@@ -204,7 +186,7 @@ fn parse_tenant_suffix(rest: &[u8]) -> u32 {
     }
 }
 
-/// Phase 112 GA: `tenant_id + token + ttl` (12 bytes).
+/// GA: `tenant_id + token + ttl` (12 bytes).
 fn parse_grant_token_payload(rest: &[u8]) -> Result<(u32, u32, u32), String> {
     if rest.len() != 12 {
         return Err("grant missing tenant+token+ttl".into());
@@ -262,7 +244,7 @@ fn encode_leader_probe_grant(ttl_secs: u32) -> Vec<u8> {
     encode_grant_token(0, RAFT_LEADER_PROBE_TOKEN, ttl_secs)
 }
 
-/// Phase 113: raft GRANT always requires tenant token (default enforce — not RUNTIME_GA opt-in).
+/// Raft GRANT always requires tenant token (default enforce — not RUNTIME_GA opt-in).
 fn raft_token_default_enforced() -> bool {
     true
 }
@@ -304,7 +286,7 @@ impl AuthorityState {
         self.token_for(tenant_id).is_some_and(|t| t == token)
     }
 
-    /// Phase 117: GRANT must present the current key-table token when one is registered.
+    /// GRANT must present the current key-table token when one is registered.
     fn accept_grant_token(&self, tenant_id: u32, token: u32) -> Result<(), String> {
         if let Some(existing) = self.token_for(tenant_id) {
             if existing != token {
@@ -314,7 +296,7 @@ impl AuthorityState {
         Ok(())
     }
 
-    /// Phase 117: rotate tenant token in the in-process key table.
+    /// Rotate tenant token in the in-process key table.
     fn rotate_token(
         &mut self,
         tenant_id: u32,
@@ -405,8 +387,8 @@ fn handle_authority_request(
         .strip_prefix(b"GRANT\0")
         .or_else(|| req.strip_prefix(b"RENEW\0"))
     {
-        // Phase 114: all authority GRANT paths require tenant+token+ttl (same as Raft).
-        // Phase 117: when a token is registered, GRANT must present the current token.
+        // All authority GRANT paths require tenant+token+ttl (same as Raft).
+        // When a token is registered, GRANT must present the current token.
         match parse_grant_token_payload(rest) {
             Ok((tenant_id, token, ttl)) => {
                 if let Err(e) = state.accept_grant_token(tenant_id, token) {
@@ -523,7 +505,7 @@ pub fn farm_lease_auth_configure(url: &str) {
     }
 }
 
-/// Phase 107+: configure primary + secondary lease authorities (HA failover).
+/// Configure primary + secondary lease authorities (HA failover).
 pub fn farm_lease_auth_configure_ha(primary: &str, secondary: &str) {
     let p = normalize_tcp_url(primary);
     let s = normalize_tcp_url(secondary);
@@ -538,7 +520,7 @@ pub fn farm_lease_auth_configure_ha(primary: &str, secondary: &str) {
     }
 }
 
-/// Phase 109: configure 3-node Raft lease authorities (client tries until leader/quorum).
+/// Configure 3-node Raft lease authorities (client tries until leader/quorum).
 pub fn farm_lease_auth_configure_raft(a: &str, b: &str, c: &str) {
     let a = normalize_tcp_url(a);
     let b = normalize_tcp_url(b);
@@ -783,12 +765,12 @@ pub fn farm_lease_acquire(ttl_secs: u32) -> Result<(), String> {
     farm_lease_acquire_tenant(0, ttl_secs)
 }
 
-/// Phase 111 / 114: acquire lease scoped to `tenant_id` (uses default token).
+/// Acquire lease scoped to `tenant_id` (uses default token).
 pub fn farm_lease_acquire_tenant(tenant_id: u32, ttl_secs: u32) -> Result<(), String> {
     farm_lease_acquire_tenant_token(tenant_id, FARM_LEASE_DEFAULT_TOKEN, ttl_secs)
 }
 
-/// Phase 114: anonymous legacy GRANT for negative tests (rejected on all GA paths).
+/// Anonymous legacy GRANT for negative tests (rejected on all GA paths).
 pub fn farm_lease_legacy_grant_tenant(tenant_id: u32, ttl_secs: u32) -> Result<(), String> {
     let req = encode_grant(tenant_id, ttl_secs);
     let payload = lease_auth_rpc(&req)?;
@@ -801,8 +783,8 @@ pub fn farm_lease_legacy_grant_tenant(tenant_id: u32, ttl_secs: u32) -> Result<(
     parse_ok_deadline(&payload).map(|_| ())
 }
 
-/// Phase 105: TCP farm / remote cache require a live authority grant (fail-closed).
-/// Phase 107+: queries failover to secondary when primary is unreachable.
+/// TCP farm / remote cache require a live authority grant (fail-closed).
+/// Queries failover to secondary when primary is unreachable.
 pub fn farm_lease_require_active() -> Result<(), String> {
     match farm_lease_query_deadline() {
         Ok(Some(deadline)) if now_ms() <= deadline => Ok(()),
@@ -822,228 +804,228 @@ pub fn farm_lease_reset() {
     let _ = lease_auth_rpc(b"RESET\0");
 }
 
-/// Phase 104 gate: cross-node lease authority contract string.
+/// Gate: cross-node lease authority contract string.
 pub fn farm_lease_auth_digest() -> &'static str {
     "farm-lease-auth-v1:cross-node-ttl"
 }
 
-/// Phase 105 gate: missing authority or failed query is ERR (not fail-open).
+/// Gate: missing authority or failed query is ERR (not fail-open).
 pub fn farm_lease_failclosed_digest() -> &'static str {
     "farm-lease-failclosed-v1:no-auth-is-err"
 }
 
-/// Phase 106 gate: farm TCP node GET/PUT enforce authority TTL (not client-only).
+/// Gate: farm TCP node GET/PUT enforce authority TTL (not client-only).
 pub fn farm_lease_server_digest() -> &'static str {
     "farm-lease-server-v1:node-enforces-ttl"
 }
 
-/// Phase 108 gate: process-isolated dual authority (independent state + SYNC).
-/// Same-process thread+SYNC — **not** Phase 109 HA v3 GA (`farm-lease-ha-v3:os-process`).
+/// Gate: process-isolated dual authority (independent state + SYNC).
+/// Same-process thread+SYNC — **not** HA v3 GA (`farm-lease-ha-v3:os-process`).
 pub fn farm_lease_ha_digest() -> &'static str {
     "farm-lease-ha-v2:process-isolated"
 }
 
-/// Phase 109 gate: OS-process primary/secondary via `std::process::Command`.
+/// Gate: OS-process primary/secondary via `std::process::Command`.
 pub fn farm_lease_ha_v3_digest() -> &'static str {
     "farm-lease-ha-v3:os-process"
 }
 
-/// Phase 109 gate: 3-node Raft quorum MVP (GRANT needs majority).
+/// Gate: 3-node Raft quorum MVP (GRANT needs majority).
 pub fn farm_lease_raft_digest() -> &'static str {
     "farm-lease-raft-v1:quorum-mvp"
 }
 
-/// Phase 110 gate: Raft v2 replicated log + WAL fsync + commitIndex catch-up.
+/// Gate: Raft v2 replicated log + WAL fsync + commitIndex catch-up.
 pub fn farm_lease_raft_v2_digest() -> &'static str {
     "farm-lease-raft-v2:log-wal"
 }
 
-/// Phase 110 gate: dynamic membership (AddLearner / Remove) with quorum updates.
+/// Gate: dynamic membership (AddLearner / Remove) with quorum updates.
 pub fn farm_lease_member_digest() -> &'static str {
     "farm-lease-member-v1:dynamic-mvp"
 }
 
-/// Phase 111 gate: configurable host:port Raft members (not hardcoded loopback ports GA).
+/// Gate: configurable host:port Raft members (not hardcoded loopback ports GA).
 pub fn farm_lease_multihost_digest() -> &'static str {
     "farm-lease-multihost-v1:config-members"
 }
 
-/// Phase 111 gate: tenant-scoped GRANT/QUERY isolation MVP.
+/// Gate: tenant-scoped GRANT/QUERY isolation MVP.
 pub fn farm_lease_tenant_digest() -> &'static str {
     "farm-lease-tenant-v1:isolation-mvp"
 }
 
-/// Phase 111 gate: WAL record CRC; corrupt replay rejected.
+/// Gate: WAL record CRC; corrupt replay rejected.
 pub fn farm_lease_wal_crc_digest() -> &'static str {
     "farm-lease-wal-crc-v1:reject-corrupt"
 }
 
-/// Phase 112 gate: runtime host:port member config (env/file JSON — not compile-time binds GA).
+/// Gate: runtime host:port member config (env/file JSON — not compile-time binds GA).
 pub fn farm_lease_runtime_digest() -> &'static str {
     "farm-lease-runtime-v1:config-members"
 }
 
-/// Phase 112 gate: tenant-scoped GRANT/QUERY require matching token on runtime GA path.
+/// Gate: tenant-scoped GRANT/QUERY require matching token on runtime GA path.
 pub fn farm_lease_tenant_v2_digest() -> &'static str {
     "farm-lease-tenant-v2:token-mvp"
 }
 
-/// Phase 112 gate: WAL snapshot checkpoint + incremental replay on restart.
+/// Gate: WAL snapshot checkpoint + incremental replay on restart.
 pub fn farm_lease_wal_snap_digest() -> &'static str {
     "farm-lease-wal-snap-v1:checkpoint-replay"
 }
 
-/// Phase 113 gate: production/default raft GRANT rejects legacy anonymous GRANT (token default).
+/// Gate: production/default raft GRANT rejects legacy anonymous GRANT (token default).
 pub fn farm_lease_tenant_v3_digest() -> &'static str {
     "farm-lease-tenant-v3:token-default"
 }
 
-/// Phase 113 gate: checkpoint snapshot omits discardable log; restart = snap + incremental.
+/// Gate: checkpoint snapshot omits discardable log; restart = snap + incremental.
 pub fn farm_lease_wal_compact_digest() -> &'static str {
     "farm-lease-wal-compact-v1:snap-truncate-log"
 }
 
-/// Phase 113 gate: variable member list (`Vec`, len ≥ 3 — not fixed `[String;3]` GA).
+/// Gate: variable member list (`Vec`, len ≥ 3 — not fixed `[String;3]` GA).
 pub fn farm_lease_members_v2_digest() -> &'static str {
     "farm-lease-members-v2:dyn-list"
 }
 
-/// Phase 114 gate: all GRANT paths (HA + authority + Raft) require tenant token.
+/// Gate: all GRANT paths (HA + authority + Raft) require tenant token.
 pub fn farm_lease_tenant_v4_digest() -> &'static str {
     "farm-lease-tenant-v4:token-all-paths-multidc"
 }
 
-/// Phase 118 gate: multi-DC with ≥2 independent OS processes (not same-process multi-bind GA).
+/// Gate: multi-DC with ≥2 independent OS processes (not same-process multi-bind GA).
 pub fn farm_lease_multidc_digest() -> &'static str {
     "farm-lease-multidc-v5:os-dual-process"
 }
 
-/// Phase 119 gate: consensus-sync + ≥2 follower MEMBER views match leader.
+/// Gate: consensus-sync + ≥2 follower MEMBER views match leader.
 pub fn farm_lease_registry_digest() -> &'static str {
     "farm-lease-registry-v5:multi-follower-sync"
 }
 
-/// Phase 125 gate fingerprint: PKCS#11 session PIN/slot persist across rotate (stub path; not hardware GA).
+/// Gate fingerprint: PKCS#11 session PIN/slot persist across rotate (stub path; not hardware GA).
 pub fn farm_lease_pkcs11_bridge_digest() -> &'static str {
     "farm-lease-token-v8:session-pin-persist"
 }
 
-/// Phase 125 gate alias: PKCS#11 session PIN persist via `.so`/`.dylib` adapter (not hardware GA).
+/// Gate alias: PKCS#11 session PIN persist via `.so`/`.dylib` adapter (not hardware GA).
 pub fn farm_lease_pkcs11_so_digest() -> &'static str {
     farm_lease_pkcs11_bridge_digest()
 }
 
-/// Phase 125 session-path alias (OpenSession/Login + PIN persist stub; not hardware GA).
+/// Session-path alias (OpenSession/Login + PIN persist stub; not hardware GA).
 pub fn farm_lease_pkcs11_session_digest() -> &'static str {
     farm_lease_pkcs11_bridge_digest()
 }
 
-/// Phase 125 session PIN persist alias (reuses OpenSession/Login state across rotate; not hardware GA).
+/// Session PIN persist alias (reuses OpenSession/Login state across rotate; not hardware GA).
 pub fn farm_lease_pkcs11_session_pin_persist_digest() -> &'static str {
     farm_lease_pkcs11_bridge_digest()
 }
 
-/// Phase 126 gate fingerprint: PKCS#11 `C_Sign` on rotate (stub `.so`/mock; not hardware GA).
+/// Gate fingerprint: PKCS#11 `C_Sign` on rotate (stub `.so`/mock; not hardware GA).
 pub fn farm_lease_pkcs11_sign_mvp_digest() -> &'static str {
     "farm-lease-token-v9:pkcs11-sign-mvp"
 }
 
-/// Phase 127 gate fingerprint: PKCS#11 Logout/CloseSession on explicit close / teardown (stub; not hardware GA).
+/// Gate fingerprint: PKCS#11 Logout/CloseSession on explicit close / teardown (stub; not hardware GA).
 pub fn farm_lease_pkcs11_session_close_digest() -> &'static str {
     "farm-lease-token-v10:session-close-mvp"
 }
 
-/// Phase 128 gate fingerprint: PKCS#11 session HSM-ref bind via `C_GetAttributeValue` (stub; not hardware GA).
+/// Gate fingerprint: PKCS#11 session HSM-ref bind via `C_GetAttributeValue` (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_ref_bound_digest() -> &'static str {
     "farm-lease-token-v11:hsm-ref-bound-mvp"
 }
 
-/// Doctor/capability export for Phase 128 HSM-ref bind (not hardware GA).
+/// Doctor/capability export for HSM-ref bind (not hardware GA).
 pub fn farm_lease_hsm_ref_bound_doctor_export() -> &'static str {
     "hsm-ref-bound"
 }
 
-/// Phase 129 gate fingerprint: PKCS#11 `C_Sign` bound to validated hsm-ref (stub; not hardware GA).
+/// Gate fingerprint: PKCS#11 `C_Sign` bound to validated hsm-ref (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_sign_bound_digest() -> &'static str {
     "farm-lease-token-v12:hsm-sign-bound-mvp"
 }
 
-/// Doctor/capability export for Phase 129 HSM-sign bind (not hardware GA).
+/// Doctor/capability export for HSM-sign bind (not hardware GA).
 pub fn farm_lease_hsm_sign_bound_doctor_export() -> &'static str {
     "hsm-sign-bound"
 }
 
-/// Phase 130 gate fingerprint: PKCS#11 `C_Verify` after bound `C_Sign` for same hsm-ref (stub; not hardware GA).
+/// Gate fingerprint: PKCS#11 `C_Verify` after bound `C_Sign` for same hsm-ref (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_sign_verify_digest() -> &'static str {
     "farm-lease-token-v13:hsm-sign-verify-mvp"
 }
 
-/// Doctor/capability export for Phase 130 HSM sign→verify (not hardware GA).
+/// Doctor/capability export for HSM sign→verify (not hardware GA).
 pub fn farm_lease_hsm_sign_verify_doctor_export() -> &'static str {
     "hsm-sign-verify"
 }
 
-/// Phase 131 gate fingerprint: PKCS#11 `C_Digest` bound to validated hsm-ref; Sign/Verify same digest+ref (stub; not hardware GA).
+/// Gate fingerprint: PKCS#11 `C_Digest` bound to validated hsm-ref; Sign/Verify same digest+ref (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_bound_digest() -> &'static str {
     "farm-lease-token-v14:hsm-digest-bound-mvp"
 }
 
-/// Doctor/capability export for Phase 131 HSM digest-bound (not hardware GA).
+/// Doctor/capability export for HSM digest-bound (not hardware GA).
 pub fn farm_lease_hsm_digest_bound_doctor_export() -> &'static str {
     "hsm-digest-bound"
 }
 
-/// Phase 132 gate fingerprint: PKCS#11 `C_DigestInit`/`Update`/`Final` streaming bound to hsm-ref (stub; not hardware GA).
+/// Gate fingerprint: PKCS#11 `C_DigestInit`/`Update`/`Final` streaming bound to hsm-ref (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_streaming_digest() -> &'static str {
     "farm-lease-token-v15:hsm-digest-streaming-mvp"
 }
 
-/// Doctor/capability export for Phase 132 HSM digest streaming (not hardware GA).
+/// Doctor/capability export for HSM digest streaming (not hardware GA).
 pub fn farm_lease_hsm_digest_streaming_doctor_export() -> &'static str {
     "hsm-digest-streaming"
 }
 
-/// Phase 133 gate fingerprint: PKCS#11 multi-slot (≥2); rotate/digest/sign bound to chosen slot (stub; not hardware GA).
+/// Gate fingerprint: PKCS#11 multi-slot (≥2); rotate/digest/sign bound to chosen slot (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_multi_slot_digest() -> &'static str {
     "farm-lease-token-v16:hsm-multi-slot-mvp"
 }
 
-/// Doctor/capability export for Phase 133 HSM multi-slot (not hardware GA).
+/// Doctor/capability export for HSM multi-slot (not hardware GA).
 pub fn farm_lease_hsm_multi_slot_doctor_export() -> &'static str {
     "hsm-multi-slot"
 }
 
-/// Phase 134 gate fingerprint: PKCS#11 session PIN persist/check on stub HSM path (not hardware GA).
+/// Gate fingerprint: PKCS#11 session PIN persist/check on stub HSM path (not hardware GA).
 pub fn farm_lease_pkcs11_hsm_session_pin_digest() -> &'static str {
     "farm-lease-token-v17:hsm-session-pin-mvp"
 }
 
-/// Doctor/capability export for Phase 134 HSM session PIN (not hardware GA).
+/// Doctor/capability export for HSM session PIN (not hardware GA).
 pub fn farm_lease_hsm_session_pin_doctor_export() -> &'static str {
     "hsm-session-pin"
 }
 
-/// Phase 135 gate fingerprint: PKCS#11 key label bind/check on stub HSM path (not hardware GA).
+/// Gate fingerprint: PKCS#11 key label bind/check on stub HSM path (not hardware GA).
 pub fn farm_lease_pkcs11_hsm_key_label_digest() -> &'static str {
     "farm-lease-token-v18:hsm-key-label-mvp"
 }
 
-/// Doctor/capability export for Phase 135 HSM key label (not hardware GA).
+/// Doctor/capability export for HSM key label (not hardware GA).
 pub fn farm_lease_hsm_key_label_doctor_export() -> &'static str {
     "hsm-key-label"
 }
 
-/// Phase 136 gate fingerprint: PKCS#11 CKA_ID-shaped key id bind/check on stub HSM path (not hardware GA).
+/// Gate fingerprint: PKCS#11 CKA_ID-shaped key id bind/check on stub HSM path (not hardware GA).
 pub fn farm_lease_pkcs11_hsm_key_id_digest() -> &'static str {
     "farm-lease-token-v19:hsm-key-id-mvp"
 }
 
-/// Doctor/capability export for Phase 136 HSM key id (CKA_ID-shaped stub; not hardware GA).
+/// Doctor/capability export for HSM key id (CKA_ID-shaped stub; not hardware GA).
 pub fn farm_lease_hsm_key_id_doctor_export() -> &'static str {
     "hsm-key-id"
 }
 
-/// Phase 125 gate: tenant token rotate requires PKCS#11 session adapter sign ack (mock, `.so`, or file-slot; PIN/slot persist across rotate; not hardware GA).
+/// Gate: tenant token rotate requires PKCS#11 session adapter sign ack (mock, `.so`, or file-slot; PIN/slot persist across rotate; not hardware GA).
 pub fn farm_lease_token_digest() -> &'static str {
     farm_lease_pkcs11_bridge_digest()
 }
@@ -1056,11 +1038,11 @@ const ENV_FARM_PKCS11_BRIDGE: &str = "SYX_FARM_PKCS11_BRIDGE";
 pub const ENV_FARM_PKCS11_SO: &str = "SYX_FARM_PKCS11_SO";
 /// Path to a file containing the PKCS#11 slot label (file-slot adapter; not hardware GA).
 pub const ENV_FARM_PKCS11_SLOT_FILE: &str = "SYX_FARM_PKCS11_SLOT_FILE";
-/// Path to persisted session PIN for stub HSM check (Phase 134; not hardware GA).
+/// Path to persisted session PIN for stub HSM check (; not hardware GA).
 pub const ENV_FARM_PKCS11_PIN_FILE: &str = "SYX_FARM_PKCS11_PIN_FILE";
-/// Path to persisted PKCS#11 key label for stub HSM bind (Phase 135; not hardware GA).
+/// Path to persisted PKCS#11 key label for stub HSM bind (; not hardware GA).
 pub const ENV_FARM_PKCS11_KEY_LABEL_FILE: &str = "SYX_FARM_PKCS11_KEY_LABEL_FILE";
-/// Path to persisted PKCS#11 CKA_ID-shaped key id for stub HSM bind (Phase 136; not hardware GA).
+/// Path to persisted PKCS#11 CKA_ID-shaped key id for stub HSM bind (; not hardware GA).
 pub const ENV_FARM_PKCS11_KEY_ID_FILE: &str = "SYX_FARM_PKCS11_KEY_ID_FILE";
 const ENV_FARM_KMS_BRIDGE: &str = "SYX_FARM_KMS_BRIDGE";
 
@@ -1146,9 +1128,9 @@ static FARM_PKCS11_KEY_ID_VALUE: Mutex<Option<String>> = Mutex::new(None);
 static FARM_PKCS11_SESSION_SLOT_ID: AtomicU32 = AtomicU32::new(0);
 static FARM_PKCS11_HSM_REF_BOUND: Mutex<Option<String>> = Mutex::new(None);
 
-/// Phase 133: active multi-slot selection (None = unbound / not selected).
+/// Active multi-slot selection (None = unbound / not selected).
 static FARM_PKCS11_MULTI_SLOT_ACTIVE: Mutex<Option<u64>> = Mutex::new(None);
-/// Phase 133: per-slot bound HSM-ref map (stub; not hardware GA).
+/// Per-slot bound HSM-ref map (stub; not hardware GA).
 static FARM_PKCS11_MULTI_SLOT_REFS: Mutex<Option<HashMap<u64, String>>> = Mutex::new(None);
 
 fn farm_lease_pkcs11_multi_slot_refs(
@@ -1183,7 +1165,7 @@ fn farm_lease_pkcs11_multi_slot_ref_for(slot_id: u64) -> String {
     }
 }
 
-/// Last bound `C_Digest` material for Phase 131 digest+ref joint Sign/Verify (stub; not hardware GA).
+/// Last bound `C_Digest` material for digest+ref joint Sign/Verify (stub; not hardware GA).
 #[derive(Clone, Debug)]
 struct FarmPkcs11LastDigest {
     tenant_id: u32,
@@ -1196,7 +1178,7 @@ struct FarmPkcs11LastDigest {
 
 static FARM_PKCS11_LAST_DIGEST: Mutex<Option<FarmPkcs11LastDigest>> = Mutex::new(None);
 
-/// Phase 132 streaming digest accumulator (Init/Update/Final; stub; not hardware GA).
+/// Streaming digest accumulator (Init/Update/Final; stub; not hardware GA).
 #[derive(Clone, Debug, Default)]
 struct FarmPkcs11DigestStream {
     active: bool,
@@ -1236,7 +1218,7 @@ fn farm_lease_pkcs11_digest_hex(digest: &[u8]) -> String {
     digest.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Last bound `C_Sign` material for Phase 130 `C_Verify` round-trip (stub; not hardware GA).
+/// Last bound `C_Sign` material for `C_Verify` round-trip (stub; not hardware GA).
 #[derive(Clone, Debug)]
 struct FarmPkcs11LastSign {
     tenant_id: u32,
@@ -1695,7 +1677,7 @@ fn farm_lease_pkcs11_so_adapter() -> Result<FarmPkcs11SoBridgeAdapter, String> {
     })
 }
 
-/// PKCS#11 `.so`/`.dylib` symbol table contract (Phase 124 session MVP; not hardware GA).
+/// PKCS#11 `.so`/`.dylib` symbol table contract (session MVP; not hardware GA).
 pub fn farm_lease_pkcs11_so_symbol_table() -> &'static [&'static str] {
     FARM_PKCS11_SO_SYMBOL_TABLE
 }
@@ -1766,7 +1748,7 @@ pub fn farm_lease_pkcs11_session_pin_persist_ready() -> bool {
     farm_lease_pkcs11_session_mvp_ready() && farm_lease_pkcs11_session_pin_persisted()
 }
 
-/// Default session PIN persist file unless overridden by `SYX_FARM_PKCS11_PIN_FILE` (Phase 134; not hardware GA).
+/// Default session PIN persist file unless overridden by `SYX_FARM_PKCS11_PIN_FILE` (; not hardware GA).
 pub fn farm_lease_pkcs11_session_pin_path() -> Option<String> {
     std::env::var(ENV_FARM_PKCS11_PIN_FILE)
         .ok()
@@ -1872,7 +1854,7 @@ pub fn farm_lease_pkcs11_session_pin_loaded() -> bool {
 
 fn farm_lease_pkcs11_session_pin_require_for_multi_slot() -> Result<(), String> {
     let _ = farm_lease_pkcs11_hsm_session_pin_digest();
-    // Phase 134: enforce only when PIN file env is configured or v17 persist already loaded.
+    // Enforce only when PIN file env is configured or v17 persist already loaded.
     if farm_lease_pkcs11_session_pin_path().is_none() && !farm_lease_pkcs11_session_pin_loaded() {
         return Ok(());
     }
@@ -1900,14 +1882,14 @@ fn farm_lease_pkcs11_session_pin_require_for_multi_slot() -> Result<(), String> 
     ))
 }
 
-/// Phase 134 gate: HSM session PIN MVP readiness (multi-slot + persisted PIN; not hardware GA).
+/// Gate: HSM session PIN MVP readiness (multi-slot + persisted PIN; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_session_pin_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_hsm_session_pin_digest();
     let _ = farm_lease_hsm_session_pin_doctor_export();
     farm_lease_pkcs11_hsm_multi_slot_mvp_ready() && farm_lease_pkcs11_session_pin_loaded()
 }
 
-/// Default key label persist file unless overridden by `SYX_FARM_PKCS11_KEY_LABEL_FILE` (Phase 135; not hardware GA).
+/// Default key label persist file unless overridden by `SYX_FARM_PKCS11_KEY_LABEL_FILE` (; not hardware GA).
 pub fn farm_lease_pkcs11_key_label_path() -> Option<String> {
     std::env::var(ENV_FARM_PKCS11_KEY_LABEL_FILE)
         .ok()
@@ -2035,7 +2017,7 @@ fn farm_lease_pkcs11_key_label_require_for_multi_slot() -> Result<(), String> {
     ))
 }
 
-/// Phase 135 gate: HSM key label MVP readiness (multi-slot + persisted label; not hardware GA).
+/// Gate: HSM key label MVP readiness (multi-slot + persisted label; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_key_label_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_hsm_key_label_digest();
     let _ = farm_lease_hsm_key_label_doctor_export();
@@ -2065,7 +2047,7 @@ fn farm_lease_pkcs11_normalize_cka_id(raw: &str) -> Result<String, String> {
     Ok(hex)
 }
 
-/// Default key id persist file unless overridden by `SYX_FARM_PKCS11_KEY_ID_FILE` (Phase 136; not hardware GA).
+/// Default key id persist file unless overridden by `SYX_FARM_PKCS11_KEY_ID_FILE` (; not hardware GA).
 pub fn farm_lease_pkcs11_key_id_path() -> Option<String> {
     std::env::var(ENV_FARM_PKCS11_KEY_ID_FILE)
         .ok()
@@ -2177,14 +2159,14 @@ fn farm_lease_pkcs11_key_id_require_for_multi_slot() -> Result<(), String> {
     ))
 }
 
-/// Phase 136 gate: HSM key id MVP readiness (key-label + persisted CKA_ID; not hardware GA).
+/// Gate: HSM key id MVP readiness (key-label + persisted CKA_ID; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_key_id_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_hsm_key_id_digest();
     let _ = farm_lease_hsm_key_id_doctor_export();
     farm_lease_pkcs11_hsm_key_label_mvp_ready() && farm_lease_pkcs11_key_id_loaded()
 }
 
-/// PKCS#11 rotate sign count without re-OpenSession/re-Login (Phase 125 PIN persist; not hardware GA).
+/// PKCS#11 rotate sign count without re-OpenSession/re-Login (PIN persist; not hardware GA).
 pub fn farm_lease_pkcs11_session_rotate_count() -> u32 {
     FARM_PKCS11_SESSION_ROTATE_COUNT.load(Ordering::Relaxed)
 }
@@ -2224,7 +2206,7 @@ pub fn farm_lease_pkcs11_session_close() -> Result<(), String> {
     Err("pkcs11 session close requires mock, shared library, or file-slot (not hardware GA)".into())
 }
 
-/// Phase 127 gate: session-close MVP readiness (Logout/CloseSession stub path; not hardware GA).
+/// Gate: session-close MVP readiness (Logout/CloseSession stub path; not hardware GA).
 pub fn farm_lease_pkcs11_session_close_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_session_close_digest();
     farm_lease_pkcs11_session_mvp_ready()
@@ -2306,7 +2288,7 @@ pub fn farm_lease_pkcs11_hsm_ref_bound_validate(wire_ref: &str) -> Result<(), St
     Ok(())
 }
 
-/// Phase 128 gate: HSM-ref bind MVP readiness (`C_GetAttributeValue` + reject forged; not hardware GA).
+/// Gate: HSM-ref bind MVP readiness (`C_GetAttributeValue` + reject forged; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_ref_bound_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_hsm_ref_bound_digest();
     let _ = farm_lease_hsm_ref_bound_doctor_export();
@@ -2315,7 +2297,7 @@ pub fn farm_lease_pkcs11_hsm_ref_bound_mvp_ready() -> bool {
         && farm_lease_pkcs11_hsm_ref_bind().is_ok()
 }
 
-/// Phase 129: `C_Sign` only succeeds when session has a validated bound hsm-ref.
+/// `C_Sign` only succeeds when session has a validated bound hsm-ref.
 /// Forged wire refs and unbound sessions are rejected (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_sign_bound(
     tenant_id: u32,
@@ -2358,7 +2340,7 @@ pub fn farm_lease_pkcs11_hsm_sign_bound(
     let signature = farm_lease_pkcs11_produce_signature(tenant_id, old_token, new_token)?;
     let ack_ref = farm_lease_pkcs11_bridge_sign_rotate(tenant_id, old_token, new_token)?;
     // Signature ack is bound to the validated hsm-ref (not a free-floating sign).
-    // Phase 131: when a prior C_Digest exists for same payload+ref, embed digest in the wire.
+    // When a prior C_Digest exists for same payload+ref, embed digest in the wire.
     let last_digest = FARM_PKCS11_LAST_DIGEST.lock().unwrap().clone();
     let (wire, digest, digest_wire) = if let Some(d) = last_digest.as_ref() {
         if d.hsm_ref != bound
@@ -2423,7 +2405,7 @@ fn farm_lease_pkcs11_produce_signature(
     Err("pkcs11 produce signature requires mock, shared library, or file-slot".into())
 }
 
-/// Phase 129 gate: HSM-sign-bound MVP readiness (`C_Sign` + validated hsm-ref; not hardware GA).
+/// Gate: HSM-sign-bound MVP readiness (`C_Sign` + validated hsm-ref; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_sign_bound_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_hsm_sign_bound_digest();
     let _ = farm_lease_hsm_sign_bound_doctor_export();
@@ -2432,7 +2414,7 @@ pub fn farm_lease_pkcs11_hsm_sign_bound_mvp_ready() -> bool {
         && farm_lease_pkcs11_hsm_ref_bound().is_some()
 }
 
-/// Phase 130: after bound `C_Sign`, `C_Verify` must succeed for the same hsm-ref.
+/// After bound `C_Sign`, `C_Verify` must succeed for the same hsm-ref.
 /// Forged signatures, wrong refs, and unbound sessions are rejected (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_sign_verify(
     tenant_id: u32,
@@ -2496,7 +2478,7 @@ pub fn farm_lease_pkcs11_hsm_sign_verify(
             farm_lease_pkcs11_hsm_sign_verify_digest()
         ));
     }
-    // Phase 131: when prior C_Digest was bound into the sign, verify must carry same digest+ref.
+    // When prior C_Digest was bound into the sign, verify must carry same digest+ref.
     if let Some(ref digest) = last.digest {
         let digest_hex = farm_lease_pkcs11_digest_hex(digest);
         let digest_marker = format!("digest:{digest_hex}");
@@ -2559,7 +2541,7 @@ fn farm_lease_pkcs11_invoke_verify(
     ))
 }
 
-/// Phase 130 gate: HSM sign→verify MVP readiness (`C_Sign`+`C_Verify`+hsm-ref; not hardware GA).
+/// Gate: HSM sign→verify MVP readiness (`C_Sign`+`C_Verify`+hsm-ref; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_sign_verify_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_hsm_sign_verify_digest();
     let _ = farm_lease_hsm_sign_verify_doctor_export();
@@ -2637,7 +2619,7 @@ fn farm_lease_pkcs11_so_invoke_digest(
     Ok(digest[..digest_len as usize].to_vec())
 }
 
-/// Phase 131: `C_Digest` only succeeds when session has a validated bound hsm-ref.
+/// `C_Digest` only succeeds when session has a validated bound hsm-ref.
 /// Forged claimed refs and unbound sessions are rejected (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_bound(
     tenant_id: u32,
@@ -2690,7 +2672,7 @@ pub fn farm_lease_pkcs11_hsm_digest_bound(
     Ok(wire)
 }
 
-/// Phase 131: after `C_Digest`, `C_Sign` must target the same digest+ref (stub; not hardware GA).
+/// After `C_Digest`, `C_Sign` must target the same digest+ref (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_sign_bound(
     tenant_id: u32,
     old_token: u32,
@@ -2723,7 +2705,7 @@ pub fn farm_lease_pkcs11_hsm_digest_sign_bound(
     farm_lease_pkcs11_hsm_sign_bound(tenant_id, old_token, new_token, claimed_hsm_ref)
 }
 
-/// Phase 131: `C_Verify` after digest-bound `C_Sign` for the same digest+ref.
+/// `C_Verify` after digest-bound `C_Sign` for the same digest+ref.
 pub fn farm_lease_pkcs11_hsm_digest_sign_verify(
     tenant_id: u32,
     old_token: u32,
@@ -2759,7 +2741,7 @@ pub fn farm_lease_pkcs11_hsm_digest_sign_verify(
     ))
 }
 
-/// Phase 131 gate: HSM digest-bound MVP readiness (`C_Digest`+Sign/Verify+hsm-ref; not hardware GA).
+/// Gate: HSM digest-bound MVP readiness (`C_Digest`+Sign/Verify+hsm-ref; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_bound_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_hsm_digest_bound_digest();
     let _ = farm_lease_hsm_digest_bound_doctor_export();
@@ -2868,7 +2850,7 @@ fn farm_lease_pkcs11_so_digest_final(
     Ok(digest[..digest_len as usize].to_vec())
 }
 
-/// Phase 132: `C_DigestInit` bound to validated hsm-ref (stub; not hardware GA).
+/// `C_DigestInit` bound to validated hsm-ref (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_init(claimed_hsm_ref: Option<&str>) -> Result<(), String> {
     let _ = farm_lease_pkcs11_hsm_digest_streaming_digest();
     let _ = farm_lease_hsm_digest_streaming_doctor_export();
@@ -2908,7 +2890,7 @@ pub fn farm_lease_pkcs11_hsm_digest_init(claimed_hsm_ref: Option<&str>) -> Resul
     ))
 }
 
-/// Phase 132: `C_DigestUpdate` mid-stream; forged wrong-ref rejects (stub; not hardware GA).
+/// `C_DigestUpdate` mid-stream; forged wrong-ref rejects (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_update(
     part: &[u8],
     claimed_hsm_ref: Option<&str>,
@@ -2962,7 +2944,7 @@ pub fn farm_lease_pkcs11_hsm_digest_update(
     Ok(())
 }
 
-/// Phase 132: `C_DigestFinal`; multi-chunk digest must equal one-shot `C_Digest` (stub; not hardware GA).
+/// `C_DigestFinal`; multi-chunk digest must equal one-shot `C_Digest` (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_final(
     tenant_id: u32,
     old_token: u32,
@@ -3043,7 +3025,7 @@ pub fn farm_lease_pkcs11_hsm_digest_final(
     Ok(wire)
 }
 
-/// Phase 132 convenience: Init + multi-chunk Update + Final; equals one-shot digest (stub; not hardware GA).
+/// Convenience: Init + multi-chunk Update + Final; equals one-shot digest (stub; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_streaming(
     tenant_id: u32,
     old_token: u32,
@@ -3059,7 +3041,7 @@ pub fn farm_lease_pkcs11_hsm_digest_streaming(
     farm_lease_pkcs11_hsm_digest_final(tenant_id, old_token, new_token, claimed_hsm_ref)
 }
 
-/// Phase 132 gate: HSM digest-streaming MVP readiness (Init/Update/Final + hsm-ref; not hardware GA).
+/// Gate: HSM digest-streaming MVP readiness (Init/Update/Final + hsm-ref; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_digest_streaming_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_hsm_digest_streaming_digest();
     let _ = farm_lease_hsm_digest_streaming_doctor_export();
@@ -3240,7 +3222,7 @@ fn farm_lease_pkcs11_require_multi_slot(
     Ok(bound)
 }
 
-/// Phase 133: rotate/sign bound to chosen slot; wrong-slot / unbound / cross-slot forge reject.
+/// Rotate/sign bound to chosen slot; wrong-slot / unbound / cross-slot forge reject.
 pub fn farm_lease_pkcs11_hsm_multi_slot_sign_bound(
     slot_id: u64,
     tenant_id: u32,
@@ -3258,7 +3240,7 @@ pub fn farm_lease_pkcs11_hsm_multi_slot_sign_bound(
     ))
 }
 
-/// Phase 133: digest streaming bound to chosen slot; wrong-slot / unbound / cross-slot forge reject.
+/// Digest streaming bound to chosen slot; wrong-slot / unbound / cross-slot forge reject.
 pub fn farm_lease_pkcs11_hsm_multi_slot_digest_streaming(
     slot_id: u64,
     tenant_id: u32,
@@ -3283,7 +3265,7 @@ pub fn farm_lease_pkcs11_hsm_multi_slot_digest_streaming(
     ))
 }
 
-/// Phase 133: rotate via multi-slot sign binding (chosen slot).
+/// Rotate via multi-slot sign binding (chosen slot).
 pub fn farm_lease_pkcs11_hsm_multi_slot_rotate(
     slot_id: u64,
     tenant_id: u32,
@@ -3300,7 +3282,7 @@ pub fn farm_lease_pkcs11_hsm_multi_slot_rotate(
     )
 }
 
-/// Phase 133 gate: HSM multi-slot MVP readiness (≥2 slots + select/bind; not hardware GA).
+/// Gate: HSM multi-slot MVP readiness (≥2 slots + select/bind; not hardware GA).
 pub fn farm_lease_pkcs11_hsm_multi_slot_mvp_ready() -> bool {
     let _ = farm_lease_pkcs11_hsm_multi_slot_digest();
     let _ = farm_lease_hsm_multi_slot_doctor_export();
@@ -3514,10 +3496,10 @@ pub fn farm_lease_multidc_probe_timeout() -> Duration {
     Duration::from_millis(FARM_LEASE_MULTIDC_PROBE_TIMEOUT_MS)
 }
 
-/// Region-tagged farm lease member (Phase 114 multi-DC MVP).
+/// Region-tagged farm lease member (multi-DC MVP).
 ///
-/// Phase 116+: `host_key` is the logical cross-host identity; `connect` is the HEALTH/RPC probe
-/// target. Phase 117 real-connect GA requires ≥2 non-loopback `connect` targets — the legacy
+/// `host_key` is the logical cross-host identity; `connect` is the HEALTH/RPC probe
+/// Target. real-connect GA requires ≥2 non-loopback `connect` targets — the legacy
 /// `0.0.0.0`→`127.0.0.1` rewrite must **not** satisfy GA (concrete local IP is used instead).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FarmMemberRegion {
@@ -3581,7 +3563,7 @@ fn default_member_connect(bind: &str, host_key: &str) -> String {
         && !farm_lease_bind_host_is_loopback(host_of_host_port(host_key))
     {
         if let Some(port) = port_of_host_port(bind) {
-            // Phase 117: concrete local IP when available. The 127 fallback is explicit non-GA.
+            // Concrete local IP when available. The 127 fallback is explicit non-GA.
             if let Some(ip) = farm_lease_concrete_local_ipv4() {
                 return format!("{ip}:{port}");
             }
@@ -3616,7 +3598,7 @@ pub fn farm_lease_host_is_documentation(host_port: &str) -> bool {
     }
 }
 
-/// Phase 116 GA: at least two distinct non-loopback host keys in the member list.
+/// GA: at least two distinct non-loopback host keys in the member list.
 pub fn farm_lease_member_regions_cross_host_ga(members: &[FarmMemberRegion]) -> bool {
     let distinct: HashSet<String> = members
         .iter()
@@ -3626,7 +3608,7 @@ pub fn farm_lease_member_regions_cross_host_ga(members: &[FarmMemberRegion]) -> 
     distinct.len() >= 2
 }
 
-/// Phase 117 GA: ≥2 members whose **connect** targets are non-loopback.
+/// GA: ≥2 members whose **connect** targets are non-loopback.
 /// TEST-NET hostkey + 127 connect, and `0.0.0.0`→`127.0.0.1` rewrite, must not pass.
 pub fn farm_lease_member_regions_real_connect_ga(members: &[FarmMemberRegion]) -> bool {
     members
@@ -3636,7 +3618,7 @@ pub fn farm_lease_member_regions_real_connect_ga(members: &[FarmMemberRegion]) -
         >= 2
 }
 
-/// Phase 118 GA: real-connect plus ban TEST-NET hostkey-only paper proof (doc host_key + loopback connect).
+/// GA: real-connect plus ban TEST-NET hostkey-only paper proof (doc host_key + loopback connect).
 pub fn farm_lease_member_regions_os_dual_process_ga(members: &[FarmMemberRegion]) -> bool {
     if !farm_lease_member_regions_real_connect_ga(members) {
         return false;
@@ -3661,7 +3643,7 @@ pub fn farm_lease_member_regions_os_dual_process_ga(members: &[FarmMemberRegion]
     true
 }
 
-/// Phase 118 GA: runtime cluster has ≥2 live OS child processes with distinct PIDs.
+/// GA: runtime cluster has ≥2 live OS child processes with distinct PIDs.
 pub fn farm_lease_cluster_os_dual_process_ga(cluster: &FarmLeaseRaftCluster) -> bool {
     if !farm_lease_member_regions_os_dual_process_ga(cluster.member_regions()) {
         return false;
@@ -3887,7 +3869,7 @@ pub fn farm_lease_multidc_discover_active(
     out
 }
 
-/// Phase 114: validate snapshot authority fields (tests — deadlines require tokens).
+/// Validate snapshot authority fields (tests — deadlines require tokens).
 pub fn farm_lease_validate_snap_authority_fields(
     tenant_deadlines: &HashMap<u32, u64>,
     tenant_tokens: &HashMap<u32, u32>,
@@ -3982,20 +3964,20 @@ fn load_runtime_member_regions_raw() -> Result<Vec<FarmMemberRegion>, String> {
 }
 
 /// Load region-tagged Raft members from [`ENV_FARM_LEASE_MEMBERS`] or
-/// [`ENV_FARM_LEASE_MEMBERS_FILE`] (Phase 115 — retains `region`, not bind-only).
+/// [`ENV_FARM_LEASE_MEMBERS_FILE`] (— retains `region`, not bind-only).
 pub fn load_runtime_member_regions() -> Result<Vec<FarmMemberRegion>, String> {
     load_runtime_member_regions_raw()
 }
 
 /// Load Raft member binds from [`ENV_FARM_LEASE_MEMBERS`] or [`ENV_FARM_LEASE_MEMBERS_FILE`].
 ///
-/// Phase 113: returns a dynamic `Vec` (len ≥ 3). Fixed `[String;3]` compile-time binds are
+/// Returns a dynamic `Vec` (len ≥ 3). Fixed `[String;3]` compile-time binds are
 /// **not** dyn-list GA — use [`spawn_farm_lease_raft_runtime`].
 pub fn load_runtime_member_binds() -> Result<Vec<String>, String> {
     load_runtime_member_regions().map(|members| members.into_iter().map(|m| m.bind).collect())
 }
 
-/// Phase 115: reload env/file member list and re-probe active set (registry reload leg).
+/// Reload env/file member list and re-probe active set (registry reload leg).
 pub fn farm_lease_registry_reload_probe(
     probe_timeout: Duration,
 ) -> Result<Vec<FarmMemberRegion>, String> {
@@ -4042,7 +4024,7 @@ fn farm_lease_registry_sync_health_to_cluster(
     Ok(())
 }
 
-/// Phase 116: HEALTH prune + leader MEMBER push to sync cluster membership view.
+/// HEALTH prune + leader MEMBER push to sync cluster membership view.
 pub fn farm_lease_registry_health_sync(
     cluster: &mut FarmLeaseRaftCluster,
     probe_timeout: Duration,
@@ -4089,9 +4071,9 @@ pub fn farm_lease_raft_members_at(url: &str) -> Result<Vec<u32>, String> {
     Ok(ids)
 }
 
-/// Phase 117: HEALTH prune + Raft consensus membership change, verified on a follower.
+/// HEALTH prune + Raft consensus membership change, verified on a follower.
 ///
-/// Beyond Phase 116 leader-only MEMBER remove / health-sync: after removing inactive members
+/// Beyond leader-only MEMBER remove / health-sync: after removing inactive members
 /// via the replicated log, a live follower must observe the updated membership set.
 pub fn farm_lease_registry_consensus_sync(
     cluster: &mut FarmLeaseRaftCluster,
@@ -4163,7 +4145,7 @@ pub fn farm_lease_registry_consensus_sync(
     Ok(active)
 }
 
-/// Phase 118: follower MEMBER ids must exactly match leader after consensus-sync.
+/// Follower MEMBER ids must exactly match leader after consensus-sync.
 pub fn farm_lease_registry_follower_view(cluster: &FarmLeaseRaftCluster) -> Result<(), String> {
     let leader_url = format!("tcp://{}", cluster.leader_addr());
     let leader_members = farm_lease_raft_members_at(&leader_url)?;
@@ -4196,7 +4178,7 @@ pub fn farm_lease_registry_follower_view(cluster: &FarmLeaseRaftCluster) -> Resu
     Ok(())
 }
 
-/// Phase 119: ≥2 live followers must observe the same MEMBER set as leader after consensus-sync.
+/// ≥2 live followers must observe the same MEMBER set as leader after consensus-sync.
 pub fn farm_lease_registry_multi_follower_sync(
     cluster: &FarmLeaseRaftCluster,
     timeout: Duration,
@@ -4249,12 +4231,12 @@ fn farm_lease_raft_member_add_learner_at(leader_url: &str, id: u32) -> Result<()
     Ok(())
 }
 
-/// Explicit non-GA legacy loopback member URLs (Phase 116: must not be used as silent GA fallback).
+/// Explicit non-GA legacy loopback member URLs (must not be used as silent GA fallback).
 pub fn farm_lease_legacy_loopback_member_urls_non_ga() -> Vec<String> {
     legacy_loopback_member_urls()
 }
 
-// ----- Phase 109: OS-process HA v3 + Raft quorum MVP -----
+// ----- OS-process HA v3 + Raft quorum MVP -----
 
 fn os_child_filter() -> String {
     std::env::var(ENV_OS_CHILD_FILTER)
@@ -4441,7 +4423,7 @@ enum RaftCommand {
     RemoveMember {
         id: u32,
     },
-    /// Phase 117: rotate tenant token in the replicated key table.
+    /// Rotate tenant token in the replicated key table.
     RotateToken {
         tenant_id: u32,
         token: u32,
@@ -4868,7 +4850,7 @@ impl NodeWal {
         }))
     }
 
-    /// Phase 113 compaction: snapshot embeds applied state only — **not** discardable old log.
+    /// Compaction: snapshot embeds applied state only — **not** discardable old log.
     /// WAL is truncated; restart = snap state + incremental WAL.
     fn checkpoint_from_state(
         dir: &Path,
@@ -5265,7 +5247,7 @@ fn encode_vote_ok(term: u64, granted: bool) -> Vec<u8> {
     out
 }
 
-/// Phase 109 toy heartbeat — **not** Raft v2 GA (no log/WAL).
+/// Toy heartbeat — **not** Raft v2 GA (no log/WAL).
 #[allow(dead_code)]
 fn encode_append_toy_v1(term: u64, leader_id: u32, deadline_ms: Option<u64>) -> Vec<u8> {
     let mut out = b"APPEND\0".to_vec();
@@ -5675,7 +5657,7 @@ fn handle_raft_request(state: &mut RaftNodeState, req: &[u8]) -> Vec<u8> {
         match parse_query_token_payload(rest) {
             Ok((tenant_id, token)) => {
                 // Token mismatch rejects forged QUERY; 4-byte tenant-only QUERY still reads
-                // deadline (token-default GA is GRANT-side — Phase 113).
+                // Deadline (token-default GA is GRANT-side —).
                 if rest.len() == 8 && !state.auth.check_token(tenant_id, token) {
                     return encode_err("token mismatch");
                 }
@@ -5747,8 +5729,8 @@ fn handle_raft_request(state: &mut RaftNodeState, req: &[u8]) -> Vec<u8> {
         if state.role != RaftRole::Leader {
             return encode_err("not leader");
         }
-        // Phase 113 token-default: always require tenant+token+ttl (abolish RUNTIME_GA-only GA).
-        // Phase 117: registered token must match (rotation invalidates old GRANT).
+        // Token-default: always require tenant+token+ttl (abolish RUNTIME_GA-only GA).
+        // Registered token must match (rotation invalidates old GRANT).
         debug_assert!(raft_token_default_enforced());
         match parse_grant_token_payload(rest) {
             Ok((tenant_id, token, ttl)) => {
@@ -6203,15 +6185,15 @@ pub struct FarmLeaseRaftCluster {
     ready_paths: Vec<PathBuf>,
     member_binds: Vec<String>,
     member_urls: Vec<String>,
-    /// Phase 115: configured region-tagged members (runtime spawn only).
+    /// Configured region-tagged members (runtime spawn only).
     member_regions: Vec<FarmMemberRegion>,
-    /// Phase 115: active members after multidc HEALTH probe (runtime spawn only).
+    /// Active members after multidc HEALTH probe (runtime spawn only).
     active_member_regions: Vec<FarmMemberRegion>,
-    /// Phase 111 multihost GA (compile-time host:port members — not Phase 112 runtime GA).
+    /// Multihost GA (compile-time host:port members — not runtime GA).
     multihost_ga: bool,
-    /// Phase 112 runtime config GA ([`ENV_FARM_LEASE_MEMBERS`] / file JSON).
+    /// Runtime config GA ([`ENV_FARM_LEASE_MEMBERS`] / file JSON).
     runtime_config_ga: bool,
-    /// Phase 113 dyn-list GA (variable `Vec` members — not fixed `[String;3]` constants).
+    /// Dyn-list GA (variable `Vec` members — not fixed `[String;3]` constants).
     dyn_members_ga: bool,
 }
 
@@ -6251,12 +6233,12 @@ impl FarmLeaseRaftCluster {
         self.dyn_members_ga
     }
 
-    /// Phase 118: true when ≥2 live OS child processes with distinct PIDs satisfy os-dual-process GA.
+    /// True when ≥2 live OS child processes with distinct PIDs satisfy os-dual-process GA.
     pub fn is_os_dual_process_ga(&self) -> bool {
         farm_lease_cluster_os_dual_process_ga(self)
     }
 
-    /// Issue WAL snapshot checkpoint on the current leader (Phase 112/113 compaction).
+    /// Issue WAL snapshot checkpoint on the current leader (compaction).
     pub fn wal_checkpoint(&self) -> Result<(), String> {
         let url = format!("tcp://{}", self.leader_addr());
         let payload = lease_auth_rpc_one(&url, b"CHECKPOINT\0")?;
@@ -6283,7 +6265,7 @@ impl FarmLeaseRaftCluster {
         &self.active_member_regions
     }
 
-    /// Phase 117: reload env/file members, HEALTH prune, consensus MEMBER sync + follower observe.
+    /// Reload env/file members, HEALTH prune, consensus MEMBER sync + follower observe.
     pub fn reload_active_members(
         &mut self,
         probe_timeout: Duration,
@@ -6307,7 +6289,7 @@ impl FarmLeaseRaftCluster {
         }
     }
 
-    /// Restart a killed node from its on-disk WAL/snapshot (Phase 110/113 catch-up gate).
+    /// Restart a killed node from its on-disk WAL/snapshot (catch-up gate).
     pub fn restart_node(&mut self, idx: usize, max_conns: usize) -> Result<SocketAddr, String> {
         if idx >= self.children.len() {
             return Err("restart_node: bad index".into());
@@ -6350,7 +6332,7 @@ impl FarmLeaseRaftCluster {
     }
 
     /// Probe which node accepts GRANT (is leader). Updates `leader_idx`.
-    /// Phase 113: always uses token probe (legacy anonymous GRANT rejected).
+    /// Always uses token probe (legacy anonymous GRANT rejected).
     pub fn refresh_leader(&mut self, ttl_secs: u32) -> Result<SocketAddr, String> {
         // Post-kill election can exceed 1.5s on loaded hosts / larger test bins (P1-3a).
         let deadline = Instant::now() + Duration::from_millis(5000);
@@ -6405,9 +6387,9 @@ impl FarmLeaseRaftCluster {
 
 /// Spawn 3 OS-process Raft nodes on [`FARM_LEASE_RAFT_PORTS`].
 ///
-/// Phase 110: replicated log + WAL fsync + commitIndex. **Not** Phase 111 multihost GA
+/// Replicated log + WAL fsync + commitIndex. **Not** multihost GA
 /// (hardcoded loopback ports — use [`spawn_farm_lease_raft_multihost`]).
-/// Phase 113: **not** dyn-list GA (fixed three-port constants).
+/// **not** dyn-list GA (fixed three-port constants).
 pub fn spawn_farm_lease_raft(max_conns: usize) -> FarmLeaseRaftCluster {
     let binds: Vec<String> = FARM_LEASE_RAFT_PORTS
         .iter()
@@ -6425,8 +6407,8 @@ pub fn spawn_farm_lease_raft(max_conns: usize) -> FarmLeaseRaftCluster {
     )
 }
 
-/// Phase 111: spawn 3-node Raft with compile-time host:port members (not Phase 112 runtime GA).
-/// Phase 113: **not** dyn-list GA (fixed `[String;3]` / const binds).
+/// Spawn 3-node Raft with compile-time host:port members (not runtime GA).
+/// **not** dyn-list GA (fixed `[String;3]` / const binds).
 pub fn spawn_farm_lease_raft_multihost(max_conns: usize) -> FarmLeaseRaftCluster {
     let binds: Vec<String> = FARM_LEASE_RAFT_MULTIHOST_BINDS
         .iter()
@@ -6444,8 +6426,8 @@ pub fn spawn_farm_lease_raft_multihost(max_conns: usize) -> FarmLeaseRaftCluster
     )
 }
 
-/// Phase 112/113/115/116/117/118: spawn Raft from runtime env/file JSON member list (`Vec`, len ≥ 3).
-/// Phase 118: requires os-dual-process GA (≥2 non-loopback connect + ban TEST-NET hostkey-only);
+/// Spawn Raft from runtime env/file JSON member list (`Vec`, len ≥ 3).
+/// Requires os-dual-process GA (≥2 non-loopback connect + ban TEST-NET hostkey-only);
 /// cluster nodes are independent OS processes (not same-process multi-bind).
 pub fn spawn_farm_lease_raft_runtime(max_conns: usize) -> FarmLeaseRaftCluster {
     let member_regions = load_runtime_member_regions().unwrap_or_else(|e| panic!("{e}"));
@@ -6577,7 +6559,7 @@ pub fn farm_lease_query_at(url: &str) -> Result<Option<u64>, String> {
     farm_lease_query_at_tenant(url, 0)
 }
 
-/// Phase 111: tenant-scoped QUERY at a specific authority URL.
+/// Tenant-scoped QUERY at a specific authority URL.
 pub fn farm_lease_query_at_tenant(url: &str, tenant_id: u32) -> Result<Option<u64>, String> {
     let payload = lease_auth_rpc_one(url, &encode_query(tenant_id))?;
     if let Some(msg) = payload.strip_prefix(b"ERR\0") {
@@ -6586,12 +6568,12 @@ pub fn farm_lease_query_at_tenant(url: &str, tenant_id: u32) -> Result<Option<u6
     parse_ok_deadline(&payload)
 }
 
-/// Phase 111: replay node WAL (tests — corrupt records must ERR).
+/// Replay node WAL (tests — corrupt records must ERR).
 pub fn farm_lease_wal_replay(dir: &Path, node_id: u32) -> Result<usize, String> {
     NodeWal::replay(dir, node_id).map(|entries| entries.len())
 }
 
-/// Phase 112: load snapshot (corrupt snapshot must ERR).
+/// Load snapshot (corrupt snapshot must ERR).
 pub fn farm_lease_wal_read_snapshot(dir: &Path, node_id: u32) -> Result<(), String> {
     match NodeWal::read_snapshot(dir, node_id)? {
         Some(snap) => {
@@ -6602,7 +6584,7 @@ pub fn farm_lease_wal_read_snapshot(dir: &Path, node_id: u32) -> Result<(), Stri
     }
 }
 
-/// Phase 114: reject snapshots with tenant deadlines but missing tokens.
+/// Reject snapshots with tenant deadlines but missing tokens.
 pub fn farm_lease_wal_validate_snapshot_authority(dir: &Path, node_id: u32) -> Result<(), String> {
     match NodeWal::read_snapshot(dir, node_id)? {
         Some(snap) => validate_snap_authority(&snap),
@@ -6610,7 +6592,7 @@ pub fn farm_lease_wal_validate_snapshot_authority(dir: &Path, node_id: u32) -> R
     }
 }
 
-/// Phase 113: embedded log entry count in snapshot (compact GA ⇒ 0 discardable entries).
+/// Embedded log entry count in snapshot (compact GA ⇒ 0 discardable entries).
 pub fn farm_lease_wal_snapshot_log_len(dir: &Path, node_id: u32) -> Result<usize, String> {
     match NodeWal::read_snapshot(dir, node_id)? {
         Some(snap) => Ok(snap.log.len()),
@@ -6630,7 +6612,7 @@ fn encode_rotate_token(tenant_id: u32, old_token: u32, new_token: u32, hsm_ref: 
     out
 }
 
-/// Phase 117: rotate tenant token (old GRANT fails after rotate).
+/// Rotate tenant token (old GRANT fails after rotate).
 pub fn farm_lease_rotate_tenant_token(
     tenant_id: u32,
     old_token: u32,
@@ -6649,7 +6631,7 @@ pub fn farm_lease_rotate_tenant_token(
     Ok(())
 }
 
-/// Phase 112: acquire lease with tenant token (runtime GA path).
+/// Acquire lease with tenant token (runtime GA path).
 pub fn farm_lease_acquire_tenant_token(
     tenant_id: u32,
     token: u32,
@@ -6666,7 +6648,7 @@ pub fn farm_lease_acquire_tenant_token(
     parse_ok_deadline(&payload).map(|_| ())
 }
 
-/// Phase 112: tenant+token QUERY at a specific authority URL.
+/// Tenant+token QUERY at a specific authority URL.
 pub fn farm_lease_query_at_tenant_token(
     url: &str,
     tenant_id: u32,
@@ -6679,7 +6661,7 @@ pub fn farm_lease_query_at_tenant_token(
     parse_ok_deadline(&payload)
 }
 
-/// Phase 112: WAL snapshot checkpoint via leader CHECKPOINT RPC.
+/// WAL snapshot checkpoint via leader CHECKPOINT RPC.
 pub fn farm_lease_wal_checkpoint(url: &str) -> Result<(), String> {
     let payload = lease_auth_rpc_one(url, b"CHECKPOINT\0")?;
     if payload.starts_with(b"ERR\0") {
@@ -6691,7 +6673,7 @@ pub fn farm_lease_wal_checkpoint(url: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Phase 110: append AddLearner membership change via Raft leader.
+/// Append AddLearner membership change via Raft leader.
 pub fn farm_lease_raft_member_add_learner(id: u32) -> Result<(), String> {
     let mut req = b"MEMBER\0".to_vec();
     req.push(1);
@@ -6706,7 +6688,7 @@ pub fn farm_lease_raft_member_add_learner(id: u32) -> Result<(), String> {
     Ok(())
 }
 
-/// Phase 110: append Remove membership change via Raft leader.
+/// Append Remove membership change via Raft leader.
 pub fn farm_lease_raft_member_remove(id: u32) -> Result<(), String> {
     let mut req = b"MEMBER\0".to_vec();
     req.push(2);

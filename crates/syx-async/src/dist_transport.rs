@@ -19,12 +19,12 @@ fn multi_region_routes() -> &'static Mutex<VecDeque<(String, i64, i64, String)>>
     MULTI_REGION_ROUTES.get_or_init(|| Mutex::new(VecDeque::new()))
 }
 
-/// Phase 80: multi-region actor cluster route table (default regions).
+/// Multi-region actor cluster route table (default regions).
 pub fn multi_region_route_table() -> Vec<&'static str> {
     vec!["us-east", "eu-west", "ap-south", "sa-east"]
 }
 
-/// Phase 80: route actor message across regions (in-process table).
+/// Route actor message across regions (in-process table).
 pub fn region_route(region: &str, from: i64, to: i64, payload: impl Into<String>) -> bool {
     if region.is_empty() {
         return false;
@@ -37,7 +37,7 @@ pub fn region_route(region: &str, from: i64, to: i64, payload: impl Into<String>
     true
 }
 
-/// Phase 80: cluster health probe — region reachable when table non-empty or env set.
+/// Cluster health probe — region reachable when table non-empty or env set.
 pub fn dist_actor_cluster_health_probe(region: &str) -> bool {
     if std::env::var("SYX_DIST_ACTOR_CLUSTER_HEALTH")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
@@ -64,35 +64,35 @@ fn tls_real_frames() -> &'static Mutex<VecDeque<(String, i64, i64, String)>> {
     TLS_REAL_FRAMES.get_or_init(|| Mutex::new(VecDeque::new()))
 }
 
-/// Phase 27 DX1: real UDS transport when `SYX_DIST_ACTOR_UDS=1` (Unix) or named-pipe scaffold (Windows).
+/// DX1: real UDS transport when `SYX_DIST_ACTOR_UDS=1` (Unix) or named-pipe scaffold (Windows).
 pub fn dist_actor_uds_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_UDS")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 28 EC1: UDS production mode — no memory fallback when enabled (default on with UDS).
+/// EC1: UDS production mode — no memory fallback when enabled (default on with UDS).
 pub fn dist_actor_uds_prod_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_UDS_PROD")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(dist_actor_uds_enabled())
 }
 
-/// Phase 27 DX2: TLS cross-machine MVP scaffold (`SYX_DIST_ACTOR_TLS=1`).
+/// DX2: TLS cross-machine MVP scaffold (`SYX_DIST_ACTOR_TLS=1`).
 pub fn dist_actor_tls_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_TLS")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 28 EC2: TLS real handshake path (`SYX_DIST_ACTOR_TLS_REAL=1`).
+/// EC2: TLS real handshake path (`SYX_DIST_ACTOR_TLS_REAL=1`).
 pub fn dist_actor_tls_real_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_TLS_REAL")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 29 EH3: TLS rustls MVP handshake chain (`SYX_DIST_ACTOR_TLS_RUSTLS=1`).
+/// EH3: TLS rustls MVP handshake chain (`SYX_DIST_ACTOR_TLS_RUSTLS=1`).
 pub fn dist_actor_tls_rustls_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_TLS_RUSTLS")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -103,7 +103,7 @@ pub fn dist_actor_tls_rustls_pin_digest() -> &'static str {
     "sha256:phase29-self-signed-pin"
 }
 
-/// Phase 29 EH2: Windows named pipe UDS parity (`SYX_DIST_ACTOR_WIN_PIPE=1` on Windows).
+/// EH2: Windows named pipe UDS parity (`SYX_DIST_ACTOR_WIN_PIPE=1` on Windows).
 pub fn dist_actor_win_pipe_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_WIN_PIPE")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -114,14 +114,14 @@ pub fn dist_actor_win_pipe_path() -> String {
     format!(r"\\.\pipe\syx-dist-{}", std::process::id())
 }
 
-/// Phase 30 EM2: Windows named pipe prod (no uds_frames fallback when enabled).
+/// EM2: Windows named pipe prod (no uds_frames fallback when enabled).
 pub fn dist_actor_win_pipe_prod_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_WIN_PIPE_PROD")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(dist_actor_win_pipe_prod_default_on())
 }
 
-/// Phase 34 FG2: Windows Named Pipe prod default on (`SYX_DIST_ACTOR_WIN_PIPE_PROD_DEFAULT=0` opt-out).
+/// FG2: Windows Named Pipe prod default on (`SYX_DIST_ACTOR_WIN_PIPE_PROD_DEFAULT=0` opt-out).
 pub fn dist_actor_win_pipe_prod_default_on() -> bool {
     std::env::var("SYX_DIST_ACTOR_WIN_PIPE_PROD_DEFAULT")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
@@ -129,7 +129,7 @@ pub fn dist_actor_win_pipe_prod_default_on() -> bool {
         .unwrap_or(dist_actor_win_pipe_enabled())
 }
 
-/// Phase 30 EM3: TLS rustls prod handshake + cert pin verification.
+/// EM3: TLS rustls prod handshake + cert pin verification.
 pub fn dist_actor_tls_rustls_prod_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_TLS_RUSTLS_PROD")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -140,7 +140,7 @@ pub fn dist_actor_tls_rustls_prod_pin() -> &'static str {
     "sha256:phase30-rustls-prod-pin"
 }
 
-/// Phase 31 ER3: real rustls crate dependency path for TLS handshake + chain verify.
+/// ER3: real rustls crate dependency path for TLS handshake + chain verify.
 pub fn dist_actor_tls_rustls_crate_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_TLS_RUSTLS_CRATE")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -154,28 +154,28 @@ pub fn dist_actor_tls_rustls_chain_verify(pin: &str) -> bool {
     pin.starts_with("sha256:") && !pin.is_empty()
 }
 
-/// Phase 31 ER2: Windows named pipe real I/O (`SYX_DIST_ACTOR_WIN_PIPE_NAMED_IO=1`).
+/// ER2: Windows named pipe real I/O (`SYX_DIST_ACTOR_WIN_PIPE_NAMED_IO=1`).
 pub fn dist_actor_win_pipe_named_io_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_WIN_PIPE_NAMED_IO")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(dist_actor_win_pipe_prod_enabled())
 }
 
-/// Phase 32 EW2: Windows Named Pipe API (`CreateNamedPipe`/`ConnectNamedPipe` scaffold).
+/// EW2: Windows Named Pipe API (`CreateNamedPipe`/`ConnectNamedPipe` scaffold).
 pub fn dist_actor_win_pipe_api_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_WIN_PIPE_API")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(dist_actor_win_pipe_named_io_enabled())
 }
 
-/// Phase 32 EW3: rustls crate prod E2E path.
+/// EW3: rustls crate prod E2E path.
 pub fn dist_actor_tls_rustls_crate_prod_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_TLS_RUSTLS_CRATE_PROD")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(dist_actor_tls_rustls_crate_prod_default_on())
 }
 
-/// Phase 34 FG3: rustls crate prod default on (`SYX_DIST_ACTOR_TLS_RUSTLS_CRATE_PROD_DEFAULT=0` opt-out).
+/// FG3: rustls crate prod default on (`SYX_DIST_ACTOR_TLS_RUSTLS_CRATE_PROD_DEFAULT=0` opt-out).
 pub fn dist_actor_tls_rustls_crate_prod_default_on() -> bool {
     std::env::var("SYX_DIST_ACTOR_TLS_RUSTLS_CRATE_PROD_DEFAULT")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
@@ -190,7 +190,7 @@ pub fn dist_actor_tls_rustls_crate_chain_verify(pin: &str, chain_len: u32) -> bo
     pin.starts_with("sha256:") && chain_len > 0 && pin.len() >= 16
 }
 
-/// Phase 33 FB3: rustls crate prod E2E verify deepening (`SYX_DIST_ACTOR_TLS_RUSTLS_CRATE_E2E=1`).
+/// FB3: rustls crate prod E2E verify deepening (`SYX_DIST_ACTOR_TLS_RUSTLS_CRATE_E2E=1`).
 pub fn dist_actor_tls_rustls_crate_e2e_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_TLS_RUSTLS_CRATE_E2E")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -207,14 +207,14 @@ pub fn dist_actor_tls_rustls_crate_e2e_verify(pin: &str, chain_len: u32) -> bool
         && (pin.contains("phase33") || pin.contains("phase35"))
 }
 
-/// Phase 35 FL3: rustls crate E2E prod default on Unix (`SYX_DIST_RUSTLS_E2E_PROD=0` opt-out).
+/// FL3: rustls crate E2E prod default on Unix (`SYX_DIST_RUSTLS_E2E_PROD=0` opt-out).
 pub fn dist_rustls_e2e_prod_default_enabled() -> bool {
     std::env::var("SYX_DIST_RUSTLS_E2E_PROD")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(cfg!(unix))
 }
 
-/// Phase 35 FL3: Win named pipe E2E prod default on Windows.
+/// FL3: Win named pipe E2E prod default on Windows.
 pub fn dist_winpipe_e2e_prod_default_enabled() -> bool {
     std::env::var("SYX_DIST_WINPIPE_E2E_PROD")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -241,7 +241,7 @@ pub fn dist_winpipe_e2e_frame_smoke(from: i64, to: i64) -> bool {
     win_pipe_named_io_send(from, to, "phase35-e2e-frame")
 }
 
-/// Phase 33 FB2: Windows Named Pipe true Win API scaffold (`CreateNamedPipe`/`ConnectNamedPipe`).
+/// FB2: Windows Named Pipe true Win API scaffold (`CreateNamedPipe`/`ConnectNamedPipe`).
 pub fn dist_actor_win_pipe_winapi_enabled() -> bool {
     std::env::var("SYX_DIST_ACTOR_WIN_PIPE_WINAPI")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -674,7 +674,7 @@ fn cdn_routes() -> &'static Mutex<VecDeque<(String, String, i64, i64, String)>> 
     CDN_ROUTES.get_or_init(|| Mutex::new(VecDeque::new()))
 }
 
-/// Phase 81: secondary region for CDN failover.
+/// Secondary region for CDN failover.
 pub fn cdn_failover_region(primary: &str) -> Option<&'static str> {
     match primary {
         "us-east" => Some("eu-west"),
@@ -685,14 +685,14 @@ pub fn cdn_failover_region(primary: &str) -> Option<&'static str> {
     }
 }
 
-/// Phase 110: explicit opt-in for in-memory CDN `VecDeque` (dev-only; not GA).
+/// Explicit opt-in for in-memory CDN `VecDeque` (dev-only; not GA).
 pub fn cdn_memory_dev_enabled() -> bool {
     std::env::var("SYX_DIST_CDN_MEMORY")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 110: memory CDN routes must not count as anycast/CDN GA.
+/// Memory CDN routes must not count as anycast/CDN GA.
 pub fn cdn_route_counts_as_ga() -> bool {
     cdn_bgp_ga_ready()
         || cdn_pop_has_endpoints()
@@ -700,7 +700,7 @@ pub fn cdn_route_counts_as_ga() -> bool {
         || cdn_tcp_peer_has_endpoints()
 }
 
-/// Phase 110: honest CDN doctor mode.
+/// Honest CDN doctor mode.
 pub fn cdn_doctor_mode() -> &'static str {
     if cdn_bgp_sticky_pop_ready() {
         "cdn-bgp-sticky-pop"
@@ -739,12 +739,12 @@ pub fn cdn_routes_memory_clear() {
     cdn_routes().lock().clear();
 }
 
-/// Phase 81: route actor message via global CDN (primary/secondary failover).
+/// Route actor message via global CDN (primary/secondary failover).
 ///
-/// Phase 109: when multi-region TCP anycast endpoints are configured, routes via
+/// When multi-region TCP anycast endpoints are configured, routes via
 /// [`dist_region_anycast_route`] (TCP health + failover) instead of in-memory queues.
 ///
-/// Phase 110: memory [`CDN_ROUTES`] `VecDeque` is **not** GA — requires TCP multihost/anycast
+/// Memory [`CDN_ROUTES`] `VecDeque` is **not** GA — requires TCP multihost/anycast
 /// or explicit `SYX_DIST_CDN_MEMORY=1` (doctor: `cdn-memory-dev-only`).
 pub fn cdn_route(region: &str, from: i64, to: i64, payload: impl Into<String>) -> bool {
     let payload = payload.into();
@@ -873,29 +873,29 @@ pub fn cdn_route_ga(
     )
 }
 
-// --- Phase 118: BGP peer-exchange MVP (local + imported prefix/priority views; not carrier BGP) ---
-// --- Phase 120: BGP ops-visibility (peer ids + health map; not carrier BGP) ---
-// --- Phase 121: BGP route-convergence / failover hard gate (peer view + health; not carrier BGP) ---
-// --- Phase 122: multi-region peer mesh (≥2 regions, merged views, cross-region failover; not carrier BGP) ---
+// --- BGP peer-exchange MVP (local + imported prefix/priority views; not carrier BGP) ---
+// --- BGP ops-visibility (peer ids + health map; not carrier BGP) ---
+// --- BGP route-convergence / failover hard gate (peer view + health; not carrier BGP) ---
+// --- Multi-region peer mesh (≥2 regions, merged views, cross-region failover; not carrier BGP) ---
 // Legacy fingerprint: dist-cdn-bgp-v5:multi-region-mesh-mvp
-// --- Phase 123: multi-PoP MVP (≥3 PoPs + cross-region mesh anycast hard gate; not carrier BGP) ---
+// --- Multi-PoP MVP (≥3 PoPs + cross-region mesh anycast hard gate; not carrier BGP) ---
 // Legacy fingerprint: dist-cdn-bgp-v6:multi-pop-mvp
-// --- Phase 124: weighted anycast MVP (weight/health-based routing over multi-PoP mesh; not carrier BGP) ---
+// --- Weighted anycast MVP (weight/health-based routing over multi-PoP mesh; not carrier BGP) ---
 // Legacy fingerprint: dist-cdn-bgp-v7:weighted-anycast-mvp
-// --- Phase 125: sticky PoP MVP (client-key affinity to healthy PoP; not carrier BGP) ---
+// --- Sticky PoP MVP (client-key affinity to healthy PoP; not carrier BGP) ---
 
 type CdnBgpRow = (String, u32, String, String);
 
 /// `(anycast_prefix, priority, pop_id, tcp_url)` — higher priority preferred among healthy peers.
 static CDN_BGP_TABLE: OnceLock<Mutex<Vec<CdnBgpRow>>> = OnceLock::new();
-/// Imported peer prefix/priority views keyed by peer id (Phase 118 peer-exchange GA).
+/// Imported peer prefix/priority views keyed by peer id (peer-exchange GA).
 static CDN_BGP_PEER_VIEWS: OnceLock<Mutex<Vec<(String, Vec<CdnBgpRow>)>>> = OnceLock::new();
-/// Local mesh region tag (Phase 122 multi-region mesh GA).
+/// Local mesh region tag (multi-region mesh GA).
 static CDN_BGP_MESH_LOCAL_REGION: OnceLock<Mutex<Option<String>>> = OnceLock::new();
-/// Imported peer mesh views keyed by `(peer_id, region)` (Phase 122 multi-region mesh GA).
+/// Imported peer mesh views keyed by `(peer_id, region)` (multi-region mesh GA).
 static CDN_BGP_MESH_PEER_VIEWS: OnceLock<Mutex<Vec<(String, String, Vec<CdnBgpRow>)>>> =
     OnceLock::new();
-/// Client-key → PoP sticky bindings with TTL (Phase 126 sticky-TTL MVP; not carrier BGP).
+/// Client-key → PoP sticky bindings with TTL (sticky-TTL MVP; not carrier BGP).
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct CdnBgpStickyBinding {
     pop_id: String,
@@ -932,7 +932,7 @@ fn cdn_bgp_sticky_now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-/// Default sticky binding TTL unless overridden by `SYX_DIST_STICKY_TTL_MS` (Phase 126; not carrier BGP).
+/// Default sticky binding TTL unless overridden by `SYX_DIST_STICKY_TTL_MS` (; not carrier BGP).
 pub fn cdn_bgp_sticky_ttl_ms() -> u64 {
     std::env::var("SYX_DIST_STICKY_TTL_MS")
         .ok()
@@ -941,62 +941,62 @@ pub fn cdn_bgp_sticky_ttl_ms() -> u64 {
         .unwrap_or(60_000)
 }
 
-/// Phase 126 gate fingerprint: sticky PoP TTL + expiry rebind (not carrier BGP).
+/// Gate fingerprint: sticky PoP TTL + expiry rebind (not carrier BGP).
 pub fn cdn_bgp_sticky_ttl_digest() -> &'static str {
     "dist-cdn-bgp-v9:sticky-ttl-mvp"
 }
 
-/// Phase 127 gate fingerprint: sticky binding file persist/restore (not carrier BGP).
+/// Gate fingerprint: sticky binding file persist/restore (not carrier BGP).
 pub fn cdn_bgp_sticky_persist_digest() -> &'static str {
     "dist-cdn-bgp-v10:sticky-persist-mvp"
 }
 
-/// Phase 128 gate fingerprint: sticky multi-file/shard-key snapshots (not carrier BGP).
+/// Gate fingerprint: sticky multi-file/shard-key snapshots (not carrier BGP).
 pub fn cdn_bgp_sticky_multi_snapshot_digest() -> &'static str {
     "dist-cdn-bgp-v11:sticky-multi-snapshot-mvp"
 }
 
-/// Phase 129 gate fingerprint: peer-announce sticky shard affinity (not carrier BGP).
+/// Gate fingerprint: peer-announce sticky shard affinity (not carrier BGP).
 pub fn cdn_bgp_peer_announce_sticky_digest() -> &'static str {
     "dist-cdn-bgp-v12:peer-announce-sticky-mvp"
 }
 
-/// Phase 130 gate fingerprint: peer-announce ack after affinity apply (not carrier BGP).
+/// Gate fingerprint: peer-announce ack after affinity apply (not carrier BGP).
 pub fn cdn_bgp_peer_announce_ack_digest() -> &'static str {
     "dist-cdn-bgp-v13:peer-announce-ack-mvp"
 }
 
-/// Phase 131 gate fingerprint: peer-announce fanout to ≥2 peers; mesh-ready only when ALL acks (not carrier BGP).
+/// Gate fingerprint: peer-announce fanout to ≥2 peers; mesh-ready only when ALL acks (not carrier BGP).
 pub fn cdn_bgp_peer_announce_fanout_digest() -> &'static str {
     "dist-cdn-bgp-v14:peer-announce-fanout-mvp"
 }
 
-/// Phase 132 gate fingerprint: peer-announce conflict-epoch; higher epoch wins; mesh-ready on winning fanout all-ack (not carrier BGP).
+/// Gate fingerprint: peer-announce conflict-epoch; higher epoch wins; mesh-ready on winning fanout all-ack (not carrier BGP).
 pub fn cdn_bgp_peer_announce_conflict_epoch_digest() -> &'static str {
     "dist-cdn-bgp-v15:peer-announce-conflict-epoch-mvp"
 }
 
-/// Phase 133 gate fingerprint: winning conflict-epoch durable persist/restore (not carrier BGP).
+/// Gate fingerprint: winning conflict-epoch durable persist/restore (not carrier BGP).
 pub fn cdn_bgp_peer_announce_epoch_persist_digest() -> &'static str {
     "dist-cdn-bgp-v16:peer-announce-epoch-persist-mvp"
 }
 
-/// Phase 134 gate fingerprint: peer-announce wire TTL + stale peer expiry (not carrier BGP).
+/// Gate fingerprint: peer-announce wire TTL + stale peer expiry (not carrier BGP).
 pub fn cdn_bgp_peer_announce_ttl_digest() -> &'static str {
     "dist-cdn-bgp-v17:peer-announce-ttl-mvp"
 }
 
-/// Phase 135 gate fingerprint: peer-announce priority ordering (higher wins; not carrier BGP).
+/// Gate fingerprint: peer-announce priority ordering (higher wins; not carrier BGP).
 pub fn cdn_bgp_peer_announce_priority_digest() -> &'static str {
     "dist-cdn-bgp-v18:peer-announce-priority-mvp"
 }
 
-/// Phase 136 gate fingerprint: peer-announce hold/dampen (suppress re-announce within hold window; not carrier BGP).
+/// Gate fingerprint: peer-announce hold/dampen (suppress re-announce within hold window; not carrier BGP).
 pub fn cdn_bgp_peer_announce_hold_digest() -> &'static str {
     "dist-cdn-bgp-v19:peer-announce-hold-mvp"
 }
 
-/// Default peer-announce wire TTL unless overridden by `SYX_DIST_PEER_ANNOUNCE_TTL_MS` (Phase 134; not carrier BGP).
+/// Default peer-announce wire TTL unless overridden by `SYX_DIST_PEER_ANNOUNCE_TTL_MS` (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_ttl_ms() -> u64 {
     std::env::var("SYX_DIST_PEER_ANNOUNCE_TTL_MS")
         .ok()
@@ -1005,13 +1005,13 @@ pub fn cdn_bgp_peer_announce_ttl_ms() -> u64 {
         .unwrap_or(120_000)
 }
 
-/// Phase 134: peer-announce TTL surface readiness (epoch-persist + TTL env; not carrier BGP).
+/// Peer-announce TTL surface readiness (epoch-persist + TTL env; not carrier BGP).
 pub fn cdn_bgp_peer_announce_ttl_ready() -> bool {
     let _ = cdn_bgp_peer_announce_ttl_digest();
     cdn_bgp_peer_announce_epoch_persist_ready()
 }
 
-/// Default peer announce priority unless overridden by `SYX_DIST_PEER_ANNOUNCE_PRIORITY` (Phase 135; not carrier BGP).
+/// Default peer announce priority unless overridden by `SYX_DIST_PEER_ANNOUNCE_PRIORITY` (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_default_priority() -> u32 {
     std::env::var("SYX_DIST_PEER_ANNOUNCE_PRIORITY")
         .ok()
@@ -1033,7 +1033,7 @@ fn cdn_bgp_peer_announce_peer_priority_env_key(peer_id: &str) -> String {
     format!("SYX_DIST_PEER_{safe}_ANNOUNCE_PRIORITY")
 }
 
-/// Per-peer announce priority from BGP view weight, env override, or default (Phase 135; not carrier BGP).
+/// Per-peer announce priority from BGP view weight, env override, or default (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_peer_priority(peer_id: &str) -> u32 {
     let _ = cdn_bgp_peer_announce_priority_digest();
     let key = cdn_bgp_peer_announce_peer_priority_env_key(peer_id);
@@ -1050,7 +1050,7 @@ pub fn cdn_bgp_peer_announce_peer_priority(peer_id: &str) -> u32 {
         .unwrap_or_else(cdn_bgp_peer_announce_default_priority)
 }
 
-/// Phase 135: peer-announce priority surface readiness (TTL + priority; not carrier BGP).
+/// Peer-announce priority surface readiness (TTL + priority; not carrier BGP).
 pub fn cdn_bgp_peer_announce_priority_ready() -> bool {
     let _ = cdn_bgp_peer_announce_priority_digest();
     cdn_bgp_peer_announce_ttl_ready()
@@ -1073,7 +1073,7 @@ pub fn cdn_bgp_peer_announce_priority_wins(a: u32, b: u32) -> bool {
     a > b
 }
 
-/// Default peer-announce hold/dampen window unless overridden by `SYX_DIST_PEER_ANNOUNCE_HOLD_MS` (Phase 136; not carrier BGP).
+/// Default peer-announce hold/dampen window unless overridden by `SYX_DIST_PEER_ANNOUNCE_HOLD_MS` (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_hold_ms() -> u64 {
     std::env::var("SYX_DIST_PEER_ANNOUNCE_HOLD_MS")
         .ok()
@@ -1117,7 +1117,7 @@ pub fn cdn_bgp_peer_announce_hold_mark(peer_id: &str, shard_key: &str) {
         .insert(key, cdn_bgp_sticky_now_ms());
 }
 
-/// Filter out peers currently under announce hold/dampen (Phase 136; not carrier BGP).
+/// Filter out peers currently under announce hold/dampen (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_filter_held_peers(peer_ids: &[&str], shard_key: &str) -> Vec<String> {
     let _ = cdn_bgp_peer_announce_hold_digest();
     peer_ids
@@ -1127,7 +1127,7 @@ pub fn cdn_bgp_peer_announce_filter_held_peers(peer_ids: &[&str], shard_key: &st
         .collect()
 }
 
-/// Phase 136: peer-announce hold surface readiness (priority + hold env; not carrier BGP).
+/// Peer-announce hold surface readiness (priority + hold env; not carrier BGP).
 pub fn cdn_bgp_peer_announce_hold_ready() -> bool {
     let _ = cdn_bgp_peer_announce_hold_digest();
     cdn_bgp_peer_announce_priority_ready() && cdn_bgp_peer_announce_hold_ms() > 0
@@ -1157,7 +1157,7 @@ pub fn cdn_bgp_sticky_persist_path() -> Option<String> {
         .map(|s| s.trim().to_string())
 }
 
-/// Multi-snapshot directory unless overridden by `SYX_DIST_STICKY_SNAPSHOT_DIR` (Phase 128).
+/// Multi-snapshot directory unless overridden by `SYX_DIST_STICKY_SNAPSHOT_DIR`.
 pub fn cdn_bgp_sticky_multi_snapshot_dir() -> Option<String> {
     std::env::var("SYX_DIST_STICKY_SNAPSHOT_DIR")
         .ok()
@@ -1294,19 +1294,19 @@ fn cdn_bgp_sticky_multi_snapshot_restore_shard(shard_key: &str) {
     }
 }
 
-/// Phase 127 alias: sticky persist MVP readiness (file path + restore surface; not carrier BGP).
+/// Alias: sticky persist MVP readiness (file path + restore surface; not carrier BGP).
 pub fn cdn_bgp_sticky_persist_ready() -> bool {
     let _ = cdn_bgp_sticky_persist_digest();
     cdn_bgp_sticky_pop_ready() && cdn_bgp_sticky_persist_path().is_some()
 }
 
-/// Restore sticky bindings from persist file (Phase 127; not carrier BGP).
+/// Restore sticky bindings from persist file (; not carrier BGP).
 pub fn cdn_bgp_sticky_persist_restore_from_file() {
     let _ = cdn_bgp_sticky_persist_digest();
     cdn_bgp_sticky_persist_restore();
 }
 
-/// Phase 128: multi-snapshot MVP readiness (dir + sticky pop; not carrier BGP).
+/// Multi-snapshot MVP readiness (dir + sticky pop; not carrier BGP).
 pub fn cdn_bgp_sticky_multi_snapshot_ready() -> bool {
     let _ = cdn_bgp_sticky_multi_snapshot_digest();
     cdn_bgp_sticky_pop_ready() && cdn_bgp_sticky_multi_snapshot_dir().is_some()
@@ -1318,7 +1318,7 @@ pub fn cdn_bgp_sticky_multi_snapshot_restore_by_key(shard_key: &str) {
     cdn_bgp_sticky_multi_snapshot_restore_shard(shard_key);
 }
 
-/// Snapshot path for a shard key (Phase 128; not carrier BGP).
+/// Snapshot path for a shard key (; not carrier BGP).
 pub fn cdn_bgp_sticky_multi_snapshot_path_for_key(shard_key: &str) -> Option<String> {
     let dir = cdn_bgp_sticky_multi_snapshot_dir()?;
     Some(cdn_bgp_sticky_snapshot_path_for_shard(&dir, shard_key))
@@ -1466,7 +1466,7 @@ pub fn cdn_bgp_peer_announce_sticky_receive(wire: &str) -> Result<usize, String>
     Ok(restored)
 }
 
-/// Write process-observable peer-announce ack after affinity was applied (Phase 130; not carrier BGP).
+/// Write process-observable peer-announce ack after affinity was applied (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_write_ack(
     peer_id: &str,
     shard_key: &str,
@@ -1532,13 +1532,13 @@ pub fn cdn_bgp_peer_announce_sticky_receive_from_peer(
     cdn_bgp_peer_announce_sticky_receive_and_ack(peer_id, shard_key, &wire)
 }
 
-/// Phase 129: peer-announce sticky MVP readiness (not carrier BGP).
+/// Peer-announce sticky MVP readiness (not carrier BGP).
 pub fn cdn_bgp_peer_announce_sticky_ready() -> bool {
     let _ = cdn_bgp_peer_announce_sticky_digest();
     cdn_bgp_sticky_pop_ready() && cdn_bgp_peer_announce_sticky_dir().is_some()
 }
 
-/// Phase 130: peer-announce ack surface readiness (not carrier BGP).
+/// Peer-announce ack surface readiness (not carrier BGP).
 pub fn cdn_bgp_peer_announce_ack_ready() -> bool {
     let _ = cdn_bgp_peer_announce_ack_digest();
     cdn_bgp_peer_announce_sticky_ready()
@@ -1558,13 +1558,13 @@ pub fn cdn_bgp_peer_announce_ack_mesh_ready(peer_id: &str, shard_key: &str) -> b
     std::path::Path::new(&announce).is_file() && std::path::Path::new(&ack).is_file()
 }
 
-/// Process-observable announce path for a peer+shard (Phase 129; not carrier BGP).
+/// Process-observable announce path for a peer+shard (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_sticky_path_for(peer_id: &str, shard_key: &str) -> Option<String> {
     let dir = cdn_bgp_peer_announce_sticky_dir()?;
     Some(cdn_bgp_peer_announce_path(&dir, peer_id, shard_key))
 }
 
-/// Process-observable ack path for a peer+shard (Phase 130; not carrier BGP).
+/// Process-observable ack path for a peer+shard (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_ack_path_for(peer_id: &str, shard_key: &str) -> Option<String> {
     let dir = cdn_bgp_peer_announce_sticky_dir()?;
     Some(cdn_bgp_peer_announce_ack_path(&dir, peer_id, shard_key))
@@ -1602,7 +1602,7 @@ pub fn cdn_bgp_peer_announce_fanout(
     Ok(out)
 }
 
-/// Phase 131: peer-announce fanout surface readiness (not carrier BGP).
+/// Peer-announce fanout surface readiness (not carrier BGP).
 pub fn cdn_bgp_peer_announce_fanout_ready() -> bool {
     let _ = cdn_bgp_peer_announce_fanout_digest();
     cdn_bgp_peer_announce_ack_ready()
@@ -1689,7 +1689,7 @@ pub fn cdn_bgp_peer_announce_epoch_memory_clear() {
     cdn_bgp_peer_announce_epoch_table().lock().clear();
 }
 
-/// Phase 133: durable epoch persist readiness (conflict-epoch + persist path).
+/// Durable epoch persist readiness (conflict-epoch + persist path).
 pub fn cdn_bgp_peer_announce_epoch_persist_ready() -> bool {
     let _ = cdn_bgp_peer_announce_epoch_persist_digest();
     cdn_bgp_peer_announce_conflict_epoch_ready()
@@ -1702,7 +1702,7 @@ pub fn cdn_bgp_peer_announce_epoch_persist_restore_from_file() {
     cdn_bgp_peer_announce_epoch_persist_restore();
 }
 
-/// True when a peer's on-disk announce wire for a shard has expired (Phase 134 TTL; not carrier BGP).
+/// True when a peer's on-disk announce wire for a shard has expired (TTL; not carrier BGP).
 pub fn cdn_bgp_peer_announce_peer_wire_expired(peer_id: &str, shard_key: &str) -> bool {
     let _ = cdn_bgp_peer_announce_ttl_digest();
     let Some(dir) = cdn_bgp_peer_announce_sticky_dir() else {
@@ -1715,7 +1715,7 @@ pub fn cdn_bgp_peer_announce_peer_wire_expired(peer_id: &str, shard_key: &str) -
     cdn_bgp_peer_announce_wire_expired(&wire)
 }
 
-/// Remove expired peer announce + ack files for a shard; returns count purged (Phase 134; not carrier BGP).
+/// Remove expired peer announce + ack files for a shard; returns count purged (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_purge_expired_peers(peer_ids: &[&str], shard_key: &str) -> usize {
     let _ = cdn_bgp_peer_announce_ttl_digest();
     let Some(dir) = cdn_bgp_peer_announce_sticky_dir() else {
@@ -1790,7 +1790,7 @@ fn cdn_bgp_peer_announce_parse_priority_wire(wire: &str) -> Option<u32> {
     None
 }
 
-/// Parse `#hold:` header from peer-announce wire (Phase 136; not carrier BGP).
+/// Parse `#hold:` header from peer-announce wire (; not carrier BGP).
 pub fn cdn_bgp_peer_announce_parse_hold_wire(wire: &str) -> Option<u64> {
     for line in wire.lines().map(str::trim).filter(|l| !l.is_empty()) {
         if let Some(hold) = line.strip_prefix("#hold:") {
@@ -2018,7 +2018,7 @@ pub fn cdn_bgp_peer_announce_receive_ack_with_epoch(
     Ok(restored)
 }
 
-/// Phase 132: conflict-epoch surface readiness (not carrier BGP).
+/// Conflict-epoch surface readiness (not carrier BGP).
 pub fn cdn_bgp_peer_announce_conflict_epoch_ready() -> bool {
     let _ = cdn_bgp_peer_announce_conflict_epoch_digest();
     cdn_bgp_peer_announce_fanout_ready()
@@ -2143,12 +2143,12 @@ fn cdn_bgp_merged_mesh_rows() -> Vec<(String, CdnBgpRow)> {
     merged
 }
 
-/// Phase 125 gate fingerprint: client-key sticky PoP over weighted anycast mesh (not carrier BGP).
+/// Gate fingerprint: client-key sticky PoP over weighted anycast mesh (not carrier BGP).
 pub fn cdn_bgp_digest() -> &'static str {
     "dist-cdn-bgp-v8:sticky-pop-mvp"
 }
 
-/// Ops snapshot for BGP peer visibility (Phase 120 — not carrier BGP).
+/// Ops snapshot for BGP peer visibility (— not carrier BGP).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CdnBgpOpsSnapshot {
     pub fingerprint: &'static str,
@@ -2160,7 +2160,7 @@ pub struct CdnBgpOpsSnapshot {
     pub ops_visibility_ready: bool,
 }
 
-/// Route-convergence snapshot (Phase 121 legacy — superseded by mesh snapshot in Phase 122).
+/// Route-convergence snapshot (legacy — superseded by mesh snapshot in).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CdnBgpConvergenceSnapshot {
     pub fingerprint: &'static str,
@@ -2171,7 +2171,7 @@ pub struct CdnBgpConvergenceSnapshot {
     pub ops_visibility_ready: bool,
 }
 
-/// Multi-region mesh snapshot (Phase 122–124 — cross-region / weighted anycast; not carrier BGP).
+/// Multi-region mesh snapshot (— cross-region / weighted anycast; not carrier BGP).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CdnBgpMeshSnapshot {
     pub fingerprint: &'static str,
@@ -2183,11 +2183,11 @@ pub struct CdnBgpMeshSnapshot {
     pub multi_pop_ready: bool,
     pub weighted_anycast_ready: bool,
     pub sticky_pop_ready: bool,
-    /// Phase 126: sticky client-key TTL surface exported in mesh snapshot (not carrier BGP).
+    /// Sticky client-key TTL surface exported in mesh snapshot (not carrier BGP).
     pub sticky_ttl_ready: bool,
     pub sticky_ttl_ms: u64,
     pub sticky_binding_count: usize,
-    /// Phase 127: sticky binding persist/restore surface (not carrier BGP).
+    /// Sticky binding persist/restore surface (not carrier BGP).
     pub sticky_persist_ready: bool,
     pub mesh_pop_count: usize,
     pub pop_weights: Vec<(String, u32)>,
@@ -2199,13 +2199,13 @@ pub fn cdn_bgp_configure(entries: &[(&str, u32, &str, &str)]) {
     *cdn_bgp_table().lock() = cdn_bgp_normalize_rows(entries);
 }
 
-/// Register local BGP prefix/priority rows for a mesh region (Phase 122 multi-region mesh GA).
+/// Register local BGP prefix/priority rows for a mesh region (multi-region mesh GA).
 pub fn cdn_bgp_configure_mesh(region: &str, entries: &[(&str, u32, &str, &str)]) {
     *cdn_bgp_table().lock() = cdn_bgp_normalize_rows(entries);
     *cdn_bgp_mesh_local_region().lock() = Some(region.to_string());
 }
 
-/// Import a remote peer's prefix/priority view for a mesh region (Phase 122; not carrier BGP).
+/// Import a remote peer's prefix/priority view for a mesh region (; not carrier BGP).
 pub fn cdn_bgp_import_peer_mesh(peer_id: &str, region: &str, entries: &[(&str, u32, &str, &str)]) {
     let rows = cdn_bgp_normalize_rows(entries);
     let mut slot = cdn_bgp_mesh_peer_views().lock();
@@ -2241,12 +2241,12 @@ pub fn cdn_bgp_mesh_region_count() -> usize {
     cdn_bgp_mesh_regions().len()
 }
 
-/// Export the local prefix/priority view for peer exchange (Phase 118).
+/// Export the local prefix/priority view for peer exchange.
 pub fn cdn_bgp_export_peer_view() -> Vec<CdnBgpRow> {
     cdn_bgp_table().lock().clone()
 }
 
-/// Import a remote peer's prefix/priority view (Phase 118 peer-exchange GA).
+/// Import a remote peer's prefix/priority view (peer-exchange GA).
 pub fn cdn_bgp_import_peer_view(peer_id: &str, entries: &[(&str, u32, &str, &str)]) {
     let rows = cdn_bgp_normalize_rows(entries);
     let mut slot = cdn_bgp_peer_views().lock();
@@ -2261,7 +2261,7 @@ pub fn cdn_bgp_peer_view_count() -> usize {
     cdn_bgp_peer_views().lock().len()
 }
 
-/// List imported BGP peer ids (Phase 120 ops-visibility; not carrier BGP).
+/// List imported BGP peer ids (ops-visibility; not carrier BGP).
 pub fn cdn_bgp_list_peer_ids() -> Vec<String> {
     cdn_bgp_peer_views()
         .lock()
@@ -2283,7 +2283,7 @@ pub fn cdn_bgp_peer_health_map() -> Vec<(String, bool)> {
     out
 }
 
-/// Phase 120: ops visibility snapshot (peer ids + health; not carrier BGP).
+/// Ops visibility snapshot (peer ids + health; not carrier BGP).
 pub fn cdn_bgp_ops_snapshot() -> CdnBgpOpsSnapshot {
     let peer_ids = cdn_bgp_list_peer_ids();
     let pop_health = cdn_bgp_peer_health_map();
@@ -2306,7 +2306,7 @@ pub fn cdn_bgp_failover_order_ids(preferred: &str) -> Vec<String> {
         .collect()
 }
 
-/// Phase 121: route-convergence snapshot (peer health + failover order; not carrier BGP).
+/// Route-convergence snapshot (peer health + failover order; not carrier BGP).
 pub fn cdn_bgp_convergence_snapshot(preferred: &str) -> CdnBgpConvergenceSnapshot {
     let peer_ids = cdn_bgp_list_peer_ids();
     let pop_health = cdn_bgp_peer_health_map();
@@ -2320,7 +2320,7 @@ pub fn cdn_bgp_convergence_snapshot(preferred: &str) -> CdnBgpConvergenceSnapsho
     }
 }
 
-/// Phase 122: multi-region mesh snapshot (cross-region failover / weighted anycast; not carrier BGP).
+/// Multi-region mesh snapshot (cross-region failover / weighted anycast; not carrier BGP).
 pub fn cdn_bgp_mesh_snapshot(preferred_region: &str, preferred_pop: &str) -> CdnBgpMeshSnapshot {
     let peer_ids = cdn_bgp_list_peer_ids();
     let pop_health = cdn_bgp_peer_health_map();
@@ -2358,7 +2358,7 @@ pub fn cdn_bgp_cross_region_failover_order_ids(
         .collect()
 }
 
-/// Phase 122 hard gate: ≥2 mesh regions + merged views + cross-region failover (not carrier BGP).
+/// Hard gate: ≥2 mesh regions + merged views + cross-region failover (not carrier BGP).
 pub fn cdn_bgp_multi_region_mesh_ready() -> bool {
     let _ = cdn_bgp_digest();
     if cdn_bgp_mesh_region_count() < 2 {
@@ -2396,7 +2396,7 @@ pub fn cdn_bgp_mesh_pop_count() -> usize {
     cdn_bgp_mesh_pop_ids().len()
 }
 
-/// Distinct PoP ids across merged mesh rows (Phase 123 multi-PoP MVP).
+/// Distinct PoP ids across merged mesh rows (multi-PoP MVP).
 pub fn cdn_bgp_mesh_pop_ids() -> Vec<String> {
     let mut pops = BTreeSet::new();
     for (_, (_, _, pop, _)) in cdn_bgp_merged_mesh_rows() {
@@ -2405,7 +2405,7 @@ pub fn cdn_bgp_mesh_pop_ids() -> Vec<String> {
     pops.into_iter().collect()
 }
 
-/// Phase 123 hard gate: ≥3 PoPs + multi-region mesh anycast route (not carrier BGP).
+/// Hard gate: ≥3 PoPs + multi-region mesh anycast route (not carrier BGP).
 pub fn cdn_bgp_multi_pop_ready() -> bool {
     let _ = cdn_bgp_digest();
     if !cdn_bgp_multi_region_mesh_ready() {
@@ -2426,7 +2426,7 @@ pub fn cdn_bgp_multi_pop_ready() -> bool {
     health.iter().filter(|(_, ok)| *ok).count() >= 2 && cdn_bgp_cross_region_failover_ready()
 }
 
-/// Phase 123 alias: multi-PoP MVP readiness (not carrier BGP).
+/// Alias: multi-PoP MVP readiness (not carrier BGP).
 pub fn cdn_bgp_multi_pop_mvp_ready() -> bool {
     cdn_bgp_multi_pop_ready()
 }
@@ -2456,7 +2456,7 @@ pub fn cdn_bgp_weights_differentiated() -> bool {
     weights.iter().any(|(_, w)| *w != first)
 }
 
-/// Phase 124 hard gate: multi-PoP mesh + differentiated weights + health-based weighted route (not carrier BGP).
+/// Hard gate: multi-PoP mesh + differentiated weights + health-based weighted route (not carrier BGP).
 pub fn cdn_bgp_weighted_anycast_ready() -> bool {
     let _ = cdn_bgp_digest();
     if !cdn_bgp_multi_pop_ready() {
@@ -2469,28 +2469,28 @@ pub fn cdn_bgp_weighted_anycast_ready() -> bool {
     health.iter().filter(|(_, ok)| *ok).count() >= 2
 }
 
-/// Phase 124 alias: weighted anycast MVP readiness (not carrier BGP).
+/// Alias: weighted anycast MVP readiness (not carrier BGP).
 pub fn cdn_bgp_weighted_anycast_mvp_ready() -> bool {
     cdn_bgp_weighted_anycast_ready()
 }
 
-/// Phase 125 hard gate: weighted anycast mesh + sticky client-key routing surface (not carrier BGP).
+/// Hard gate: weighted anycast mesh + sticky client-key routing surface (not carrier BGP).
 pub fn cdn_bgp_sticky_pop_ready() -> bool {
     let _ = cdn_bgp_digest();
     cdn_bgp_weighted_anycast_ready()
 }
 
-/// Phase 125 alias: sticky PoP MVP readiness (not carrier BGP).
+/// Alias: sticky PoP MVP readiness (not carrier BGP).
 pub fn cdn_bgp_sticky_pop_mvp_ready() -> bool {
     cdn_bgp_sticky_pop_ready()
 }
 
-/// Sticky client-key → PoP binding count (Phase 125; not carrier BGP).
+/// Sticky client-key → PoP binding count (; not carrier BGP).
 pub fn cdn_bgp_sticky_pop_binding_count() -> usize {
     cdn_bgp_sticky_bindings().lock().len()
 }
 
-/// Lookup sticky PoP for a client key (Phase 125–126; not carrier BGP).
+/// Lookup sticky PoP for a client key (; not carrier BGP).
 pub fn cdn_bgp_sticky_binding(client_key: &str) -> Option<String> {
     if client_key.is_empty() {
         return None;
@@ -2506,13 +2506,13 @@ pub fn cdn_bgp_sticky_binding_expires_at_ms(client_key: &str) -> Option<u64> {
     cdn_bgp_sticky_binding_entry(client_key).map(|b| b.expires_at_ms)
 }
 
-/// Phase 126 alias: sticky PoP TTL MVP readiness (not carrier BGP).
+/// Alias: sticky PoP TTL MVP readiness (not carrier BGP).
 pub fn cdn_bgp_sticky_ttl_ready() -> bool {
     let _ = cdn_bgp_sticky_ttl_digest();
     cdn_bgp_sticky_pop_ready()
 }
 
-/// Clear sticky client-key bindings (Phase 125; not carrier BGP).
+/// Clear sticky client-key bindings (; not carrier BGP).
 pub fn cdn_bgp_sticky_pop_clear() {
     cdn_bgp_sticky_bindings().lock().clear();
     cdn_bgp_sticky_persist_save();
@@ -2529,7 +2529,7 @@ pub fn cdn_bgp_ops_visibility_ready() -> bool {
     cdn_bgp_peer_exchange_done() && !cdn_bgp_list_peer_ids().is_empty()
 }
 
-/// Phase 121 hard gate: merged peer views probed + failover order computable (not carrier BGP).
+/// Hard gate: merged peer views probed + failover order computable (not carrier BGP).
 pub fn cdn_bgp_route_convergence_ready() -> bool {
     let _ = cdn_bgp_digest();
     if !cdn_bgp_ops_visibility_ready() {
@@ -2617,7 +2617,7 @@ fn cdn_bgp_cross_region_failover_order(
     preferred_pop: &str,
 ) -> Vec<(String, String, String)> {
     let mut rows = cdn_bgp_merged_mesh_rows();
-    // Phase 124 weighted anycast: higher weight first; preferred region/pop break ties.
+    // Weighted anycast: higher weight first; preferred region/pop break ties.
     rows.sort_by(|a, b| {
         b.1 .1.cmp(&a.1 .1).then_with(|| {
             let a_region_pref = if a.0 == preferred_region { 0 } else { 1 };
@@ -2758,7 +2758,7 @@ pub fn cdn_bgp_route_sticky(
     Ok((pop, ack))
 }
 
-// --- Phase 114+: CDN PoP health anycast (≥2 PoP endpoints; dedicated ACK registry proof) ---
+// --- CDN PoP health anycast (≥2 PoP endpoints; dedicated ACK registry proof) ---
 
 static CDN_POP_ENDPOINTS: OnceLock<Mutex<Vec<(String, String, String)>>> = OnceLock::new();
 /// CDN/PoP delivery ACK registry — GA success proof (never [`tcp_mailbox_inbox`]).
@@ -2773,7 +2773,7 @@ fn cdn_delivery_ack_registry() -> &'static Mutex<VecDeque<(String, String, i64, 
     CDN_DELIVERY_ACK_REGISTRY.get_or_init(|| Mutex::new(VecDeque::new()))
 }
 
-/// Phase 119 gate fingerprint: multi-hostkey PoP route (≥2 distinct remote hostkeys; sibling optional).
+/// Gate fingerprint: multi-hostkey PoP route (≥2 distinct remote hostkeys; sibling optional).
 pub fn cdn_pop_digest() -> &'static str {
     "dist-cdn-pop-v6:multi-hostkey-route"
 }
@@ -3000,7 +3000,7 @@ pub fn cdn_pop_dual_process_peer_registered() -> bool {
     cdn_pop_sibling_process_peer_registered()
 }
 
-/// Phase 119 GA: ≥2 distinct remote hostkeys with alive non-loopback connect URLs.
+/// GA: ≥2 distinct remote hostkeys with alive non-loopback connect URLs.
 fn cdn_pop_multi_hostkey_config_ready() -> bool {
     let slot = cdn_pop_endpoints().lock();
     if slot.len() < 2
@@ -3018,7 +3018,7 @@ fn cdn_pop_multi_hostkey_config_ready() -> bool {
     alive >= 2
 }
 
-/// Phase 119 GA: multi-hostkey config + successful route proof (sibling mechanism optional).
+/// GA: multi-hostkey config + successful route proof (sibling mechanism optional).
 pub fn cdn_pop_multi_hostkey_route_ready() -> bool {
     let _ = cdn_pop_digest();
     cdn_pop_multi_hostkey_config_ready()
@@ -3036,7 +3036,7 @@ pub fn cdn_pop_dual_process_host_ready() -> bool {
     cdn_pop_sibling_process_ready()
 }
 
-/// Phase 119 GA: multi-hostkey route proof (distinct remote hostkeys).
+/// GA: multi-hostkey route proof (distinct remote hostkeys).
 pub fn cdn_pop_remote_hostkey_ready() -> bool {
     cdn_pop_multi_hostkey_route_ready()
 }
@@ -3134,10 +3134,10 @@ pub fn cdn_pop_route(
     Err(last_err)
 }
 
-// --- Phase 113: TCP CDN peer delivery (peer TCP ACK; not process-local VecDeque GA) ---
+// --- TCP CDN peer delivery (peer TCP ACK; not process-local VecDeque GA) ---
 
 static CDN_TCP_PEERS: OnceLock<Mutex<Vec<(String, String)>>> = OnceLock::new();
-/// Retired Phase 112 process-local CDN inbox — **not** a GA success proof
+/// Retired process-local CDN inbox — **not** a GA success proof
 /// (`dist-cdn-tcp-v2:peer-delivery`). Kept empty so audits cannot treat VecDeque push as delivery.
 #[allow(dead_code)]
 static CDN_TCP_PEER_INBOX: OnceLock<Mutex<VecDeque<(String, i64, i64, String)>>> = OnceLock::new();
@@ -3162,7 +3162,7 @@ pub fn cdn_tcp_peer_configure(peers: &[(&str, &str)]) {
 
 pub fn cdn_tcp_peer_clear() {
     cdn_tcp_peers().lock().clear();
-    // Intentionally do not use CDN_TCP_PEER_INBOX as delivery store (Phase 113).
+    // Intentionally do not use CDN_TCP_PEER_INBOX as delivery store.
     if let Some(inbox) = CDN_TCP_PEER_INBOX.get() {
         inbox.lock().clear();
     }
@@ -3229,14 +3229,14 @@ pub fn cdn_tcp_peer_route(
     Err(last_err)
 }
 
-/// Phase 81: health_probe alias for CDN failover gate (PoP/TCP paths only; no global_cdn stub).
+/// Health_probe alias for CDN failover gate (PoP/TCP paths only; no global_cdn stub).
 pub fn cdn_health_probe(region: &str) -> bool {
     cdn_pop_health(region)
         || dist_region_tcp_health(region)
         || dist_region_multihost_tcp_health(region, &dist_region_default_host_key(region))
 }
 
-/// Phase 82: cross-continent tertiary failover region (auto when primary+secondary fail).
+/// Cross-continent tertiary failover region (auto when primary+secondary fail).
 pub fn cross_continent_failover_region(primary: &str) -> Option<&'static str> {
     match primary {
         "us-east" => Some("ap-south"),
@@ -3249,7 +3249,7 @@ pub fn cross_continent_failover_region(primary: &str) -> Option<&'static str> {
 
 static FAILOVER_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Phase 82: cross-continent auto failover route (primary → secondary → tertiary).
+/// Cross-continent auto failover route (primary → secondary → tertiary).
 pub fn cross_continent_auto_route(
     region: &str,
     from: i64,
@@ -3273,12 +3273,12 @@ pub fn cross_continent_auto_route(
     false
 }
 
-/// Phase 82: count of cross-continent failover events (doctor report).
+/// Count of cross-continent failover events (doctor report).
 pub fn cross_continent_failover_count() -> u64 {
     FAILOVER_COUNT.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-// --- Phase 107–108: multi-process TCP mailbox (no in-process region_route GA) ---
+// --- Multi-process TCP mailbox (no in-process region_route GA) ---
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
@@ -3355,7 +3355,7 @@ fn parse_route_frame(bytes: &[u8]) -> Option<(String, i64, i64, String)> {
     Some((region, from, to, payload))
 }
 
-/// Phase 108 gate fingerprint: TCP mailbox GA without in-process region_route fallback.
+/// Gate fingerprint: TCP mailbox GA without in-process region_route fallback.
 pub fn dist_actor_mp_digest() -> &'static str {
     "dist-actor-mp-v2:no-inproc-fallback-ga"
 }
@@ -3606,7 +3606,7 @@ pub fn spawn_dist_tcp_mailbox_dual_stack(max_conns: usize) -> DistDualStackMailb
     }
 }
 
-/// True when `addr` is not the IPv4 loopback literal (Phase 111 non-loopback bind proof).
+/// True when `addr` is not the IPv4 loopback literal (non-loopback bind proof).
 pub fn dist_bind_addr_is_non_loopback_v4(addr: &SocketAddr) -> bool {
     !matches!(addr.ip(), std::net::IpAddr::V4(v4) if v4 == std::net::Ipv4Addr::LOCALHOST)
 }
@@ -3708,7 +3708,7 @@ pub fn dist_actor_mp_peer_send_once(
     region_route_tcp(url, region, from, to, payload)
 }
 
-// --- Phase 109: multi-region TCP anycast MVP (health + failover) ---
+// --- Multi-region TCP anycast MVP (health + failover) ---
 
 static REGION_ANYCAST_ENDPOINTS: OnceLock<Mutex<Vec<(String, String)>>> = OnceLock::new();
 
@@ -3716,7 +3716,7 @@ fn region_anycast_endpoints() -> &'static Mutex<Vec<(String, String)>> {
     REGION_ANYCAST_ENDPOINTS.get_or_init(|| Mutex::new(Vec::new()))
 }
 
-/// Phase 109 gate fingerprint: multi-region TCP health probe + failover routing.
+/// Gate fingerprint: multi-region TCP health probe + failover routing.
 pub fn dist_region_anycast_digest() -> &'static str {
     "dist-region-anycast-v1:tcp-health"
 }
@@ -3838,7 +3838,7 @@ pub fn cdn_route_anycast(
     dist_region_anycast_route(region, from, to, payload)
 }
 
-// --- Phase 110: multi-host keyed region routing (host key participates; keyed failover) ---
+// --- Multi-host keyed region routing (host key participates; keyed failover) ---
 
 static REGION_MULTIHOST_ENDPOINTS: OnceLock<Mutex<Vec<(String, String, String, String)>>> =
     OnceLock::new();
@@ -3847,24 +3847,24 @@ fn region_multihost_endpoints() -> &'static Mutex<Vec<(String, String, String, S
     REGION_MULTIHOST_ENDPOINTS.get_or_init(|| Mutex::new(Vec::new()))
 }
 
-/// Phase 116 gate fingerprint: host key must be concrete non-loopback IP with verified listener.
+/// Gate fingerprint: host key must be concrete non-loopback IP with verified listener.
 pub fn dist_region_nonloopback_digest() -> &'static str {
     "dist-region-hostkey-v6:concrete-ip"
 }
 
-/// Phase 113 gate fingerprint: multi-host keyed region TCP health + runtime-bound host keys.
+/// Gate fingerprint: multi-host keyed region TCP health + runtime-bound host keys.
 pub fn dist_region_multihost_digest() -> &'static str {
     dist_region_nonloopback_digest()
 }
 
-/// Phase 113: TCP CDN peer delivery via peer TCP pull/ack (not process-local VecDeque GA).
+/// TCP CDN peer delivery via peer TCP pull/ack (not process-local VecDeque GA).
 pub fn cdn_tcp_peer_digest() -> &'static str {
     "dist-cdn-tcp-v2:peer-delivery"
 }
 
-/// Runtime-bound host key addresses proven by actual `TcpListener::bind` (Phase 113+).
+/// Runtime-bound host key addresses proven by actual `TcpListener::bind`.
 static RUNTIME_BOUND_HOST_KEYS: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
-/// Live listener bind IPs verified at spawn time (Phase 115 bind-eq-key v5).
+/// Live listener bind IPs verified at spawn time (bind-eq-key v5).
 static RUNTIME_LIVE_LISTENER_BINDS: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
 
 fn runtime_bound_host_keys() -> &'static Mutex<Vec<String>> {
@@ -3948,7 +3948,7 @@ pub fn dist_region_multihost_has_nonloopback_host_key() -> bool {
         .any(|(_, _, addr, _)| !dist_host_key_addr_is_loopback(addr))
 }
 
-/// Phase 115 GA: ≥1 configured host key that is runtime-bound with live listener, bind-eq-key, non-loopback.
+/// GA: ≥1 configured host key that is runtime-bound with live listener, bind-eq-key, non-loopback.
 pub fn dist_region_multihost_has_runtime_bound_host_key() -> bool {
     let _ = dist_region_nonloopback_digest();
     let binds = runtime_bound_host_keys().lock();
@@ -3970,12 +3970,12 @@ pub fn dist_host_key_runtime_bind_addr_is_ga(
         && dist_host_key_has_live_listener(host_key_addr)
 }
 
-/// Phase 115 bind-eq-key v5 GA predicate.
+/// Bind-eq-key v5 GA predicate.
 pub fn dist_region_multihost_has_runtime_bound_host_key_v5() -> bool {
     dist_region_multihost_has_runtime_bound_host_key()
 }
 
-/// Retired Phase 114 alias — delegates to v5 (no separate v4 GA).
+/// Retired alias — delegates to v5 (no separate v4 GA).
 pub fn dist_region_multihost_has_runtime_bound_host_key_v4() -> bool {
     dist_region_multihost_has_runtime_bound_host_key_v5()
 }
@@ -4202,7 +4202,7 @@ mod dist_transport_tests {
             &[("198.51.100.0/24", 250, "bgp-peer", url_b.as_str())],
         );
         assert!(cdn_bgp_peer_exchange_done());
-        // Phase 123+ GA needs ≥3 PoPs + weighted anycast; 2-pop peer exchange alone is not GA.
+        // GA needs ≥3 PoPs + weighted anycast; 2-pop peer exchange alone is not GA.
         assert!(!cdn_bgp_ga_ready());
         stop_a.stop();
         stop_b.stop();
@@ -4277,7 +4277,7 @@ mod dist_transport_tests {
         assert_eq!(cdn_doctor_mode(), "cdn-bgp-multi-region-mesh");
         assert!(cdn_bgp_health("bgp-us"));
         assert!(cdn_bgp_health("bgp-eu"));
-        // Phase 124 weighted-anycast route GA requires ≥3 differentiated-weight PoPs.
+        // Weighted-anycast route GA requires ≥3 differentiated-weight PoPs.
         assert!(
             cdn_bgp_route("bgp-us", 1, 2, "bgp-mvp").is_err(),
             "2-PoP mesh must not satisfy weighted-anycast route GA"

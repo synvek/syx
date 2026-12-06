@@ -232,7 +232,7 @@ pub struct TaskGroup {
     children: Mutex<Vec<Arc<TaskHandle>>>,
     done_tx: Mutex<Option<Sender<()>>>,
     done_rx: Receiver<()>,
-    /// Phase 21 CT4: structured child error aggregation.
+    /// CT4: structured child error aggregation.
     pub errors: Mutex<Vec<String>>,
 }
 

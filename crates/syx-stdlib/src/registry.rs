@@ -403,226 +403,226 @@ pub enum HostFnId {
     SimdAnd,
     SimdOr,
     SimdXor,
-    /// Phase 109: bitwise not / lane shift.
+    /// Bitwise not / lane shift.
     SimdNot,
     SimdShl,
-    /// Phase 110: lane-wise arithmetic right shift.
+    /// Lane-wise arithmetic right shift.
     SimdShr,
-    /// Phase 111: lane-wise signed min/max (`i32x4`).
+    /// Lane-wise signed min/max (`i32x4`).
     SimdMin,
     SimdMax,
-    /// Phase 111: lane-wise `f32x4` add guest pilot.
+    /// Lane-wise `f32x4` add guest pilot.
     SimdF32Add,
-    /// Phase 112: lane-wise `f32x4` sub guest.
+    /// Lane-wise `f32x4` sub guest.
     SimdF32Sub,
-    /// Phase 112: lane-wise `f32x4` mul guest.
+    /// Lane-wise `f32x4` mul guest.
     SimdF32Mul,
-    /// Phase 113: lane-wise `f32x4` div guest.
+    /// Lane-wise `f32x4` div guest.
     SimdF32Div,
-    /// Phase 113: lane-wise `f64x2` add guest pilot.
+    /// Lane-wise `f64x2` add guest pilot.
     SimdF64Add,
-    /// Phase 114: lane-wise `f64x2` sub guest pilot.
+    /// Lane-wise `f64x2` sub guest pilot.
     SimdF64Sub,
-    /// Phase 115: lane-wise `f64x2` mul guest pilot.
+    /// Lane-wise `f64x2` mul guest pilot.
     SimdF64Mul,
-    /// Phase 115: lane-wise `f64x2` div guest pilot.
+    /// Lane-wise `f64x2` div guest pilot.
     SimdF64Div,
-    /// Phase 117: lane-wise `i16x8` add guest pilot.
+    /// Lane-wise `i16x8` add guest pilot.
     SimdI16Add,
-    /// Phase 118: lane-wise `i16x8` sub/mul guest pilot.
+    /// Lane-wise `i16x8` sub/mul guest pilot.
     SimdI16Sub,
     SimdI16Mul,
-    /// Phase 118: lane-wise `i8x16` add/sub guest pilot.
+    /// Lane-wise `i8x16` add/sub guest pilot.
     SimdI8Add,
     SimdI8Sub,
-    /// Phase 119: lane-wise `i8x16` mul guest pilot (SIMD16 matrix expand).
+    /// Lane-wise `i8x16` mul guest pilot (SIMD16 matrix expand).
     SimdI8Mul,
-    /// Phase 120: lane-wise `i8x16` and guest pilot (SIMD16 logic/shift tail).
+    /// Lane-wise `i8x16` and guest pilot (SIMD16 logic/shift tail).
     SimdI8And,
-    /// Phase 121: lane-wise `i8x16` shl guest pilot (SIMD16 shift lane MVP).
+    /// Lane-wise `i8x16` shl guest pilot (SIMD16 shift lane MVP).
     SimdI8Shl,
-    /// Phase 121: lane-wise `i8x16` shr guest pilot (SIMD16 shift lane MVP).
+    /// Lane-wise `i8x16` shr guest pilot (SIMD16 shift lane MVP).
     SimdI8Shr,
-    /// Phase 122: lane-wise `i8x16` or guest pilot (SIMD16 logic-or-xor MVP).
+    /// Lane-wise `i8x16` or guest pilot (SIMD16 logic-or-xor MVP).
     SimdI8Or,
-    /// Phase 122: lane-wise `i8x16` xor guest pilot (SIMD16 logic-or-xor MVP).
+    /// Lane-wise `i8x16` xor guest pilot (SIMD16 logic-or-xor MVP).
     SimdI8Xor,
-    /// Phase 123: lane-wise `i8x16` not guest pilot (SIMD16 logic-not MVP).
+    /// Lane-wise `i8x16` not guest pilot (SIMD16 logic-not MVP).
     SimdI8Not,
-    /// Phase 124: lane-wise `i8x16` min guest pilot (SIMD16 lane-min-max MVP).
+    /// Lane-wise `i8x16` min guest pilot (SIMD16 lane-min-max MVP).
     SimdI8Min,
-    /// Phase 124: lane-wise `i8x16` max guest pilot (SIMD16 lane-min-max MVP).
+    /// Lane-wise `i8x16` max guest pilot (SIMD16 lane-min-max MVP).
     SimdI8Max,
-    /// Phase 130: lane-wise `i8x16` unsigned min guest pilot (SIMD16 unsigned-min-max MVP).
+    /// Lane-wise `i8x16` unsigned min guest pilot (SIMD16 unsigned-min-max MVP).
     SimdI8UMin,
-    /// Phase 130: lane-wise `i8x16` unsigned max guest pilot (SIMD16 unsigned-min-max MVP).
+    /// Lane-wise `i8x16` unsigned max guest pilot (SIMD16 unsigned-min-max MVP).
     SimdI8UMax,
-    /// Phase 131: lane-wise `i8x16` abs guest pilot (SIMD16 abs MVP).
+    /// Lane-wise `i8x16` abs guest pilot (SIMD16 abs MVP).
     SimdI8Abs,
-    /// Phase 132: lane-wise `i8x16` neg guest pilot (SIMD16 neg MVP).
+    /// Lane-wise `i8x16` neg guest pilot (SIMD16 neg MVP).
     SimdI8Neg,
-    /// Phase 125: `i8x16` extract lane guest pilot (SIMD16 lane-extract-replace MVP).
+    /// `i8x16` extract lane guest pilot (SIMD16 lane-extract-replace MVP).
     SimdI8Extract,
-    /// Phase 125: `i8x16` replace lane guest pilot (SIMD16 lane-extract-replace MVP).
+    /// `i8x16` replace lane guest pilot (SIMD16 lane-extract-replace MVP).
     SimdI8Replace,
-    /// Phase 126: lane-wise `i8x16` eq guest pilot (SIMD16 compare-lane MVP).
+    /// Lane-wise `i8x16` eq guest pilot (SIMD16 compare-lane MVP).
     SimdI8Eq,
-    /// Phase 133: lane-wise `i8x16` ne guest pilot (SIMD16 ne MVP).
+    /// Lane-wise `i8x16` ne guest pilot (SIMD16 ne MVP).
     SimdI8Ne,
-    /// Phase 134: lane-wise `i8x16` le guest pilot (SIMD16 le MVP).
+    /// Lane-wise `i8x16` le guest pilot (SIMD16 le MVP).
     SimdI8Le,
-    /// Phase 135: lane-wise `i8x16` ge guest pilot (SIMD16 ge MVP).
+    /// Lane-wise `i8x16` ge guest pilot (SIMD16 ge MVP).
     SimdI8Ge,
-    /// Phase 136: lane-wise `i8x16` avgr_u guest pilot (SIMD16 avgr_u MVP).
+    /// Lane-wise `i8x16` avgr_u guest pilot (SIMD16 avgr_u MVP).
     SimdI8AvgrU,
-    /// Phase 137: lane-wise `i8x16` popcnt guest pilot (SIMD16 popcnt MVP).
+    /// Lane-wise `i8x16` popcnt guest pilot (SIMD16 popcnt MVP).
     SimdI8Popcnt,
-    /// Phase 138: MSB bitmask (`i8x16.bitmask` guest pilot).
+    /// MSB bitmask (`i8x16.bitmask` guest pilot).
     SimdI8Bitmask,
-    /// Phase 139: all lanes non-zero (`i8x16.all_true` guest pilot).
+    /// All lanes non-zero (`i8x16.all_true` guest pilot).
     SimdI8AllTrue,
-    /// Phase 139: any lane non-zero (`v128.any_true` guest pilot).
+    /// Any lane non-zero (`v128.any_true` guest pilot).
     SimdI8AnyTrue,
-    /// Phase 126: lane-wise `i8x16` lt guest pilot (SIMD16 compare-lane MVP).
+    /// Lane-wise `i8x16` lt guest pilot (SIMD16 compare-lane MVP).
     SimdI8Lt,
-    /// Phase 126: lane-wise `i8x16` gt guest pilot (SIMD16 compare-lane MVP).
+    /// Lane-wise `i8x16` gt guest pilot (SIMD16 compare-lane MVP).
     SimdI8Gt,
-    /// Phase 127: lane-wise `i8x16` signed saturating add guest pilot.
+    /// Lane-wise `i8x16` signed saturating add guest pilot.
     SimdI8AddSat,
-    /// Phase 127: lane-wise `i8x16` signed saturating sub guest pilot.
+    /// Lane-wise `i8x16` signed saturating sub guest pilot.
     SimdI8SubSat,
-    /// Phase 128: fixed-mode `i8x16` shuffle MVP (mode 0=reverse, 1=swap pairs).
+    /// Fixed-mode `i8x16` shuffle MVP (mode 0=reverse, 1=swap pairs).
     SimdI8Shuffle,
-    /// Phase 117: lane-wise `i64x2` add guest pilot.
+    /// Lane-wise `i64x2` add guest pilot.
     SimdI64Add,
-    /// Phase 108: build Object-tagged select arm (`__syx_select_tag(dir, ch, payload)`).
+    /// Build Object-tagged select arm (`__syx_select_tag(dir, ch, payload)`).
     SelectTag,
-    /// Phase 120: Service DI singleton container hosts.
+    /// Service DI singleton container hosts.
     ServiceRegister,
-    /// Phase 126: register protocol conformance witness (protocol → impl + qualifier).
+    /// Register protocol conformance witness (protocol → impl + qualifier).
     ServiceRegisterWitness,
     ServiceAddDep,
     ServiceSeal,
     ServiceResolve,
     ServicePut,
     ServiceReset,
-    /// Phase 122: explicit container teardown with `@PreDestroy` hooks.
+    /// Explicit container teardown with `@PreDestroy` hooks.
     ServiceDestroy,
-    /// Phase 120: apply compile-time queued `@Service` registrations then seal.
+    /// Apply compile-time queued `@Service` registrations then seal.
     ServiceBoot,
-    /// Phase 123: begin/end request frame for `@Scope("request")` services.
+    /// Begin/end request frame for `@Scope("request")` services.
     ServiceBeginRequest,
     ServiceEndRequest,
-    /// Phase 123: user-facing dynamic resolve (ceremony sugar wrapper).
+    /// User-facing dynamic resolve (ceremony sugar wrapper).
     ServiceResolveDynamic,
-    /// Phase 124: begin+invoke handler+end request frame (`Di.withRequest`).
+    /// Begin+invoke handler+end request frame (`Di.withRequest`).
     ServiceRunInRequest,
-    /// Phase 124: set active `@Profile` name.
+    /// Set active `@Profile` name.
     ServiceSetProfile,
-    /// Phase 128: create/reuse a `@Lazy` cycle-break proxy handle.
+    /// Create/reuse a `@Lazy` cycle-break proxy handle.
     ServiceLazyProxy,
-    /// Phase 124: SynUI host bridge (path dep + in-memory View tree).
+    /// SynUI host bridge (path dep + in-memory View tree).
     SynuiAppCreate,
     SynuiLabel,
     SynuiButton,
     SynuiColumn,
     SynuiPump,
     SynuiFingerprint,
-    /// Phase 125: reactive Signal hosts.
+    /// Reactive Signal hosts.
     SynuiSignalNew,
     SynuiSignalGet,
     SynuiSignalSet,
-    /// Phase 125: row / textField widget expand.
+    /// Row / textField widget expand.
     SynuiRow,
     SynuiTextField,
-    /// Phase 125: named-handler onClick (Di.withRequest pattern).
+    /// Named-handler onClick (Di.withRequest pattern).
     SynuiButtonOnClick,
     SynuiButtonClick,
-    /// Phase 125: structural render fingerprint (CI-safe, no HeadlessRenderer).
+    /// Structural render fingerprint (CI-safe, no HeadlessRenderer).
     SynuiRenderFingerprint,
-    /// Phase 125: optional desktop run gate (`SYX_SYNUI_RUN=1`).
+    /// Optional desktop run gate (`SYX_SYNUI_RUN=1`).
     SynuiRun,
-    /// Phase 126: checkbox widget host.
+    /// Checkbox widget host.
     SynuiCheckbox,
-    /// Phase 126: slider widget host.
+    /// Slider widget host.
     SynuiSlider,
-    /// Phase 127: bool signal hosts for widget bind.
+    /// Bool signal hosts for widget bind.
     SynuiSignalBoolNew,
     SynuiSignalBoolGet,
     SynuiSignalBoolSet,
-    /// Phase 127: numeric signal hosts for widget bind.
+    /// Numeric signal hosts for widget bind.
     SynuiSignalNumberNew,
     SynuiSignalNumberGet,
     SynuiSignalNumberSet,
-    /// Phase 127: Signal→widget bind hosts.
+    /// Signal→widget bind hosts.
     SynuiBindTextField,
     SynuiBindCheckbox,
     SynuiBindSlider,
-    /// Phase 127: switch + radio widgets.
+    /// Switch + radio widgets.
     SynuiSwitch,
     SynuiRadio,
-    /// Phase 128: toggle/radio Bool Signal bind.
+    /// Toggle/radio Bool Signal bind.
     SynuiBindSwitch,
     SynuiBindRadio,
-    /// Phase 128: progress + picker widgets.
+    /// Progress + picker widgets.
     SynuiProgress,
     SynuiPicker,
-    /// Phase 129: textArea + list widgets.
+    /// TextArea + list widgets.
     SynuiTextArea,
     SynuiList,
-    /// Phase 129: progress Number Signal bind.
+    /// Progress Number Signal bind.
     SynuiBindProgress,
-    /// Phase 130: image + scrollView widgets.
+    /// Image + scrollView widgets.
     SynuiImage,
     SynuiScrollView,
-    /// Phase 130: picker Number/Int Signal bind (selected index).
+    /// Picker Number/Int Signal bind (selected index).
     SynuiBindPicker,
-    /// Phase 131: textArea String Signal bind + list Number selected-index bind.
+    /// TextArea String Signal bind + list Number selected-index bind.
     SynuiBindTextArea,
     SynuiBindList,
-    /// Phase 131: spacer widget (size/weight MVP).
+    /// Spacer widget (size/weight MVP).
     SynuiSpacer,
-    /// Phase 132: image String Signal bind.
+    /// Image String Signal bind.
     SynuiBindImage,
-    /// Phase 132: divider widget (orientation/thickness MVP).
+    /// Divider widget (orientation/thickness MVP).
     SynuiDivider,
-    /// Phase 133 Track B: stack widget.
+    /// Track B: stack widget.
     SynuiStack,
-    /// Phase 133 Track B: scrollView Signal bind.
+    /// Track B: scrollView Signal bind.
     SynuiBindScrollView,
-    /// Phase 134 Track B: tabView widget.
+    /// Track B: tabView widget.
     SynuiTabView,
-    /// Phase 134 Track B: tabView Signal bind.
+    /// Track B: tabView Signal bind.
     SynuiBindTabView,
-    /// Phase 135 Track B: navigation widget.
+    /// Track B: navigation widget.
     SynuiNavigation,
-    /// Phase 135 Track B: navigation Signal bind.
+    /// Track B: navigation Signal bind.
     SynuiBindNavigation,
-    /// Phase 133 Track E: Os runtime queries.
+    /// Track E: Os runtime queries.
     OsCpuCount,
     OsMemoryTotal,
     OsMemoryAvailable,
     OsUserName,
     OsHomeDir,
-    /// Phase 136 Track D: Os hostname / uptime.
+    /// Track D: Os hostname / uptime.
     OsHostname,
     OsUptimeMs,
-    /// Phase 137 Track D: Os disk / load.
+    /// Track D: Os disk / load.
     OsDiskTotal,
     OsDiskAvailable,
     OsLoadAverage,
-    /// Phase 138 Track D: Os primary IPv4.
+    /// Track D: Os primary IPv4.
     OsPrimaryIpv4,
-    /// Phase 133 Track E: Task worker pool config.
+    /// Track E: Task worker pool config.
     TaskSetWorkerCount,
     TaskWorkerCount,
-    /// Phase 134 Track E: bounded Task queue capacity + Abort reject.
+    /// Track E: bounded Task queue capacity + Abort reject.
     TaskSetQueueCapacity,
     TaskQueueCapacity,
-    /// Phase 135 Track E: Task reject policy (Abort / CallerRuns).
+    /// Track E: Task reject policy (Abort / CallerRuns).
     TaskSetRejectPolicy,
     TaskRejectPolicy,
-    /// Phase 136 Track E: Task pool core / max / keepAlive.
+    /// Track E: Task pool core / max / keepAlive.
     TaskSetCorePoolSize,
     TaskCorePoolSize,
     TaskSetMaximumPoolSize,
@@ -630,17 +630,17 @@ pub enum HostFnId {
     TaskSetKeepAliveMs,
     TaskKeepAliveMs,
     TaskLiveWorkerCount,
-    /// Phase 133 Track E: Actor max + mailbox capacity.
+    /// Track E: Actor max + mailbox capacity.
     ActorSetMaxActors,
     ActorMaxActors,
     ActorSetMailboxCapacity,
     ActorMailboxCapacity,
-    /// Phase 138 Track E: Actor shared pool opt-in.
+    /// Track E: Actor shared pool opt-in.
     ActorSetSharedPoolEnabled,
     ActorSharedPoolEnabled,
     ActorSetSharedPoolSize,
     ActorSharedPoolSize,
-    /// Phase 133 Track E: Channel length/capacity observation.
+    /// Track E: Channel length/capacity observation.
     ChannelLength,
     ChannelCapacity,
     /// ADR-238 / M2-S4-03b: Http.serve graceful shutdown (append-only — do not reorder).
@@ -3272,7 +3272,7 @@ pub static TYPE_METHODS: LazyLock<Vec<TypeMethod>> = LazyLock::new(|| {
             host: Some(HostFnId::SimdReduceAdd),
             instance: None,
         },
-        // Phase 129: SIMD16 i8x16 load/store MVP (lanes from type; body keeps lanes=16 for free calls).
+        // SIMD16 i8x16 load/store MVP (lanes from type; body keeps lanes=16 for free calls).
         TypeMethod {
             type_name: "SIMD16",
             method: "loadFromArray",
@@ -3994,7 +3994,7 @@ pub fn host_fn_index(id: HostFnId) -> u32 {
     HostFnId::all().iter().position(|h| *h == id).unwrap_or(0) as u32
 }
 
-/// C-3ce + C-3cg…C-3fo pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
+/// HostFn stack arity pilot: known HostFn stack arity `(pop, push)` for absolute CallHost indices.
 ///
 /// Returns `Some((pop, push))` only for a **pilot subset** whose pops match VM host
 /// implementations (`hosts.rs` / `stdlib_core_hosts.rs` / http-impl). Unknown / non-pilot
@@ -4004,9 +4004,9 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
     Some(match id {
         // Fmt* — pop1 push1 (stdlib_core_hosts)
         HostFnId::FmtPrint | HostFnId::FmtPrintLine | HostFnId::FmtDebug => (1, 1),
-        // FmtFormat — template + replacements pop2 push1 (C-3cm)
+        // FmtFormat — template + replacements pop2 push1
         HostFnId::FmtFormat => (2, 1),
-        // Unary f64 math — pop1 push1 (C-3ce + C-3cg + C-3cn expand)
+        // Unary f64 math — pop1 push1 (expand)
         HostFnId::MathFloatSin
         | HostFnId::MathFloatCos
         | HostFnId::MathFloatTan
@@ -4031,13 +4031,13 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::MathFloatIsNan
         | HostFnId::MathFloatIsInfinite
         | HostFnId::MathFloatIsFinite => (1, 1),
-        // Binary f64 — pop2 push1 (C-3ce + C-3cg + C-3cn expand)
+        // Binary f64 — pop2 push1 (expand)
         HostFnId::MathFloatPow
         | HostFnId::MathFloatAtan2
         | HostFnId::MathFloatHypot
         | HostFnId::MathFloatFmod
         | HostFnId::MathFloatCopysign => (2, 1),
-        // Codec* (C-3cn)
+        // Codec*
         HostFnId::Base64Encode
         | HostFnId::Base64Decode
         | HostFnId::HexEncode
@@ -4059,29 +4059,29 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::FileWriteBytes
         | HostFnId::FileCopy
         | HostFnId::FileMove => (2, 1),
-        // Path* (C-3cl)
+        // Path*
         HostFnId::PathNormalize | HostFnId::PathExists | HostFnId::PathExtension => (1, 1),
         HostFnId::PathJoin => (2, 1),
-        // Env* (C-3cl)
+        // Env*
         HostFnId::EnvGet => (1, 1),
         HostFnId::EnvSet => (2, 1),
-        // Log* (C-3cl; Fields / zero-pop Log* excluded)
+        // Log* (Fields / zero-pop Log* excluded)
         HostFnId::LogDebug
         | HostFnId::LogInfo
         | HostFnId::LogWarn
         | HostFnId::LogError
         | HostFnId::LogSetMinLevel => (1, 1),
-        // Time* (C-3cl; TimeNowMs zero-pop excluded)
+        // Time* (TimeNowMs zero-pop excluded)
         HostFnId::TimeSleepMs => (1, 1),
-        // Url* (C-3cm; UrlBuild (3,1) deferred)
+        // Url* (UrlBuild (3,1) deferred)
         HostFnId::UrlParse
         | HostFnId::UrlEncode
         | HostFnId::UrlDecode
         | HostFnId::UrlEncodeQuery => (1, 1),
-        // Crypto* (C-3cm)
+        // Crypto*
         HostFnId::CryptoSha256 | HostFnId::CryptoSha512 => (1, 1),
         HostFnId::CryptoHmacSha256 => (2, 1),
-        // Tcp* (C-3cm; TcpReadAsync excluded)
+        // Tcp* (TcpReadAsync excluded)
         HostFnId::TcpHandleRelease => (1, 1),
         HostFnId::TcpConnect
         | HostFnId::TcpRead
@@ -4092,10 +4092,10 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         // Regex*
         HostFnId::RegexCompile => (1, 1),
         HostFnId::RegexMatch | HostFnId::RegexFindAll => (2, 1),
-        // Hasher* (C-3cg; HasherNew (0,1) intentionally excluded)
+        // Hasher* (HasherNew (0,1) intentionally excluded)
         HostFnId::HasherFinalize => (1, 1),
         HostFnId::HasherCombine => (2, 1),
-        // Http* (C-3cg + C-3cl headers; Serve/Shutdown/RequestAsync excluded)
+        // Http* (headers; Serve/Shutdown/RequestAsync excluded)
         HostFnId::HttpGet
         | HostFnId::HttpResponseJson
         | HostFnId::HttpResponseStatus
@@ -4105,7 +4105,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::HttpPost
         | HostFnId::HttpRequest
         | HostFnId::HttpResponseHeader => (2, 1),
-        // Str* unary (C-3en; receiver-only / unicode normalize)
+        // Str* unary (receiver-only / unicode normalize)
         HostFnId::StrInstTrim
         | HostFnId::StrInstLowercased
         | HostFnId::StrInstUppercased
@@ -4117,16 +4117,16 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::StrNormalizedNFC
         | HostFnId::StrNormalizedNFD
         | HostFnId::StrCaseFolded => (1, 1),
-        // Str* binary (C-3en; receiver+arg)
+        // Str* binary (receiver+arg)
         HostFnId::StrInstHasPrefix
         | HostFnId::StrInstSplit
         | HostFnId::StrInstMatches => (2, 1),
-        // DateTime* (C-3en; DateTimeNow zero-pop / FormatWithTimezone (3,1) excluded)
+        // DateTime* (DateTimeNow zero-pop / FormatWithTimezone (3,1) excluded)
         HostFnId::DateTimeParse | HostFnId::DateTimeParseIso8601 => (1, 1),
         HostFnId::DateTimeFormat | HostFnId::DateTimeTimezoneOffset => (2, 1),
-        // Random* (C-3en; RandomNextUInt64 zero-pop below; RandomNextInt64 0|1-arg → deferred)
+        // Random* (RandomNextUInt64 zero-pop below; RandomNextInt64 0|1-arg → deferred)
         HostFnId::RandomFillBytes => (1, 1),
-        // Channel* (C-3eo; Select*/RecvAsync excluded)
+        // Channel* (Select*/RecvAsync excluded)
         HostFnId::ChannelCreate
         | HostFnId::ChannelTryRecv
         | HostFnId::ChannelRecv
@@ -4134,9 +4134,9 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::ChannelLength
         | HostFnId::ChannelCapacity => (1, 1),
         HostFnId::ChannelSend | HostFnId::ChannelTrySend => (2, 1),
-        // Os* disk paths (C-3eo; zero-pop OsCpuCount etc. excluded)
+        // Os* disk paths (zero-pop OsCpuCount etc. excluded)
         HostFnId::OsDiskTotal | HostFnId::OsDiskAvailable => (1, 1),
-        // Process* (C-3eo + C-3ep ExecOutput; Args/ExitCode zero-pop; BuilderEnv (3,1) excluded)
+        // Process* (ExecOutput; Args/ExitCode zero-pop; BuilderEnv (3,1) excluded)
         HostFnId::ProcessEnv
         | HostFnId::ProcessWait
         | HostFnId::ProcessBuilderSpawn => (1, 1),
@@ -4145,7 +4145,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::ProcessBuilderCwd
         | HostFnId::ProcessBuilderCreate
         | HostFnId::ProcessExecOutput => (2, 1),
-        // MathFloat rematch (C-3ep + C-3eq Tgamma/Lgamma; MulAdd (3,1) excluded)
+        // MathFloat rematch (Tgamma/Lgamma; MulAdd (3,1) excluded)
         HostFnId::MathFloatExpm1
         | HostFnId::MathFloatLog1p
         | HostFnId::MathFloatAsinh
@@ -4158,7 +4158,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::MathFloatTgamma
         | HostFnId::MathFloatLgamma => (1, 1),
         HostFnId::MathFloatRemainder => (2, 1),
-        // File* rematch (C-3ep…C-3ey thick Stream/Watcher/Mmap; WithOpen (3,1) deferred)
+        // File* rematch (thick Stream/Watcher/Mmap; WithOpen (3,1) deferred)
         HostFnId::FileReadLink
         | HostFnId::FileCloseQuiet
         | HostFnId::FileMmapRead
@@ -4176,7 +4176,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::FileWriteChunk
         | HostFnId::FileStreamOpen
         | HostFnId::FileStreamReadChunk => (2, 1),
-        // Mutex* / Semaphore* (C-3ep…C-3ew; Create/Policy zero-pop excluded)
+        // Mutex* / Semaphore* (Create/Policy zero-pop excluded)
         HostFnId::MutexLock
         | HostFnId::MutexUnlock
         | HostFnId::MutexLockWait
@@ -4186,7 +4186,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::SemaphoreTryWait
         | HostFnId::SemaphoreSignal
         | HostFnId::SemaphoreSignalQuiet => (1, 1),
-        // MathFloat32 unary (C-3eq…C-3et; MulAdd (3,1) deferred)
+        // MathFloat32 unary (MulAdd (3,1) deferred)
         HostFnId::MathFloat32Sqrt
         | HostFnId::MathFloat32Sin
         | HostFnId::MathFloat32Cos
@@ -4222,14 +4222,14 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::MathFloat32IsFinite
         | HostFnId::MathFloat32NextUp
         | HostFnId::MathFloat32NextDown => (1, 1),
-        // MathFloat32 binary (C-3er…C-3et)
+        // MathFloat32 binary
         HostFnId::MathFloat32Pow
         | HostFnId::MathFloat32Hypot
         | HostFnId::MathFloat32Atan2
         | HostFnId::MathFloat32Fmod
         | HostFnId::MathFloat32Copysign
         | HostFnId::MathFloat32Remainder => (2, 1),
-        // Simd core + typed lanes (C-3et…C-3ew; Load/Store/Replace (3,1) deferred)
+        // Simd core + typed lanes (Load/Store/Replace (3,1) deferred)
         HostFnId::SimdReduceAdd
         | HostFnId::SimdNot
         | HostFnId::SimdI8Not
@@ -4283,7 +4283,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::SimdI8Shuffle
         | HostFnId::SimdFromArray
         | HostFnId::SimdShuffle => (2, 1),
-        // Metrics / Profiler / Trace (C-3ew + C-3ex; Snapshot/Policy zero-pop / IncLabels (3,1) deferred)
+        // Metrics / Profiler / Trace (Snapshot/Policy zero-pop / IncLabels (3,1) deferred)
         HostFnId::MetricsCounterGet
         | HostFnId::MetricsCounterReset
         | HostFnId::MetricsGaugeGet
@@ -4302,13 +4302,13 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::LogDebugFields
         | HostFnId::LogWarnFields
         | HostFnId::LogErrorFields => (2, 1),
-        // Value / Object / Character thin fill (C-3ex)
+        // Value / Object / Character thin fill
         HostFnId::ValueDescription
         | HostFnId::ValueDebugDescription
         | HostFnId::ObjectIdentifier
         | HostFnId::CharacterIsSingleScalar => (1, 1),
         HostFnId::ValueCompare => (2, 1),
-        // Bytes / Tcp listener·stream fill (C-3ey; BytesSlice (3,1) / TcpReadAsync deferred)
+        // Bytes / Tcp listener·stream fill (BytesSlice (3,1) / TcpReadAsync deferred)
         HostFnId::BytesFromArray
         | HostFnId::TcpListenerClose
         | HostFnId::TcpListenerAccept
@@ -4316,7 +4316,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::TcpStreamTls
         | HostFnId::TcpStreamHandle => (1, 1),
         HostFnId::BytesConcat => (2, 1),
-        // StringBuilder / Deque / OrderedSet / Json thin (C-3ez; New/Open* zero-pop / Write (3,1) deferred)
+        // StringBuilder / Deque / OrderedSet / Json thin (New/Open* zero-pop / Write (3,1) deferred)
         HostFnId::StringBuilderToString
         | HostFnId::DequePopBack
         | HostFnId::DequePopFront
@@ -4333,7 +4333,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::JsonDecoderDecode
         | HostFnId::JsonStreamFeed
         | HostFnId::JsonStreamDecodeNext => (2, 1),
-        // Child / Encoding Gzip·Zstd / Dns (C-3fa; New/Open* zero-pop / JsonStreamWrite (3,1) deferred)
+        // Child / Encoding Gzip·Zstd / Dns (New/Open* zero-pop / JsonStreamWrite (3,1) deferred)
         HostFnId::ChildWait
         | HostFnId::ChildKill
         | HostFnId::ChildStdout
@@ -4350,7 +4350,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::ChildSignal
         | HostFnId::ChildPipeReadChunk
         | HostFnId::ChildPipeWrite => (2, 1),
-        // Weak / Array thin / HttpBodyStream / CharAt·IntFrom·TcpRef (C-3fb; ArraySetAt (3,1) deferred)
+        // Weak / Array thin / HttpBodyStream / CharAt·IntFrom·TcpRef (ArraySetAt (3,1) deferred)
         HostFnId::WeakFrom
         | HostFnId::WeakLoad
         | HostFnId::WeakAlive
@@ -4367,7 +4367,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::HttpBodyStreamOpenOpts
         | HostFnId::HttpBodyStreamReadChunk
         | HostFnId::StringCharAt => (2, 1),
-        // Type / Xml·Reflect / Udp / scalar / Ws thin (C-3fc; UdpSendTo (4,1) / Verify (3,1) deferred)
+        // Type / Xml·Reflect / Udp / scalar / Ws thin (UdpSendTo (4,1) / Verify (3,1) deferred)
         HostFnId::XmlParse
         | HostFnId::ReflectType
         | HostFnId::HeapSlotUniquify
@@ -4384,7 +4384,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::UdpRecvFrom
         | HostFnId::CryptoEd25519Sign
         | HostFnId::HttpMakeResponse => (2, 1),
-        // Ws rem / Net thin / AsyncIter / Gc·Wasm·Kvo·Test (C-3fd; NetSetsockopt (3,1) deferred)
+        // Ws rem / Net thin / AsyncIter / Gc·Wasm·Kvo·Test (NetSetsockopt (3,1) deferred)
         HostFnId::WsConnect
         | HostFnId::WsConnectAsync
         | HostFnId::NetBackpressure
@@ -4401,7 +4401,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::NetSocketWindow
         | HostFnId::KvoObserve
         | HostFnId::TestingAssert => (2, 1),
-        // TestingTest / Grpc / ResultBuilder / ActorSet / Blocking / Service / ChannelRecvAsync (C-3fe; Select* / AssertEq deferred)
+        // TestingTest / Grpc / ResultBuilder / ActorSet / Blocking / Service / ChannelRecvAsync (Select* / AssertEq deferred)
         HostFnId::ResultBuilderBuildArray
         | HostFnId::ActorSetMaxActors
         | HostFnId::ActorSetMailboxCapacity
@@ -4418,7 +4418,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::GrpcStreamClient
         | HostFnId::GrpcStreamServer
         | HostFnId::ResultBuilderBuildBlock => (2, 1),
-        // HttpRequestAsync + Task thin set/local/life/group (C-3ff; TaskDetach varadic / Select* / HttpServe deferred)
+        // HttpRequestAsync + Task thin set/local/life/group (TaskDetach varadic / Select* / HttpServe deferred)
         HostFnId::TaskSetWorkerCount
         | HostFnId::TaskSetQueueCapacity
         | HostFnId::TaskSetRejectPolicy
@@ -4435,7 +4435,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::HttpRequestAsync
         | HostFnId::TaskLocalSet
         | HostFnId::TaskGroupAdd => (2, 1),
-        // MainActor / TaskGroupCancel / Orm thin / Sql Row·Pool·Open·Prepare (C-3fg; Sql Exec/Query/Bind deferred)
+        // MainActor / TaskGroupCancel / Orm thin / Sql Row·Pool·Open·Prepare (Sql Exec/Query/Bind deferred)
         HostFnId::MainActorRun
         | HostFnId::TaskGroupCancel
         | HostFnId::OrmFind
@@ -4452,7 +4452,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::SqlRowIsNull
         | HostFnId::SqlPoolCreate
         | HostFnId::SqlPoolRelease => (2, 1),
-        // Sql Exec/Query/On/Migrate/Bind + Synui Signal/Label/Button thin (C-3fh; SqlClose (1,0) / Gui wholesale deferred)
+        // Sql Exec/Query/On/Migrate/Bind + Synui Signal/Label/Button thin (SqlClose (1,0) / Gui wholesale deferred)
         HostFnId::SqlExec
         | HostFnId::SqlQuery
         | HostFnId::SqlMigrate
@@ -4469,7 +4469,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::SqlBindStep
         | HostFnId::SynuiSignalSet
         | HostFnId::SynuiButtonOnClick => (2, 1),
-        // Synui layout/widgets + Gui retired thin (C-3fi; SqlClose (1,0) / Synui Bind·zero-pop / Gui wholesale deferred)
+        // Synui layout/widgets + Gui retired thin (SqlClose (1,0) / Synui Bind·zero-pop / Gui wholesale deferred)
         HostFnId::SynuiColumn
         | HostFnId::SynuiRow
         | HostFnId::SynuiTextField
@@ -4486,7 +4486,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::GuiEventPump
         | HostFnId::GuiRunLoopOnce => (1, 1),
         HostFnId::GuiLabelCreate => (2, 1),
-        // Synui Bind/Checkbox rem + Gui Button/Winit thin (C-3fj; SqlClose (1,0) / Synui zero-pop·Slider / Gui wholesale deferred)
+        // Synui Bind/Checkbox rem + Gui Button/Winit thin (SqlClose (1,0) / Synui zero-pop·Slider / Gui wholesale deferred)
         HostFnId::SynuiSignalNumberNew
         | HostFnId::SynuiSignalNumberGet
         | HostFnId::GuiWinitWindowCreate => (1, 1),
@@ -4503,7 +4503,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::GuiButtonCreate
         | HostFnId::GuiTextFieldCreate
         | HostFnId::GuiLayoutCreate => (2, 1),
-        // Synui Bind rem + Tab/Nav + Gui Canvas/WinitEvent/Mobile thin (C-3fk; SqlClose (1,0) / Gui Mobile rem / Synui zero-pop deferred)
+        // Synui Bind rem + Tab/Nav + Gui Canvas/WinitEvent/Mobile thin (SqlClose (1,0) / Gui Mobile rem / Synui zero-pop deferred)
         HostFnId::GuiWinitEventPump | HostFnId::GuiMobileWindowCreate => (1, 1),
         HostFnId::SynuiBindSlider
         | HostFnId::SynuiBindProgress
@@ -4519,7 +4519,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::GuiCanvasDraw
         | HostFnId::GuiWidgetGetText
         | HostFnId::GuiClickInject => (2, 1),
-        // Gui Mobile/Pixel/KeyInject + Codable L4/L14 + Gui (3,1) thin (C-3fl; zero-pop / SqlClose / CodableEncode·Decode dual / TouchEvent deferred)
+        // Gui Mobile/Pixel/KeyInject + Codable L4/L14 + Gui (3,1) thin (zero-pop / SqlClose / CodableEncode·Decode dual / TouchEvent deferred)
         HostFnId::GuiMobileEventPump
         | HostFnId::GuiMobileRunLoopOnce
         | HostFnId::GuiMobilePixelRead
@@ -4536,7 +4536,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::GuiOnClick
         | HostFnId::GuiLayoutConfigure
         | HostFnId::GuiWidgetSetText => (3, 1),
-        // Codable rem + Orm thin + GuiTouch/SynuiSlider + deferred (2,1)/(3,1) (C-3fm; zero-pop / SqlClose / Orm (4,1)+ / Codable dual deferred)
+        // Codable rem + Orm thin + GuiTouch/SynuiSlider + deferred (2,1)/(3,1) (zero-pop / SqlClose / Orm (4,1)+ / Codable dual deferred)
         HostFnId::StrInstSubstring => (2, 1),
         HostFnId::CodableL14RegisterRename
         | HostFnId::OrmSaveOn
@@ -4553,7 +4553,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::CryptoAesGcmEncrypt
         | HostFnId::MetricsCounterIncLabels
         | HostFnId::TestingAssertEq => (3, 1),
-        // Orm (4,1)+ + rem (3,1)/(4,1)/(6,1) (C-3fn; zero-pop / SqlClose / SelectTag / TcpReadAsync deferred)
+        // Orm (4,1) + rem (3,1)/(4,1)/(6,1) (zero-pop / SqlClose / SelectTag / TcpReadAsync deferred)
         HostFnId::SqlBindStepOn
         | HostFnId::SqlBindPreparedOn
         | HostFnId::TestingExpectEqual
@@ -4569,7 +4569,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::KeyPathGet => (4, 1),
         HostFnId::OrmUpdateWhere => (5, 1),
         HostFnId::OrmUpdateWhereOn | HostFnId::TlsServe => (6, 1),
-        // Graduate push=1 pins + SelectTag/TcpReadAsync (C-3fo; zero-pop / ChannelSelect dual / HttpServe void deferred)
+        // Graduate push=1 pins + SelectTag/TcpReadAsync (zero-pop / ChannelSelect dual / HttpServe void deferred)
         HostFnId::TcpReadAsync => (2, 1),
         HostFnId::FileWithOpen
         | HostFnId::MathFloatMulAdd
@@ -4579,7 +4579,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::ProcessBuilderEnv
         | HostFnId::SimdLoadFromArray
         | HostFnId::SelectTag => (3, 1),
-        // Zero-pop shape window (C-3fp; ChannelSelect dual / HttpServe void / remaining zero-pop deferred)
+        // Zero-pop shape window (ChannelSelect dual / HttpServe void / remaining zero-pop deferred)
         HostFnId::HasherNew
         | HostFnId::MutexCreate
         | HostFnId::StringBuilderNew
@@ -4596,7 +4596,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::JsonStreamOpenReader
         | HostFnId::SqlBeginTransaction
         | HostFnId::SqlCommitTransaction => (0, 1),
-        // Continue zero-pop shape window (C-3fq; ChannelSelect dual / HttpServe void / remaining zero-pop deferred)
+        // Continue zero-pop shape window (ChannelSelect dual / HttpServe void / remaining zero-pop deferred)
         HostFnId::SqlRollback
         | HostFnId::DequeNew
         | HostFnId::OrderedSetNew
@@ -4613,7 +4613,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::MetricsSnapshot
         | HostFnId::LogTakeLast
         | HostFnId::TraceEnd => (0, 1),
-        // Continue zero-pop shape window (C-3fr; ChannelSelect dual / HttpServe void / void-shape deferred)
+        // Continue zero-pop shape window (ChannelSelect dual / HttpServe void / void-shape deferred)
         HostFnId::TraceCurrent
         | HostFnId::TraceContextLine
         | HostFnId::LogMinLevel
@@ -4630,7 +4630,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::SynuiRenderFingerprint
         | HostFnId::VmNativeGcCount
         | HostFnId::VmNativeGcCollect => (0, 1),
-        // Close leftover zero-pop getters (C-3fs; void/dual deferred to expand37+)
+        // Close leftover zero-pop getters (void/dual deferred to expand37)
         HostFnId::TaskWorkerCount
         | HostFnId::TaskQueueCapacity
         | HostFnId::TaskRejectPolicy
@@ -4647,7 +4647,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::IsolationPolicy
         | HostFnId::BlockingPoolSize
         | HostFnId::IoAdapterPolicy => (0, 1),
-        // Void shape window (C-3ft; duals deferred)
+        // Void shape window (duals deferred)
         HostFnId::HttpShutdown
         | HostFnId::ServiceBoot
         | HostFnId::ServiceSeal
@@ -4664,7 +4664,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::ServiceRegister
         | HostFnId::ServiceAddDep
         | HostFnId::ServicePut => (2, 0),
-        // Close remaining clean voids (C-3fu; dual/variable still deferred)
+        // Close remaining clean voids (dual/variable still deferred)
         HostFnId::HttpServe => (3, 0),
         HostFnId::ServiceRegisterWitness => (4, 0),
         _ => return None,
@@ -4913,7 +4913,7 @@ pub fn host_fn_return_type(id: HostFnId) -> &'static str {
         HostFnId::IsolationPolicy => "String",
         HostFnId::BlockingPoolSetSize => "Int",
         HostFnId::BlockingPoolSize => "Int",
-        // C-0v4: RetypeGround — align host table with SA-6-01 Dictionary façades.
+        // RetypeGround — align host table with SA-6-01 Dictionary façades.
         HostFnId::FileReadAsync => "Dictionary",
         HostFnId::IoAdapterPolicy => "String",
         HostFnId::TcpReadAsync => "Dictionary",
@@ -5277,7 +5277,7 @@ pub fn host_fn_return_type(id: HostFnId) -> &'static str {
         HostFnId::ProcessSpawn => "Int",
         HostFnId::ProcessWait => "Int",
         HostFnId::ProcessExitCode => "Int",
-        // C-0v4: RetypeGround — align host table with SA-6-01 Dictionary façade.
+        // RetypeGround — align host table with SA-6-01 Dictionary façade.
         HostFnId::FileStat => "Dictionary",
         HostFnId::FileWatch => "Array",
         HostFnId::FileSymlink | HostFnId::FileChmod => "Bool",
@@ -5456,7 +5456,7 @@ pub fn method_from_index(id: u32) -> Option<MethodId> {
     }
 }
 
-/// Phase 55: map legacy `MethodId` dispatch to `CallHost` index (MethodCall retirement).
+/// Map legacy `MethodId` dispatch to `CallHost` index (MethodCall retirement).
 pub fn method_id_call_host_index(method: MethodId) -> Option<u32> {
     let name = match method {
         MethodId::StrSplit => "__syx_str_split",
@@ -5471,7 +5471,7 @@ pub fn method_id_call_host_index(method: MethodId) -> Option<u32> {
         MethodId::ArrMap => "__syx_array_map",
         MethodId::ArrFilter => "__syx_array_filter",
         MethodId::ArrReduce => "__syx_array_reduce",
-        // ArrSorted: MirOp::ArrSorted witness compare loop (Phase 68)
+        // ArrSorted: MirOp::ArrSorted witness compare loop
         MethodId::ArrContains => "__syx_array_contains",
         MethodId::ArrReverse => "__syx_array_reverse",
         MethodId::ArrJoined => "__syx_array_joined",
