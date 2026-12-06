@@ -164,7 +164,7 @@ fn resolve_from_registry_url(
 
     let vendor = vendor_dir(project_root);
     let dest = vendor.join(format!("{dep_name}-{version}"));
-    // Wave C W675 / C-03: refuse symlink dest + require wipe success (no `.ok()` swallow).
+    // Wave C W675: refuse symlink dest + require wipe success (no `.ok` swallow).
     prepare_vendor_extract_dest(&dest)?;
     extract_tar_gz(&bytes, &dest)?;
 
@@ -234,7 +234,7 @@ fn dest_is_symlink(path: &Path) -> bool {
 
 /// Prepare a vendor extract slot: refuse symlink dest; wipe existing dir must succeed.
 ///
-/// Wave C W675 / C-03 close-out: vendor-slot cache poison must fail (`P013`).
+/// Wave C W675 / close-out: vendor-slot cache poison must fail (`P013`).
 pub fn prepare_vendor_extract_dest(dest: &Path) -> SyxResult<()> {
     if dest_is_symlink(dest) {
         return Err(extract_security_err(format!(
@@ -298,7 +298,7 @@ fn link_target_escapes(entry_path: &Path, link: &Path) -> bool {
 
 /// Extract a package tarball under `dest`.
 ///
-/// Wave C W674–W675 / C-03: paths with `..` / absolute prefixes, symlink/hardlink
+/// Wave C W674–W675: paths with `..` / absolute prefixes, symlink/hardlink
 /// targets that escape `dest`, and **symlink extract dest** (vendor-slot poison)
 /// return **`Err` with `P013`** (must fail — not silently skip).
 pub fn extract_tar_gz(bytes: &[u8], dest: &Path) -> SyxResult<()> {

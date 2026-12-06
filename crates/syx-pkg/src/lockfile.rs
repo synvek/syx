@@ -12,7 +12,7 @@ pub enum PackageSource {
     Path {
         version: String,
         path: String,
-        /// Directory content hash (`sha256:…`). C-4e; empty on legacy locks.
+        /// Directory content hash (`sha256:…`). ; empty on legacy locks.
         #[serde(default)]
         checksum: String,
     },

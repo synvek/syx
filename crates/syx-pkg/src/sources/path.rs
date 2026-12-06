@@ -9,7 +9,7 @@ use crate::manifest::{check_version_req, load_manifest, DependencySpec};
 use crate::pkg_error_at;
 use crate::install_locked;
 
-/// Fixed exclude names for path-tree content hashing (C-4e). No ignore engine.
+/// Fixed exclude names for path-tree content hashing. No ignore engine.
 const PATH_HASH_EXCLUDE: &[&str] = &[".git", "target", ".DS_Store"];
 
 pub fn resolve_path_dependency(
@@ -34,7 +34,7 @@ pub fn resolve_path_dependency(
     })
 }
 
-/// C-4e: Locked install pins path content from syx.lock (symmetric with git/registry P014).
+/// Locked install pins path content from syx.lock (symmetric with git/registry P014).
 fn resolve_path_dependency_locked(
     project_root: &Path,
     resolve_base: &Path,
@@ -160,7 +160,7 @@ fn resolve_path_location(
     Ok((canonical, version, rel))
 }
 
-/// Deterministic directory content hash for path dependencies (C-4e).
+/// Deterministic directory content hash for path dependencies.
 /// Walks files in relative-path lexicographic order; hashes `rel_path + NUL + bytes`.
 /// Excludes only `.git`, `target`, and `.DS_Store` (by name, at any depth).
 pub fn path_tree_checksum(root: &Path) -> SyxResult<String> {

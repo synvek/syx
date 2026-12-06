@@ -55,7 +55,7 @@ fn encode_hex(bytes: &[u8]) -> String {
 /// Phase 21: when `SYX_REGISTRY_REQUIRE_SIGNATURE=1`, missing/invalid signatures fail install.
 /// Phase 22: `syx1:stub` rejected when signature required unless `SYX_REGISTRY_ALLOW_STUB=1`.
 /// Phase 69: lock v8 mandatory sign — signatures required by default; opt out with `SYX_REGISTRY_ALLOW_UNSIGNED=1`.
-/// C-02 (W678): ed25519 verify requires `SYX_REGISTRY_VERIFY_KEY`; embedded pubkey must match pin.
+/// (W678): ed25519 verify requires `SYX_REGISTRY_VERIFY_KEY`; embedded pubkey must match pin.
 pub fn registry_require_signature() -> bool {
     if registry_allow_unsigned() {
         return false;
@@ -72,7 +72,7 @@ pub fn registry_allow_unsigned() -> bool {
         .unwrap_or(false)
 }
 
-// C-4b: install session override for registry/git pin paths (set by installer).
+// Install session override for registry/git pin paths (set by installer).
 thread_local! {
     static INSTALL_LOCKED_SESSION: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
 }
@@ -87,7 +87,7 @@ fn env_flag_true(name: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Wave C W680 / C-04 + C-4b: true when the active install session is locked,
+/// Wave C W680 / + : true when the active install session is locked,
 /// or (outside a session) when `SYX_INSTALL_LOCKED=1|true`.
 pub fn install_locked() -> bool {
     if let Some(v) = INSTALL_LOCKED_SESSION.with(|c| c.get()) {
@@ -96,12 +96,12 @@ pub fn install_locked() -> bool {
     env_flag_true("SYX_INSTALL_LOCKED")
 }
 
-/// C-4b: script escape hatch — Auto mode treats install as Unlocked.
+/// Script escape hatch — Auto mode treats install as Unlocked.
 pub fn install_unlocked_env() -> bool {
     env_flag_true("SYX_INSTALL_UNLOCKED")
 }
 
-/// C-4b: env force-locked (raises Auto → Locked).
+/// Env force-locked (raises Auto → Locked).
 pub fn install_locked_env() -> bool {
     env_flag_true("SYX_INSTALL_LOCKED")
 }
@@ -500,7 +500,7 @@ pub fn verify_package_signature_for_policy(
     let Some(rest) = sig_str.strip_prefix("syx1:ed25519:") else {
         return false;
     };
-    // C-02: trust root pin required — embedded pubkey alone must not self-authorize.
+    // Trust root pin required — embedded pubkey alone must not self-authorize.
     let env_key = std::env::var("SYX_REGISTRY_VERIFY_KEY").unwrap_or_default();
     let env_key = env_key.trim();
     if env_key.is_empty() {
@@ -593,7 +593,7 @@ fn resolve_publish_signature(
     Ok(None)
 }
 
-/// C-4c: require a usable `syx.lock` before publish (also used by CLI `--dry-run`).
+/// Require a usable `syx.lock` before publish (also used by CLI `--dry-run`).
 pub fn require_publish_lock(root: &Path) -> SyxResult<SyxLockfile> {
     package::require_publish_lock(root)
 }
@@ -626,7 +626,7 @@ pub fn install_project(root: &Path) -> SyxResult<InstallReport> {
     installer::install_project(root)
 }
 
-/// C-4b: install with explicit [`InstallMode`].
+/// Install with explicit [`InstallMode`].
 pub fn install_project_with_mode(root: &Path, mode: InstallMode) -> SyxResult<InstallReport> {
     installer::install_project_with_mode(root, mode)
 }

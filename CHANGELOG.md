@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P1-4s): neutralize `syx-pkg/src` Phase/C-* comments (installer/lib/lock/sources/…); src match ≈ **0** (tests residual remains); **P1-4 `[~]`**; next **P1-4t** (meta comments); ≠ language GA
 - chore (P1-4r): neutralize `syx-mir-run` Phase comments (`op.rs` / `runtime.rs` simd guest + spill/fill docs); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4s** (pkg comments); ≠ language GA
 - chore (P1-4q): neutralize `syx-gui` Phase comments; tip `gui-doctor-engine-v6:phase118` → `…:inv-tip-118` (const/dylib/self-tests); crate `*.rs` match ≈ **0**; **P1-4 `[~]`**; next **P1-4r** (mir-run comments); ≠ language GA
 - chore (P1-4p): neutralize `syx-driver/src` Phase/C-* comments (embed_v2/mir_unify/format_lint/…); drop evergreen soft nails that `contains("C-5*")` on embed_v2; src match ≈ **0** (tests residual remains); **P1-4 `[~]`**; next **P1-4q** (gui comments); ≠ language GA

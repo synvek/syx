@@ -184,7 +184,7 @@ pub struct NativeConfig {
     pub include_dirs: Vec<String>,
 }
 
-/// Phase 120: accept flat `macros = ["a"]` or table `[macros] exports = ["a"]`.
+/// Accept flat `macros = ["a"]` or table `[macros] exports = ["a"]`.
 #[derive(Debug, Clone, Default)]
 pub struct MacrosField(pub Vec<String>);
 

@@ -8,7 +8,7 @@ use crate::pkg_error_at;
 use crate::registry::RegistryClient;
 use crate::sources::registry::{create_tar_gz, tarball_checksum, validate_package_layout};
 
-/// C-4c: publish requires an existing, enforceable `syx.lock`.
+/// Publish requires an existing, enforceable `syx.lock`.
 pub fn require_publish_lock(root: &Path) -> SyxResult<SyxLockfile> {
     let Some(lock) = try_load_lockfile(root)? else {
         return Err(pkg_error_at(

@@ -67,7 +67,7 @@ pub fn resolve_dependencies(project_root: &Path) -> SyxResult<ResolvedGraph> {
 
         if pkg_root.join("syx.toml").exists() {
             if let Ok(sub_manifest) = load_manifest(&pkg_root) {
-                // Wave C W676 / C-01 first slice: always enqueue transitive edges so
+                // Wave C W676 / first slice: always enqueue transitive edges so
                 // VersionReq is re-checked against already-resolved packages (R001).
                 // Do not skip when `graph.packages` already contains `sub_name`.
                 for (sub_name, sub_spec) in &sub_manifest.dependencies {
@@ -104,7 +104,7 @@ fn resolve_one(
     }
 }
 
-/// C-4d: default locks carry dependency reproducibility only — no CDN/farm/billing
+/// Default locks carry dependency reproducibility only — no CDN/farm/billing
 /// env snapshots. Infra fields stay on `SyxLockfile` for old locks + enforce_*; runtime
 /// CDN/farm continue to read process env directly.
 pub fn graph_to_lockfile(graph: &ResolvedGraph, manifest: &SyxManifest) -> SyxLockfile {
@@ -135,7 +135,7 @@ pub fn graph_to_lockfile(graph: &ResolvedGraph, manifest: &SyxManifest) -> SyxLo
         tarball_sha256,
         packages: graph.packages.clone(),
         plugins: vec![],
-        // C-4d: leave CDN/farm/billing/marketplace infra at Default (empty).
+        // Leave CDN/farm/billing/marketplace infra at Default (empty).
         ..SyxLockfile::default()
     }
 }

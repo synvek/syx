@@ -14,7 +14,7 @@ pub struct InstallReport {
     pub package_count: usize,
 }
 
-/// C-4b install lock policy.
+/// Install lock policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum InstallMode {
     /// Have `syx.lock` → locked; else unlocked write. Env may raise/lower.
@@ -120,12 +120,12 @@ pub fn farm_billing_ledger_settlement(lock: &crate::lockfile::SyxLockfile) -> Sy
     Ok(())
 }
 
-/// C-4b: default install uses [`InstallMode::Auto`].
+/// Default install uses [`InstallMode::Auto`].
 pub fn install_project(root: &Path) -> SyxResult<InstallReport> {
     install_project_with_mode(root, InstallMode::Auto)
 }
 
-/// C-4b: install with explicit lock policy.
+/// Install with explicit lock policy.
 pub fn install_project_with_mode(root: &Path, mode: InstallMode) -> SyxResult<InstallReport> {
     let manifest = load_manifest(root)?;
     let existing = crate::lockfile::try_load_lockfile(root)?;
@@ -151,7 +151,7 @@ pub fn install_project_with_mode(root: &Path, mode: InstallMode) -> SyxResult<In
     let _guard = InstallLockGuard;
 
     let graph = resolve_dependencies(root)?;
-    // Locked install must not rewrite syx.lock (C-04 / C-4b).
+    // Locked install must not rewrite syx.lock (/).
     if locked {
         let lock = existing.expect("locked path checked above");
         farm_billing_ledger_settlement(&lock)?;

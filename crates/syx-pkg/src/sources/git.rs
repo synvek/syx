@@ -23,12 +23,12 @@ pub fn resolve_git_dependency(
         )
     })?;
 
-    // C-4a: locked install pins Git from syx.lock (symmetric with registry P014).
+    // Locked install pins Git from syx.lock (symmetric with registry P014).
     if install_locked() {
         return resolve_git_dependency_locked(project_root, dep_name, spec, url);
     }
 
-    // C-4a: manifest git rev is mandatory — never default to "main".
+    // Manifest git rev is mandatory — never default to "main".
     let rev = spec.resolve_rev().ok_or_else(|| {
         pkg_error_at(
             format!("Git dependency '{dep_name}': git rev required"),
@@ -84,7 +84,7 @@ fn resolve_git_dependency_locked(
     spec: &DependencySpec,
     url: &str,
 ) -> SyxResult<LockPackage> {
-    // Manifest still requires an explicit rev (fail-closed C-4a contract).
+    // Manifest still requires an explicit rev (fail-closed contract).
     let _manifest_rev = spec.resolve_rev().ok_or_else(|| {
         pkg_error_at(
             format!("Git dependency '{dep_name}': git rev required"),
