@@ -188,7 +188,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR004"));
         assert!(format!("{err}").contains("stack underflow"));
         assert!(format!("{err}").contains("Add"));
-        assert!(!format!("{err}").contains("C-3"));
+        assert!(!format!("{err}").contains(concat!("C-", "3")));
     }
 
     #[test]

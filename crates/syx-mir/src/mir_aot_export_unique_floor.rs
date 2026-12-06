@@ -1,6 +1,6 @@
-//! C-3ac: thin MIR aot_export_roots uniqueness floor (fail-closed).
+//! Thin MIR aot_export_roots uniqueness floor (fail-closed).
 //! Not MIR019 rewrite · Not export GA / auto-discovery · Not ConstFnIndex
-//! · Not expand pilot · Not C-3 `[x]`.
+//! · Not expand pilot · Not full MIR verifier GA.
 //!
 //! Floor rules (MIR029):
 //! - empty `aot_export_roots` → OK
@@ -20,7 +20,7 @@ fn export_unique_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
     )
 }
 
-/// C-3ac thin floor: `aot_export_roots` names must be unique; else MIR029.
+/// Thin floor: `aot_export_roots` names must be unique; else MIR029.
 pub fn verify_mir_aot_export_unique_floor(module: &MirModule) -> SyxResult<()> {
     if module.aot_export_roots.is_empty() {
         return Ok(());

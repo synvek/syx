@@ -216,7 +216,7 @@ pub(crate) fn lower_class_init(
         globals.to_vec(),
         closure_ids,
     );
-    // Phase 125: parity with codegen — init builds raw dict then wraps MutRefCell after body.
+    // parity with codegen — init builds raw dict then wraps MutRefCell after body.
     ctx.mut_ref_params.clear();
     ctx.mut_ref_aliases.clear();
     for param in params {

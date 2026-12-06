@@ -677,7 +677,7 @@ impl LowerCtx {
         }
     }
 
-    /// Phase 101: call `Type_deinit` on the old local before overwrite.
+    /// call `Type_deinit` on the old local before overwrite.
     pub(crate) fn emit_binding_override_deinit(&mut self, name: &SmolStr, slot: u32, block: u32) {
         let Some(type_name) = self.local_types.get(name).cloned() else {
             return;

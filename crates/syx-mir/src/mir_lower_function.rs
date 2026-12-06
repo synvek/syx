@@ -16,10 +16,10 @@ use std::rc::Rc;
 use syx_ast::{Stmt, TypeExpr};
 use syx_diagnostics::SyxResult;
 
-/// Phase 126: compile-time stubs so `Call Pingable_ping` lowers; runtime vtable/__type dispatch
+/// compile-time stubs so `Call Pingable_ping` lowers; runtime vtable/__type dispatch
 /// resolves to the concrete `@Service` implementation.
-/// Phase 70/126: inject protocol witness slots for unified MIR (WASM/native + user protocols).
-/// Phase 125: vtable slots on class init dict (parity with codegen `compile_class_init`).
+/// /126: inject protocol witness slots for unified MIR (WASM/native + user protocols).
+/// vtable slots on class init dict (parity with codegen `compile_class_init`).
 /// Align unified MIR class init with codegen `emit_mut_ref_cell_wrap`.
 #[allow(dead_code)] // class/struct method self injection helper (parked)
 pub(crate) fn lower_function_with_params(
@@ -70,7 +70,7 @@ pub(crate) fn lower_function_with_params(
         lower_stmt(stmt, &mut ctx, block);
     }
     let has_explicit_return = body.iter().any(|s| matches!(s, Stmt::Return { .. }));
-    // Phase 101: auto-call deinit for class locals at scope exit (before Return).
+    // auto-call deinit for class locals at scope exit (before Return).
     if !has_explicit_return {
         ctx.emit_scope_exit_deinits(ctx.active_block);
     }
@@ -139,7 +139,7 @@ pub(crate) fn lower_function_with_params(
 
 /// Extension returns are keyed by bare `Set` / `Array`; locals often carry `Set<Int>`.
 /// Hosted collection ops (manifest `host_ops`) share MethodId return surfaces.
-/// Phase 121/123/126: binding key for service resolve host calls (includes dynamic `Di.resolve`).
+/// /123/126: binding key for service resolve host calls (includes dynamic `Di.resolve`).
 pub(crate) fn register_param_local_type(ctx: &mut LowerCtx, param: &syx_ast::Param) {
     if let Some(type_expr) = &param.ty {
         if let Some(type_name) = mir_type_expr_name(type_expr) {

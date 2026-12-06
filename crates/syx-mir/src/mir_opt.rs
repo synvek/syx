@@ -270,7 +270,7 @@ fn inline_calls_in_instructions(
     }
 }
 
-/// Phase 10 AR2: mark closure functions that capture heap env slots (non-inlinable).
+/// AR2: mark closure functions that capture heap env slots (non-inlinable).
 pub fn escape_analysis(module: &MirModule) -> std::collections::HashSet<SmolStr> {
     use std::collections::HashSet;
     let mut escaping = HashSet::new();
@@ -334,7 +334,7 @@ pub fn optimize(module: &mut MirModule) {
     inline_small_host_functions(module);
     remove_unreachable_blocks(module);
     dead_code_elim(module);
-    // Phase 98: keep flat instruction stream aligned with blocks (VM vs LLVM/Wasm).
+    // keep flat instruction stream aligned with blocks (VM vs LLVM/Wasm).
     resync_flat_from_blocks(module);
 }
 
@@ -347,7 +347,7 @@ fn resync_flat_from_blocks(module: &mut MirModule) {
     }
 }
 
-/// Phase 20 MIR opt v8: re-run effect-aware LICM with StoreLocal consumer-chain barriers.
+/// MIR opt v8: re-run effect-aware LICM with StoreLocal consumer-chain barriers.
 fn alias_barrier_licm(module: &mut MirModule) {
     for func in &mut module.functions {
         let instrs = std::mem::take(&mut func.instructions);
@@ -392,7 +392,7 @@ pub(crate) fn effect_aware_licm_block_with_alias_barriers(instrs: Vec<MirInstr>)
     out
 }
 
-/// Phase 20 MIR opt v9: nightly default path for v8 alias-barrier LICM.
+/// MIR opt v9: nightly default path for v8 alias-barrier LICM.
 pub fn mir_opt_v9_default_enabled() -> bool {
     std::env::var("SYX_MIR_OPT_V9")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -403,7 +403,7 @@ pub fn mir_opt_v9_default_enabled() -> bool {
         })
 }
 
-/// Phase 21 MIR opt v10: production default when `SYX_MIR_OPT_V8` is unset.
+/// MIR opt v10: production default when `SYX_MIR_OPT_V8` is unset.
 pub fn mir_opt_v10_prod_default_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V10") {
         Ok(v) if v == "1" || v.eq_ignore_ascii_case("true") => true,
@@ -413,12 +413,12 @@ pub fn mir_opt_v10_prod_default_enabled() -> bool {
     }
 }
 
-/// Phase 22 MIR opt v11: stability hardening alias for v10 production default.
+/// MIR opt v11: stability hardening alias for v10 production default.
 pub fn mir_opt_v11_stability_enabled() -> bool {
     mir_opt_v10_prod_default_enabled()
 }
 
-/// Phase 23 MIR opt v12: production hardening — ActorCall/AwaitPoll alias barriers (ADR-007 v7).
+/// MIR opt v12: production hardening — ActorCall/AwaitPoll alias barriers (ADR-007 v7).
 pub fn mir_opt_v12_prod_hardening_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V12") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -428,7 +428,7 @@ pub fn mir_opt_v12_prod_hardening_enabled() -> bool {
     }
 }
 
-/// Phase 24 MIR opt v13: incremental-cache barrier + TaskSpawn/Channel LICM extensions (ADR-007 v8).
+/// MIR opt v13: incremental-cache barrier + TaskSpawn/Channel LICM extensions (ADR-007 v8).
 pub fn mir_opt_v13_incr_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V13") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -438,7 +438,7 @@ pub fn mir_opt_v13_incr_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 25 MIR opt v14: JIT/Actor deoptimization barrier (ADR-007 v9).
+/// MIR opt v14: JIT/Actor deoptimization barrier (ADR-007 v9).
 pub fn mir_opt_v14_jit_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V14") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -448,7 +448,7 @@ pub fn mir_opt_v14_jit_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 26 MIR opt v15: extends v14 barriers for LLVM AOT / Iterator cross-tier consistency (ADR-007 v10).
+/// MIR opt v15: extends v14 barriers for LLVM AOT / Iterator cross-tier consistency (ADR-007 v10).
 pub fn mir_opt_v15_jit_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V15") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -458,7 +458,7 @@ pub fn mir_opt_v15_jit_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 27 MIR opt v16: AOT Phase 2 CFG/SSA hardening + dist-Actor send barriers (ADR-007 v11).
+/// MIR opt v16: AOT Phase 2 CFG/SSA hardening + dist-Actor send barriers (ADR-007 v11).
 pub fn mir_opt_v16_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V16") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -468,7 +468,7 @@ pub fn mir_opt_v16_aot_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 28 MIR opt v17: AOT Phase 3 try/async/actor segment barriers (ADR-007 v12).
+/// MIR opt v17: AOT Phase 3 try/async/actor segment barriers (ADR-007 v12).
 pub fn mir_opt_v17_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V17") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -478,7 +478,7 @@ pub fn mir_opt_v17_aot_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 29 MIR opt v18: enum/witness LICM barriers for AOT Phase 4 (ADR-007 v13).
+/// MIR opt v18: enum/witness LICM barriers for AOT Phase 4 (ADR-007 v13).
 pub fn mir_opt_v18_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V18") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -488,7 +488,7 @@ pub fn mir_opt_v18_aot_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 30 MIR opt v19: CallHost/JSON LICM barriers for AOT Phase 5 (ADR-007 v14).
+/// MIR opt v19: CallHost/JSON LICM barriers for AOT Phase 5 (ADR-007 v14).
 pub fn mir_opt_v19_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V19") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -498,7 +498,7 @@ pub fn mir_opt_v19_aot_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 31 MIR opt v20: GC/relocating LICM barriers for AOT Phase 6 (ADR-007 v15).
+/// MIR opt v20: GC/relocating LICM barriers for AOT Phase 6 (ADR-007 v15).
 pub fn mir_opt_v20_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V20") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -508,7 +508,7 @@ pub fn mir_opt_v20_aot_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 32 MIR opt v21: remembered-set / generational GC LICM barriers for AOT Phase 7 (ADR-007 v16).
+/// MIR opt v21: remembered-set / generational GC LICM barriers for AOT Phase 7 (ADR-007 v16).
 pub fn mir_opt_v21_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V21") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -518,7 +518,7 @@ pub fn mir_opt_v21_aot_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 34 FF1: MIR opt v23 — unified tri-backend GC LICM barriers for AOT Phase 9 (ADR-007 v18).
+/// FF1: MIR opt v23 — unified tri-backend GC LICM barriers for AOT Phase 9 (ADR-007 v18).
 pub fn mir_opt_v23_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V23") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -528,7 +528,7 @@ pub fn mir_opt_v23_aot_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 35 FK1: MIR opt v24 — unified GC promotion LICM barriers for AOT Phase 10 (ADR-007 v19).
+/// FK1: MIR opt v24 — unified GC promotion LICM barriers for AOT (ADR-007 v19).
 pub fn mir_opt_v24_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V24") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -538,7 +538,7 @@ pub fn mir_opt_v24_aot_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 36 FP1: MIR opt v25 — GC compaction + JIT tier-2 deopt LICM barriers (ADR-007 v20).
+/// FP1: MIR opt v25 — GC compaction + JIT tier-2 deopt LICM barriers (ADR-007 v20).
 pub fn mir_opt_v25_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V25") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -548,7 +548,7 @@ pub fn mir_opt_v25_aot_barrier_enabled() -> bool {
     }
 }
 
-/// Phase 33 MIR opt v22: VM/native generational GC LICM barriers for AOT Phase 8 (ADR-007 v17).
+/// MIR opt v22: VM/native generational GC LICM barriers for AOT Phase 8 (ADR-007 v17).
 pub fn mir_opt_v22_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V22") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -567,7 +567,7 @@ pub fn mir_opt_v8_enabled() -> bool {
     }
 }
 
-/// Phase 17 ADR-007: ops that fix stack evaluation order for native Cranelift.
+/// ADR-007: ops that fix stack evaluation order for native Cranelift.
 fn mir_op_is_stack_barrier(op: &MirOp) -> bool {
     matches!(
         op,
@@ -589,7 +589,7 @@ fn mir_op_is_stack_barrier(op: &MirOp) -> bool {
     )
 }
 
-/// Phase 23 v12 / Phase 24 v13 / Phase 25 v14 / Phase 26 v15 / Phase 27 v16 / Phase 28 v17 / Phase 29 v18 / Phase 30 v19 / Phase 31 v20: split LICM segments at actor/await/task/JIT boundaries.
+/// v12 / v13 / v14 / v15 / v16 / v17 / v18 / v19 / v20: split LICM segments at actor/await/task/JIT boundaries.
 fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
     if mir_opt_v25_aot_barrier_enabled() {
         return matches!(
@@ -834,7 +834,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
 }
 
 fn licm_hoist_constants_in_segment(mut seg: Vec<MirInstr>) -> Vec<MirInstr> {
-    // Phase 98: ConstI32 / ConstBool / ConstStr all materialize onto the MIR value
+    // ConstI32 / ConstBool / ConstStr all materialize onto the MIR value
     // stack. Hoisting them past LoadLocal (or each other) changes Call/CallHost
     // argument order — LLVM/Wasm emit blocks while the VM prefers flat, so a
     // block-only LICM hoist previously made UI wrappers see swapped params.
@@ -864,7 +864,7 @@ fn effect_aware_licm_block(instrs: Vec<MirInstr>) -> Vec<MirInstr> {
     out
 }
 
-/// Phase 14 MIR opt v4: block-local consecutive CSE.
+/// MIR opt v4: block-local consecutive CSE.
 fn block_cse(module: &mut MirModule) {
     for func in &mut module.functions {
         cse_instructions(&mut func.instructions);
@@ -885,7 +885,7 @@ fn cse_instructions(instrs: &mut Vec<MirInstr>) {
     }
 }
 
-/// Phase 15/17 MIR opt v5/v7: effect-aware LICM (ADR-007 stack barriers).
+/// /17 MIR opt v5/v7: effect-aware LICM (ADR-007 stack barriers).
 fn simple_licm(module: &mut MirModule) {
     for func in &mut module.functions {
         for block in &mut func.blocks {
@@ -895,7 +895,7 @@ fn simple_licm(module: &mut MirModule) {
     }
 }
 
-/// Phase 16 MIR opt v6: hoist loop-invariant constants within loop body blocks.
+/// MIR opt v6: hoist loop-invariant constants within loop body blocks.
 fn loop_licm(module: &mut MirModule) {
     for func in &mut module.functions {
         let loop_targets: HashSet<u32> = func

@@ -1,10 +1,8 @@
 # SYX 改进路线图（可用性恢复期 · P0–P3）
 
-> **维护：** 勾选状态与默认下一变更时更新；页眉只留最近要点。  
-> **状态页：** [`01-project-status.md`](01-project-status.md)  
-> **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
-> **分析输入：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **P2-1**（`01` 锚定语料；`passed=78`）；**P2-1 `[x]`** · **M3 `[x]`**；**默认下一 = P2-2**；≠ 语言 GA；仍冻结**新开** floor / park-prep / façade。
+> **最近更新：** 2026-12-06 · **P1-4f** · **P1-4 `[~]`** · **默认下一 = P1-4g** · **≠ 语言 GA**；冻结新开 floor / park-prep / façade。  
+> **索引：** [`01`](01-project-status.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
+> **维护：** 勾选或默认下一变时更新本节 + §4。
 
 ## 0. 时代切换
 
@@ -129,7 +127,7 @@ flowchart TD
 - D1–D10 关闭  
 - `corpus` 为 required；known-failures **空**  
 - 发布叙事 **0.4.3**；CHANGELOG 列回归修复 + Known issues  
-- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-5** / **P2-1** / **P2-3** 已关；**M2 `[x]`** · **M3 `[x]`**；默认下一 = **P2-2**；≠ 语言 GA
+- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-4e/f** / **P1-5** / **P2-1/2/3** 已关；**M2 `[x]`** · **M3 `[x]`**；默认下一 = **P1-4g**；≠ 语言 GA
 
 ## 3. P1 —— 结构性收敛（建议 2–5 周）
 
@@ -138,7 +136,7 @@ flowchart TD
 | **P1-1** | 单一 MIR verifier（`SYX-ARCH-003`）：`MirOp` 栈效应/后继唯一来源；82 floor → 薄测试；失败报 ICE（无 `C-3x`）；正向语料零误报 | `[x]` | floor **18 / ~4.5k**（≤5k）；P1-1a/b/c 全勾；floor 诊断无 `C-3*` |
 | **P1-2** | `syx-semantic` 测试 ≥ 300；双向检查系统修 D5/D6/D8 类问题 | `[x]` | **443** 测；源码发出 **56** 码各 ≥1 正 1 负；全量双向重写仍 park |
 | **P1-3** | 拆 `syx-driver`（farm / marketing 迁出）；去 crate 级 `#![allow]` | `[x]` | P1-3a/b/c/d：迁出 + 去 allow + CI clippy；driver **14,747** |
-| **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[~]` | 用户可见 + lint + ICE `[x]`；全量注释/`phase` 盐 → 0 余量 |
+| **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[~]` | 用户可见 + lint + ICE `[x]`；**P1-4e/f** fingerprint + `syx-mir` ≈0；余量 → **P1-4g** |
 | **P1-5** | `continue-on-error` 登记 owner+到期；required ≥ fmt/clippy/lang/corpus/mir_verify/fuzz-smoke | `[x]` | 登记册；PR job soft **5**；book/browser-e2e/gui → nightly |
 | **P1-6** | 整数溢出 ADR（建议 Swift：默认 trap，`&+` 回绕）；三后端一致 | `[ ]` | 书 + 实现一致 |
 
@@ -149,7 +147,7 @@ flowchart TD
 | ID | 内容 | 状态 |
 |----|------|:----:|
 | **P2-1** | `01` 成熟度必须引用语料数字；examples x/y + fresh `verify_corpus.sh` | `[x]` |
-| **P2-2** | 页眉瘦身（≤5 行要点） | `[~]` 本整合已起步；**默认下一** |
+| **P2-2** | 页眉瘦身（≤5 行要点）；`01`/`02`/`03`/`README` 统一最近要点 | `[x]` |
 | **P2-3** | 全仓版本号 = workspace（脚本/CI）；host/mir+横幅+`verify_version_ssot.sh` | `[x]` |
 | **P2-4** | 大文档拆分（implementation-status / architecture-decisions） | `[ ]` |
 | **P2-5** | 分析文档入库（gitignore 例外） | `[ ]` 见本轮 `.gitignore` |
@@ -178,19 +176,19 @@ flowchart TD
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 — **`[x]`（P2-1）**；≠ 语言 GA |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P2-1 / M3 后 · **P2-2**）
+## 7. 立即可执行的前 5 步（P1-4f 后 · **P1-4g**）
 
-1. **P2-2**：页眉瘦身（`01`/`02`/`03` ≤5 行要点）。  
-2. **P1-4 余量**（可选并行）：清注释/`phase` 指纹盐全仓污染。  
-3. **P1-6**：整数溢出 ADR + 三后端一致。  
-4. （可选）P2-4/P2-6 文档拆分与 Known issues。  
-5. **不做**：新 floor / façade batch / MethodId GA；**不**宣称语言 GA / 不把 M3 说成产品 GA。
+1. **P1-4g**：清 `syx-farm` 注释族 `Phase`/`phaseNNN`/`C-*`（fingerprint + `syx-mir` 已清）。  
+2. **P1-6**：整数溢出 ADR + 三后端一致。  
+3. （可选）P2-4 大文档拆分。  
+4. （可选）P2-6 CHANGELOG「已知回归」小节。  
+5. **不做**：新 floor / façade batch / MethodId GA；**不**勾满 P1-4 `[x]` / **不**宣称语言 GA。
 
 ## 8. 与冻结 C-* 账本的关系
 
 | 既有 C-* 表述 | 本路线图立场 |
 |---------------|--------------|
-| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P2-2**（M3 已 `[x]`；≠ 语言 GA） |
+| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P1-4g**（P1-4e/f/P2-2/M3 已 `[x]`；≠ 语言 GA） |
 | C-0 sink `[x]` | 保留工程价值，但对泛型/闭包/协议有误报 → P0-3 修正；新 sink 须正向用例 |
 | C-3 薄 floor `[x]` | floor 正确拦了部分坏 MIR，但无正向语料 → P0-1 + P1-1「语料零 floor 误报」 |
 | C-9 证据链 `[x]` | 已落地；详章并入现 `03`；不回灌公开 meta |

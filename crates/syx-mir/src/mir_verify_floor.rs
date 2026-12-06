@@ -1,4 +1,4 @@
-//! C-3b: thin MIR CFG / terminator floor (fail-closed). Not a full MirOp verifier.
+//! Thin MIR CFG / terminator floor (fail-closed). Not a full MirOp verifier.
 
 use crate::mir_diag::mir_error;
 use crate::mir_types::{MirFunction, MirModule, MirOp};
@@ -82,7 +82,7 @@ fn verify_function_cfg_floor(func: &MirFunction) -> SyxResult<()> {
     Ok(())
 }
 
-/// C-3b thin floor: entry / successors / branch targets bounded; non-empty blocks end in a terminator.
+/// Thin floor: entry / successors / branch targets bounded; non-empty blocks end in a terminator.
 pub fn verify_mir_cfg_floor(module: &MirModule) -> SyxResult<()> {
     for func in &module.functions {
         verify_function_cfg_floor(func)?;

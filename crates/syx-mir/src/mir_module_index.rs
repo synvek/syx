@@ -120,13 +120,13 @@ pub(crate) fn field_default_from_expr(expr: &Expr) -> Option<FieldDefaultLit> {
 #[derive(Debug, Default, Clone)]
 pub(crate) struct ModuleIndex {
     pub(crate) class_types: IndexMap<SmolStr, Vec<SmolStr>>,
-    /// Phase 121: stored property name → type for `self.field` method dispatch.
+    /// stored property name → type for `self.field` method dispatch.
     pub(crate) class_field_types: IndexMap<SmolStr, IndexMap<SmolStr, SmolStr>>,
-    /// Phase 65/125: inheritance + vtable slot map (class → method → mangled fn).
+    /// /125: inheritance + vtable slot map (class → method → mangled fn).
     pub(crate) class_superclasses: IndexMap<SmolStr, SmolStr>,
     pub(crate) class_vtables: IndexMap<SmolStr, IndexMap<SmolStr, SmolStr>>,
     pub(crate) actor_types: IndexSet<SmolStr>,
-    /// Phase 101: types that declare an explicit `deinit`.
+    /// types that declare an explicit `deinit`.
     pub(crate) types_with_deinit: IndexSet<SmolStr>,
     /// P0c D7: class/actor declared any `init` (≠ synthetic memberwise `{T}_init`).
     pub(crate) class_explicit_init: IndexSet<SmolStr>,
@@ -152,24 +152,24 @@ pub(crate) struct ModuleIndex {
     /// Extension method return type names for local inference (`Person.decode` → `Person`).
     pub(crate) extension_method_returns: IndexMap<(SmolStr, SmolStr), SmolStr>,
     pub(crate) static_class_methods: IndexSet<(SmolStr, SmolStr)>,
-    /// C-3a: `(Type, method)` with multiple same-staticness bodies → arity-qualified MIR names.
+    /// `(Type, method)` with multiple same-staticness bodies → arity-qualified MIR names.
     pub(crate) arity_overload_methods: IndexSet<(SmolStr, SmolStr)>,
-    /// Phase 47: merged extension symbols available for `Call` (e.g. `Array_description`).
+    /// merged extension symbols available for `Call` (e.g. `Array_description`).
     pub(crate) callable_extensions: IndexSet<SmolStr>,
-    /// Phase 126: declared protocol names for virtual instance dispatch on protocol-typed refs.
+    /// declared protocol names for virtual instance dispatch on protocol-typed refs.
     pub(crate) protocol_names: IndexSet<SmolStr>,
-    /// Phase 126: protocol name → method names (witness slot setup + dispatch).
+    /// protocol name → method names (witness slot setup + dispatch).
     pub(crate) protocol_methods: IndexMap<SmolStr, Vec<SmolStr>>,
     /// S1-I6: protocol default method bodies `(protocol, method)` → `(params, body)`.
     pub(crate) protocol_default_methods:
         IndexMap<(SmolStr, SmolStr), (Vec<syx_ast::Param>, Vec<Stmt>)>,
     pub(crate) property_observers:
         IndexMap<(SmolStr, SmolStr), (Option<Vec<Stmt>>, Option<Vec<Stmt>>)>,
-    /// Phase 134: `(type, field)` with desugared `__get_{field}` accessor.
+    /// `(type, field)` with desugared `__get_{field}` accessor.
     pub(crate) property_getters: IndexSet<(SmolStr, SmolStr)>,
-    /// Phase 135: `(type, field)` with desugared `__set_{field}` accessor.
+    /// `(type, field)` with desugared `__set_{field}` accessor.
     pub(crate) property_setters: IndexSet<(SmolStr, SmolStr)>,
-    /// Phase 134: `(type, field)` → (global name, mutable).
+    /// `(type, field)` → (global name, mutable).
     pub(crate) static_vars: IndexMap<(SmolStr, SmolStr), (SmolStr, bool)>,
     /// Span-start → NumericKind from semantic contextual typing
     /// (`let x: Int8 = 8`, `let y: Double = 1`). Empty when unused.
@@ -276,7 +276,7 @@ impl ModuleIndex {
         self.types_with_deinit.contains(type_name)
     }
 
-    /// C-3a: mark `(type, method)` pairs that have multiple same-staticness bodies.
+    /// mark `(type, method)` pairs that have multiple same-staticness bodies.
     pub(crate) fn register_arity_overloads(&mut self, type_name: &SmolStr, members: &[Decl]) {
         let mut counts: IndexMap<(bool, SmolStr), usize> = IndexMap::new();
         for member in members {

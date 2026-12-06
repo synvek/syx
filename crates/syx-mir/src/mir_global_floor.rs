@@ -1,4 +1,4 @@
-//! C-3l: thin MIR globals slot OOB floor (fail-closed).
+//! Thin MIR globals slot OOB floor (fail-closed).
 //! Not global name table · Not cross-module remap · Not locals type · Not Call(ModuleId) IR.
 //!
 //! Floor rules (MIR012):
@@ -82,7 +82,7 @@ fn verify_function_global_floor(func: &MirFunction, global_count: u32) -> SyxRes
     Ok(())
 }
 
-/// C-3l thin floor: LoadGlobal/StoreGlobal slots must be `< global_count`; else MIR012.
+/// Thin floor: LoadGlobal/StoreGlobal slots must be `< global_count`; else MIR012.
 pub fn verify_mir_global_floor(module: &MirModule) -> SyxResult<()> {
     verify_mir_global_floor_functions(module.global_count, module.functions.iter())
 }

@@ -71,7 +71,7 @@ pub(crate) fn infer_simd_element_from_array_arg(args: &[CallArg], ctx: &LowerCtx
             }
         }
     }
-    // Phase 117: `loadFromArray(storeToArray(...), …)` — peek store’s array/simd args.
+    // `loadFromArray(storeToArray(...), …)` — peek store’s array/simd args.
     if let Expr::Call {
         callee,
         args: store_args,

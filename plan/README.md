@@ -1,8 +1,8 @@
 # plan/ — SYX 规划与状态 SSOT
 
-本目录是 **维护者规划主入口**。当前活轨道 = **可用性恢复期（P0–P3）**。用户面向文档仍在 `docs/` 与 `books/`。
-
-> **plan-001（开源清理）：** 窗账本 / tip / `.cursor/plans` 迁往**内部私有兄弟仓**（`ledger/`）。本仓保留 [`plan-001-cleanup.md`](plan-001-cleanup.md) 与 [`cleanup-manifest/`](cleanup-manifest/)；**冻结**新增 `qs1_*_first_slice` 与功能窗 tip bump。双仓政策见 [`docs/dual-repo.md`](../docs/dual-repo.md)。
+> **入口：** 恢复期 **P0–P3** · **M3 `[x]`** · **P1-4f** · **默认下一 = P1-4g** · **≠ 语言 GA** · `0.4.3` · 语料见 [`01` §3](01-project-status.md)。  
+> **plan-001：** 窗账本迁私有 `ledger/` — [`plan-001-cleanup.md`](plan-001-cleanup.md) · [`docs/dual-repo.md`](../docs/dual-repo.md)。  
+> **读法：** 用户文档在 `docs/` / `books/`；本目录为维护者状态 + backlog。
 
 ## 读什么
 
@@ -41,4 +41,4 @@
 6. **不要**在 `archive/*-ledger.md` 上继续当 backlog 打勾。  
 7. 开新窗口：引用 `02` 的 **P0-*** ID；需要施工步骤时再建 `.cursor/plans/*.plan.md`。
 
-**当前提示：** **M1 / M2 / M3 / P1-3 / P1-5 / P2-1 / P2-3 `[x]`**；P1-4 用户可见 `[x]` / 全量余量；**默认下一 = P2-2**。workspace **0.4.3**；driver **14,747**；tutorial **33/33** · examples **45/45** · `passed=78`。冻结新 floor / park-prep / façade。**不**宣称语言 GA。
+活状态与 KPI 以 [`01` §3](01-project-status.md) 为准（勿在此重复页眉）。

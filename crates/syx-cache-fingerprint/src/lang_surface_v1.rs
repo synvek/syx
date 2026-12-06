@@ -1,4 +1,4 @@
-//! Phase 139 Track L: language surface cache fingerprints (L1–L7).
+//! Language surface cache fingerprints (L1–L7).
 //! Wired into `syx-cache-v1` invalidation cluster.
 
 // L1 — multiline string `"""`

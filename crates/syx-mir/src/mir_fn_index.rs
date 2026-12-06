@@ -1,4 +1,4 @@
-//! C-3c: thin name → FuncId index (fail-closed). Not a ModuleId graph.
+//! Thin name → FuncId index (fail-closed). Not a ModuleId graph.
 
 use crate::mir_diag::mir_error;
 use crate::mir_types::{MirFunction, MirModule};
@@ -22,7 +22,7 @@ impl MirFnIndex {
         Self::build_from_functions(module.functions.iter())
     }
 
-    /// Build from an ordered function list (e.g. post C-3a unique bodies).
+    /// Build from an ordered function list (e.g. post unique-overload bodies).
     pub fn build_from_functions<'a>(
         functions: impl IntoIterator<Item = &'a MirFunction>,
     ) -> SyxResult<Self> {

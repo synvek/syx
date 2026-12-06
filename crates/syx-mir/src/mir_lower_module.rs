@@ -219,9 +219,9 @@ pub fn lower_module_with_extra_extensions_kinds_and_source(
             _ => {}
         }
     }
-    // C-3l: declare global slot bound from VarGlobal name table length.
+    // declare global slot bound from VarGlobal name table length.
     mir.global_count = globals.len() as u32;
-    // C-3cd: optional missing Equatable/Comparable shells → ConstI32(-1) before MIR080.
+    // optional missing Equatable/Comparable shells → ConstI32(-1) before MIR080.
     demote_unresolved_const_fn_index(&mut mir);
     Ok(mir)
 }

@@ -1,4 +1,4 @@
-//! C-3o: thin MIR fn-index literal OOB floor (fail-closed).
+//! Thin MIR fn-index literal OOB floor (fail-closed).
 //! Not ConstFnIndex fail-closed (R-33 `-1` sentinel kept) · Not CallIndirect
 //! (arity, not fn index) · Not HostFn arity.
 //!
@@ -65,7 +65,7 @@ fn verify_function_fn_lit_floor(func: &MirFunction, fn_count: u32) -> SyxResult<
     Ok(())
 }
 
-/// C-3o thin floor: CallWitness / AwaitSuspend.resume_fn must be `< functions.len()`; else MIR015.
+/// Thin floor: CallWitness / AwaitSuspend.resume_fn must be `< functions.len()`; else MIR015.
 pub fn verify_mir_fn_lit_floor(module: &MirModule) -> SyxResult<()> {
     verify_mir_fn_lit_floor_functions(
         module.functions.len() as u32,

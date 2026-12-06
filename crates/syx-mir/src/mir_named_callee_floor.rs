@@ -1,11 +1,11 @@
-//! C-3p: thin MIR named-callee resolve floor (fail-closed).
-//! Not ConstFnIndex (owned by C-3cd / MIR080) · Not CallIndirect
+//! Thin MIR named-callee resolve floor (fail-closed).
+//! Not ConstFnIndex (owned by ConstFnIndex floor / MIR080) · Not CallIndirect
 //! · Not HostFn arity · Not Call(ModuleId) IR.
 //!
 //! Floor rules (MIR016):
 //! - `Call` / `CallSuper` / `ActorCall` / `ActorSend` / `MakeClosure` / `TaskSpawn`
 //!   names must resolve in [`MirFnIndex`]
-//! - `ConstFnIndex` is **not** scanned here (see C-3cd)
+//! - `ConstFnIndex` is **not** scanned here (see ConstFnIndex floor)
 //! - no named-callee ops → OK
 
 use crate::mir_diag::mir_error;
@@ -60,7 +60,7 @@ fn verify_function_named_callee_floor(func: &MirFunction, index: &MirFnIndex) ->
     Ok(())
 }
 
-/// C-3p thin floor: named callees must resolve in module [`MirFnIndex`]; else MIR016.
+/// Thin floor: named callees must resolve in module [`MirFnIndex`]; else MIR016.
 pub fn verify_mir_named_callee_floor(module: &MirModule) -> SyxResult<()> {
     let index = MirFnIndex::build(module)?;
     verify_mir_named_callee_floor_functions(&index, module.functions.iter())

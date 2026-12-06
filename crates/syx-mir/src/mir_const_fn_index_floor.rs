@@ -1,5 +1,5 @@
-//! C-3cd: thin MIR ConstFnIndex resolve floor (fail-closed / R-33).
-//! Not CallIndirect arity · Not HostFn arity · Not Call(ModuleId) IR · Not C-3 `[x]`.
+//! Thin MIR ConstFnIndex resolve floor (fail-closed / R-33).
+//! Not CallIndirect arity · Not HostFn arity · Not Call(ModuleId) IR · Not full MIR verifier GA.
 //!
 //! Floor rules (MIR080):
 //! - `ConstFnIndex(name)` must resolve in [`MirFnIndex`]
@@ -53,7 +53,7 @@ fn verify_function_const_fn_index_floor(func: &MirFunction, index: &MirFnIndex) 
     Ok(())
 }
 
-/// C-3cd thin floor: ConstFnIndex names must resolve in [`MirFnIndex`]; else MIR080.
+/// Thin floor: ConstFnIndex names must resolve in [`MirFnIndex`]; else MIR080.
 pub fn verify_mir_const_fn_index_floor(module: &MirModule) -> SyxResult<()> {
     let index = MirFnIndex::build(module)?;
     verify_mir_const_fn_index_floor_functions(&index, module.functions.iter())
@@ -81,7 +81,7 @@ fn demote_ops(ops: &mut [MirInstr], known: &HashSet<SmolStr>) {
     }
 }
 
-/// C-3cd: rewrite unresolved `ConstFnIndex` → `ConstI32(-1)` (R-33 optional-shell sentinel)
+/// rewrite unresolved `ConstFnIndex` → `ConstI32(-1)` (R-33 optional-shell sentinel)
 /// so the ConstFnIndex floor only sees claimed fn indices.
 pub fn demote_unresolved_const_fn_index(module: &mut MirModule) {
     let known: HashSet<SmolStr> = module.functions.iter().map(|f| f.name.clone()).collect();

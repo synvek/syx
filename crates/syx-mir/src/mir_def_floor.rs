@@ -1,4 +1,4 @@
-//! C-3j: thin DefId floor — optional `MirFunction.owner_module` → MIR010.
+//! Thin DefId floor — optional `MirFunction.owner_module` → MIR010.
 //! Not a DefId graph · Not Call(ModuleId) IR · Not full MirOp verifier.
 
 use crate::mir_diag::mir_error;
@@ -65,7 +65,7 @@ impl MirDefIndex {
     }
 }
 
-/// C-3j thin floor: owned defs must be in-range and unique per `(owner, name)`.
+/// Thin floor: owned defs must be in-range and unique per `(owner, name)`.
 pub fn verify_mir_def_floor(module: &MirModule) -> SyxResult<()> {
     let _ = MirDefIndex::build(module)?;
     Ok(())

@@ -87,7 +87,7 @@ pub(crate) fn lower_type_members(
                             } if n == name && a.iter().any(|attr| attr.name.as_str() == "static")
                         )
                     });
-                // C-3a: same-staticness overloads (e.g. SyxHost.task_detach 1-arg vs 2-arg)
+                // same-staticness overloads (e.g. SyxHost.task_detach 1-arg vs 2-arg)
                 // must not share a MIR name — codegen fail-closes on conflicting fingerprints.
                 // Arity-qualified form: `{Type}_{name}__a{N}` (or `{Type}__{name}__a{N}` for R-47).
                 let overload_count = members
@@ -486,7 +486,7 @@ pub(crate) fn lower_extension_convenience_init_shell(
     )
 }
 
-/// C-3a: predicted arity-qualified MIR names for overloaded type methods in `module`.
+/// predicted arity-qualified MIR names for overloaded type methods in `module`.
 /// Used to pre-advertise callables so cross-module lowers resolve `__a{N}` before merge.
 pub fn collect_arity_overload_mir_names(module: &syx_ast::Module) -> IndexSet<SmolStr> {
     let idx = ModuleIndex::from_module(module);
@@ -513,7 +513,7 @@ pub fn collect_arity_overload_mir_names(module: &syx_ast::Module) -> IndexSet<Sm
     out
 }
 
-/// R-47 / C-3a: MIR symbol for a type method.
+/// R-47 / MIR symbol for a type method.
 /// Overloads → `{stem}__a{arity}`; R-47 instance twin stem uses `{Type}__{name}`.
 pub(crate) fn mangle_type_method_name(
     type_name: &SmolStr,
@@ -534,7 +534,7 @@ pub(crate) fn mangle_type_method_name(
     }
 }
 
-/// C-3a: prefer arity-qualified MIR name when advertised in `callable` or `is_overload`.
+/// prefer arity-qualified MIR name when advertised in `callable` or `is_overload`.
 pub(crate) fn resolve_type_method_call_name(
     base: &SmolStr,
     name: &SmolStr,
@@ -556,7 +556,7 @@ pub(crate) fn resolve_type_method_call_name(
     }
 }
 
-/// Unique MIR name when same-arity type overloads share `__a{N}` (C-3a).
+/// Unique MIR name when same-arity type overloads share `__a{N}` ().
 pub(crate) fn uniquify_method_name_against_existing(
     mir: &MirModule,
     method_name: SmolStr,

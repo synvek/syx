@@ -1,4 +1,4 @@
-//! C-3m: thin MIR CallHost absolute-index floor (fail-closed).
+//! Thin MIR CallHost absolute-index floor (fail-closed).
 //! Not HostFn arity/semantics · Not Call→FuncId · Not bytecode trim dense
 //! `host_fn_names` remap (program_trim may remap indices after this floor).
 //!
@@ -43,7 +43,7 @@ fn verify_function_call_host_floor(func: &MirFunction) -> SyxResult<()> {
     Ok(())
 }
 
-/// C-3m thin floor: absolute CallHost indices must resolve; else MIR013.
+/// Thin floor: absolute CallHost indices must resolve; else MIR013.
 pub fn verify_mir_call_host_floor(module: &MirModule) -> SyxResult<()> {
     verify_mir_call_host_floor_functions(module.functions.iter())
 }

@@ -46,97 +46,97 @@ pub enum MirOp {
     SimdShl,
     /// Lane-wise arithmetic right shift; shift amount is scalar i32 on the stack.
     SimdShr,
-    /// Phase 111: lane-wise signed minimum (`i32x4`).
+    /// lane-wise signed minimum (`i32x4`).
     SimdMin,
-    /// Phase 111: lane-wise signed maximum (`i32x4`).
+    /// lane-wise signed maximum (`i32x4`).
     SimdMax,
-    /// Phase 111: lane-wise `f32x4` add guest pilot.
+    /// lane-wise `f32x4` add guest pilot.
     SimdF32Add,
-    /// Phase 112: lane-wise `f32x4` sub guest.
+    /// lane-wise `f32x4` sub guest.
     SimdF32Sub,
-    /// Phase 112: lane-wise `f32x4` mul guest.
+    /// lane-wise `f32x4` mul guest.
     SimdF32Mul,
-    /// Phase 113: lane-wise `f32x4` div guest.
+    /// lane-wise `f32x4` div guest.
     SimdF32Div,
-    /// Phase 113: lane-wise `f64x2` add guest pilot.
+    /// lane-wise `f64x2` add guest pilot.
     SimdF64Add,
-    /// Phase 114: lane-wise `f64x2` sub guest pilot.
+    /// lane-wise `f64x2` sub guest pilot.
     SimdF64Sub,
-    /// Phase 115: lane-wise `f64x2` mul guest pilot.
+    /// lane-wise `f64x2` mul guest pilot.
     SimdF64Mul,
-    /// Phase 115: lane-wise `f64x2` div guest pilot.
+    /// lane-wise `f64x2` div guest pilot.
     SimdF64Div,
-    /// Phase 117: lane-wise `i16x8` add guest pilot (SIMD8).
+    /// lane-wise `i16x8` add guest pilot (SIMD8).
     SimdI16Add,
-    /// Phase 118: lane-wise `i16x8` sub/mul guest pilot (SIMD8).
+    /// lane-wise `i16x8` sub/mul guest pilot (SIMD8).
     SimdI16Sub,
     SimdI16Mul,
-    /// Phase 118: lane-wise `i8x16` add/sub guest pilot (SIMD16).
+    /// lane-wise `i8x16` add/sub guest pilot (SIMD16).
     SimdI8Add,
     SimdI8Sub,
-    /// Phase 119: lane-wise `i8x16` mul guest pilot (SIMD16).
+    /// lane-wise `i8x16` mul guest pilot (SIMD16).
     SimdI8Mul,
-    /// Phase 120: lane-wise `i8x16` and guest pilot (SIMD16 logic/shift tail).
+    /// lane-wise `i8x16` and guest pilot (SIMD16 logic/shift tail).
     SimdI8And,
-    /// Phase 121: lane-wise `i8x16` shl guest pilot (SIMD16 shift lane MVP).
+    /// lane-wise `i8x16` shl guest pilot (SIMD16 shift lane MVP).
     SimdI8Shl,
-    /// Phase 121: lane-wise `i8x16` shr guest pilot (SIMD16 shift lane MVP).
+    /// lane-wise `i8x16` shr guest pilot (SIMD16 shift lane MVP).
     SimdI8Shr,
-    /// Phase 122: lane-wise `i8x16` or guest pilot (SIMD16 logic-or-xor MVP).
+    /// lane-wise `i8x16` or guest pilot (SIMD16 logic-or-xor MVP).
     SimdI8Or,
-    /// Phase 122: lane-wise `i8x16` xor guest pilot (SIMD16 logic-or-xor MVP).
+    /// lane-wise `i8x16` xor guest pilot (SIMD16 logic-or-xor MVP).
     SimdI8Xor,
-    /// Phase 123: lane-wise `i8x16` not guest pilot (SIMD16 logic-not MVP).
+    /// lane-wise `i8x16` not guest pilot (SIMD16 logic-not MVP).
     SimdI8Not,
-    /// Phase 124: lane-wise `i8x16` min guest pilot (SIMD16 lane-min-max MVP).
+    /// lane-wise `i8x16` min guest pilot (SIMD16 lane-min-max MVP).
     SimdI8Min,
-    /// Phase 124: lane-wise `i8x16` max guest pilot (SIMD16 lane-min-max MVP).
+    /// lane-wise `i8x16` max guest pilot (SIMD16 lane-min-max MVP).
     SimdI8Max,
-    /// Phase 130: lane-wise `i8x16` unsigned min guest pilot (SIMD16 unsigned-min-max MVP).
+    /// lane-wise `i8x16` unsigned min guest pilot (SIMD16 unsigned-min-max MVP).
     SimdI8UMin,
-    /// Phase 130: lane-wise `i8x16` unsigned max guest pilot (SIMD16 unsigned-min-max MVP).
+    /// lane-wise `i8x16` unsigned max guest pilot (SIMD16 unsigned-min-max MVP).
     SimdI8UMax,
-    /// Phase 131: lane-wise `i8x16` abs guest pilot (SIMD16 abs MVP).
+    /// lane-wise `i8x16` abs guest pilot (SIMD16 abs MVP).
     SimdI8Abs,
-    /// Phase 132: lane-wise `i8x16` neg guest pilot (SIMD16 neg MVP).
+    /// lane-wise `i8x16` neg guest pilot (SIMD16 neg MVP).
     SimdI8Neg,
-    /// Phase 125: `i8x16` extract lane guest pilot (SIMD16 lane-extract-replace MVP).
+    /// `i8x16` extract lane guest pilot (SIMD16 lane-extract-replace MVP).
     SimdI8Extract,
-    /// Phase 125: `i8x16` replace lane guest pilot (SIMD16 lane-extract-replace MVP).
+    /// `i8x16` replace lane guest pilot (SIMD16 lane-extract-replace MVP).
     SimdI8Replace,
-    /// Phase 126: lane-wise `i8x16` eq guest pilot (SIMD16 compare-lane MVP).
+    /// lane-wise `i8x16` eq guest pilot (SIMD16 compare-lane MVP).
     SimdI8Eq,
-    /// Phase 133: lane-wise `i8x16` ne guest pilot (SIMD16 ne MVP).
+    /// lane-wise `i8x16` ne guest pilot (SIMD16 ne MVP).
     SimdI8Ne,
-    /// Phase 134: lane-wise `i8x16` le guest pilot (SIMD16 le MVP).
+    /// lane-wise `i8x16` le guest pilot (SIMD16 le MVP).
     SimdI8Le,
-    /// Phase 135: lane-wise `i8x16` ge guest pilot (SIMD16 ge MVP).
+    /// lane-wise `i8x16` ge guest pilot (SIMD16 ge MVP).
     SimdI8Ge,
-    /// Phase 136: lane-wise `i8x16` avgr_u guest pilot (SIMD16 avgr_u MVP).
+    /// lane-wise `i8x16` avgr_u guest pilot (SIMD16 avgr_u MVP).
     SimdI8AvgrU,
-    /// Phase 137: lane-wise `i8x16` popcnt guest pilot (SIMD16 popcnt MVP).
+    /// lane-wise `i8x16` popcnt guest pilot (SIMD16 popcnt MVP).
     SimdI8Popcnt,
-    /// Phase 138: `i8x16` MSB bitmask guest pilot (SIMD16 bitmask MVP).
+    /// `i8x16` MSB bitmask guest pilot (SIMD16 bitmask MVP).
     SimdI8Bitmask,
-    /// Phase 139: `i8x16` all_true guest pilot (SIMD16 all_true MVP).
+    /// `i8x16` all_true guest pilot (SIMD16 all_true MVP).
     SimdI8AllTrue,
-    /// Phase 139: `v128.any_true` guest pilot (SIMD16 any_true MVP).
+    /// `v128.any_true` guest pilot (SIMD16 any_true MVP).
     SimdI8AnyTrue,
-    /// Phase 126: lane-wise `i8x16` lt guest pilot (SIMD16 compare-lane MVP).
+    /// lane-wise `i8x16` lt guest pilot (SIMD16 compare-lane MVP).
     SimdI8Lt,
-    /// Phase 126: lane-wise `i8x16` gt guest pilot (SIMD16 compare-lane MVP).
+    /// lane-wise `i8x16` gt guest pilot (SIMD16 compare-lane MVP).
     SimdI8Gt,
-    /// Phase 127: lane-wise `i8x16` signed saturating add guest pilot.
+    /// lane-wise `i8x16` signed saturating add guest pilot.
     SimdI8AddSat,
-    /// Phase 127: lane-wise `i8x16` signed saturating sub guest pilot.
+    /// lane-wise `i8x16` signed saturating sub guest pilot.
     SimdI8SubSat,
-    /// Phase 128: fixed-mode `i8x16` shuffle MVP (mode 0=reverse, 1=swap pairs).
+    /// fixed-mode `i8x16` shuffle MVP (mode 0=reverse, 1=swap pairs).
     SimdI8Shuffle {
         mode: i32,
     },
-    /// Phase 117: lane-wise `i64x2` add guest pilot.
+    /// lane-wise `i64x2` add guest pilot.
     SimdI64Add,
-    /// Phase 115: guest horizontal reduceAdd (extract lanes + add).
+    /// guest horizontal reduceAdd (extract lanes + add).
     SimdReduceAdd {
         lanes: u8,
         element: u8,
@@ -235,13 +235,13 @@ pub enum MirOp {
     SetBuild(u32),
     ObjectGet,
     ObjectSet,
-    /// Phase 75: mark-sweep + compact unified heap (mir-run / WASM / Native tier-2E).
+    /// mark-sweep + compact unified heap (mir-run / WASM / Native tier-2E).
     HeapCompact,
     ArrayGet,
     ArraySet,
     ValueEq,
     ValueNe,
-    /// Phase 16: opaque `==` via CallWitness codegen path.
+    /// opaque `==` via CallWitness codegen path.
     OpaqueValueEq,
     RefEq,
     RefNe,
@@ -255,9 +255,9 @@ pub enum MirOp {
     ReturnErr,
     TaskSpawn(SmolStr),
     TaskJoin,
-    /// Phase 135: `super.init(...)` on existing subclass `self` (parity with codegen `CallSuper`).
+    /// `super.init(...)` on existing subclass `self` (parity with codegen `CallSuper`).
     CallSuper(SmolStr),
-    /// Phase 68: homogeneous array sort via Comparable witness compare loop.
+    /// homogeneous array sort via Comparable witness compare loop.
     ArrSorted,
     /// Integer narrowing / numeric conversion (`Int` → `Int8`, etc.).
     NumericCast {
@@ -277,172 +277,172 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             | MirOp::ConstBool(_)
             | MirOp::ConstNil
             | MirOp::LoadLocal(_)
-            // C-3co: LoadGlobal Δ=(0,1) like LoadLocal (VM push; track-through).
+            // LoadGlobal Δ=(0,1) like LoadLocal (VM push; track-through).
             | MirOp::LoadGlobal(_)
             | MirOp::StoreLocal(_)
-            // C-3cp: StoreGlobal Δ=(1,0) like StoreLocal (VM pop; track-through).
-            // Empty-stack underflow reuses MIR063 (C-3d special-case; ≠ MIR004).
+            // StoreGlobal Δ=(1,0) like StoreLocal (VM pop; track-through).
+            // Empty-stack underflow reuses MIR063 (stack special-case; ≠ MIR004).
             | MirOp::StoreGlobal(_)
-            // C-3cq: Pop Δ=(1,0) like StoreLocal (VM discard; track-through).
-            // Empty-stack underflow reuses MIR024 (C-3d special-case; ≠ MIR004).
+            // Pop Δ=(1,0) like StoreLocal (VM discard; track-through).
+            // Empty-stack underflow reuses MIR024 (stack special-case; ≠ MIR004).
             | MirOp::Pop
-            // C-3ec: Throw Δ=(1,0) like StoreLocal/Pop (VM pop error; track-through).
-            // Empty-stack underflow reuses MIR070 (C-3d special-case; ≠ MIR004). ≠ MIR009.
+            // Throw Δ=(1,0) like StoreLocal/Pop (VM pop error; track-through).
+            // Empty-stack underflow reuses MIR070 (stack special-case; ≠ MIR004). ≠ MIR009.
             | MirOp::Throw
-            // C-3ed: ReturnErr Δ=(1,0) like StoreLocal/Pop/Throw (VM pop error; track-through).
-            // Empty-stack underflow reuses MIR071 (C-3d special-case; ≠ MIR004). ≠ MIR009.
+            // ReturnErr Δ=(1,0) like StoreLocal/Pop/Throw (VM pop error; track-through).
+            // Empty-stack underflow reuses MIR071 (stack special-case; ≠ MIR004). ≠ MIR009.
             | MirOp::ReturnErr
-            // C-3cr: Dup Δ=(1,2) (VM peek/copy; track-through).
-            // Empty-stack underflow reuses MIR032 (C-3d special-case; ≠ MIR004).
+            // Dup Δ=(1,2) (VM peek/copy; track-through).
+            // Empty-stack underflow reuses MIR032 (stack special-case; ≠ MIR004).
             | MirOp::Dup
-            // C-3cs: ToStr Δ=(1,1) like Print (VM to_string; track-through).
-            // Empty-stack underflow reuses MIR033 (C-3d special-case; ≠ MIR004).
+            // ToStr Δ=(1,1) like Print (VM to_string; track-through).
+            // Empty-stack underflow reuses MIR033 (stack special-case; ≠ MIR004).
             | MirOp::ToStr
-            // C-3ct: Not Δ=(1,1) like Print/ToStr (VM BoolNot; track-through).
-            // Empty-stack underflow reuses MIR034 (C-3d special-case; ≠ MIR004).
+            // Not Δ=(1,1) like Print/ToStr (VM BoolNot; track-through).
+            // Empty-stack underflow reuses MIR034 (stack special-case; ≠ MIR004).
             | MirOp::Not
-            // C-3cu: Neg Δ=(1,1) like Print/ToStr/Not (VM NumericNeg; track-through).
-            // Empty-stack underflow reuses MIR035 (C-3d special-case; ≠ MIR004).
+            // Neg Δ=(1,1) like Print/ToStr/Not (VM NumericNeg; track-through).
+            // Empty-stack underflow reuses MIR035 (stack special-case; ≠ MIR004).
             | MirOp::Neg { .. }
-            // C-3cv: BitNot Δ=(1,1) like Print/ToStr/Not/Neg (VM NumericBitNot; track-through).
-            // Empty-stack underflow reuses MIR036 (C-3d special-case; ≠ MIR004).
+            // BitNot Δ=(1,1) like Print/ToStr/Not/Neg (VM NumericBitNot; track-through).
+            // Empty-stack underflow reuses MIR036 (stack special-case; ≠ MIR004).
             | MirOp::BitNot { .. }
-            // C-3cw: NumericCast Δ=(1,1) like Print/ToStr/Not/Neg/BitNot (VM cast; track-through).
-            // Empty-stack underflow reuses MIR037 (C-3d special-case; ≠ MIR004).
+            // NumericCast Δ=(1,1) like Print/ToStr/Not/Neg/BitNot (VM cast; track-through).
+            // Empty-stack underflow reuses MIR037 (stack special-case; ≠ MIR004).
             | MirOp::NumericCast { .. }
             | MirOp::Add { .. }
             | MirOp::Sub { .. }
             | MirOp::Mul { .. }
             | MirOp::Div { .. }
-            // C-3cx: Mod Δ=(2,1) like Add (VM NumericMod; track-through).
-            // Empty-stack underflow reuses MIR044 (C-3d special-case; ≠ MIR004).
+            // Mod Δ=(2,1) like Add (VM NumericMod; track-through).
+            // Empty-stack underflow reuses MIR044 (stack special-case; ≠ MIR004).
             | MirOp::Mod { .. }
-            // C-3cy: Eq Δ=(2,1) like Add/Mod (VM Eq; track-through).
-            // Empty-stack underflow reuses MIR045 (C-3d special-case; ≠ MIR004).
+            // Eq Δ=(2,1) like Add/Mod (VM Eq; track-through).
+            // Empty-stack underflow reuses MIR045 (stack special-case; ≠ MIR004).
             | MirOp::Eq
-            // C-3cz: Ne Δ=(2,1) like Add/Mod/Eq (VM Ne; track-through).
-            // Empty-stack underflow reuses MIR046 (C-3d special-case; ≠ MIR004).
+            // Ne Δ=(2,1) like Add/Mod/Eq (VM Ne; track-through).
+            // Empty-stack underflow reuses MIR046 (stack special-case; ≠ MIR004).
             | MirOp::Ne
-            // C-3da: Lt Δ=(2,1) like Add/Mod/Eq/Ne (VM Lt; track-through).
-            // Empty-stack underflow reuses MIR047 (C-3d special-case; ≠ MIR004).
+            // Lt Δ=(2,1) like Add/Mod/Eq/Ne (VM Lt; track-through).
+            // Empty-stack underflow reuses MIR047 (stack special-case; ≠ MIR004).
             | MirOp::Lt { .. }
-            // C-3db: Le Δ=(2,1) like Add/Mod/Eq/Ne/Lt (VM Le; track-through).
-            // Empty-stack underflow reuses MIR048 (C-3d special-case; ≠ MIR004).
+            // Le Δ=(2,1) like Add/Mod/Eq/Ne/Lt (VM Le; track-through).
+            // Empty-stack underflow reuses MIR048 (stack special-case; ≠ MIR004).
             | MirOp::Le { .. }
-            // C-3dc: Gt Δ=(2,1) like Add/Mod/Eq/Ne/Lt/Le (VM Gt; track-through).
-            // Empty-stack underflow reuses MIR049 (C-3d special-case; ≠ MIR004).
+            // Gt Δ=(2,1) like Add/Mod/Eq/Ne/Lt/Le (VM Gt; track-through).
+            // Empty-stack underflow reuses MIR049 (stack special-case; ≠ MIR004).
             | MirOp::Gt { .. }
-            // C-3dd: Ge Δ=(2,1) like Add/Mod/Eq/Ne/Lt/Le/Gt (VM Ge; track-through).
-            // Empty-stack underflow reuses MIR050 (C-3d special-case; ≠ MIR004).
+            // Ge Δ=(2,1) like Add/Mod/Eq/Ne/Lt/Le/Gt (VM Ge; track-through).
+            // Empty-stack underflow reuses MIR050 (stack special-case; ≠ MIR004).
             | MirOp::Ge { .. }
-            // C-3de: And Δ=(2,1) like Add/Mod/…/Ge (VM And; track-through).
-            // Empty-stack underflow reuses MIR051 (C-3d special-case; ≠ MIR004).
+            // And Δ=(2,1) like Add/Mod/…/Ge (VM And; track-through).
+            // Empty-stack underflow reuses MIR051 (stack special-case; ≠ MIR004).
             | MirOp::And
-            // C-3df: Or Δ=(2,1) like Add/Mod/…/And (VM Or; track-through).
-            // Empty-stack underflow reuses MIR052 (C-3d special-case; ≠ MIR004).
+            // Or Δ=(2,1) like Add/Mod/…/And (VM Or; track-through).
+            // Empty-stack underflow reuses MIR052 (stack special-case; ≠ MIR004).
             | MirOp::Or
-            // C-3dg: ConcatStr Δ=(2,1) like Add/Mod/…/Or (VM ConcatStr; track-through).
-            // Empty-stack underflow reuses MIR053 (C-3d special-case; ≠ MIR004).
+            // ConcatStr Δ=(2,1) like Add/Mod/…/Or (VM ConcatStr; track-through).
+            // Empty-stack underflow reuses MIR053 (stack special-case; ≠ MIR004).
             | MirOp::ConcatStr
-            // C-3dh: ValueEq Δ=(2,1) like Add/Mod/…/ConcatStr (VM ValueEq; track-through).
-            // Empty-stack underflow reuses MIR054 (C-3d special-case; ≠ MIR004).
+            // ValueEq Δ=(2,1) like Add/Mod/…/ConcatStr (VM ValueEq; track-through).
+            // Empty-stack underflow reuses MIR054 (stack special-case; ≠ MIR004).
             | MirOp::ValueEq
-            // C-3di: ValueNe Δ=(2,1) like Add/Mod/…/ValueEq (VM ValueNe; track-through).
-            // Empty-stack underflow reuses MIR055 (C-3d special-case; ≠ MIR004).
+            // ValueNe Δ=(2,1) like Add/Mod/…/ValueEq (VM ValueNe; track-through).
+            // Empty-stack underflow reuses MIR055 (stack special-case; ≠ MIR004).
             | MirOp::ValueNe
-            // C-3dj: RefEq Δ=(2,1) like Add/Mod/…/ValueNe (VM RefEq; track-through).
-            // Empty-stack underflow reuses MIR056 (C-3d special-case; ≠ MIR004).
+            // RefEq Δ=(2,1) like Add/Mod/…/ValueNe (VM RefEq; track-through).
+            // Empty-stack underflow reuses MIR056 (stack special-case; ≠ MIR004).
             | MirOp::RefEq
-            // C-3dk: RefNe Δ=(2,1) like Add/Mod/…/RefEq (VM RefNe; track-through).
-            // Empty-stack underflow reuses MIR057 (C-3d special-case; ≠ MIR004).
+            // RefNe Δ=(2,1) like Add/Mod/…/RefEq (VM RefNe; track-through).
+            // Empty-stack underflow reuses MIR057 (stack special-case; ≠ MIR004).
             | MirOp::RefNe
-            // C-3dl: ArrayGet Δ=(2,1) like Add/Mod/…/RefNe (VM ArrayGet; track-through).
-            // Empty-stack underflow reuses MIR058 (C-3d special-case; ≠ MIR004).
+            // ArrayGet Δ=(2,1) like Add/Mod/…/RefNe (VM ArrayGet; track-through).
+            // Empty-stack underflow reuses MIR058 (stack special-case; ≠ MIR004).
             | MirOp::ArrayGet
-            // C-3dm: ObjectGet Δ=(2,1) like Add/Mod/…/ArrayGet (VM ObjectGet; track-through).
-            // Empty-stack underflow reuses MIR059 (C-3d special-case; ≠ MIR004).
+            // ObjectGet Δ=(2,1) like Add/Mod/…/ArrayGet (VM ObjectGet; track-through).
+            // Empty-stack underflow reuses MIR059 (stack special-case; ≠ MIR004).
             | MirOp::ObjectGet
-            // C-3dn: OpaqueValueEq Δ=(2,1) like Add/Mod/…/ObjectGet (MIR OpaqueValueEq; track-through).
-            // Empty-stack underflow reuses MIR062 (C-3d special-case; ≠ MIR004).
+            // OpaqueValueEq Δ=(2,1) like Add/Mod/…/ObjectGet (MIR OpaqueValueEq; track-through).
+            // Empty-stack underflow reuses MIR062 (stack special-case; ≠ MIR004).
             | MirOp::OpaqueValueEq
-            // C-3do: BitAnd Δ=(2,1) like Add/Mod/…/OpaqueValueEq (VM BitAnd; track-through).
-            // Empty-stack underflow reuses MIR039 (C-3d special-case; ≠ MIR004).
+            // BitAnd Δ=(2,1) like Add/Mod/…/OpaqueValueEq (VM BitAnd; track-through).
+            // Empty-stack underflow reuses MIR039 (stack special-case; ≠ MIR004).
             | MirOp::BitAnd { .. }
-            // C-3dp: BitOr Δ=(2,1) like Add/Mod/…/BitAnd (VM BitOr; track-through).
-            // Empty-stack underflow reuses MIR040 (C-3d special-case; ≠ MIR004).
+            // BitOr Δ=(2,1) like Add/Mod/…/BitAnd (VM BitOr; track-through).
+            // Empty-stack underflow reuses MIR040 (stack special-case; ≠ MIR004).
             | MirOp::BitOr { .. }
-            // C-3dq: BitXor Δ=(2,1) like Add/Mod/…/BitOr (VM BitXor; track-through).
-            // Empty-stack underflow reuses MIR041 (C-3d special-case; ≠ MIR004).
+            // BitXor Δ=(2,1) like Add/Mod/…/BitOr (VM BitXor; track-through).
+            // Empty-stack underflow reuses MIR041 (stack special-case; ≠ MIR004).
             | MirOp::BitXor { .. }
-            // C-3dr: Shl Δ=(2,1) like Add/Mod/…/BitXor (VM Shl; track-through).
-            // Empty-stack underflow reuses MIR042 (C-3d special-case; ≠ MIR004).
+            // Shl Δ=(2,1) like Add/Mod/…/BitXor (VM Shl; track-through).
+            // Empty-stack underflow reuses MIR042 (stack special-case; ≠ MIR004).
             | MirOp::Shl { .. }
-            // C-3ds: Shr Δ=(2,1) like Add/Mod/…/Shl (VM Shr; track-through).
-            // Empty-stack underflow reuses MIR043 (C-3d special-case; ≠ MIR004).
+            // Shr Δ=(2,1) like Add/Mod/…/Shl (VM Shr; track-through).
+            // Empty-stack underflow reuses MIR043 (stack special-case; ≠ MIR004).
             | MirOp::Shr { .. }
-            // C-3dt: ArraySet Δ=(3,1) (VM ArraySet; track-through; ≠ (2,1) ladder).
-            // Empty-stack underflow reuses MIR060 (C-3d special-case; ≠ MIR004).
+            // ArraySet Δ=(3,1) (VM ArraySet; track-through; ≠ (2,1) ladder).
+            // Empty-stack underflow reuses MIR060 (stack special-case; ≠ MIR004).
             | MirOp::ArraySet
-            // C-3du: ObjectSet Δ=(3,1) (VM ObjectSet; track-through; ≠ (2,1) ladder).
-            // Empty-stack underflow reuses MIR061 (C-3d special-case; ≠ MIR004).
+            // ObjectSet Δ=(3,1) (VM ObjectSet; track-through; ≠ (2,1) ladder).
+            // Empty-stack underflow reuses MIR061 (stack special-case; ≠ MIR004).
             | MirOp::ObjectSet
-            // C-3dv: ArrSorted Δ=(1,1) like Print/ToStr/…/NumericCast (VM ArrSorted; track-through).
-            // Empty-stack underflow reuses MIR064 (C-3d special-case; ≠ MIR004).
+            // ArrSorted Δ=(1,1) like Print/ToStr/…/NumericCast (VM ArrSorted; track-through).
+            // Empty-stack underflow reuses MIR064 (stack special-case; ≠ MIR004).
             | MirOp::ArrSorted
-            // C-3dw: MakeIterator Δ=(1,1) like Print/ToStr/…/ArrSorted (VM MakeIterator; track-through).
-            // Empty-stack underflow reuses MIR067 (C-3d special-case; ≠ MIR004).
+            // MakeIterator Δ=(1,1) like Print/ToStr/…/ArrSorted (VM MakeIterator; track-through).
+            // Empty-stack underflow reuses MIR067 (stack special-case; ≠ MIR004).
             | MirOp::MakeIterator
-            // C-3dx: ActorRegister Δ=(1,1) like Print/ToStr/…/MakeIterator (VM ActorRegister; track-through).
-            // Empty-stack underflow reuses MIR066 (C-3d special-case; ≠ MIR004).
+            // ActorRegister Δ=(1,1) like Print/ToStr/…/MakeIterator (VM ActorRegister; track-through).
+            // Empty-stack underflow reuses MIR066 (stack special-case; ≠ MIR004).
             | MirOp::ActorRegister
-            // C-3dy: TaskJoin Δ=(1,1) like Print/ToStr/…/ActorRegister (VM TaskJoin; track-through).
-            // Empty-stack underflow reuses MIR068 (C-3d special-case; ≠ MIR004).
+            // TaskJoin Δ=(1,1) like Print/ToStr/…/ActorRegister (VM TaskJoin; track-through).
+            // Empty-stack underflow reuses MIR068 (stack special-case; ≠ MIR004).
             | MirOp::TaskJoin
-            // C-3dz: AwaitSuspend Δ=(1,1) like Print/ToStr/…/TaskJoin (VM AwaitSuspend; track-through).
-            // Empty-stack underflow reuses MIR069 (C-3d special-case; ≠ MIR004). ≠ MIR015 resume_fn OOB.
+            // AwaitSuspend Δ=(1,1) like Print/ToStr/…/TaskJoin (VM AwaitSuspend; track-through).
+            // Empty-stack underflow reuses MIR069 (stack special-case; ≠ MIR004). ≠ MIR015 resume_fn OOB.
             | MirOp::AwaitSuspend { .. }
-            // C-3ea: IteratorNext Δ=(1,1) like Print/ToStr/…/AwaitSuspend (nominal; ≠ VM success +3).
-            // Empty-stack underflow reuses MIR076 (C-3d special-case; ≠ MIR004).
+            // IteratorNext Δ=(1,1) like Print/ToStr/…/AwaitSuspend (nominal; ≠ VM success +3).
+            // Empty-stack underflow reuses MIR076 (stack special-case; ≠ MIR004).
             | MirOp::IteratorNext
-            // C-3eb: CallClosure Δ=(1,1) like Print/ToStr/…/IteratorNext (nominal; ≠ VM (1+n,1) full arity).
-            // Empty-stack underflow reuses MIR079 (C-3d special-case; ≠ MIR004).
+            // CallClosure Δ=(1,1) like Print/ToStr/…/IteratorNext (nominal; ≠ VM (1+n,1) full arity).
+            // Empty-stack underflow reuses MIR079 (stack special-case; ≠ MIR004).
             | MirOp::CallClosure
             | MirOp::Print
             | MirOp::Jump(_)
-            // C-3ck: AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).
+            // AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).
             | MirOp::AwaitPoll
             | MirOp::JumpIfFalse(_)
-            // C-3ee: JumpIfNil Δ=(1,0) like JumpIfFalse (conservative pop; track-through).
-            // Empty-stack underflow reuses MIR074 (C-3d special-case; ≠ MIR004).
+            // JumpIfNil Δ=(1,0) like JumpIfFalse (conservative pop; track-through).
+            // Empty-stack underflow reuses MIR074 (stack special-case; ≠ MIR004).
             // ≠ MIR007 tag / path-sensitive JumpIfNil height / VM non-nil leave-stack.
             | MirOp::JumpIfNil(_)
             | MirOp::Call(_)
-            // C-3ef: ActorCall Δ=(n,1) like Call (VM actor invoke; track-through).
-            // Empty/underflow reuses MIR075 (C-3d special-case; ≠ MIR004). ≠ MIR016.
+            // ActorCall Δ=(n,1) like Call (VM actor invoke; track-through).
+            // Empty/underflow reuses MIR075 (stack special-case; ≠ MIR004). ≠ MIR016.
             | MirOp::ActorCall(_)
-            // C-3eg: ActorSend Δ=(n,1) like Call/ActorCall (VM actor send; track-through).
-            // Empty/underflow reuses MIR072 (C-3d special-case; ≠ MIR004). ≠ MIR016.
+            // ActorSend Δ=(n,1) like Call/ActorCall (VM actor send; track-through).
+            // Empty/underflow reuses MIR072 (stack special-case; ≠ MIR004). ≠ MIR016.
             | MirOp::ActorSend(_)
-            // C-3eh: TaskSpawn Δ=(n,1) like Call/ActorCall/ActorSend (VM task spawn; track-through).
-            // Empty/underflow reuses MIR073 (C-3d special-case; ≠ MIR004). ≠ MIR016.
+            // TaskSpawn Δ=(n,1) like Call/ActorCall/ActorSend (VM task spawn; track-through).
+            // Empty/underflow reuses MIR073 (stack special-case; ≠ MIR004). ≠ MIR016.
             | MirOp::TaskSpawn(_)
-            // C-3ei: CallSuper Δ=(n,1) like Call/…/TaskSpawn (nominal via callees; track-through).
-            // Empty/underflow reuses MIR078 (C-3d special-case; ≠ MIR004). ≠ MIR016.
+            // CallSuper Δ=(n,1) like Call/…/TaskSpawn (nominal via callees; track-through).
+            // Empty/underflow reuses MIR078 (stack special-case; ≠ MIR004). ≠ MIR016.
             // ≠ _init self+args path / true implicit CallSuper.
             | MirOp::CallSuper(_)
-            // C-3ej: CallWitness Δ=(n,1) via method index (functions[method].param_count; track-through).
-            // Empty/underflow reuses MIR077 (C-3d special-case; ≠ MIR004). ≠ MIR015 index OOB.
+            // CallWitness Δ=(n,1) via method index (functions[method].param_count; track-through).
+            // Empty/underflow reuses MIR077 (stack special-case; ≠ MIR004). ≠ MIR015 index OOB.
             // ≠ full witness arity semantics.
             | MirOp::CallWitness(_, _)
-            // C-3ek: CallIndirect Δ=(n+1,1) via immediate n (fn-idx + n args; track-through).
-            // Empty/underflow reuses MIR065 (C-3d special-case; ≠ MIR004). ≠ full arity / ObjectGet→fn.
+            // CallIndirect Δ=(n+1,1) via immediate n (fn-idx + n args; track-through).
+            // Empty/underflow reuses MIR065 (stack special-case; ≠ MIR004). ≠ full arity / ObjectGet→fn.
             | MirOp::CallIndirect(_)
-            // C-3el: MakeClosure Δ=(cap,1) via immediate cap (track-through).
-            // Empty/underflow reuses MIR038 (C-3d special-case; ≠ MIR004). ≠ MIR016 name resolve.
+            // MakeClosure Δ=(cap,1) via immediate cap (track-through).
+            // Empty/underflow reuses MIR038 (stack special-case; ≠ MIR004). ≠ MIR016 name resolve.
             // ≠ CallClosure full arity.
             | MirOp::MakeClosure(_, _)
-            // C-3em: Array/Dict/SetBuild Δ via immediates (track-through).
-            // Empty/underflow reuses MIR017 (C-3d special-case; ≠ MIR004). Align C-3q.
+            // Array/Dict/SetBuild Δ via immediates (track-through).
+            // Empty/underflow reuses MIR017 (stack special-case; ≠ MIR004). Align build-immediate track-through.
             | MirOp::ArrayBuild(_)
             | MirOp::DictBuild(_)
             | MirOp::SetBuild(_)
@@ -481,13 +481,13 @@ pub struct MirFunction {
     /// Debug: static types for local slots.
     #[serde(default)]
     pub local_types: Vec<SmolStr>,
-    /// Phase 135: PC of first init body stmt (after dict/vtable setup) for `CallSuper` on `_init`.
+    /// PC of first init body stmt (after dict/vtable setup) for `CallSuper` on `_init`.
     #[serde(default)]
     pub init_body_pc: u32,
-    /// Phase 135: PC of MutRefCell wrap epilogue (super init stops here).
+    /// PC of MutRefCell wrap epilogue (super init stops here).
     #[serde(default)]
     pub init_wrap_pc: u32,
-    /// C-3j: optional owner [`ModuleId`] (= index into [`MirModule::module_names`]).
+    /// optional owner [`ModuleId`] (= index into [`MirModule:module_names`]).
     /// `None` = unset (stdlib merge / single-file / legacy OK). ≠ full DefId graph.
     #[serde(default)]
     pub owner_module: Option<u32>,
@@ -502,12 +502,12 @@ pub struct MirModule {
     /// ≠ language-level `Module.exports` auto-discovery.
     #[serde(default)]
     pub aot_export_roots: Vec<SmolStr>,
-    /// C-3h: ordered module identity names (typically path stems from ModuleGraph.order).
+    /// ordered module identity names (typically path stems from ModuleGraph.order).
     /// Empty ⇒ single-file / no graph populate (MirModIndex empty is OK).
     /// ≠ DefId · ≠ Call(ModuleId) IR · ≠ AST `Module.name` (often `"main"`).
     #[serde(default)]
     pub module_names: Vec<SmolStr>,
-    /// C-3l: declared global slot bound (`VarGlobal` count at lower).
+    /// declared global slot bound (`VarGlobal` count at lower).
     /// `LoadGlobal`/`StoreGlobal` must use `i < global_count`. Default 0 = no globals /
     /// legacy OK until populate. ≠ global name table · ≠ cross-module remap.
     #[serde(default)]
@@ -517,7 +517,7 @@ pub struct MirModule {
 /// Borrow [`MirModule::aot_export_roots`] as `&str` refs for emit/compact helpers.
 ///
 /// Also keeps functions whose names appear as `ConstStr` (e.g. `Http.serve(..., "hnHandle")`
-/// / GUI click handlers) so empty-runtime AOT still `register_native_fn` them.
+/// GUI click handlers) so empty-runtime AOT still `register_native_fn` them.
 pub fn mir_module_aot_export_root_refs(module: &MirModule) -> Vec<&str> {
     let mut roots: Vec<&str> = module.aot_export_roots.iter().map(|s| s.as_str()).collect();
     let name_set: std::collections::HashSet<&str> =

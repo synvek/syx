@@ -1,4 +1,4 @@
-//! C-3s: thin MIR aot_export_roots name-resolve floor (fail-closed).
+//! Thin MIR aot_export_roots name-resolve floor (fail-closed).
 //! Not AOT shake rewrite · Not export GA / auto-discovery · Not ConstFnIndex.
 //!
 //! Floor rules (MIR019):
@@ -16,7 +16,7 @@ fn export_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
     )
 }
 
-/// C-3s thin floor: non-empty `aot_export_roots` must resolve to `functions[].name`; else MIR019.
+/// Thin floor: non-empty `aot_export_roots` must resolve to `functions[].name`; else MIR019.
 pub fn verify_mir_aot_export_floor(module: &MirModule) -> SyxResult<()> {
     if module.aot_export_roots.is_empty() {
         return Ok(());

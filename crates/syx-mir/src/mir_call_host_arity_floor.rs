@@ -1,6 +1,6 @@
-//! C-3ce: thin MIR CallHost arity stack-height floor (fail-closed).
+//! Thin MIR CallHost arity stack-height floor (fail-closed).
 //! Not a change to `is_suite1_pilot_mir_op` · Not MIR004 expand · Not CallIndirect/CallClosure
-//! · Not full HostFn arity GA · Not ConstFnIndex (R-33) · Not C-3m index resolve (MIR013).
+//! · Not full HostFn arity GA · Not ConstFnIndex (R-33) · Not CallHost index resolve (MIR013).
 //!
 //! Floor rules (MIR081):
 //! - track suite1/pilot ops **plus** `CallHost`
@@ -226,7 +226,7 @@ fn param_counts_by_index<'a>(functions: &[&'a MirFunction]) -> Vec<u32> {
     functions.iter().map(|f| f.param_count).collect()
 }
 
-/// C-3ce thin floor: CallHost (+pilot) stack height via pilot `host_fn_arity`; underflow → MIR081.
+/// Thin floor: CallHost (+pilot) stack height via pilot `host_fn_arity`; underflow → MIR081.
 pub fn verify_mir_call_host_arity_floor(module: &MirModule) -> SyxResult<()> {
     verify_mir_call_host_arity_floor_functions(module.functions.iter())
 }

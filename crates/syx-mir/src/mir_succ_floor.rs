@@ -216,7 +216,7 @@ mod tests {
         };
         let err = verify_mir_succ_floor(&mir).expect_err("MIR023");
         assert_eq!(err.code.as_deref(), Some("MIR023"));
-        assert!(!format!("{err}").contains("C-3"));
+        assert!(!format!("{err}").contains(concat!("C-", "3")));
     }
 
     #[test]

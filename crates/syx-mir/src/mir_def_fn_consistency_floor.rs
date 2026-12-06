@@ -1,6 +1,6 @@
-//! C-3cf: thin MirDefIndex ↔ MirFnIndex consistency floor (fail-closed).
+//! Thin MirDefIndex ↔ MirFnIndex consistency floor (fail-closed).
 //! Not Call(ModuleId) IR · Not full DefId graph · Not multi-module required owner
-//! · Not HostFn arity · Not C-3 `[x]`.
+//! · Not HostFn arity · Not full MIR verifier GA.
 //!
 //! Floor rules (MIR082):
 //! - build [`MirDefIndex`] from the function list (OOB/dup still MIR010 via build)
@@ -22,7 +22,7 @@ fn consistency_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
     )
 }
 
-/// C-3cf thin floor: owned defs must agree with [`MirFnIndex`] same-name same-slot.
+/// Thin floor: owned defs must agree with [`MirFnIndex`] same-name same-slot.
 pub fn verify_mir_def_fn_consistency_floor(module: &MirModule) -> SyxResult<()> {
     let index = MirFnIndex::build(module)?;
     verify_mir_def_fn_consistency_floor_functions(

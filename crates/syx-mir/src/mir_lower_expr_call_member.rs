@@ -164,7 +164,7 @@ pub(crate) fn lower_expr_call_member(
                 );
                 return;
             }
-            // Phase 46: no HasherCombine fallback.
+            // no HasherCombine fallback.
             ctx.set_error_with_code(
                 Some("C020"),
                 format!(
@@ -317,7 +317,7 @@ pub(crate) fn lower_expr_call_member(
                 | HostFnId::SimdI64Add
         ) && args.len() == 2
         {
-            // Phase 127: pin operands at dest/dest+1 for SSA simd binop refill.
+            // pin operands at dest/dest+1 for SSA simd binop refill.
             lower_expr(&args[0].value, dest, ctx, block);
             if ctx.next_reg <= dest + 1 {
                 ctx.next_reg = dest + 2;
@@ -559,7 +559,7 @@ pub(crate) fn lower_expr_call_member(
             if lanes != 2 || inferred != syx_stdlib::NumericKind::I32.to_byte() {
                 element = inferred;
             }
-            // Phase 117: SIMD8 guest packs as i16x8.
+            // SIMD8 guest packs as i16x8.
             if lanes == 8 {
                 element = syx_stdlib::NumericKind::I16.to_byte();
             }
@@ -1153,7 +1153,7 @@ pub(crate) fn lower_expr_call_member(
                 lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
             }
             // R-47: instance twin of a static same-name method is `{Type}__{name}`.
-            // C-3a: same-staticness overloads use `{stem}__a{arity}` (callable may pre-advertise).
+            // same-staticness overloads use `{stem}__a{arity}` (callable may pre-advertise).
             let instance_twin = !is_type_name_call
                 && ctx
                     .module

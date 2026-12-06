@@ -68,7 +68,7 @@ pub(crate) fn lower_expr_unary(
         ctx.active_block = after_block;
         return;
     }
-    // Phase 127: fold `-literal` so ArrayBuild lane counts stay exact.
+    // fold `-literal` so ArrayBuild lane counts stay exact.
     if *op == UnaryOp::Neg {
         if let Expr::Literal {
             value: Literal::Integer { value, suffix },

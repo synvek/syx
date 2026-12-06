@@ -24,38 +24,13 @@ pub fn compute_cache_version_tag() -> String {
         "syx-cache-v1:{}:{}:{}",
         env!("CARGO_PKG_VERSION"),
         rustc_version_tag(),
-        heap_v100_phase128_track_c_wasm_digest()
+        cache_invalidation_tip_digest()
     )
 }
 
-/// Phase 131 Track A: Macro M21 decl-param subst MVP + Service DI v12 execution pointcut MVP.
-/// Phase 131 Track B: SynUI v8 (textArea/list Signal bind + spacer + Web/Mobile surface deepen).
-/// Phase 131 Track C: SIMD16 i8x16 abs MVP.
-/// Phase 131 Track D: farm hsm-digest-bound + dist peer-announce fanout.
-/// Phase 131 DX: audit 6050/3450, fill EXCLUDE, LSP semantic v33, driver CR370, stdlib 109.0 pin.
-/// Phase 130 Track A: Macro M20 token expr MVP + Service DI v11 pointcut-name MVP.
-/// Phase 130 Track B: SynUI v7 (image/scrollView + picker Signal bind + Web language surface MVP).
-/// Phase 130 Track C: SIMD16 i8x16 unsigned min/max MVP.
-/// Phase 130 Track D: farm hsm-sign-verify + dist peer-announce ack.
-/// Phase 130 DX: audit 5900/3400, fill EXCLUDE, LSP semantic v32, driver CR360, stdlib 108.0 pin.
-/// Phase 129 Track A: Macro M19 Codable L2 associated-enum + Service DI v10 bean-param autowire.
-/// Phase 129 Track B: SynUI v6 (textArea/list + progress Number bind + desktop layout GA).
-/// Phase 129 Track C: SIMD16 i8x16 load/store MVP.
-/// Phase 129 Track D: farm hsm-sign-bound + dist peer-announce sticky.
-/// Phase 129 DX: audit 5750/3350, fill EXCLUDE, LSP semantic v31, driver CR350, stdlib 107.0 pin.
-/// Phase 128 Track A: Macro M18 + Service DI v9 (lazy + cycle-proxy).
-/// Phase 128 Track B: SynUI v5 (toggle/radio bind + progress/picker + mobile unretire).
-/// Phase 128 Track D: farm hsm-ref-bound + dist sticky-multi-snapshot.
-/// Phase 128 DX: audit 5600/3300, fill EXCLUDE, LSP semantic v30, driver CR340, stdlib 106.0 pin.
-/// Phase 127 Track B: SynUI v4 (signal bind + desktop onClick wire + switch/radio).
-/// Phase 127 Track C: SIMD16 saturating add/sub MVP + inherited compare/extract.
-/// Phase 128 Track C: SIMD16 i8x16 shuffle MVP + inherited sat/compare.
-/// Phase 128 Track C (+ folded v97_b…v100_b): invalidation bytes preserved in tip order.
-/// Phase 128 Track C (+ folded v52…v97_a kept tips): invalidation bytes preserved in tip order.
-/// Phase 128 Track C (+ folded v104_dx/v106_dx/v110_a kept tips): invalidation bytes preserved in tip order.
-/// Phase 128 Track C (+ folded foundation×12): invalidation bytes preserved in tip order.
-/// Phase 128 Track C (+ folded track_l): invalidation bytes preserved in tip order.
-pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
+/// Cache invalidation tip digest. Historical invalidation tips are retained
+/// in tip byte order (stable labels; no per-window changelog wall).
+pub fn cache_invalidation_tip_digest() -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
     hasher.update(host_feature_tag().as_bytes());
@@ -76,9 +51,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"heap-v3-mir-run-slots:ManagedHeap+heap_collect+actor-roots");
     hasher.update(b"llvm-tier3-zero-exec-op-v1:tier2A-D-direct-rt-no-exec-op-ir");
     hasher.update(b"heap-v4-compact-relocate-v1:ManagedHeap+HeapSlot+compact_global");
-    hasher.update(b"inkwell-prod-ir-builder-v1:phase75-default-inkwell-text-opt-out");
+    hasher.update(b"inkwell-prod-ir-builder-v1:inv-tip-75-default-inkwell-text-opt-out");
     hasher.update(b"vm-heap-v5-slot-parity:ArrayBuild+HeapCompact+HeapSlot");
-    hasher.update(b"inkwell-crate-v2:phase76-ModuleBuilder-tier1-2A");
+    hasher.update(b"inkwell-crate-v2:inv-tip-76-ModuleBuilder-tier1-2A");
     hasher.update(b"cache-remote-push-v1:SYX_CACHE_REMOTE_PUSH+multi-node");
     hasher.update(b"inkwell-llvm-v3-real-module:tier-2B-D+HeapCompact");
     hasher.update(b"heap-v6-host-materialize:ArraySet+Dict+simd-store");
@@ -113,11 +88,11 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"dist-failover-v4:cross-continent-auto-failover");
     hasher.update(b"lock-v16-marketplace:publish_epoch+extension_signing_key");
     hasher.update(b"mono-witness-v2:disk-cache-mir-backfill");
-    hasher.update(b"stdlib-v1-host-table-extension:phase83-45-hosts");
+    hasher.update(b"stdlib-v1-host-table-extension:inv-tip-83-45-hosts");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
-    hasher.update(b"stdlib-parity-v1:phase84-four-end-host-matrix");
+    hasher.update(b"stdlib-parity-v1:inv-tip-84-four-end-host-matrix");
     hasher.update(b"grapheme-cluster-v1:unicode-segmentation-index");
     hasher.update(b"reflect-v2-metadata:no-fallback-witness");
     hasher.update(b"browser-tier2g-v1:stdlib-prelude-hard-run");
@@ -127,7 +102,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
-    hasher.update(b"stdlib-native-parity-v1:phase85-four-end-host-matrix");
+    hasher.update(b"stdlib-native-parity-v1:inv-tip-85-four-end-host-matrix");
     hasher.update(b"hof-closure-v1:sortBy-flatMap-execute-closure");
     hasher.update(b"reflect-lang-v1:reflect-self-type-metadata");
     hasher.update(b"net-v2-h2-compress:http2-gzip-zstd-accept-encoding");
@@ -327,7 +302,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"llvm-line-parity-v1:guidemo-main-stdout-line-equal");
     hasher.update(b"llvm-utf8-cstr-v1:byte-escape-not-codepoint");
     hasher.update(b"gui-visible-hard-v1:pixel-and-window-count-nonzero");
-    hasher.update(b"driver-gate-behavioral-v1:phase98-120-plus-40-compile-run");
+    hasher.update(b"driver-gate-behavioral-v1:inv-tip-98-120-plus-40-compile-run");
     hasher.update(b"mir-licm-stack-order-v1:no-const-hoist-call-args");
     hasher.update(b"llvm-gc-preamble-main-only-v1:nested-call-stack-preserve");
     for id in syx_stdlib::HostFnId::all() {
@@ -341,8 +316,8 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"farm-tcp-queue-v1:build-syx-3tcp-farm-and-queue");
     hasher.update(b"codable-l14-only-v1:no-l9-surface");
     hasher.update(b"audit-align-v1:ci-script-adr-1250-1850");
-    hasher.update(b"lsp-semantic-v1:phase99-12-plus-real");
-    hasher.update(b"driver-gate-cr50-v1:phase99-120-plus-50-compile-run");
+    hasher.update(b"lsp-semantic-v1:inv-tip-99-12-plus-real");
+    hasher.update(b"driver-gate-cr50-v1:inv-tip-99-120-plus-50-compile-run");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -354,8 +329,8 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"farm-tcp-frames-v1:get-put-hit");
     hasher.update(b"codable-l14-host-prune-v1:no-l5-l13-public");
     hasher.update(b"audit-align-v1:ci-script-adr-1400-1900");
-    hasher.update(b"lsp-semantic-v2:phase100-16-plus-real");
-    hasher.update(b"driver-gate-cr60-v1:phase100-compile-run");
+    hasher.update(b"lsp-semantic-v2:inv-tip-100-16-plus-real");
+    hasher.update(b"driver-gate-cr60-v1:inv-tip-100-compile-run");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -368,8 +343,8 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"codable-hostfn-prune-v2:no-l5-l13-enum");
     hasher.update(b"lang-deinit-auto-v1:scope-exit-call");
     hasher.update(b"audit-align-v1:ci-script-adr-1550-1950");
-    hasher.update(b"lsp-semantic-v3:phase101-18-plus-real");
-    hasher.update(b"driver-gate-cr70-v1:phase101-real-behavioral");
+    hasher.update(b"lsp-semantic-v3:inv-tip-101-18-plus-real");
+    hasher.update(b"driver-gate-cr70-v1:inv-tip-101-real-behavioral");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -382,8 +357,8 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"codable-host-body-prune-v1:no-l5-l13-impl");
     hasher.update(b"lang-deinit-arc-v1:refcount-zero-call");
     hasher.update(b"audit-align-v1:ci-script-adr-1700-2000");
-    hasher.update(b"lsp-semantic-v4:phase102-20-plus-real");
-    hasher.update(b"driver-gate-cr80-v1:phase102-real-behavioral");
+    hasher.update(b"lsp-semantic-v4:inv-tip-102-20-plus-real");
+    hasher.update(b"driver-gate-cr80-v1:inv-tip-102-real-behavioral");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -398,21 +373,21 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"select-await-interleave-v2:case-await-order");
     hasher.update(b"lang-deinit-weak-v1:weak-nil-on-drop");
     hasher.update(b"audit-align-v1:ci-script-adr-1850-2050");
-    hasher.update(b"lsp-semantic-v5:phase103-20-plus-real");
-    hasher.update(b"driver-gate-cr90-v1:phase103-real-behavioral");
+    hasher.update(b"lsp-semantic-v5:inv-tip-103-20-plus-real");
+    hasher.update(b"driver-gate-cr90-v1:inv-tip-103-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:81.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"gui-ttf-subset-v1:fontdue-cjk");
     hasher.update(b"gui-ime-preedit-v1:composition-draw");
-    hasher.update(b"gui-doctor-coverage-v1:phase105");
+    hasher.update(b"gui-doctor-coverage-v1:inv-tip-105");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"wasm-simd-full-v1:aot-ops-complete");
-    hasher.update(b"wasm-no-mir-exec-catchall-v1:phase105");
-    hasher.update(b"wasm-allowlist-empty-v1:phase104");
+    hasher.update(b"wasm-no-mir-exec-catchall-v1:inv-tip-105");
+    hasher.update(b"wasm-allowlist-empty-v1:inv-tip-104");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -431,24 +406,24 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2150-2150");
-    hasher.update(b"audit-exclude-probes-v1:phase105");
-    hasher.update(b"lsp-semantic-v7:phase105-24-plus-real");
-    hasher.update(b"driver-gate-cr110-v1:phase105-real-behavioral");
+    hasher.update(b"audit-exclude-probes-v1:inv-tip-105");
+    hasher.update(b"lsp-semantic-v7:inv-tip-105-24-plus-real");
+    hasher.update(b"driver-gate-cr110-v1:inv-tip-105-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:83.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"gui-ttf-expand-v1:cjk64-plus");
     hasher.update(b"gui-ime-highlight-v1:preedit-invert");
-    hasher.update(b"gui-doctor-cap-v1:phase106");
+    hasher.update(b"gui-doctor-cap-v1:inv-tip-106");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"wasm-simd-lt-shuffle-v1:aot-complete");
-    hasher.update(b"wasm-ga-no-mir-exec-env-v1:phase106");
+    hasher.update(b"wasm-ga-no-mir-exec-env-v1:inv-tip-106");
     hasher.update(b"wasm-simd-full-v1:aot-ops-complete");
-    hasher.update(b"wasm-no-mir-exec-catchall-v1:phase105");
-    hasher.update(b"wasm-allowlist-empty-v1:phase104");
+    hasher.update(b"wasm-no-mir-exec-catchall-v1:inv-tip-105");
+    hasher.update(b"wasm-allowlist-empty-v1:inv-tip-104");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -469,18 +444,18 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2300-2200");
-    hasher.update(b"audit-exclude-gate0-v1:phase106");
-    hasher.update(b"lsp-semantic-v8:phase106-24-plus-real");
-    hasher.update(b"driver-gate-cr120-v1:phase106-real-behavioral");
-    hasher.update(b"driver-gate-cr130-v1:phase107-real-behavioral");
+    hasher.update(b"audit-exclude-gate0-v1:inv-tip-106");
+    hasher.update(b"lsp-semantic-v8:inv-tip-106-24-plus-real");
+    hasher.update(b"driver-gate-cr120-v1:inv-tip-106-real-behavioral");
+    hasher.update(b"driver-gate-cr130-v1:inv-tip-107-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:84.0");
-    hasher.update(b"lsp-semantic-v9:phase107-24-plus-real");
+    hasher.update(b"lsp-semantic-v9:inv-tip-107-24-plus-real");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"gui-harfbuzz-v1:shape-mvp");
     hasher.update(b"gui-font-fallback-v1:system-cjk");
-    hasher.update(b"gui-doctor-real-v1:phase107");
+    hasher.update(b"gui-doctor-real-v1:inv-tip-107");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -492,7 +467,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"reflect-witness-honest-v1:no-synthesize");
     hasher.update(b"select-fair-v1:round-robin");
     hasher.update(b"select-mixed-unified-v1:tagged-array-poll");
-    // Historical Phase 107 surface tag retained for grep/invalidation continuity.
+    // Historical Inv tip 107 surface tag retained for grep/invalidation continuity.
     hasher.update(b"select-mixed-poll-v1:send-recv-array");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -503,16 +478,16 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2450-2250");
-    hasher.update(b"audit-exclude-fill-v1:phase107");
-    hasher.update(b"lsp-semantic-v9:phase107-24-plus-real");
-    hasher.update(b"driver-gate-cr130-v1:phase107-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-107");
+    hasher.update(b"lsp-semantic-v9:inv-tip-107-24-plus-real");
+    hasher.update(b"driver-gate-cr130-v1:inv-tip-107-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:85.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"gui-egui-mvp-v1:winit-softbuffer");
     hasher.update(b"gui-pump-reentrancy-v1:dirty-defer");
-    hasher.update(b"gui-doctor-egui-v1:phase108");
+    hasher.update(b"gui-doctor-egui-v1:inv-tip-108");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -526,16 +501,16 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     }
     hasher.update(b"farm-lease-ha-v2:process-isolated");
     hasher.update(b"dist-actor-mp-v2:no-inproc-fallback-ga");
-    // Phase 109 Track D seeds (cache v81 supersedes; keep present for soft gates).
+    // Inv tip 109 Track D seeds (cache v81 supersedes; keep present for soft gates).
     hasher.update(b"dist-region-anycast-v1:tcp-health");
     hasher.update(b"select-mixed-await-v1:interleave");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2600-2300");
-    hasher.update(b"audit-exclude-arith-v1:phase108");
-    hasher.update(b"lsp-semantic-v10:phase108-24-plus-real");
-    hasher.update(b"driver-gate-cr140-v1:phase108-real-behavioral");
+    hasher.update(b"audit-exclude-arith-v1:inv-tip-108");
+    hasher.update(b"lsp-semantic-v10:inv-tip-108-24-plus-real");
+    hasher.update(b"driver-gate-cr140-v1:inv-tip-108-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:86.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -544,7 +519,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"gui-hb-paint-v1:string-shape");
     hasher.update(b"gui-emoji-v1:color-mvp");
     hasher.update(b"gui-vertical-rl-v1:label-mvp");
-    hasher.update(b"gui-doctor-wgpu-v1:phase109");
+    hasher.update(b"gui-doctor-wgpu-v1:inv-tip-109");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -563,9 +538,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2750-2350");
-    hasher.update(b"audit-exclude-cat-v1:phase109");
-    hasher.update(b"lsp-semantic-v11:phase109-24-plus-real");
-    hasher.update(b"driver-gate-cr150-v1:phase109-real-behavioral");
+    hasher.update(b"audit-exclude-cat-v1:inv-tip-109");
+    hasher.update(b"lsp-semantic-v11:inv-tip-109-24-plus-real");
+    hasher.update(b"driver-gate-cr150-v1:inv-tip-109-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:87.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -573,7 +548,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"gui-wgpu-composite-v1:hb-emoji-tex");
     hasher.update(b"gui-emoji-v2:cbdt-or-colr");
     hasher.update(b"gui-vertical-rl-v2:layout");
-    hasher.update(b"gui-doctor-live-v1:phase110");
+    hasher.update(b"gui-doctor-live-v1:inv-tip-110");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -593,9 +568,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2900-2400");
-    hasher.update(b"audit-exclude-real-v1:phase110");
-    hasher.update(b"lsp-semantic-v12:phase110-24-plus-real");
-    hasher.update(b"driver-gate-cr160-v1:phase110-real-behavioral");
+    hasher.update(b"audit-exclude-real-v1:inv-tip-110");
+    hasher.update(b"lsp-semantic-v12:inv-tip-110-24-plus-real");
+    hasher.update(b"driver-gate-cr160-v1:inv-tip-110-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:88.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -603,7 +578,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"gui-skia-glyph-v1:raster-mvp");
     hasher.update(b"gui-emoji-v3:colr-outline");
     hasher.update(b"gui-vertical-hb-v1:ink-on");
-    hasher.update(b"gui-doctor-used-v1:phase111");
+    hasher.update(b"gui-doctor-used-v1:inv-tip-111");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -623,9 +598,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-3050-2450");
-    hasher.update(b"audit-exclude-cat-v1:phase111");
-    hasher.update(b"lsp-semantic-v13:phase111-24-plus-real");
-    hasher.update(b"driver-gate-cr170-v1:phase111-real-behavioral");
+    hasher.update(b"audit-exclude-cat-v1:inv-tip-111");
+    hasher.update(b"lsp-semantic-v13:inv-tip-111-24-plus-real");
+    hasher.update(b"driver-gate-cr170-v1:inv-tip-111-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:89.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -633,7 +608,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"gui-skia-layout-v1:paragraph-bidi-mvp");
     hasher.update(b"gui-emoji-v4:cbdt-or-colr");
     hasher.update(b"gui-vertical-unify-v1:hb-advance");
-    hasher.update(b"gui-doctor-strict-v1:phase112");
+    hasher.update(b"gui-doctor-strict-v1:inv-tip-112");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -654,16 +629,16 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-3200-2500");
-    hasher.update(b"audit-exclude-fill-v1:phase112");
-    hasher.update(b"lsp-semantic-v14:phase112-24-plus-real");
-    hasher.update(b"driver-gate-cr180-v1:phase112-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-112");
+    hasher.update(b"lsp-semantic-v14:inv-tip-112-24-plus-real");
+    hasher.update(b"driver-gate-cr180-v1:inv-tip-112-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:90.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"gui-skia-paragraph-v1:textlayout");
     hasher.update(b"gui-emoji-v5:cbdt-ci-or-colr");
-    hasher.update(b"gui-doctor-engine-v1:phase113");
+    hasher.update(b"gui-doctor-engine-v1:inv-tip-113");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -684,9 +659,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-3350-2550");
-    hasher.update(b"audit-exclude-cat-v1:phase113");
-    hasher.update(b"lsp-semantic-v15:phase113-24-plus-real");
-    hasher.update(b"driver-gate-cr190-v1:phase113-real-behavioral");
+    hasher.update(b"audit-exclude-cat-v1:inv-tip-113");
+    hasher.update(b"lsp-semantic-v15:inv-tip-113-24-plus-real");
+    hasher.update(b"driver-gate-cr190-v1:inv-tip-113-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:91.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -694,7 +669,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"gui-skia-paragraph-v2:paint");
     hasher.update(b"gui-emoji-v6:cbdt-or-native-colr-grad");
     hasher.update(b"gui-font-system-v1:mgr-fallback");
-    hasher.update(b"gui-doctor-engine-v2:phase114");
+    hasher.update(b"gui-doctor-engine-v2:inv-tip-114");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -714,9 +689,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-3500-2600");
-    hasher.update(b"audit-exclude-fill-v1:phase114");
-    hasher.update(b"lsp-semantic-v16:phase114-24-plus-real");
-    hasher.update(b"driver-gate-cr200-v1:phase114-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-114");
+    hasher.update(b"lsp-semantic-v16:inv-tip-114-24-plus-real");
+    hasher.update(b"driver-gate-cr200-v1:inv-tip-114-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:92.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -724,7 +699,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"gui-skia-paragraph-v3:single-path");
     hasher.update(b"gui-font-system-v2:proven-fallback");
     hasher.update(b"gui-emoji-v7:colr-radial-or-sweep");
-    hasher.update(b"gui-doctor-engine-v3:phase115");
+    hasher.update(b"gui-doctor-engine-v3:inv-tip-115");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -744,9 +719,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-3650-2650");
-    hasher.update(b"audit-exclude-fill-v1:phase115");
-    hasher.update(b"lsp-semantic-v17:phase115-24-plus-real");
-    hasher.update(b"driver-gate-cr210-v1:phase115-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-115");
+    hasher.update(b"lsp-semantic-v17:inv-tip-115-24-plus-real");
+    hasher.update(b"driver-gate-cr210-v1:inv-tip-115-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:93.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -754,7 +729,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"gui-skia-paragraph-v4:frame-single-ink");
     hasher.update(b"gui-font-system-v3:os-proven");
     hasher.update(b"gui-emoji-v8:colr-radial-and-sweep");
-    hasher.update(b"gui-doctor-engine-v4:phase116");
+    hasher.update(b"gui-doctor-engine-v4:inv-tip-116");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -774,9 +749,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-3800-2700");
-    hasher.update(b"audit-exclude-fill-v1:phase116");
-    hasher.update(b"lsp-semantic-v18:phase116-24-plus-real");
-    hasher.update(b"driver-gate-cr220-v1:phase116-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-116");
+    hasher.update(b"lsp-semantic-v18:inv-tip-116-24-plus-real");
+    hasher.update(b"driver-gate-cr220-v1:inv-tip-116-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:94.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -785,7 +760,7 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     hasher.update(b"gui-font-system-v4:os-only-ga");
     hasher.update(b"gui-emoji-v9:font-radial-and-sweep");
     hasher.update(b"gui-ot-features-v1:kern-liga-calt");
-    hasher.update(b"gui-doctor-engine-v5:phase117");
+    hasher.update(b"gui-doctor-engine-v5:inv-tip-117");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
@@ -806,9 +781,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-3950-2750");
-    hasher.update(b"audit-exclude-fill-v1:phase117");
-    hasher.update(b"lsp-semantic-v19:phase117-24-plus-real");
-    hasher.update(b"driver-gate-cr230-v1:phase117-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-117");
+    hasher.update(b"lsp-semantic-v19:inv-tip-117-24-plus-real");
+    hasher.update(b"driver-gate-cr230-v1:inv-tip-117-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:95.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -841,9 +816,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     }
     hasher.update(b"macro-docs-v1:m9-honesty-pass");
     hasher.update(b"audit-align-v1:ci-script-adr-4250-2850");
-    hasher.update(b"audit-exclude-fill-v1:phase119");
-    hasher.update(b"lsp-semantic-v21:phase119-24-plus-real");
-    hasher.update(b"driver-gate-cr250-v1:phase119-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-119");
+    hasher.update(b"lsp-semantic-v21:inv-tip-119-24-plus-real");
+    hasher.update(b"driver-gate-cr250-v1:inv-tip-119-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:97.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -876,9 +851,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-4400-2900");
-    hasher.update(b"audit-exclude-fill-v1:phase120");
-    hasher.update(b"lsp-semantic-v22:phase120-24-plus-real");
-    hasher.update(b"driver-gate-cr260-v1:phase120-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-120");
+    hasher.update(b"lsp-semantic-v22:inv-tip-120-24-plus-real");
+    hasher.update(b"driver-gate-cr260-v1:inv-tip-120-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:98.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -910,9 +885,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-4550-2950");
-    hasher.update(b"audit-exclude-fill-v1:phase121");
-    hasher.update(b"lsp-semantic-v23:phase121-24-plus-real");
-    hasher.update(b"driver-gate-cr270-v1:phase121-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-121");
+    hasher.update(b"lsp-semantic-v23:inv-tip-121-24-plus-real");
+    hasher.update(b"driver-gate-cr270-v1:inv-tip-121-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:99.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -946,9 +921,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-4700-3000");
-    hasher.update(b"audit-exclude-fill-v1:phase122");
-    hasher.update(b"lsp-semantic-v24:phase122-24-plus-real");
-    hasher.update(b"driver-gate-cr280-v1:phase122-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-122");
+    hasher.update(b"lsp-semantic-v24:inv-tip-122-24-plus-real");
+    hasher.update(b"driver-gate-cr280-v1:inv-tip-122-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:100.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -987,9 +962,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-4850-3050");
-    hasher.update(b"audit-exclude-fill-v1:phase123");
-    hasher.update(b"lsp-semantic-v25:phase123-26-plus-real");
-    hasher.update(b"driver-gate-cr290-v1:phase123-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-123");
+    hasher.update(b"lsp-semantic-v25:inv-tip-123-26-plus-real");
+    hasher.update(b"driver-gate-cr290-v1:inv-tip-123-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:101.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1028,9 +1003,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-5000-3100");
-    hasher.update(b"audit-exclude-fill-v1:phase124");
-    hasher.update(b"lsp-semantic-v26:phase124-28-plus-real");
-    hasher.update(b"driver-gate-cr300-v1:phase124-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-124");
+    hasher.update(b"lsp-semantic-v26:inv-tip-124-28-plus-real");
+    hasher.update(b"driver-gate-cr300-v1:inv-tip-124-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:102.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1067,9 +1042,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-5150-3150");
-    hasher.update(b"audit-exclude-fill-v1:phase125");
-    hasher.update(b"lsp-semantic-v27:phase125-30-plus-real");
-    hasher.update(b"driver-gate-cr310-v1:phase125-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-125");
+    hasher.update(b"lsp-semantic-v27:inv-tip-125-30-plus-real");
+    hasher.update(b"driver-gate-cr310-v1:inv-tip-125-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:103.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1105,9 +1080,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-5300-3200");
-    hasher.update(b"audit-exclude-fill-v1:phase126");
-    hasher.update(b"lsp-semantic-v28:phase126-32-plus-real");
-    hasher.update(b"driver-gate-cr320-v1:phase126-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-126");
+    hasher.update(b"lsp-semantic-v28:inv-tip-126-32-plus-real");
+    hasher.update(b"driver-gate-cr320-v1:inv-tip-126-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:104.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1143,9 +1118,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-5450-3250");
-    hasher.update(b"audit-exclude-fill-v1:phase127");
-    hasher.update(b"lsp-semantic-v29:phase127-34-plus-real");
-    hasher.update(b"driver-gate-cr330-v1:phase127-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-127");
+    hasher.update(b"lsp-semantic-v29:inv-tip-127-34-plus-real");
+    hasher.update(b"driver-gate-cr330-v1:inv-tip-127-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:105.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1182,9 +1157,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-5600-3300");
-    hasher.update(b"audit-exclude-fill-v1:phase128");
-    hasher.update(b"lsp-semantic-v30:phase128-36-plus-real");
-    hasher.update(b"driver-gate-cr340-v1:phase128-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-128");
+    hasher.update(b"lsp-semantic-v30:inv-tip-128-36-plus-real");
+    hasher.update(b"driver-gate-cr340-v1:inv-tip-128-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:106.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1221,9 +1196,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-5750-3350");
-    hasher.update(b"audit-exclude-fill-v1:phase129");
-    hasher.update(b"lsp-semantic-v31:phase129-38-plus-real");
-    hasher.update(b"driver-gate-cr350-v1:phase129-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-129");
+    hasher.update(b"lsp-semantic-v31:inv-tip-129-38-plus-real");
+    hasher.update(b"driver-gate-cr350-v1:inv-tip-129-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:107.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1261,9 +1236,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-5900-3400");
-    hasher.update(b"audit-exclude-fill-v1:phase130");
-    hasher.update(b"lsp-semantic-v32:phase130-40-plus-real");
-    hasher.update(b"driver-gate-cr360-v1:phase130-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-130");
+    hasher.update(b"lsp-semantic-v32:inv-tip-130-40-plus-real");
+    hasher.update(b"driver-gate-cr360-v1:inv-tip-130-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:108.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1311,9 +1286,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-6200-3500");
-    hasher.update(b"audit-exclude-fill-v1:phase132");
-    hasher.update(b"lsp-semantic-v34:phase132-44-plus-real");
-    hasher.update(b"driver-gate-cr380-v1:phase132-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-132");
+    hasher.update(b"lsp-semantic-v34:inv-tip-132-44-plus-real");
+    hasher.update(b"driver-gate-cr380-v1:inv-tip-132-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:110.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1352,9 +1327,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-6050-3450");
-    hasher.update(b"audit-exclude-fill-v1:phase131");
-    hasher.update(b"lsp-semantic-v33:phase131-42-plus-real");
-    hasher.update(b"driver-gate-cr370-v1:phase131-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-131");
+    hasher.update(b"lsp-semantic-v33:inv-tip-131-42-plus-real");
+    hasher.update(b"driver-gate-cr370-v1:inv-tip-131-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:109.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1420,9 +1395,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-6350-3550");
-    hasher.update(b"audit-exclude-fill-v1:phase133");
-    hasher.update(b"lsp-semantic-v35:phase133-46-plus-real");
-    hasher.update(b"driver-gate-cr390-v1:phase133-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-133");
+    hasher.update(b"lsp-semantic-v35:inv-tip-133-46-plus-real");
+    hasher.update(b"driver-gate-cr390-v1:inv-tip-133-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:111.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1472,9 +1447,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2500-2900");
-    hasher.update(b"audit-exclude-fill-v1:phase135");
-    hasher.update(b"lsp-semantic-v37:phase135-50-plus-real");
-    hasher.update(b"driver-gate-cr410-v1:phase135-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-135");
+    hasher.update(b"lsp-semantic-v37:inv-tip-135-50-plus-real");
+    hasher.update(b"driver-gate-cr410-v1:inv-tip-135-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:113.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1523,9 +1498,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2500-2900");
-    hasher.update(b"audit-exclude-fill-v1:phase135");
-    hasher.update(b"lsp-semantic-v37:phase135-50-plus-real");
-    hasher.update(b"driver-gate-cr410-v1:phase135-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-135");
+    hasher.update(b"lsp-semantic-v37:inv-tip-135-50-plus-real");
+    hasher.update(b"driver-gate-cr410-v1:inv-tip-135-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:113.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1555,9 +1530,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2500-2900");
-    hasher.update(b"audit-exclude-fill-v1:phase136");
-    hasher.update(b"lsp-semantic-v38:phase136-52-plus-real");
-    hasher.update(b"driver-gate-cr400-v1:phase136-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-136");
+    hasher.update(b"lsp-semantic-v38:inv-tip-136-52-plus-real");
+    hasher.update(b"driver-gate-cr400-v1:inv-tip-136-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:114.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1587,9 +1562,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2600-2950");
-    hasher.update(b"audit-exclude-fill-v1:phase137");
-    hasher.update(b"lsp-semantic-v39:phase137-54-plus-real");
-    hasher.update(b"driver-gate-cr410-v1:phase137-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-137");
+    hasher.update(b"lsp-semantic-v39:inv-tip-137-54-plus-real");
+    hasher.update(b"driver-gate-cr410-v1:inv-tip-137-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:115.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1619,9 +1594,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2600-3000");
-    hasher.update(b"audit-exclude-fill-v1:phase138");
-    hasher.update(b"lsp-semantic-v40:phase138-56-plus-real");
-    hasher.update(b"driver-gate-cr420-v1:phase138-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-138");
+    hasher.update(b"lsp-semantic-v40:inv-tip-138-56-plus-real");
+    hasher.update(b"driver-gate-cr420-v1:inv-tip-138-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:116.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1665,9 +1640,9 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
         hasher.update(id.name().as_bytes());
     }
     hasher.update(b"audit-align-v1:ci-script-adr-2600-3050");
-    hasher.update(b"audit-exclude-fill-v1:phase139");
-    hasher.update(b"lsp-semantic-v41:phase139-58-plus-real");
-    hasher.update(b"driver-gate-cr430-v1:phase139-real-behavioral");
+    hasher.update(b"audit-exclude-fill-v1:inv-tip-139");
+    hasher.update(b"lsp-semantic-v41:inv-tip-139-58-plus-real");
+    hasher.update(b"driver-gate-cr430-v1:inv-tip-139-real-behavioral");
     hasher.update(b"stdlib-parity-pin-v1:117.0");
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
@@ -1675,110 +1650,110 @@ pub fn heap_v100_phase128_track_c_wasm_digest() -> String {
     format!("{:x}", hasher.finalize())
 }
 
-/// Phase 127 Track D: farm session-close + dist sticky-persist.
-/// Phase 126 Track A: Macro M16 + Service DI v7.
-/// Phase 126 Track B: SynUI v3 (opt-in run + checkbox/slider).
-/// Phase 126 Track C: SIMD16 compare-lane MVP + inherited extract/replace.
-/// Phase 126 Track D: farm C_Sign + dist sticky-TTL.
-/// Phase 126 DX: audit 5300/3200, fill EXCLUDE, LSP semantic v28, driver CR320, stdlib 104.0 pin.
-/// Phase 127 Track A: Macro M17 + Service DI v8 (advice proceed + `@Bean` MVP).
-/// Phase 127 DX: audit 5450/3250, fill EXCLUDE, LSP semantic v29, driver CR330, stdlib 105.0 pin.
-/// Phase 125 Track A: Macro M15 + Service DI v6.
-/// Phase 125 Track A (+ folded v93_dx…v96_dx): invalidation bytes preserved in tip order.
-/// Phase 125 Track B: SynUI deepen (run/signal/widgets/CI).
-/// Phase 125 Track C: SIMD16 extract/replace + inherited Min/Max.
-/// Phase 125 Track D: farm session-pin-persist + dist sticky-pop.
-/// Phase 125 DX: audit 5150/3150, fill EXCLUDE, LSP semantic v27, driver CR310, stdlib 103.0 pin.
-/// Phase 124 Track A: Macro M14 + Service DI v5.
-/// Phase 124–125 Track B: SynUI path-dep GUI replacement.
-/// Phase 124 Track C: SIMD16 Min/Max + inherited Not.
-/// Phase 124 Track D: farm pkcs11-session + dist weighted-anycast.
-/// Phase 124 DX: audit 5000/2900, fill EXCLUDE, LSP semantic v26, driver CR300, stdlib 102.0 pin.
-/// Phase 122 Track A: Macro M12 + Service DI v3.
-/// Phase 122 Track C: SIMD16 Or/Xor + inherited shift lane / guest-v11 / matrix-expand.
-/// Phase 123 Track C: SIMD16 Not + inherited or/xor / shift lane / guest-v11 / matrix-expand.
-/// Phase 123 DX: audit 4850/3050, fill EXCLUDE, LSP semantic v25, driver CR290, stdlib 101.0 pin.
-/// Phase 123 Track A: Macro M13 + Service DI v4.
-/// Phase 123 Track B: OS FontMgr default-paint OT v7.
-/// Phase 123 Track D: farm pkcs11-so adapter + dist multi-PoP MVP.
-/// Phase 122 DX: audit 4700/3000, fill EXCLUDE, LSP semantic v24, driver CR280, stdlib 100.0 pin.
-/// Phase 121 Track A: Macro M11 Service DI v2 (real ctor, field Autowired, typed resolve, RB E009).
-/// Phase 121 Track B: OT paint-matrix v5 + VF paint-variations v4.
-/// Phase 122 Track B: default-paint OT v6 + dylib OT/VF export parity.
-/// Phase 121 Track C: SIMD16 shift lane + inherited logic-or-shift / guest-v11.
-/// Phase 121 Track D: farm KMS bridge MVP + BGP route-convergence.
-/// Phase 121 Track D (+ folded v89_c…v93_c): invalidation bytes preserved in tip order.
-/// Phase 122 Track D: farm PKCS#11 bridge MVP + dist multi-region mesh.
-/// Phase 121 DX: audit 4550/2950, fill EXCLUDE, LSP semantic v23, driver CR270, stdlib 99.0 pin.
-/// Phase 120 Track A: Macro M10 Service DI + exports schema + RB nested honesty.
-/// Phase 120 Track B: OT feature-matrix + VF axes≥3.
-/// Phase 120 Track C: SIMD16 i8x16 logic/shift (And) + inherited guest-v11 / matrix-expand.
-/// Phase 121 Track C: adds `wasm-simd16-guest-v4:shift-lane-mvp` (Shl/Shr).
-/// Phase 120 Track D: farm HSM-ref token MVP + BGP ops-visibility.
-/// Phase 120 DX: audit 4400/2900, fill EXCLUDE, LSP semantic v22, driver CR260, stdlib 98.0 pin.
-/// Phase 117 Track B (+ folded v86_a…v89_a): invalidation bytes preserved in tip order.
-/// Phase 117 Track C: Farm real-connect + consensus-sync + token rotate.
-/// Phase 117 Track D: BGP anycast MVP + remote-hostkey PoP + select no-env.
-/// Phase 117 DX: audit 3950/2750, fill EXCLUDE, LSP semantic v19, driver CR230, stdlib 95.0 pin.
-/// Phase 119 Track A: Macro M9 + OT script + VF multi-axis.
-/// Phase 119 Track B: simd16 matrix expand + guest-v11 zero-scratch inherited.
-/// Phase 119 Track C: Farm multi-follower-sync registry.
-/// Phase 119 Track D: multi-hostkey-route PoP + select no-env.
-/// Phase 119 DX: audit 4250/2850, fill EXCLUDE, LSP semantic v21, driver CR250, stdlib 97.0 pin.
-/// Phase 113 DX (+ folded v82_d…v85_d): invalidation bytes preserved in tip order.
-/// Phase 110 Track C (+ folded v79_b…v82_b): invalidation bytes preserved in tip order.
-/// Phase 107 Track A (+ folded v70–v75 / v77–v78): invalidation bytes preserved in tip order.
-/// Phase 107 Track B fingerprints (wired into `syx-cache-v79` later).
+/// Inv tip 127 Track D: farm session-close + dist sticky-persist.
+/// Inv tip 126 Track A: Macro M16 + Service DI v7.
+/// Inv tip 126 Track B: SynUI v3 (opt-in run + checkbox/slider).
+/// Inv tip 126 Track C: SIMD16 compare-lane MVP + inherited extract/replace.
+/// Inv tip 126 Track D: farm C_Sign + dist sticky-TTL.
+/// Inv tip 126 DX: audit 5300/3200, fill EXCLUDE, LSP semantic v28, driver CR320, stdlib 104.0 pin.
+/// Inv tip 127 Track A: Macro M17 + Service DI v8 (advice proceed + `@Bean` MVP).
+/// Inv tip 127 DX: audit 5450/3250, fill EXCLUDE, LSP semantic v29, driver CR330, stdlib 105.0 pin.
+/// Inv tip 125 Track A: Macro M15 + Service DI v6.
+/// Inv tip 125 Track A (+ folded v93_dx…v96_dx): invalidation bytes preserved in tip order.
+/// Inv tip 125 Track B: SynUI deepen (run/signal/widgets/CI).
+/// Inv tip 125 Track C: SIMD16 extract/replace + inherited Min/Max.
+/// Inv tip 125 Track D: farm session-pin-persist + dist sticky-pop.
+/// Inv tip 125 DX: audit 5150/3150, fill EXCLUDE, LSP semantic v27, driver CR310, stdlib 103.0 pin.
+/// Inv tip 124 Track A: Macro M14 + Service DI v5.
+/// Inv tip 124–125 Track B: SynUI path-dep GUI replacement.
+/// Inv tip 124 Track C: SIMD16 Min/Max + inherited Not.
+/// Inv tip 124 Track D: farm pkcs11-session + dist weighted-anycast.
+/// Inv tip 124 DX: audit 5000/2900, fill EXCLUDE, LSP semantic v26, driver CR300, stdlib 102.0 pin.
+/// Inv tip 122 Track A: Macro M12 + Service DI v3.
+/// Inv tip 122 Track C: SIMD16 Or/Xor + inherited shift lane / guest-v11 / matrix-expand.
+/// Inv tip 123 Track C: SIMD16 Not + inherited or/xor / shift lane / guest-v11 / matrix-expand.
+/// Inv tip 123 DX: audit 4850/3050, fill EXCLUDE, LSP semantic v25, driver CR290, stdlib 101.0 pin.
+/// Inv tip 123 Track A: Macro M13 + Service DI v4.
+/// Inv tip 123 Track B: OS FontMgr default-paint OT v7.
+/// Inv tip 123 Track D: farm pkcs11-so adapter + dist multi-PoP MVP.
+/// Inv tip 122 DX: audit 4700/3000, fill EXCLUDE, LSP semantic v24, driver CR280, stdlib 100.0 pin.
+/// Inv tip 121 Track A: Macro M11 Service DI v2 (real ctor, field Autowired, typed resolve, RB E009).
+/// Inv tip 121 Track B: OT paint-matrix v5 + VF paint-variations v4.
+/// Inv tip 122 Track B: default-paint OT v6 + dylib OT/VF export parity.
+/// Inv tip 121 Track C: SIMD16 shift lane + inherited logic-or-shift / guest-v11.
+/// Inv tip 121 Track D: farm KMS bridge MVP + BGP route-convergence.
+/// Inv tip 121 Track D (+ folded v89_c…v93_c): invalidation bytes preserved in tip order.
+/// Inv tip 122 Track D: farm PKCS#11 bridge MVP + dist multi-region mesh.
+/// Inv tip 121 DX: audit 4550/2950, fill EXCLUDE, LSP semantic v23, driver CR270, stdlib 99.0 pin.
+/// Inv tip 120 Track A: Macro M10 Service DI + exports schema + RB nested honesty.
+/// Inv tip 120 Track B: OT feature-matrix + VF axes≥3.
+/// Inv tip 120 Track C: SIMD16 i8x16 logic/shift (And) + inherited guest-v11 / matrix-expand.
+/// Inv tip 121 Track C: adds `wasm-simd16-guest-v4:shift-lane-mvp` (Shl/Shr).
+/// Inv tip 120 Track D: farm HSM-ref token MVP + BGP ops-visibility.
+/// Inv tip 120 DX: audit 4400/2900, fill EXCLUDE, LSP semantic v22, driver CR260, stdlib 98.0 pin.
+/// Inv tip 117 Track B (+ folded v86_a…v89_a): invalidation bytes preserved in tip order.
+/// Inv tip 117 Track C: Farm real-connect + consensus-sync + token rotate.
+/// Inv tip 117 Track D: BGP anycast MVP + remote-hostkey PoP + select no-env.
+/// Inv tip 117 DX: audit 3950/2750, fill EXCLUDE, LSP semantic v19, driver CR230, stdlib 95.0 pin.
+/// Inv tip 119 Track A: Macro M9 + OT script + VF multi-axis.
+/// Inv tip 119 Track B: simd16 matrix expand + guest-v11 zero-scratch inherited.
+/// Inv tip 119 Track C: Farm multi-follower-sync registry.
+/// Inv tip 119 Track D: multi-hostkey-route PoP + select no-env.
+/// Inv tip 119 DX: audit 4250/2850, fill EXCLUDE, LSP semantic v21, driver CR250, stdlib 97.0 pin.
+/// Inv tip 113 DX (+ folded v82_d…v85_d): invalidation bytes preserved in tip order.
+/// Inv tip 110 Track C (+ folded v79_b…v82_b): invalidation bytes preserved in tip order.
+/// Inv tip 107 Track A (+ folded v70–v75 / v77–v78): invalidation bytes preserved in tip order.
+/// Inv tip 107 Track B fingerprints (wired into `syx-cache-v79` later).
 #[allow(dead_code)]
-pub fn phase107_track_b_fingerprint_seeds() -> &'static [&'static str] {
+pub fn inv_tip_107_track_b_fingerprint_seeds() -> &'static [&'static str] {
     &[
         "wasm-simd128-expand-v1:div-eq-lt-shuffle",
         "llvm-declare-call-v1:rt-hygiene",
     ]
 }
 
-/// Phase 108 Track B fingerprints.
+/// Inv tip 108 Track B fingerprints.
 #[allow(dead_code)]
-pub fn phase108_track_b_fingerprint_seeds() -> &'static [&'static str] {
+pub fn inv_tip_108_track_b_fingerprint_seeds() -> &'static [&'static str] {
     &["wasm-simd128-bitwise-v1:gt-and-or-xor"]
 }
 
-/// Phase 109 Track A fingerprints.
+/// Inv tip 109 Track A fingerprints.
 #[allow(dead_code)]
-pub fn phase109_track_a_fingerprint_seeds() -> &'static [&'static str] {
+pub fn inv_tip_109_track_a_fingerprint_seeds() -> &'static [&'static str] {
     &[
         "gui-egui-wgpu-v1:winit-present",
         "gui-hb-paint-v1:string-shape",
         "gui-emoji-v1:color-mvp",
         "gui-vertical-rl-v1:label-mvp",
-        "gui-doctor-wgpu-v1:phase109",
+        "gui-doctor-wgpu-v1:inv-tip-109",
     ]
 }
 
-/// Phase 111 Track B fingerprints.
+/// Inv tip 111 Track B fingerprints.
 #[allow(dead_code)]
-pub fn phase111_track_b_fingerprint_seeds() -> &'static [&'static str] {
+pub fn inv_tip_111_track_b_fingerprint_seeds() -> &'static [&'static str] {
     &["wasm-simd128-guest-v4:thin-arith-minmax-f32"]
 }
 
-/// Phase 110 Track B fingerprints.
+/// Inv tip 110 Track B fingerprints.
 #[allow(dead_code)]
-pub fn phase110_track_b_fingerprint_seeds() -> &'static [&'static str] {
+pub fn inv_tip_110_track_b_fingerprint_seeds() -> &'static [&'static str] {
     &[
         "wasm-simd128-guest-v3:spill-thin-shr",
         "wasm-simd128-div-assembled-v1:honest",
     ]
 }
 
-/// Phase 109 Track B fingerprints.
+/// Inv tip 109 Track B fingerprints.
 #[allow(dead_code)]
-pub fn phase109_track_b_fingerprint_seeds() -> &'static [&'static str] {
+pub fn inv_tip_109_track_b_fingerprint_seeds() -> &'static [&'static str] {
     &["wasm-simd128-guest-v2:div-load-store-ext"]
 }
 
-/// Phase 97 (+ folded v53–v68): invalidation bytes preserved in tip order.
+/// Inv tip 97 (+ folded v53–v68): invalidation bytes preserved in tip order.
 
-/// Phase 71: protocol witness table v2 (MutRefCell wrap + post-sort renumber).
+/// Inv tip 71: protocol witness table v2 (MutRefCell wrap + post-sort renumber).
 /// S3-I51: OnceLock — avoid re-hashing all embedded prelude on every `module_hash`.
 pub fn witness_table_digest() -> String {
     static DIGEST: OnceLock<String> = OnceLock::new();
@@ -1800,7 +1775,7 @@ pub fn witness_table_digest() -> String {
         .clone()
 }
 
-/// Phase 66: class vtable layout hash for polymorphic dispatch invalidation.
+/// Inv tip 66: class vtable layout hash for polymorphic dispatch invalidation.
 pub fn vtable_layout_digest() -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
@@ -1808,7 +1783,7 @@ pub fn vtable_layout_digest() -> String {
     format!("{:x}", hasher.finalize())
 }
 
-/// Phase 68: WASM AOT tier-1/tier-2A/tier-2B fingerprint.
+/// Inv tip 68: WASM AOT tier-1/tier-2A/tier-2B fingerprint.
 pub fn wasm_aot_tier_digest() -> String {
     format!(
         "wasm-aot-v3:tier1F-I+tier2A=ObjectGet,ArraySet,ValueEq,RefEq+tier2B=Await,Closure+iter-witness=1:sorted=ArrSorted:aot={}",

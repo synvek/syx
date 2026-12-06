@@ -137,7 +137,7 @@ fn peel_expr_groups(expr: &Expr) -> &Expr {
     cur
 }
 
-/// Integer literal → MIR type name (suffix / platform default). Shared by bare + C-0e-9 fold.
+/// Integer literal → MIR type name (suffix / platform default). Shared by bare + -9 fold.
 fn integer_literal_init_type_name(suffix: &Option<SmolStr>) -> SmolStr {
     if suffix.as_deref() == Some("n") {
         return SmolStr::new("BigInt");
@@ -155,7 +155,7 @@ fn integer_literal_init_type_name(suffix: &Option<SmolStr>) -> SmolStr {
 }
 
 pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
-    // C-0e-9: peel Groups so `(128)` / `(-128)` reach Literal / Unary arms (≠ TypeCast R003).
+    // -9: peel Groups so `(128)` / `(-128)` reach Literal / Unary arms (≠ TypeCast R003).
     let expr = peel_expr_groups(expr);
     if let Expr::Unary {
         op: UnaryOp::Neg,

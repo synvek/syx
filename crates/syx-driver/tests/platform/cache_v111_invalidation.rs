@@ -7,15 +7,21 @@ fn cache_v111_tag_active() {
     let fp = include_str!("../../../syx-cache-fingerprint/src/lib.rs");
     assert!(fp.contains("syx-cache-v1"));
     assert!(!fp.contains("\"syx-cache-v110:"));
-    assert!(lib.contains("heap_v100_phase128_track_c_wasm_digest"));
-    assert!(fp.contains("heap_v100_phase128_track_c_wasm_digest"));
+    assert!(
+        lib.contains("mod cache_fingerprint;") || lib.contains("syx_cache_fingerprint"),
+        "driver must keep fingerprint wiring"
+    );
+    assert!(fp.contains("cache_invalidation_tip_digest"));
 }
 
 #[test]
 fn cache_v111_lang_surface_fingerprints() {
     let lib = include_str!("../../src/lib.rs");
     let surf = include_str!("../../../syx-cache-fingerprint/src/lang_surface_v1.rs");
-    assert!(lib.contains("heap_v100_phase128_track_c_wasm_digest"));
+    assert!(
+        lib.contains("lang_surface_v1"),
+        "driver must re-export lang_surface_v1"
+    );
     assert!(surf.contains("lang-string-v1:multiline-literal-mvp"));
     assert!(surf.contains("lang-tuple-v1:product-type-mvp"));
     assert!(surf.contains("lang-nested-v1:qualified-path-mvp"));
@@ -62,8 +68,8 @@ fn cache_v111_inherit_fingerprints() {
 fn cache_v111_dx_fingerprints() {
     let fp = include_str!("../../../syx-cache-fingerprint/src/lib.rs");
     assert!(fp.contains("audit-align-v1:ci-script-adr-2600-3050"));
-    assert!(fp.contains("audit-exclude-fill-v1:phase139"));
-    assert!(fp.contains("lsp-semantic-v41:phase139-58-plus-real"));
-    assert!(fp.contains("driver-gate-cr430-v1:phase139-real-behavioral"));
+    assert!(fp.contains("audit-exclude-fill-v1:inv-tip-139"));
+    assert!(fp.contains("lsp-semantic-v41:inv-tip-139-58-plus-real"));
+    assert!(fp.contains("driver-gate-cr430-v1:inv-tip-139-real-behavioral"));
     assert!(fp.contains("stdlib-parity-pin-v1:117.0"));
 }

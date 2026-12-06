@@ -407,7 +407,7 @@ pub(crate) fn lower_expr_call_ident(
             } else if lanes == 8 {
                 syx_stdlib::NumericKind::I16.to_byte()
             } else if lanes == 16 {
-                // Phase 129: free-call `__syx_simd_load_from_array(..., 16)` → i8x16.
+                // free-call `__syx_simd_load_from_array(..., 16)` → i8x16.
                 syx_stdlib::NumericKind::I8.to_byte()
             } else {
                 element

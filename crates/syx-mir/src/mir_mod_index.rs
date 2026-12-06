@@ -1,4 +1,4 @@
-//! C-3h: thin module name → ModuleId index (fail-closed).
+//! Thin module name → ModuleId index (fail-closed).
 //! Not a DefId graph · Not full MirOp verifier · Not Call(ModuleId) IR.
 
 use crate::mir_diag::mir_error;

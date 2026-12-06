@@ -171,7 +171,7 @@ pub(crate) fn lower_expr_member(
                 );
                 return;
             }
-            // Phase 46: description requires Core extension for builtins (dataclass unchanged above).
+            // description requires Core extension for builtins (dataclass unchanged above).
         }
     }
     if name == "description" && expr_is_array_like(object, ctx) {

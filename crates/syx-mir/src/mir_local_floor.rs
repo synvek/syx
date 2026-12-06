@@ -1,4 +1,4 @@
-//! C-3k: thin MIR locals slot OOB floor (fail-closed).
+//! Thin MIR locals slot OOB floor (fail-closed).
 //! Not full locals type · Not φ/join · Not LoadGlobal · Not Call(ModuleId) IR.
 //!
 //! Floor rules (MIR011):
@@ -50,7 +50,7 @@ fn verify_function_local_floor(func: &MirFunction) -> SyxResult<()> {
     Ok(())
 }
 
-/// C-3k thin floor: LoadLocal/StoreLocal slots must be `< local_count`; else MIR011.
+/// Thin floor: LoadLocal/StoreLocal slots must be `< local_count`; else MIR011.
 pub fn verify_mir_local_floor(module: &MirModule) -> SyxResult<()> {
     verify_mir_local_floor_functions(module.functions.iter())
 }

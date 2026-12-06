@@ -54,9 +54,9 @@ fn cache_v91() {
         "cache fingerprint must retain v91 history or v1 tag bake"
     );
     assert!(
-        lib.contains("heap_v100_phase128_track_c_wasm_digest")
-            || fp.contains("heap_v100_phase128_track_c_wasm_digest"),
-        "heap_v100 digest helper must remain wired"
+        lib.contains("cache_invalidation_tip_digest")
+            || fp.contains("cache_invalidation_tip_digest"),
+        "cache invalidation tip digest helper must remain wired"
     );
 }
 

@@ -1,4 +1,4 @@
-//! C-3i: thin MIR try/catch pairing floor (fail-closed).
+//! Thin MIR try/catch pairing floor (fail-closed).
 //! Not a full exception / dominator / DefId verifier.
 //!
 //! Honest vs lower:
@@ -90,12 +90,12 @@ fn verify_function_try_floor(func: &MirFunction) -> SyxResult<()> {
     Ok(())
 }
 
-/// C-3i thin floor: BeginTry/EndTry/Catch pairing; imbalance → MIR009.
+/// Thin floor: BeginTry/EndTry/Catch pairing; imbalance → MIR009.
 pub fn verify_mir_try_floor(module: &MirModule) -> SyxResult<()> {
     verify_mir_try_floor_functions(module.functions.iter())
 }
 
-/// Same as [`verify_mir_try_floor`] over an explicit function list (post C-3a unique).
+/// Same as [`verify_mir_try_floor`] over an explicit function list (post unique-overload).
 pub fn verify_mir_try_floor_functions<'a>(
     functions: impl IntoIterator<Item = &'a MirFunction>,
 ) -> SyxResult<()> {

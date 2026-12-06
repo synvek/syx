@@ -1,4 +1,7 @@
 ### SYX 0.4.3
+- chore (P1-4f): neutralize `syx-mir` Phase/C-* comment family (~32 files); floor docs + leak-guard `concat!("C-", "3")`; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4g** (farm comments); ≠ language GA
+- chore (P1-4e): neutralize `syx-cache-fingerprint` phase tip salts / Phase doc wall; rename `heap_v100_phase128_track_c_wasm_digest` → `cache_invalidation_tip_digest`; crate `Phase|phaseNNN|C-*` ≈ **0**; **P1-4 `[~]`**; next **P1-4f** (MIR comments); ≠ language GA
+- chore (P2-2): slim `plan/01`/`02`/`03`/`README` headers to ≤5-line tips; **P2-2 `[x]`**; next **P1-4 residual**; ≠ language GA
 - chore (P2-1 / M3): refresh `verify_corpus.sh` (`passed=78` · tutorial **33/33** · examples **45/45**); anchor `plan/01` maturity to corpus; **P2-1 `[x]`** · **M3 `[x]`**; next **P2-2**; ≠ language GA
 - chore (P1-3d): drop `syx-driver` crate-level `#![allow]`; clear `-Dwarnings` / CI clippy correctness; trim fingerprint re-exports; minimal `syx-farm` dead_code allows; remove unused `cc` dep; driver `src` **14,747**; **P1-3 `[x]`**; next **P2-1**; ≠ M3
 - chore (P2-3): align host/mir capability + public banners to workspace **0.4.3**; add `scripts/verify_version_ssot.sh` to CI lint; vscode extension version bump; **P2-3 `[x]`**; next **P1-3d**; ≠ M3 / full P1-3
