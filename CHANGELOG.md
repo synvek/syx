@@ -1,5 +1,6 @@
 ### SYX 0.4.3
-- chore (P1-1a / SYX-ARCH-003): `mir_op_stack_effect` + jump-target helpers; `verify_mir` / `verify_mir_functions` facade (driver + codegen); floor file count still 82
+- chore (P1-1b / SYX-ARCH-003): merge 51 stack floors into single-pass `verify_mir_stack_floor` + `mir_op_underflow_code`; floor files **32** / ~6.2k LOC; stack-path diagnostics drop `C-3x`
+- chore (P1-1a / SYX-ARCH-003): `mir_op_stack_effect` + jump-target helpers; `verify_mir` / `verify_mir_functions` facade (driver + codegen)
 - fix (P0e / M1): HTTP examples → `HTTPResponse`; `__syx_service_lazy_proxy` typed as Named; `@Codable` associated-enum decode casts; generic struct method returns via `type_expr_to_id_with_type_params`; corpus known-failures **0**; blocking `Http.serve` demos → skip (driver nails)
 - Known issues: GeBox ctor still SKIP in comprehensive (param subst); `@Lazy` cycle `tag()` may print nil at runtime; soft CI `continue-on-error` still high
 - fix (P0d): if-let Optional unwrap + MIR StoreLocal/ValueNe; Array map/reduce closure param context; typealias expand; designated class init call-site args (≠ field pad); if-case/switch CFG links; CompoundAssign no Pop; tutorial **33/33**

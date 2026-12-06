@@ -159,8 +159,8 @@ fn hooks_after_const_fn_index() {
         .canonicalize()
         .expect("repo root");
 
-    let unify = std::fs::read_to_string(root.join("crates/syx-driver/src/mir_unify.rs"))
-        .expect("mir_unify.rs");
+    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+        .expect("mir_verify.rs");
     let prev_u = unify
         .find("verify_mir_const_fn_index_floor_functions")
         .expect("const-fn-index unify");
@@ -172,14 +172,8 @@ fn hooks_after_const_fn_index() {
         "unify CallHost arity floor must follow ConstFnIndex floor"
     );
 
-    let codegen = std::fs::read_to_string(root.join("crates/syx-codegen/src/lib.rs"))
-        .expect("codegen");
-    let start = codegen
-        .find("pub fn compile_from_mir_with_source")
-        .expect("compile_from_mir_with_source");
-    let after = &codegen[start + 1..];
-    let rel = after.find("\n    pub fn ").unwrap_or(8000);
-    let body = &codegen[start..start + 1 + rel];
+    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+        .expect("mir_verify.rs (codegen order via facade)");
     let prev_c = body
         .find("verify_mir_const_fn_index_floor_functions")
         .expect("const-fn-index codegen");

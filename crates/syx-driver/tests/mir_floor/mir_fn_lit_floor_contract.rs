@@ -156,8 +156,8 @@ fn c3o_hooks_after_param_local() {
         .canonicalize()
         .expect("repo root");
 
-    let unify = std::fs::read_to_string(root.join("crates/syx-driver/src/mir_unify.rs"))
-        .expect("mir_unify.rs");
+    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+        .expect("mir_verify.rs");
     let param_u = unify
         .find("verify_mir_param_local_floor")
         .expect("param-local unify");
@@ -169,14 +169,8 @@ fn c3o_hooks_after_param_local() {
         "unify fn-lit floor must follow param-local floor"
     );
 
-    let codegen = std::fs::read_to_string(root.join("crates/syx-codegen/src/lib.rs"))
-        .expect("codegen");
-    let start = codegen
-        .find("pub fn compile_from_mir_with_source")
-        .expect("compile_from_mir_with_source");
-    let after = &codegen[start + 1..];
-    let rel = after.find("\n    pub fn ").unwrap_or(5000);
-    let body = &codegen[start..start + 1 + rel];
+    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+        .expect("mir_verify.rs (codegen order via facade)");
     let param_c = body
         .find("verify_mir_param_local_floor_functions")
         .expect("param-local codegen");

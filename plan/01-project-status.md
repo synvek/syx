@@ -4,12 +4,12 @@
 > **活 backlog：** [`02-improvement-roadmap.md`](02-improvement-roadmap.md)（**可用性恢复期 · P0–P3**）  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **系统分析（本轮 SSOT 输入）：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **P1-1a `[x]`**（MIR SSOT + `verify_mir` 门面）；M1 `[x]`；KF **0**；**默认下一 = P1-1b**。
+> **最近更新：** 2026-12-06 · **P1-1b `[x]`**（stack floor 单遍合并）；P1-1a `[x]`；M1 `[x]`；KF **0**；**默认下一 = P1-1c**。
 
 ## 1. 一句话现状
 
 **SYX 0.4.3 已达 M1（可用性恢复）：** tutorial **33/33**，examples 入口全绿（`corpus-skip` 除外），corpus known-failures **空**，D1–D10 关。  
-P0a…P0e 完成语料闸门与回归修复；P1-1a 落地 `mir_op_stack_effect` / `verify_mir` 门面（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.md)）。综合成熟度仍约 **2.6/5**；**不**宣称 M2 / 语言 GA。默认下一 = **P1-1b**（合并 stack floor → 单遍）。
+P1-1b 将 51 stack floor 收成单遍 `mir_stack_floor` + `mir_op_underflow_code`（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.md)）；floor **32 / ~6.2k**。综合成熟度仍约 **2.6/5**；**不**宣称 M2 / P1-1 `[x]`。默认下一 = **P1-1c**（cfg/succ/meta 冲 ≤5k）。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -47,11 +47,11 @@ P0a…P0e 完成语料闸门与回归修复；P1-1a 落地 `mir_op_stack_effect`
 | wasm 行为套件 | **46 / 46** | 不破 |
 | browser failed | **0** | 不破 |
 | CI `continue-on-error`（ci.yml） | **21** | ≤ 5（M3） |
-| `syx-mir` floor 文件 | **82**（~30.3k LOC；P1-1a 未减文件数） | ≤ 单一 verifier + 薄测试（M2 / P1-1b） |
+| `syx-mir` floor 文件 | **32**（~6.2k LOC；P1-1b 已并 stack） | ≤ 5k + 薄测试（M2 / P1-1c） |
 
 **硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
 
-**corpus 摘要（P0e · M1 · 默认沙箱）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
+**corpus 摘要（P1-1b · 默认沙箱）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
 
 ## 4. 阻断级已知回归（D1–D10）
 
@@ -76,7 +76,7 @@ P0a…P0e 完成语料闸门与回归修复；P1-1a 落地 `mir_op_stack_effect`
 |------|---:|------|
 | 语法 / 诊断 | 2.5 | 表面广；用户诊断渗入内部编号；多诊断未落地 |
 | 语义 / 泛型 / 引用 | **2.6** | D4–D6/D8/D9 + P0d/P0e；类默认泛型 ctor / GeBox 实例化仍薄 |
-| MIR / VM | **2.7** | D7 + designated init + CFG；floor 仍厚 → P1-1 |
+| MIR / VM | **2.8** | P1-1b 单遍栈；非栈 floor 仍 ~6k → P1-1c |
 | Wasm | 3.0 | 46/46 仍在；性能与语料端到端未绑死 |
 | Native LLVM | 2.9 | paid 矩阵仍在；非本轮默认 |
 | JIT | 1.5 | 非生产默认；扩面冻结 |

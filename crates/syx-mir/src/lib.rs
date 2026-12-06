@@ -13,7 +13,7 @@ pub use mir_types::{
 mod mir_codec;
 mod mir_diag;
 mod mir_op_effect;
-pub use mir_op_effect::mir_op_stack_effect;
+pub use mir_op_effect::{mir_op_label, mir_op_stack_effect, mir_op_underflow_code};
 mod mir_op_succ;
 pub use mir_op_succ::{mir_op_conditional_jump_target, mir_op_jump_target};
 mod mir_verify_floor;
@@ -55,10 +55,6 @@ mod mir_named_callee_floor;
 pub use mir_named_callee_floor::{
     verify_mir_named_callee_floor, verify_mir_named_callee_floor_functions,
 };
-mod mir_build_stack_floor;
-pub use mir_build_stack_floor::{
-    verify_mir_build_stack_floor, verify_mir_build_stack_floor_functions,
-};
 mod mir_local_debug_floor;
 pub use mir_local_debug_floor::{
     verify_mir_local_debug_floor, verify_mir_local_debug_floor_functions,
@@ -75,8 +71,6 @@ pub use mir_flat_blocks_floor::{
 };
 mod mir_succ_term_floor;
 pub use mir_succ_term_floor::{verify_mir_succ_term_floor, verify_mir_succ_term_floor_functions};
-mod mir_pop_stack_floor;
-pub use mir_pop_stack_floor::{verify_mir_pop_stack_floor, verify_mir_pop_stack_floor_functions};
 mod mir_fn_name_floor;
 pub use mir_fn_name_floor::{verify_mir_fn_name_floor, verify_mir_fn_name_floor_functions};
 mod mir_block_instr_floor;
@@ -98,198 +92,6 @@ pub use mir_local_types_empty_floor::{
 mod mir_local_names_empty_floor;
 pub use mir_local_names_empty_floor::{
     verify_mir_local_names_empty_floor, verify_mir_local_names_empty_floor_functions,
-};
-mod mir_dup_stack_floor;
-pub use mir_dup_stack_floor::{
-    verify_mir_dup_stack_floor, verify_mir_dup_stack_floor_functions,
-};
-mod mir_tostr_stack_floor;
-pub use mir_tostr_stack_floor::{
-    verify_mir_tostr_stack_floor, verify_mir_tostr_stack_floor_functions,
-};
-mod mir_not_stack_floor;
-pub use mir_not_stack_floor::{
-    verify_mir_not_stack_floor, verify_mir_not_stack_floor_functions,
-};
-mod mir_neg_stack_floor;
-pub use mir_neg_stack_floor::{
-    verify_mir_neg_stack_floor, verify_mir_neg_stack_floor_functions,
-};
-mod mir_bitnot_stack_floor;
-pub use mir_bitnot_stack_floor::{
-    verify_mir_bitnot_stack_floor, verify_mir_bitnot_stack_floor_functions,
-};
-mod mir_numeric_cast_stack_floor;
-pub use mir_numeric_cast_stack_floor::{
-    verify_mir_numeric_cast_stack_floor, verify_mir_numeric_cast_stack_floor_functions,
-};
-mod mir_make_closure_stack_floor;
-pub use mir_make_closure_stack_floor::{
-    verify_mir_make_closure_stack_floor, verify_mir_make_closure_stack_floor_functions,
-};
-mod mir_bitand_stack_floor;
-pub use mir_bitand_stack_floor::{
-    verify_mir_bitand_stack_floor, verify_mir_bitand_stack_floor_functions,
-};
-mod mir_bitor_stack_floor;
-pub use mir_bitor_stack_floor::{
-    verify_mir_bitor_stack_floor, verify_mir_bitor_stack_floor_functions,
-};
-mod mir_bitxor_stack_floor;
-pub use mir_bitxor_stack_floor::{
-    verify_mir_bitxor_stack_floor, verify_mir_bitxor_stack_floor_functions,
-};
-mod mir_shl_stack_floor;
-pub use mir_shl_stack_floor::{
-    verify_mir_shl_stack_floor, verify_mir_shl_stack_floor_functions,
-};
-mod mir_shr_stack_floor;
-pub use mir_shr_stack_floor::{
-    verify_mir_shr_stack_floor, verify_mir_shr_stack_floor_functions,
-};
-mod mir_mod_stack_floor;
-pub use mir_mod_stack_floor::{
-    verify_mir_mod_stack_floor, verify_mir_mod_stack_floor_functions,
-};
-mod mir_eq_stack_floor;
-pub use mir_eq_stack_floor::{
-    verify_mir_eq_stack_floor, verify_mir_eq_stack_floor_functions,
-};
-mod mir_ne_stack_floor;
-pub use mir_ne_stack_floor::{
-    verify_mir_ne_stack_floor, verify_mir_ne_stack_floor_functions,
-};
-mod mir_lt_stack_floor;
-pub use mir_lt_stack_floor::{
-    verify_mir_lt_stack_floor, verify_mir_lt_stack_floor_functions,
-};
-mod mir_le_stack_floor;
-pub use mir_le_stack_floor::{
-    verify_mir_le_stack_floor, verify_mir_le_stack_floor_functions,
-};
-mod mir_gt_stack_floor;
-pub use mir_gt_stack_floor::{
-    verify_mir_gt_stack_floor, verify_mir_gt_stack_floor_functions,
-};
-mod mir_ge_stack_floor;
-pub use mir_ge_stack_floor::{
-    verify_mir_ge_stack_floor, verify_mir_ge_stack_floor_functions,
-};
-mod mir_and_stack_floor;
-pub use mir_and_stack_floor::{
-    verify_mir_and_stack_floor, verify_mir_and_stack_floor_functions,
-};
-mod mir_or_stack_floor;
-pub use mir_or_stack_floor::{
-    verify_mir_or_stack_floor, verify_mir_or_stack_floor_functions,
-};
-mod mir_concat_str_stack_floor;
-pub use mir_concat_str_stack_floor::{
-    verify_mir_concat_str_stack_floor, verify_mir_concat_str_stack_floor_functions,
-};
-mod mir_value_eq_stack_floor;
-pub use mir_value_eq_stack_floor::{
-    verify_mir_value_eq_stack_floor, verify_mir_value_eq_stack_floor_functions,
-};
-mod mir_value_ne_stack_floor;
-pub use mir_value_ne_stack_floor::{
-    verify_mir_value_ne_stack_floor, verify_mir_value_ne_stack_floor_functions,
-};
-mod mir_ref_eq_stack_floor;
-pub use mir_ref_eq_stack_floor::{
-    verify_mir_ref_eq_stack_floor, verify_mir_ref_eq_stack_floor_functions,
-};
-mod mir_ref_ne_stack_floor;
-pub use mir_ref_ne_stack_floor::{
-    verify_mir_ref_ne_stack_floor, verify_mir_ref_ne_stack_floor_functions,
-};
-mod mir_array_get_stack_floor;
-pub use mir_array_get_stack_floor::{
-    verify_mir_array_get_stack_floor, verify_mir_array_get_stack_floor_functions,
-};
-mod mir_object_get_stack_floor;
-pub use mir_object_get_stack_floor::{
-    verify_mir_object_get_stack_floor, verify_mir_object_get_stack_floor_functions,
-};
-mod mir_array_set_stack_floor;
-pub use mir_array_set_stack_floor::{
-    verify_mir_array_set_stack_floor, verify_mir_array_set_stack_floor_functions,
-};
-mod mir_object_set_stack_floor;
-pub use mir_object_set_stack_floor::{
-    verify_mir_object_set_stack_floor, verify_mir_object_set_stack_floor_functions,
-};
-mod mir_opaque_value_eq_stack_floor;
-pub use mir_opaque_value_eq_stack_floor::{
-    verify_mir_opaque_value_eq_stack_floor, verify_mir_opaque_value_eq_stack_floor_functions,
-};
-mod mir_store_global_stack_floor;
-pub use mir_store_global_stack_floor::{
-    verify_mir_store_global_stack_floor, verify_mir_store_global_stack_floor_functions,
-};
-mod mir_arr_sorted_stack_floor;
-pub use mir_arr_sorted_stack_floor::{
-    verify_mir_arr_sorted_stack_floor, verify_mir_arr_sorted_stack_floor_functions,
-};
-mod mir_call_indirect_stack_floor;
-pub use mir_call_indirect_stack_floor::{
-    verify_mir_call_indirect_stack_floor, verify_mir_call_indirect_stack_floor_functions,
-};
-mod mir_actor_register_stack_floor;
-pub use mir_actor_register_stack_floor::{
-    verify_mir_actor_register_stack_floor, verify_mir_actor_register_stack_floor_functions,
-};
-mod mir_make_iterator_stack_floor;
-pub use mir_make_iterator_stack_floor::{
-    verify_mir_make_iterator_stack_floor, verify_mir_make_iterator_stack_floor_functions,
-};
-mod mir_task_join_stack_floor;
-pub use mir_task_join_stack_floor::{
-    verify_mir_task_join_stack_floor, verify_mir_task_join_stack_floor_functions,
-};
-mod mir_await_suspend_stack_floor;
-pub use mir_await_suspend_stack_floor::{
-    verify_mir_await_suspend_stack_floor, verify_mir_await_suspend_stack_floor_functions,
-};
-mod mir_throw_stack_floor;
-pub use mir_throw_stack_floor::{
-    verify_mir_throw_stack_floor, verify_mir_throw_stack_floor_functions,
-};
-mod mir_return_err_stack_floor;
-pub use mir_return_err_stack_floor::{
-    verify_mir_return_err_stack_floor, verify_mir_return_err_stack_floor_functions,
-};
-mod mir_actor_send_stack_floor;
-pub use mir_actor_send_stack_floor::{
-    verify_mir_actor_send_stack_floor, verify_mir_actor_send_stack_floor_functions,
-};
-mod mir_task_spawn_stack_floor;
-pub use mir_task_spawn_stack_floor::{
-    verify_mir_task_spawn_stack_floor, verify_mir_task_spawn_stack_floor_functions,
-};
-mod mir_jump_if_nil_stack_floor;
-pub use mir_jump_if_nil_stack_floor::{
-    verify_mir_jump_if_nil_stack_floor, verify_mir_jump_if_nil_stack_floor_functions,
-};
-mod mir_actor_call_stack_floor;
-pub use mir_actor_call_stack_floor::{
-    verify_mir_actor_call_stack_floor, verify_mir_actor_call_stack_floor_functions,
-};
-mod mir_iterator_next_stack_floor;
-pub use mir_iterator_next_stack_floor::{
-    verify_mir_iterator_next_stack_floor, verify_mir_iterator_next_stack_floor_functions,
-};
-mod mir_call_witness_stack_floor;
-pub use mir_call_witness_stack_floor::{
-    verify_mir_call_witness_stack_floor, verify_mir_call_witness_stack_floor_functions,
-};
-mod mir_call_super_stack_floor;
-pub use mir_call_super_stack_floor::{
-    verify_mir_call_super_stack_floor, verify_mir_call_super_stack_floor_functions,
-};
-mod mir_call_closure_stack_floor;
-pub use mir_call_closure_stack_floor::{
-    verify_mir_call_closure_stack_floor, verify_mir_call_closure_stack_floor_functions,
 };
 mod mir_const_fn_index_floor;
 pub use mir_const_fn_index_floor::{

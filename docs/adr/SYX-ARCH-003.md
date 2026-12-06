@@ -1,30 +1,31 @@
 # SYX-ARCH-003 — Single MIR verifier (stack / CFG SSOT)
 
-**Status:** **In progress** (P1-1a landed SSOT + facade; full ≤5k floor merge = P1-1b).  
+**Status:** **In progress** (P1-1a SSOT+facade; **P1-1b** merged stack floors; full ≤5k + cfg/succ thin = P1-1c).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md) P1-1.  
 **Analysis:** [`plan/ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](../../plan/ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md) §P1-1.
 
 ## Decision
 
-1. **Stack Δ SSOT:** `syx_mir::mir_op_stack_effect(op, callees, by_index) -> Option<(pops, pushes)>` is the only authoritative per-op stack effect table for suite1/pilot + Build/Call* Δ. Floor modules must call it; do not copy the match.
-2. **Jump targets helper:** `mir_op_jump_target` / `mir_op_conditional_jump_target` share terminator / mid-block JumpIf* target extraction.
-3. **Facade:** `syx_mir::verify_mir(&MirModule)` (driver unify path) and `syx_mir::verify_mir_functions(...)` (codegen unique-body path) are the only call sites that sequence the existing floors. Do not duplicate the 80+ call chain.
-4. **ICE / diagnostics (P1-1b+):** failures remain `MIR0xx` codes; strip user-visible `C-3x` window ids from messages progressively; eventually report as ICE with `--dump-mir` hint.
-5. **Positive corpus:** verifier must not false-positive on tutorial/examples MIR (`scripts/verify_corpus.sh` + dedicated nails).
+1. **Stack Δ SSOT:** `syx_mir::mir_op_stack_effect(op, callees, by_index) -> Option<(pops, pushes)>` is the only authoritative per-op stack effect table.
+2. **Underflow code SSOT:** `syx_mir::mir_op_underflow_code(op) -> Option<&'static str>` maps dedicated `MIR0xx` codes (else `MIR004`).
+3. **Single stack pass:** `verify_mir_stack_floor` scans **every** basic block from height 0 (no φ); CallHost/non-pilot abandon; Return empty = Nil pad.
+4. **Jump targets helper:** `mir_op_jump_target` / `mir_op_conditional_jump_target`.
+5. **Facade:** `syx_mir::verify_mir` / `verify_mir_functions` are the only production sequencing call sites.
+6. **ICE / diagnostics:** stack-path messages no longer embed `C-3x` window ids; codes remain `MIR0xx`. Full ICE tone / remaining floors = P1-1c / P1-4.
+7. **Positive corpus:** verifier must not false-positive on tutorial/examples MIR.
 
-## Non-claims (P1-1a)
+## Inventory (P1-1b close)
 
-- ≠ floor file count ≤ 5k / M2 `[x]`  
-- ≠ deleting the 51 per-op stack floors (P1-1b)  
-- ≠ HostFn arity expand / façade batch / new `*_floor.rs`
-
-## Inventory baseline (P1-1a open)
-
-| Family | Files | LOC |
+| Family | Files | LOC (`wc -l`) |
 |--------|------:|----:|
-| `*floor*.rs` total | 82 | ~30 318 |
-| stack | 51 | ~24 404 |
-| succ | 5 | ~1 059 |
-| other (cfg/meta/…) | 26 | ~4 855 |
+| `*floor*.rs` total | **32** | **~6 244** |
+| stack | **1** (`mir_stack_floor.rs`) | **337** |
+| other (cfg/succ/meta/…) | 31 | ~5 907 |
 
-Dual hooks before facade: `crates/syx-driver/src/mir_unify.rs` + `crates/syx-codegen/src/lib.rs` (each ~82 `verify_mir_*` mentions).
+Deleted in P1-1b: 50 per-op `*_stack_floor.rs` (incl. build/pop/dup/…).
+
+## Non-claims (P1-1b)
+
+- ≠ floor related source ≤ 5k / M2 `[x]` (still ~6.2k)  
+- ≠ merging 31 non-stack floors (P1-1c)  
+- ≠ HostFn arity expand / façade batch / new `*_floor.rs`
