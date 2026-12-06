@@ -1,6 +1,6 @@
-//! C-5d: Linux opt-in `prlimit(RLIMIT_AS)` hard address-space wall.
+//! Linux opt-in `prlimit(RLIMIT_AS)` hard address-space wall.
 //! Opt-in via `SYX_EMBED_RSS_MB` / `SYX_MACRO_RSS_MB` (MB → bytes).
-//! ≠ Job Object · ≠ macOS sandbox · ≠ C-5 `[x]`.
+//! ≠ Job Object · ≠ macOS sandbox · ≠ `[x]`.
 
 /// Mode when RSS MB env is set on Linux (prlimit wired).
 pub const MODE_RLIMIT_AS_WIRED: &str = "rlimit-as-wired";

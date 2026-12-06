@@ -6,7 +6,7 @@ pub(crate) fn macro_warnings_store() -> &'static Mutex<Vec<SyxDiagnostic>> {
     STORE.get_or_init(|| Mutex::new(Vec::new()))
 }
 
-/// Phase 19: diagnostics emitted by `#warning` during the last `expand_macros` call.
+/// Diagnostics emitted by `#warning` during the last `expand_macros` call.
 pub fn take_macro_warnings() -> Vec<SyxDiagnostic> {
     macro_warnings_store()
         .lock()

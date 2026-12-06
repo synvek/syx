@@ -1,4 +1,4 @@
-//! Phase 56 Macro M5: fixed-point expansion driver.
+//! Macro M5: fixed-point expansion driver.
 
 use syx_ast::{Decl, Expr, Module, Stmt};
 use syx_diagnostics::{Span, SyxResult};

@@ -10,17 +10,17 @@ pub fn is_compatible(expected: &TypeId, found: &TypeId) -> bool {
         return is_implicit_convertible(*from, *to) || is_integer_narrowing(*from, *to);
     }
     match (expected, found) {
-        // C-0a+3 / C-0v3: only InferenceVar remains soft/gradual. Bare `Unknown`
+        // Only InferenceVar remains soft/gradual. Bare `Unknown`
         // and found-`Object` are no longer global escapes. ErrorType never soft.
         (_, TypeId::InferenceVar) => true,
         // `Any` is the unconstrained top type (soga/sgate `jStr(v: Any)`, books).
         (TypeId::Named(n), _) if n.as_str() == "Any" => true,
-        // C-0v6h: R-27 collection façades declare `Sendable` elements; assign like `Any`
+        // R-27 collection façades declare `Sendable` elements; assign like `Any`
         // for param sinks (Set.insert/Array.append). ≠ Sendable protocol GA / C003 path.
         (TypeId::Named(n), _) if n.as_str() == "Sendable" => true,
         // `Object` JSON/dynamic bag accepts Dictionary (typed bag shares Object ops).
         (TypeId::Named(n), TypeId::Dictionary { .. }) if n.as_str() == "Object" => true,
-        // C-0v5: Array/Set witnesses pass `self` to SyxHost.*(receiver: Object);
+        // Array/Set witnesses pass `self` to SyxHost.*(receiver: Object);
         // Object accepts Dictionary already — extend to Array/Set (≠ reopen found-Object soft).
         (TypeId::Named(n), TypeId::Array(_)) if n.as_str() == "Object" => true,
         (TypeId::Named(n), TypeId::Set(_)) if n.as_str() == "Object" => true,
@@ -37,13 +37,13 @@ pub fn is_compatible(expected: &TypeId, found: &TypeId) -> bool {
         }
         // Bare `Set()` constructor types as `Named("Set")`; allow under `Set<T>`.
         (TypeId::Set(_), TypeId::Named(n)) if n.as_str() == "Set" => true,
-        // C-0b fallout: stdlib façades declare bare `Array` / `Dictionary` while
+        // Fallout: stdlib façades declare bare `Array` / `Dictionary` while
         // host returns `Array<T>` / typed Dictionary — allow both directions.
         (TypeId::Named(n), TypeId::Array(_)) if n.as_str() == "Array" => true,
         (TypeId::Array(_), TypeId::Named(n)) if n.as_str() == "Array" => true,
         (TypeId::Named(n), TypeId::Dictionary { .. }) if n.as_str() == "Dictionary" => true,
         (TypeId::Dictionary { .. }, TypeId::Named(n)) if n.as_str() == "Dictionary" => true,
-        // C-0v4: Dictionary←Object carve-out removed — FileStat/FileReadAsync/TcpReadAsync
+        // Dictionary←Object carve-out removed — FileStat/FileReadAsync/TcpReadAsync
         // host table now returns Dictionary (no global found-Object soft arm).
         (TypeId::Optional(inner), found)
             if is_compatible(inner, found) || inner.as_ref() == found =>
@@ -85,7 +85,7 @@ pub fn check_assignable(expected: TypeId, found: TypeId, name: &str) -> Result<(
     if expected == found || is_compatible(&expected, &found) {
         return Ok(());
     }
-    // R-36 / C-0a+: inference holes covered by soft arms; ErrorType rejects here.
+    // R-36: inference holes covered by soft arms; ErrorType rejects here.
     Err(AssignError {
         message: format!(
             "Type mismatch for '{name}': expected {}, found {}",
@@ -107,7 +107,7 @@ mod c0ap_tests {
         assert!(is_compatible(&int, &TypeId::InferenceVar));
         assert!(!is_compatible(&int, &TypeId::Unknown));
         assert!(!is_compatible(&int, &TypeId::ErrorType));
-        // C-0v3: found-Object no longer soft-assigns to ground.
+        // Found-Object no longer soft-assigns to ground.
         assert!(!is_compatible(
             &int,
             &TypeId::Named(smol_str::SmolStr::new("Object"))
@@ -120,7 +120,7 @@ mod c0ap_tests {
                 value: Box::new(TypeId::InferenceVar),
             }
         ));
-        // C-0v4: Dictionary←Object carve-out removed (host tables return Dictionary).
+        // Dictionary←Object carve-out removed (host tables return Dictionary).
         assert!(!is_compatible(
             &TypeId::Dictionary {
                 key: Box::new(TypeId::String),

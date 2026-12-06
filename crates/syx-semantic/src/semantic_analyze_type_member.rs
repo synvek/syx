@@ -40,7 +40,7 @@ impl SemanticAnalyzer {
             } => {
                 let prev_throws = self.current_function_is_throws;
                 let prev_mutating = self.current_function_is_mutating;
-                // C-0b: mangled key matches collect_decls `Type_method` return table.
+                // Mangled key matches collect_decls `Type_method` return table.
                 let prev_fn = self.current_function.clone();
                 self.current_function = Some(SmolStr::new(format!("{type_name}_{method}")));
                 self.current_function_is_throws = throws_type.is_some();
@@ -64,7 +64,7 @@ impl SemanticAnalyzer {
                 let prev_untyped = std::mem::take(&mut self.current_untyped_params);
                 for param in params {
                     if param.ty.is_none() {
-                        // C-0a: track untyped method params for Unknown→ground sink gate.
+                        // Track untyped method params for Unknown→ground sink gate.
                         self.current_untyped_params.insert(param.name.clone());
                     }
                     let param_ty = param
@@ -819,7 +819,7 @@ impl SemanticAnalyzer {
         if lt == rt && matches!(lt, TypeId::Unknown) {
             return;
         }
-        // C-0a+2: InferenceVar holes are soft — do not S016 against a concrete Equatable
+        // InferenceVar holes are soft — do not S016 against a concrete Equatable
         // peer (enum associated bindings / import class methods still widen to holes).
         if lt.is_inference_hole() || rt.is_inference_hole() {
             return;
@@ -1090,7 +1090,7 @@ impl SemanticAnalyzer {
             } => {
                 let is_static = attrs.iter().any(|a| a.name.as_str() == "static");
                 if is_static {
-                    // C-0v6k: keep class context for SyxHost bare-Array param carve-out (S040).
+                    // Keep class context for SyxHost bare-Array param carve-out (S040).
                     let prev_class = self.current_class_context.clone();
                     self.current_class_context = Some(type_name.clone());
                     let r = self.analyze_decl(member);

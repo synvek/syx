@@ -1,21 +1,21 @@
-//! Phase 40+ user `#macro` expansion.
-//! Phase 130 M20: expression-position token/ident/literal substitution MVP.
+//! User `#macro` expansion.
+//! M20: expression-position token/ident/literal substitution MVP.
 //! Fingerprint: `macro-token-v1:expr-token-mvp`
-//! Phase 131 M21: declaration-site `#macro` param substitution MVP.
+//! M21: declaration-site `#macro` param substitution MVP.
 //! Fingerprint: `macro-token-v2:decl-param-subst-mvp`
-//! Phase 132 M22: declaration-site hygiene MVP.
+//! M22: declaration-site hygiene MVP.
 //! Fingerprint: `macro-token-v3:decl-hygiene-mvp`
-//! Phase 133 M23: statement-site `#macro` ident/literal token subst deepen MVP.
+//! M23: statement-site `#macro` ident/literal token subst deepen MVP.
 //! Fingerprint: `macro-token-v4:stmt-token-subst-mvp`
-//! Phase 134 M24: expression-site `#macro` param subst deepen.
+//! M24: expression-site `#macro` param subst deepen.
 //! Fingerprint: `macro-token-v5:expr-token-subst-mvp`
-//! Phase 135 M25: declaration-site `#macro` param subst deepen.
+//! M25: declaration-site `#macro` param subst deepen.
 //! Fingerprint: `macro-token-v6:decl-token-subst-mvp`
-//! Phase 136 M26: declaration-site `#macro` token-stream enumerate MVP.
+//! M26: declaration-site `#macro` token-stream enumerate MVP.
 //! Fingerprint: `macro-token-v7:token-stream-mvp`
-//! Phase 137 M27: declaration-site `#macro` token expand MVP.
+//! M27: declaration-site `#macro` token expand MVP.
 //! Fingerprint: `macro-token-v8:decl-expand-mvp`
-//! Phase 138 M28: multi-token decl rewrite MVP.
+//! M28: multi-token decl rewrite MVP.
 //! Fingerprint: `macro-token-v9:token-rewrite-mvp`
 
 use indexmap::IndexMap;
@@ -36,7 +36,7 @@ use std::sync::{LazyLock, Mutex};
 static IMPORTED_USER_MACROS: LazyLock<Mutex<IndexMap<SmolStr, UserMacroDef>>> =
     LazyLock::new(|| Mutex::new(IndexMap::new()));
 
-/// Phase 58: register `#macro` defs from imported dependency modules.
+/// Register `#macro` defs from imported dependency modules.
 pub fn register_imported_user_macros(decls: &[Decl]) {
     if let Ok(mut g) = IMPORTED_USER_MACROS.lock() {
         for decl in decls {
@@ -131,9 +131,9 @@ fn expr_to_string_repr(expr: &Expr) -> String {
     }
 }
 
-/// Phase 130/131/133: substitute a macro parameter token (ident) with the call-site
+/// Substitute a macro parameter token (ident) with the call-site
 /// argument expression (ident or literal AST node). Narrow MVP — not full token streams.
-/// Phase 133: deepen to match expression-token precision for statement-site bodies
+/// Deepen to match expression-token precision for statement-site bodies
 /// (`macro-token-v4:stmt-token-subst-mvp`).
 fn subst_param(expr: &Expr, param: &str, arg: &Expr) -> Expr {
     match expr {
@@ -312,7 +312,7 @@ fn subst_param(expr: &Expr, param: &str, arg: &Expr) -> Expr {
     }
 }
 
-/// Phase 134 M24: apply all macro param bindings via expression-tree walk.
+/// M24: apply all macro param bindings via expression-tree walk.
 /// Fingerprint: `macro-token-v5:expr-token-subst-mvp`
 fn subst_params_into_expr(expr: &Expr, bindings: &[(&str, &Expr)]) -> Expr {
     let mut out = expr.clone();
@@ -322,7 +322,7 @@ fn subst_params_into_expr(expr: &Expr, bindings: &[(&str, &Expr)]) -> Expr {
     out
 }
 
-/// Phase 133: statement-site param walk aligned with expr-token subst precision.
+/// Statement-site param walk aligned with expr-token subst precision.
 fn subst_stmt(stmt: &Stmt, param: &str, arg: &Expr) -> Stmt {
     match stmt {
         Stmt::Print { span, expr } => Stmt::Print {
@@ -502,7 +502,7 @@ fn subst_stmt(stmt: &Stmt, param: &str, arg: &Expr) -> Stmt {
     }
 }
 
-/// Phase 136 M26: narrow token-stream kinds for `#macro` decl params.
+/// M26: narrow token-stream kinds for `#macro` decl params.
 /// Fingerprint: `macro-token-v7:token-stream-mvp`
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MacroTokenKind {
@@ -588,8 +588,8 @@ pub fn enumerate_decl_param_tokens(expr: &Expr) -> Vec<MacroTokenKind> {
     }
 }
 
-/// Phase 137 M27: narrow decl-site token expand — single `Ident` → transformed function decl.
-/// Phase 138 M28: multi-token `Ident`/`Punct`/`Group` streams → transformed decl (hygiene preserved).
+/// M27: narrow decl-site token expand — single `Ident` → transformed function decl.
+/// M28: multi-token `Ident`/`Punct`/`Group` streams → transformed decl (hygiene preserved).
 /// Fingerprint: `macro-token-v8:decl-expand-mvp`, `macro-token-v9:token-rewrite-mvp`
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeclExpandMode {
@@ -636,7 +636,7 @@ pub fn decl_base_name_from_tokens(tokens: &[MacroTokenKind]) -> Option<SmolStr> 
 }
 
 /// Expand a declaration-site `#macro` token argument into a minimal function decl (rename/wrap MVP).
-/// Phase 138: accepts multi-token streams (`Ident`+`Punct`+`Group`), not only a lone `Ident`.
+/// Accepts multi-token streams (`Ident`+`Punct`+`Group`), not only a lone `Ident`.
 /// Fingerprint: `macro-token-v8:decl-expand-mvp`, `macro-token-v9:token-rewrite-mvp`
 pub fn expand_decl_param_tokens(tokens: &[MacroTokenKind], mode: DeclExpandMode) -> Option<Decl> {
     let base = decl_base_name_from_tokens(tokens)?;
@@ -693,7 +693,7 @@ pub fn expand_decl_param_tokens(tokens: &[MacroTokenKind], mode: DeclExpandMode)
     })
 }
 
-/// Phase 135 M25: substitute ident param into declaration names (function/enum case).
+/// M25: substitute ident param into declaration names (function/enum case).
 /// Fingerprint: `macro-token-v6:decl-token-subst-mvp`
 fn subst_decl_name(name: &smol_str::SmolStr, param: &str, arg: &Expr) -> smol_str::SmolStr {
     if name.as_str() != param {
@@ -715,8 +715,8 @@ fn subst_params_list(params: &[syx_ast::Param], param: &str, arg: &Expr) -> Vec<
         .collect()
 }
 
-/// Phase 131 M21: walk declaration macro bodies and substitute param idents/literals.
-/// Phase 135 M25: deepen to function names, param defaults, enum payloads
+/// M21: walk declaration macro bodies and substitute param idents/literals.
+/// M25: deepen to function names, param defaults, enum payloads
 /// (`macro-token-v6:decl-token-subst-mvp`).
 fn subst_decl(decl: &Decl, param: &str, arg: &Expr) -> Decl {
     match decl {
@@ -933,11 +933,11 @@ fn expand_site_invokes(
                             "M037",
                         ));
                     }
-                    // Phase 131: substitute ident/literal args into decl_body
+                    // Substitute ident/literal args into decl_body
                     // (macro-token-v2:decl-param-subst-mvp).
-                    // Phase 132: hygienic param rename before subst
+                    // Hygienic param rename before subst
                     // (macro-token-v3:decl-hygiene-mvp).
-                    // Phase 135 M25: decl-site token subst deepen
+                    // M25: decl-site token subst deepen
                     // (macro-token-v6:decl-token-subst-mvp).
                     let mut expanded = def.decl_body.clone();
                     if macro_hygiene_enabled() {
@@ -1046,8 +1046,8 @@ pub(crate) fn expand_user_macros(module: &mut syx_ast::Module) -> SyxResult<()> 
     ) -> SyxResult<()> {
         match expr {
             Expr::MacroInvoke { span, name, args } => {
-                // `#stringify` is handled in the builtin pass (Phase 119 M9).
-                // Phase 130: expand nested token args first so `#double(#inc(20))` works.
+                // `#stringify` is handled in the builtin pass (M9).
+                // Expand nested token args first so `#double(#inc(20))` works.
                 for a in args.iter_mut() {
                     expand_expr_user(a, defs, depth, stack)?;
                 }
@@ -1085,7 +1085,7 @@ pub(crate) fn expand_user_macros(module: &mut syx_ast::Module) -> SyxResult<()> 
                         ));
                     }
                     stack.push(name.clone());
-                    // Phase 134 M24: expression-site param subst deepen
+                    // M24: expression-site param subst deepen
                     // (macro-token-v5:expr-token-subst-mvp).
                     let mut body_for_template = body.clone();
                     let bindings: Vec<(String, Expr)> = if macro_hygiene_enabled() {
@@ -1318,7 +1318,7 @@ pub(crate) fn expand_user_macros(module: &mut syx_ast::Module) -> SyxResult<()> 
                 }
             }
             Stmt::MacroInvoke { args, .. } => {
-                // Phase 133: expand nested token args before statement-site subst
+                // Expand nested token args before statement-site subst
                 // (align with expr-token precision).
                 for a in args.iter_mut() {
                     expand_expr_user(a, defs, depth, stack)?;
@@ -1373,7 +1373,7 @@ pub(crate) fn expand_user_macros(module: &mut syx_ast::Module) -> SyxResult<()> 
                         ));
                     }
                     stack.push(name.clone());
-                    // Phase 133 M23: stmt-site ident/literal token subst
+                    // M23: stmt-site ident/literal token subst
                     // (macro-token-v4:stmt-token-subst-mvp).
                     let mut expanded = body.clone();
                     if macro_hygiene_enabled() {

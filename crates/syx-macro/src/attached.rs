@@ -417,7 +417,7 @@ fn attached_custom_names(attrs: &[syx_ast::Attribute]) -> Vec<smol_str::SmolStr>
     attached_kind_names(attrs, "custom")
 }
 
-/// Phase 20: `@attached(peer, named, PeerImpl)` peer metadata table entries.
+/// `@attached(peer, named, PeerImpl)` peer metadata table entries.
 fn attached_peer_names(
     attrs: &[syx_ast::Attribute],
 ) -> Vec<(smol_str::SmolStr, smol_str::SmolStr)> {
@@ -907,7 +907,7 @@ fn apply_builtin_macro_attrs(module: &mut syx_ast::Module) {
     }
 }
 
-/// Phase 129 M19: `@Codable` L2 associated-value enum full auto synthesis.
+/// M19: `@Codable` L2 associated-value enum full auto synthesis.
 /// Fingerprint: `macro-codable-l2:associated-enum-auto`
 fn synthesize_enum_codable(
     type_name: &SmolStr,

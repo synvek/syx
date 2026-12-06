@@ -24,7 +24,7 @@ pub enum TypeId {
         key: Box<TypeId>,
         value: Box<TypeId>,
     },
-    /// Phase 139 L2: product tuple `(T, U)` with optional element labels.
+    /// L2: product tuple `(T, U)` with optional element labels.
     Tuple {
         elements: Vec<(Option<SmolStr>, TypeId)>,
     },
@@ -50,11 +50,11 @@ pub enum TypeId {
         lanes: u8,
         element: NumericKind,
     },
-    /// Transitional / legacy inference noise bucket (C-0a+ trichotomy).
+    /// Transitional / legacy inference noise bucket (trichotomy).
     Unknown,
-    /// Unconstrained inference hole (C-0a+); soft-compatible until solved.
+    /// Unconstrained inference hole; soft-compatible until solved.
     InferenceVar,
-    /// Poison from a prior hard type/analysis error (C-0a+); never assignable to ground.
+    /// Poison from a prior hard type/analysis error; never assignable to ground.
     ErrorType,
 }
 
@@ -70,12 +70,12 @@ impl TypeId {
         TypeId::Numeric(kind)
     }
 
-    /// C-0a+: inference hole (`Unknown` transitional alias or `InferenceVar`).
+    /// Inference hole (`Unknown` transitional alias or `InferenceVar`).
     pub fn is_inference_hole(&self) -> bool {
         matches!(self, TypeId::Unknown | TypeId::InferenceVar)
     }
 
-    /// C-0a+: prior hard error poison; must not assign to ground concrete.
+    /// Prior hard error poison; must not assign to ground concrete.
     pub fn is_error_type(&self) -> bool {
         matches!(self, TypeId::ErrorType)
     }

@@ -2387,8 +2387,8 @@ fn c0v6h_set_insert_int_sendable_ok() {
         std::fs::read_to_string(path).expect("read type_checker.rs")
     };
     assert!(
-        tc.contains("n.as_str() == \"Sendable\"") && tc.contains("C-0v6h"),
-        "is_compatible must keep C-0v6h Sendable assign arm"
+        tc.contains("n.as_str() == \"Sendable\""),
+        "is_compatible must keep Sendable assign arm"
     );
     syx_host_plugin::register_echo_plugin_in_process();
     let result = compile_and_run_embedded(

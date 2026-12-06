@@ -1,11 +1,11 @@
-//! External macro expansion: crash-containment reexec only (C-5a).
+//! External macro expansion: crash-containment reexec only.
 //! ≠ OS/seccomp sandbox GA — see `docs/adr/macro-embed-threat-model.md`.
-//! C-5c-1: opt-in `SYX_MACRO_TIMEOUT_MS` wall clock on subprocess (kill → M040).
-//! C-5c-2: opt-in `SYX_MACRO_SECCOMP=1` → Linux net-deny BPF in child; non-Linux fail-closed.
-//! C-5g: opt-in `SYX_MACRO_SECCOMP_ALLOWLIST=1` → Linux default-deny allowlist; mutually exclusive with SECCOMP.
-//! C-5d: opt-in `SYX_MACRO_RSS_MB` → Linux `prlimit(RLIMIT_AS)` in child.
-//! C-5e: same env → Windows Job Object `PROCESS_MEMORY_LIMIT` (parent assign); else → M040.
-//! C-5f: opt-in `SYX_MACRO_MACOS_SANDBOX=1` → macOS Seatbelt net-deny in child; else → M040.
+//! Opt-in `SYX_MACRO_TIMEOUT_MS` wall clock on subprocess (kill → M040).
+//! Opt-in `SYX_MACRO_SECCOMP=1` → Linux net-deny BPF in child; non-Linux fail-closed.
+//! Opt-in `SYX_MACRO_SECCOMP_ALLOWLIST=1` → Linux default-deny allowlist; mutually exclusive with SECCOMP.
+//! Opt-in `SYX_MACRO_RSS_MB` → Linux `prlimit(RLIMIT_AS)` in child.
+//! Same env → Windows Job Object `PROCESS_MEMORY_LIMIT` (parent assign); else → M040.
+//! Opt-in `SYX_MACRO_MACOS_SANDBOX=1` → macOS Seatbelt net-deny in child; else → M040.
 
 use std::io::{Read, Write};
 use std::process::{Command, Stdio};
@@ -46,9 +46,9 @@ fn macro_seccomp_allowlist_requested() -> bool {
         .unwrap_or(false)
 }
 
-/// C-5c-2: default re-exec only. `SYX_MACRO_SECCOMP=1` → Linux `seccomp-netdeny-wired`
+/// Default re-exec only. `SYX_MACRO_SECCOMP=1` → Linux `seccomp-netdeny-wired`
 /// (child installs BPF); non-Linux → `seccomp-unsupported-fail-closed`.
-/// Never advertise bare `"seccomp"` as GA. Historical C-5a literal kept for census:
+/// Never advertise bare `"seccomp"` as GA. Historical literal kept for census:
 #[allow(dead_code)]
 const _C5A_HISTORICAL_LABEL: &str = "seccomp-label-unwired";
 
@@ -57,7 +57,7 @@ pub fn macro_sandbox_mode() -> &'static str {
         return "sandbox-reexec-only";
     }
     if cfg!(target_os = "linux") {
-        // C-5c-2 wired label (child installs BPF). Keep historical token in-fn for C-5a census.
+        // Wired label (child installs BPF). Keep historical token in-fn for census.
         let _ = "seccomp-label-unwired";
         MODE_SECCOMP_NETDENY_WIRED
     } else {
@@ -89,7 +89,7 @@ pub struct SandboxMacroExpander;
 
 impl ExternalMacroExpander for SandboxMacroExpander {
     fn expand(&self, req: &MacroExpandRequest) -> SyxResult<MacroExpandResponse> {
-        // C-5c-2: non-Linux + SYX_MACRO_SECCOMP=1 → fail-closed (no pretend install).
+        // Non-Linux + SYX_MACRO_SECCOMP=1 → fail-closed (no pretend install).
         if macro_seccomp_requested() && !cfg!(target_os = "linux") {
             return Err(macro_error_at(
                 "macro seccomp requested but unsupported on this OS (fail-closed)",
@@ -98,7 +98,7 @@ impl ExternalMacroExpander for SandboxMacroExpander {
                 "M040",
             ));
         }
-        // C-5g: allowlist opt-in; mutually exclusive with net-deny SECCOMP.
+        // Allowlist opt-in; mutually exclusive with net-deny SECCOMP.
         if macro_seccomp_allowlist_requested() {
             if macro_seccomp_requested() {
                 return Err(macro_error_at(
@@ -117,7 +117,7 @@ impl ExternalMacroExpander for SandboxMacroExpander {
                 ));
             }
         }
-        // C-5d/C-5e: RSS hard wall only on Linux (prlimit) or Windows (Job Object).
+        // RSS hard wall only on Linux (prlimit) or Windows (Job Object).
         if macro_rss_limit_bytes().is_some()
             && !cfg!(any(target_os = "linux", target_os = "windows"))
         {
@@ -128,7 +128,7 @@ impl ExternalMacroExpander for SandboxMacroExpander {
                 "M040",
             ));
         }
-        // C-5f: non-macOS + SYX_MACRO_MACOS_SANDBOX=1 → fail-closed.
+        // Non-macOS + SYX_MACRO_MACOS_SANDBOX=1 → fail-closed.
         if macro_macos_sandbox_requested() && !cfg!(target_os = "macos") {
             return Err(macro_error_at(
                 "macro macOS Seatbelt requested but unsupported on this OS (fail-closed)",
@@ -154,7 +154,7 @@ fn macro_timeout_ms() -> Option<u64> {
         .and_then(|v| v.parse().ok())
 }
 
-/// C-5d: opt-in hard AS wall for macro child (`SYX_MACRO_RSS_MB`).
+/// Opt-in hard AS wall for macro child (`SYX_MACRO_RSS_MB`).
 fn macro_rss_limit_bytes() -> Option<u64> {
     std::env::var("SYX_MACRO_RSS_MB")
         .ok()
@@ -179,7 +179,7 @@ fn expand_via_subprocess(req: &MacroExpandRequest) -> SyxResult<MacroExpandRespo
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| macro_error_at(e.to_string(), None, Span::DUMMY, "M039"))?;
-    // C-5e: Windows parent assigns child to Job Object after spawn (before stdin close/wait).
+    // Windows parent assigns child to Job Object after spawn (before stdin close/wait).
     if let Some(limit) = macro_rss_limit_bytes() {
         if cfg!(target_os = "windows") {
             try_apply_rss_hard_wall_for_pid(child.id(), limit).map_err(|e| {
@@ -225,7 +225,7 @@ fn expand_via_subprocess(req: &MacroExpandRequest) -> SyxResult<MacroExpandRespo
     response_from_json(&text)
 }
 
-/// C-5c-1: wall-clock wait; on timeout kill child and error.
+/// Wall-clock wait; on timeout kill child and error.
 fn wait_child_output_deadline(
     mut child: std::process::Child,
     timeout_ms: u64,
@@ -267,7 +267,7 @@ fn wait_child_output_deadline(
 
 /// Child entry for subprocess macro expansion (`syx __macro_sandbox_expand__`).
 pub fn macro_sandbox_child_main() -> SyxResult<()> {
-    // C-5c-2: install net-deny BPF before expand when opted in.
+    // Install net-deny BPF before expand when opted in.
     if macro_seccomp_requested() {
         try_install_seccomp_netdeny().map_err(|e| {
             macro_error_at(
@@ -278,7 +278,7 @@ pub fn macro_sandbox_child_main() -> SyxResult<()> {
             )
         })?;
     }
-    // C-5g: install default-deny allowlist (mutually exclusive with net-deny at parent).
+    // Install default-deny allowlist (mutually exclusive with net-deny at parent).
     if macro_seccomp_allowlist_requested() {
         try_install_seccomp_allowlist().map_err(|e| {
             macro_error_at(
@@ -289,7 +289,7 @@ pub fn macro_sandbox_child_main() -> SyxResult<()> {
             )
         })?;
     }
-    // C-5d: Linux child self-installs RLIMIT_AS; Windows Job Object is parent-assign (C-5e).
+    // Linux child self-installs RLIMIT_AS; Windows Job Object is parent-assign.
     if let Some(limit) = macro_rss_limit_bytes() {
         if cfg!(target_os = "linux") {
             try_set_as_limit_bytes(limit).map_err(|e| {
@@ -302,7 +302,7 @@ pub fn macro_sandbox_child_main() -> SyxResult<()> {
             })?;
         }
     }
-    // C-5f: macOS child installs Seatbelt net-deny before expand.
+    // MacOS child installs Seatbelt net-deny before expand.
     if macro_macos_sandbox_requested() {
         try_install_seatbelt_netdeny().map_err(|e| {
             macro_error_at(

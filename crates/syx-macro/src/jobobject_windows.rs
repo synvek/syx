@@ -1,7 +1,7 @@
-//! C-5e: Windows opt-in Job Object `PROCESS_MEMORY_LIMIT` hard wall.
+//! Windows opt-in Job Object `PROCESS_MEMORY_LIMIT` hard wall.
 //! Reuses `SYX_EMBED_RSS_MB` / `SYX_MACRO_RSS_MB` (MB → bytes).
-//! Linux keeps C-5d `prlimit`; macOS / other → fail-closed.
-//! ≠ full Job Object GA · ≠ macOS sandbox · ≠ C-5 `[x]`.
+//! Linux keeps `prlimit`; macOS / other → fail-closed.
+//! ≠ full Job Object GA · ≠ macOS sandbox · ≠ `[x]`.
 
 /// Mode when RSS MB env is set on Windows (Job Object wired).
 pub const MODE_JOB_OBJECT_MEMORY_WIRED: &str = "jobobject-memory-wired";

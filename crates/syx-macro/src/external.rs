@@ -1,4 +1,4 @@
-//! Phase 51 ADR-070 M4: `#externalMacro` in-process expansion.
+//! ADR-070 M4: `#externalMacro` in-process expansion.
 
 use indexmap::IndexMap;
 use smol_str::SmolStr;
@@ -463,7 +463,7 @@ pub fn register_imported_external_macros(decls: &[Decl]) {
     }
 }
 
-/// Phase 58: register all imported macro decl kinds (user + external).
+/// Register all imported macro decl kinds (user + external).
 pub fn register_imported_macros(decls: &[Decl]) {
     register_imported_external_macros(decls);
     crate::user::register_imported_user_macros(decls);
@@ -477,7 +477,7 @@ pub fn clear_imported_macros() {
     crate::user::clear_imported_user_macros();
 }
 
-/// Expand attached member body for external macro on a type (Phase 52 JSON protocol).
+/// Expand attached member body for external macro on a type (JSON protocol).
 pub fn expand_external_type_macro(
     macro_type: &str,
     type_name: &SmolStr,

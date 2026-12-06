@@ -1,4 +1,4 @@
-//! Phase 122–131 Macro M12–M21: `@Service` / `@Scope` / `@Qualifier` / `@Primary` / `@Profile` /
+//! Macro M12–M21: `@Service` / `@Scope` / `@Qualifier` / `@Primary` / `@Profile` /
 //! advice / `@Bean` / `@Lazy` / `@Pointcut`.
 //! Fingerprints: `macro-service-v5:conditional-qualifier`, `macro-service-v5:conditional-profile`,
 //! `macro-service-v5:di-package-ga`, `macro-service-v6:polymorphic-base-inject`,
@@ -59,21 +59,21 @@ pub struct ServiceSpec {
     pub profile: Option<SmolStr>,
     /// Superclass + protocol conformances used as shared binding keys.
     pub binding_aliases: Vec<SmolStr>,
-    /// Protocol conformances registered in the DI witness table (Phase 126).
+    /// Protocol conformances registered in the DI witness table.
     pub protocol_conformances: Vec<SmolStr>,
-    /// Phase 128: `@Lazy` — defer factory until first resolve / proxy use.
+    /// `@Lazy` — defer factory until first resolve / proxy use.
     pub lazy: bool,
 }
 
-/// Phase 127: `@Configuration` factory `@Bean` binding.
+/// `@Configuration` factory `@Bean` binding.
 #[derive(Debug, Clone)]
 pub struct BeanSpec {
     pub config_type: SmolStr,
     pub method: SmolStr,
     pub return_type: SmolStr,
-    /// Phase 128: `@Lazy` on the `@Bean` method.
+    /// `@Lazy` on the `@Bean` method.
     pub lazy: bool,
-    /// Phase 129: `@Bean` method params resolved by type / `@Autowired` (+ optional `@Qualifier`).
+    /// `@Bean` method params resolved by type / `@Autowired` (+ optional `@Qualifier`).
     pub params: Vec<InitInject>,
 }
 
@@ -428,7 +428,7 @@ pub fn collect_beans(module: &syx_ast::Module) -> SyxResult<Vec<BeanSpec>> {
                     "E015",
                 ));
             };
-            // Phase 129: every `@Bean` param is a type-resolve inject point
+            // Every `@Bean` param is a type-resolve inject point
             // (`@Autowired` optional; `@Qualifier` honored).
             let mut inject = Vec::new();
             for p in params {
@@ -566,7 +566,7 @@ fn codegen_bean_factory_stmts(
     let mut configs_done = std::collections::HashSet::new();
     for idx in topo_sort_beans(beans)? {
         let b = &beans[idx];
-        // Phase 128: `@Lazy` beans materialize on first resolve, not at boot.
+        // `@Lazy` beans materialize on first resolve, not at boot.
         if b.lazy {
             continue;
         }
@@ -589,7 +589,7 @@ fn codegen_bean_factory_stmts(
         }
         let config_temp = di_temp_name(b.config_type.as_str());
         let bean_temp = di_temp_name(b.return_type.as_str());
-        // Phase 129: resolve `@Bean` params from already-constructed service/bean temps.
+        // Resolve `@Bean` params from already-constructed service/bean temps.
         let mut call_args = Vec::new();
         for inj in &b.params {
             call_args.push(syx_ast::CallArg {
@@ -657,11 +657,11 @@ fn is_pointcut_attr(attrs: &[Attribute]) -> bool {
     attr_named(attrs, "Pointcut") || attr_named(attrs, "pointcut")
 }
 
-/// Phase 130 DI v11: `@Pointcut("Type.method")` narrow string pattern.
-/// Phase 131 DI v12: also `execution(* Type.method(..))` / `execution(* Type.*(..))`.
-/// Phase 133 DI v14: also `within(Type)` type-name pattern.
-/// Phase 134 DI v15: also `args(Type)` first-param type-name pattern.
-/// Phase 135 DI v16: also `within(T) && args(U)` narrow `&&` compose.
+/// DI v11: `@Pointcut("Type.method")` narrow string pattern.
+/// DI v12: also `execution(* Type.method(..))` / `execution(* Type.*(..))`.
+/// DI v14: also `within(Type)` type-name pattern.
+/// DI v15: also `args(Type)` first-param type-name pattern.
+/// DI v16: also `within(T) && args(U)` narrow `&&` compose.
 /// Fingerprint: `macro-service-v14:pointcut-within-name-mvp`,
 /// `macro-service-v15:pointcut-args-name-mvp`,
 /// `macro-service-v16:pointcut-and-compose-mvp`
@@ -684,13 +684,13 @@ fn pointcut_patterns_from_attrs(attrs: &[Attribute]) -> Vec<SmolStr> {
     out
 }
 
-/// Phase 131 DI v12: parsed `@Pointcut` pattern.
-/// Phase 133 DI v14: `within(Type)` name-only MVP.
-/// Phase 134 DI v15: `args(Type)` first-param type-name MVP.
-/// Phase 135 DI v16: `within(T) && args(U)` narrow compose MVP.
-/// Phase 136 DI v17: `within(T) || args(U)` narrow compose MVP.
-/// Phase 137 DI v18: `!within(Type)` negated inner pattern MVP.
-/// Phase 138 DI v19: `within(*Service)` / `within(Foo*)` type-name wildcard MVP.
+/// DI v12: parsed `@Pointcut` pattern.
+/// DI v14: `within(Type)` name-only MVP.
+/// DI v15: `args(Type)` first-param type-name MVP.
+/// DI v16: `within(T) && args(U)` narrow compose MVP.
+/// DI v17: `within(T) || args(U)` narrow compose MVP.
+/// DI v18: `!within(Type)` negated inner pattern MVP.
+/// DI v19: `within(*Service)` / `within(Foo*)` type-name wildcard MVP.
 /// Fingerprint: `macro-service-v12:pointcut-execution-name-mvp`,
 /// `macro-service-v14:pointcut-within-name-mvp`,
 /// `macro-service-v15:pointcut-args-name-mvp`,
@@ -707,32 +707,32 @@ pub enum WithinWildcard {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PointcutPattern {
-    /// Exact `"Type.method"` (Phase 130).
+    /// Exact `"Type.method"`.
     Exact { type_name: SmolStr, method: SmolStr },
     /// `execution(* Type.method(..))` or `execution(* Type.*(..))` (`method == None` ⇒ `*`).
     Execution {
         type_name: SmolStr,
         method: Option<SmolStr>,
     },
-    /// `within(Type)` — matches any `Type.method` join (Phase 133).
-    /// Phase 138: `within(Foo*)` prefix / `within(*Service)` suffix wildcard MVP.
+    /// `within(Type)` — matches any `Type.method` join.
+    /// `within(Foo*)` prefix / `within(*Service)` suffix wildcard MVP.
     Within {
         type_name: SmolStr,
         wildcard: WithinWildcard,
     },
-    /// `args(Type)` — matches when the first parameter type name equals `Type` (Phase 134).
+    /// `args(Type)` — matches when the first parameter type name equals `Type`.
     Args { type_name: SmolStr },
-    /// `within(T) && args(U)` — both name patterns must match (Phase 135).
+    /// `within(T) && args(U)` — both name patterns must match.
     And {
         left: Box<PointcutPattern>,
         right: Box<PointcutPattern>,
     },
-    /// `within(T) || args(U)` — either name pattern may match (Phase 136).
+    /// `within(T) || args(U)` — either name pattern may match.
     Or {
         left: Box<PointcutPattern>,
         right: Box<PointcutPattern>,
     },
-    /// `!within(Type)` — negated inner pattern (Phase 137).
+    /// `!within(Type)` — negated inner pattern.
     Not { inner: Box<PointcutPattern> },
 }
 
@@ -979,9 +979,9 @@ pub fn pointcut_matches_join(pc: &str, join: &str) -> bool {
 }
 
 /// Whether pointcut pattern `pc` matches join point `"Type.method"` with method params.
-/// Phase 134 DI v15: `args(Type)` matches when the first parameter type name equals `Type`.
-/// Phase 135 DI v16: `within(T) && args(U)` requires both patterns to match.
-/// Phase 136 DI v17: `within(T) || args(U)` matches when either pattern matches.
+/// DI v15: `args(Type)` matches when the first parameter type name equals `Type`.
+/// DI v16: `within(T) && args(U)` requires both patterns to match.
+/// DI v17: `within(T) || args(U)` matches when either pattern matches.
 /// Fingerprint: `macro-service-v15:pointcut-args-name-mvp`,
 /// `macro-service-v16:pointcut-and-compose-mvp`,
 /// `macro-service-v17:pointcut-or-compose-mvp`
@@ -992,19 +992,19 @@ pub fn pointcut_matches_method(pc: &str, join: &str, params: &[syx_ast::Param]) 
     pointcut_pattern_matches_method(&pat, join, params)
 }
 
-/// `@Around` / `@Around("Type.method")` — bare Around keeps Phase 127 behavior;
+/// `@Around` / `@Around("Type.method")` — bare Around keeps behavior;
 /// string form binds a registered `@Pointcut` pattern.
 fn around_bindings_from_attrs(attrs: &[Attribute]) -> Vec<Option<SmolStr>> {
     advice_string_bindings_from_attrs(attrs, &["Around", "around"])
 }
 
-/// Phase 132 DI v13: `@Before` / `@Before("…")` — bare keeps Phase 127; string binds pointcut.
+/// DI v13: `@Before` / `@Before("…")` — bare keeps ; string binds pointcut.
 /// Fingerprint: `macro-service-v13:before-after-pointcut-bind-mvp`
 fn before_bindings_from_attrs(attrs: &[Attribute]) -> Vec<Option<SmolStr>> {
     advice_string_bindings_from_attrs(attrs, &["Before", "before"])
 }
 
-/// Phase 132 DI v13: `@After` / `@After("…")` — bare keeps Phase 127; string binds pointcut.
+/// DI v13: `@After` / `@After("…")` — bare keeps ; string binds pointcut.
 fn after_bindings_from_attrs(attrs: &[Attribute]) -> Vec<Option<SmolStr>> {
     advice_string_bindings_from_attrs(attrs, &["After", "after"])
 }
@@ -1221,16 +1221,16 @@ fn prepend_after_advice(span: syx_diagnostics::Span, method: &str, stmts: Vec<St
     out
 }
 
-/// Phase 127 M17 / Phase 130 DI v11: expand `@Around` / `@Before` / `@After` on
+/// M17 / DI v11: expand `@Around` / `@Before` / `@After` on
 /// `@Service`/`@Component` methods. `@Pointcut("Type.method")` registers a method-name
 /// pattern; `@Around("Type.method")` binds that pointcut and wraps the matching join point
 /// with the existing proceed chain. Bare `@Around` remains declaration-order self-wrap.
-/// Phase 132 DI v13: `@Before("…")` / `@After("…")` bind the same pointcut patterns
-/// (`macro-service-v13:before-after-pointcut-bind-mvp`); bare Before/After keep Phase 127.
-/// Phase 133 DI v14: `@Pointcut("within(Type)")` type-name pattern
+/// DI v13: `@Before("…")` / `@After("…")` bind the same pointcut patterns
+/// (`macro-service-v13:before-after-pointcut-bind-mvp`); bare Before/After keep.
+/// DI v14: `@Pointcut("within(Type)")` type-name pattern
 /// (`macro-service-v14:pointcut-within-name-mvp`); Around/Before/After string bind hits
 /// when the join type matches.
-/// Phase 134 DI v15: `@Pointcut("args(Type)")` first-param type-name pattern
+/// DI v15: `@Pointcut("args(Type)")` first-param type-name pattern
 /// (`macro-service-v15:pointcut-args-name-mvp`).
 pub fn expand_advice_interceptors(module: &mut syx_ast::Module) -> SyxResult<()> {
     reject_advice_on_non_service(&module.decls)?;
@@ -1370,7 +1370,7 @@ fn validate_advice_bindings(
     for binding in bindings {
         match binding {
             None => {
-                // Bare advice — always applies to this method (Phase 127).
+                // Bare advice — always applies to this method.
                 count += 1;
             }
             Some(pc) => {
@@ -1396,7 +1396,7 @@ fn validate_advice_bindings(
     Ok(count)
 }
 
-/// Back-compat alias for Phase 125 `@Around` MVP callers.
+/// Back-compat alias for `@Around` MVP callers.
 pub fn expand_around_interceptors(module: &mut syx_ast::Module) -> SyxResult<()> {
     expand_advice_interceptors(module)
 }
@@ -1741,7 +1741,7 @@ fn rewrite_inject_bindings(services: &mut [ServiceSpec]) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 129: rewrite `@Bean` params to concrete `@Service`/`@Bean` types (qualifier / primary).
+/// Rewrite `@Bean` params to concrete `@Service`/`@Bean` types (qualifier / primary).
 fn rewrite_bean_params(beans: &mut [BeanSpec], services: &[ServiceSpec]) -> SyxResult<()> {
     let mut snapshot = boot_construction_specs(services);
     for b in beans.iter() {
@@ -1772,7 +1772,7 @@ fn boot_construction_specs(local: &[ServiceSpec]) -> Vec<ServiceSpec> {
     out.into_values().collect()
 }
 
-/// Phase 123: user-facing `resolve(typeName)` wraps internal `__syx_service_resolve` (ceremony sugar).
+/// User-facing `resolve(typeName)` wraps internal `__syx_service_resolve` (ceremony sugar).
 /// Prefer `import DI` + `Di.resolve` / `Di.beginRequest` for application code; free `resolve` stays as short sugar.
 fn inject_resolve_sugar(module: &mut syx_ast::Module) {
     let span = syx_diagnostics::Span::DUMMY;
@@ -1850,7 +1850,7 @@ fn topo_sort_services(services: &[ServiceSpec]) -> SyxResult<Vec<usize>> {
     let graph: IndexMap<SmolStr, Vec<SmolStr>> = services
         .iter()
         .map(|s| {
-            // Phase 128: skip edges into `@Lazy` nodes so eager boot topo can proceed;
+            // Skip edges into `@Lazy` nodes so eager boot topo can proceed;
             // lazy deps are satisfied via runtime proxies.
             let deps = s
                 .deps
@@ -1929,7 +1929,7 @@ fn codegen_real_construction_stmts(
         let mut ctor_args = Vec::new();
         for inj in &s.init_inject {
             let dep_expr = if lazy_names.contains(inj.dep_type.as_str()) {
-                // Phase 128: inject lazy proxy handle for `@Lazy` ctor deps.
+                // Inject lazy proxy handle for `@Lazy` ctor deps.
                 Expr::Call {
                     span,
                     callee: Box::new(Expr::Ident {
@@ -2097,7 +2097,7 @@ fn inject_boot_call_into_main(module: &mut syx_ast::Module) {
 }
 
 /// Detect cycles in service dep graph → E007.
-/// Phase 128: cycles that include at least one `@Lazy` node are allowed (lazy proxy break).
+/// Cycles that include at least one `@Lazy` node are allowed (lazy proxy break).
 pub fn check_service_cycles(services: &[ServiceSpec]) -> SyxResult<()> {
     let mut graph: IndexMap<SmolStr, Vec<SmolStr>> = IndexMap::new();
     let mut lazy_set: IndexMap<SmolStr, bool> = IndexMap::new();

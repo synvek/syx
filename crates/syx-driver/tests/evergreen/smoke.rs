@@ -316,8 +316,7 @@ fn c5e_jobobject_hooks_and_fail_closed() {
             && jo.contains("PROCESS_MEMORY_LIMIT")
             && jo.contains("JOBOBJECT_EXTENDED_LIMIT_INFORMATION")
             && jo.contains("try_apply_rss_hard_wall_bytes")
-            && jo.contains("MODE_JOB_OBJECT_MEMORY_WIRED")
-            && jo.contains("C-5e"),
+            && jo.contains("MODE_JOB_OBJECT_MEMORY_WIRED"),
         "jobobject_windows must wire CreateJobObject + PROCESS_MEMORY_LIMIT"
     );
     let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
@@ -331,7 +330,7 @@ fn c5e_jobobject_hooks_and_fail_closed() {
     let mac = std::fs::read_to_string(root.join("crates/syx-macro/src/external_sandbox.rs"))
         .expect("sandbox");
     assert!(
-        mac.contains("try_apply_rss_hard_wall_for_pid") && mac.contains("C-5e"),
+        mac.contains("try_apply_rss_hard_wall_for_pid"),
         "macro parent must assign Job Object on Windows"
     );
 
@@ -383,8 +382,7 @@ fn c5f_macos_seatbelt_hooks_and_fail_closed() {
             && sb.contains("no-network")
             && sb.contains("try_install_seatbelt_netdeny")
             && sb.contains("seatbelt-netdeny-wired")
-            && sb.contains("sandbox-exec")
-            && sb.contains("C-5f"),
+            && sb.contains("sandbox-exec"),
         "macos_sandbox must wire sandbox_init + no-network"
     );
     let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
@@ -400,8 +398,7 @@ fn c5f_macos_seatbelt_hooks_and_fail_closed() {
         .expect("sandbox");
     assert!(
         mac.contains("SYX_MACRO_MACOS_SANDBOX")
-            && mac.contains("try_install_seatbelt_netdeny")
-            && mac.contains("C-5f"),
+            && mac.contains("try_install_seatbelt_netdeny"),
         "macro must install Seatbelt in child"
     );
 
@@ -491,7 +488,6 @@ fn c5g_seccomp_allowlist_hooks_and_mutex() {
             && filt.contains("SECCOMP_RET_ALLOW")
             && filt.contains("seccomp-allowlist-wired")
             && filt.contains("SECCOMP_ALLOWLIST_SYSCALL_NAMES")
-            && filt.contains("C-5g")
             && filt.contains("futex"),
         "seccomp_linux must wire default-deny allowlist"
     );
@@ -509,8 +505,7 @@ fn c5g_seccomp_allowlist_hooks_and_mutex() {
     assert!(
         mac.contains("SYX_MACRO_SECCOMP_ALLOWLIST")
             && mac.contains("try_install_seccomp_allowlist")
-            && mac.contains("mutually exclusive")
-            && mac.contains("C-5g"),
+            && mac.contains("mutually exclusive"),
         "macro must wire allowlist + mutex with SECCOMP"
     );
 
@@ -605,8 +600,7 @@ fn c5d_memory_cli_merge_and_hooks() {
         .expect("sandbox");
     assert!(
         mac.contains("SYX_MACRO_RSS_MB")
-            && mac.contains("try_set_as_limit_bytes")
-            && mac.contains("C-5d"),
+            && mac.contains("try_set_as_limit_bytes"),
         "macro must wire RLIMIT_AS + fail-closed"
     );
     let rl = std::fs::read_to_string(root.join("crates/syx-macro/src/rlimit_linux.rs")).expect("rl");

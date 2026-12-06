@@ -150,7 +150,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// C-0e-4: peel nested `Expr::Group` only (not Unary/Call) for forced-`as` literal gate.
+    /// Peel nested `Expr::Group` only (not Unary/Call) for forced-`as` literal gate.
     fn peel_groups(expr: &Expr) -> &Expr {
         let mut cur = expr;
         while let Expr::Group { expr: inner, .. } = cur {
@@ -159,8 +159,8 @@ impl SemanticAnalyzer {
         cur
     }
 
-    /// C-0e-3/4/5/7: forced `as` literal static boundary (integer S011/S004; float→int S004).
-    /// C-0e-7: after peel_groups, fold one Unary Neg + Integer literal (≠ change precedence of `-128 as T`).
+    /// 4/5/7: forced `as` literal static boundary (integer S011/S004; float→int S004).
+    /// After peel_groups, fold one Unary Neg + Integer literal (≠ change precedence of `-128 as T`).
     fn check_forced_as_literal_static_boundary(
         &mut self,
         expr: &Expr,
@@ -168,7 +168,7 @@ impl SemanticAnalyzer {
         span: syx_diagnostics::Span,
     ) {
         let peeled = Self::peel_groups(expr);
-        // C-0e-7: `(-129) as Int8` → fold Neg+Integer then S011/S004.
+        // `(-129) as Int8` → fold Neg+Integer then S011/S004.
         let folded_owned: Option<Literal> =
             if let Expr::Unary {
                 op: UnaryOp::Neg,
@@ -198,7 +198,7 @@ impl SemanticAnalyzer {
         } else {
             return;
         };
-        // C-0e-5: float literal → integer target (align assign S004; ≠ as?).
+        // Float literal → integer target (align assign S004; ≠ as?).
         if let Literal::Double { suffix, .. } = lit {
             if let TypeId::Numeric(exp) = to {
                 if is_integer(*exp) {
@@ -222,7 +222,7 @@ impl SemanticAnalyzer {
         let Literal::Integer { .. } = lit else {
             return;
         };
-        // C-0e-3/4/7: integer literal OOR / wrong suffix.
+        // 4/7: integer literal OOR / wrong suffix.
         self.check_literal_in_range(lit, to, span);
         if let (
             TypeId::Numeric(exp),
@@ -265,7 +265,7 @@ impl SemanticAnalyzer {
         types: &[TypeId],
         span: syx_diagnostics::Span,
     ) -> TypeId {
-        // C-0a+2: empty collection hole is InferenceVar (not ErrorType).
+        // Empty collection hole is InferenceVar (not ErrorType).
         let mut elem = TypeId::InferenceVar;
         for t in types {
             if t.is_inference_hole() {
@@ -330,7 +330,7 @@ impl SemanticAnalyzer {
                 ) {
                     return Ok(TypeId::Named(name.clone()));
                 }
-                // Phase 134: bare class/type name for `Type.staticVar` member access.
+                // Bare class/type name for `Type.staticVar` member access.
                 if self.class_names.contains(name) || self.dataclass_names.contains(name) {
                     return Ok(TypeId::Named(name.clone()));
                 }
@@ -394,7 +394,7 @@ impl SemanticAnalyzer {
                 for a in args {
                     self.analyze_expr(a)?;
                 }
-                // C-0a+2: untyped macro result is ErrorType poison (demo path).
+                // Untyped macro result is ErrorType poison (demo path).
                 Ok(TypeId::ErrorType)
             }
             Expr::OptionalCast { expr, target, .. } => {
@@ -463,8 +463,8 @@ impl SemanticAnalyzer {
                     }
                 }
                 let to = self.resolve_type_expr(target);
-                // C-0e-3/4/5/7: forced `as` literal static boundary (align assign S011/S004).
-                // C-0e-4 peels Group; C-0e-5 float→int; C-0e-7 Unary Neg+Integer fold.
+                // 4/5/7: forced `as` literal static boundary (align assign S011/S004).
+                // Peels Group; float→int; Unary Neg+Integer fold.
                 // ≠ as? · ≠ change is_integer_narrowing · ≠ MIR R003 · ≠ assign Unary.
                 self.check_forced_as_literal_static_boundary(expr.as_ref(), &to, *span);
                 let _from = self.analyze_expr(expr)?;
@@ -481,7 +481,7 @@ impl SemanticAnalyzer {
                         *span,
                         "S055",
                     ));
-                    // C-0a+2: invalid `super` → ErrorType poison (demo path).
+                    // Invalid `super` → ErrorType poison (demo path).
                     return Ok(TypeId::ErrorType);
                 }
                 Ok(TypeId::InferenceVar)
@@ -695,7 +695,7 @@ impl SemanticAnalyzer {
                             Some(index),
                             *span,
                         )?;
-                        // C-0q: index-read index Unknown→ground sink (≠ close soft arm / C-0a+).
+                        // Index-read index Unknown→ground sink (≠ close soft arm /).
                         self.check_unknown_to_ground_sink(
                             &idx_ty,
                             &found_idx,
@@ -715,7 +715,7 @@ impl SemanticAnalyzer {
                             Some(index),
                             *span,
                         )?;
-                        // C-0r: index-read string-index Unknown→ground sink (≠ close soft arm / C-0a+).
+                        // Index-read string-index Unknown→ground sink (≠ close soft arm /).
                         self.check_unknown_to_ground_sink(
                             &idx_ty,
                             &found_idx,
@@ -736,7 +736,7 @@ impl SemanticAnalyzer {
                                 Some(index),
                                 *span,
                             )?;
-                            // C-0q: index-read key Unknown→ground sink (≠ close soft arm / C-0a+).
+                            // Index-read key Unknown→ground sink (≠ close soft arm /).
                             self.check_unknown_to_ground_sink(
                                 key.as_ref(),
                                 &found,
@@ -768,7 +768,7 @@ impl SemanticAnalyzer {
                                 Some(index),
                                 *span,
                             )?;
-                            // C-0s: subscript-get index Unknown→ground sink (≠ close soft arm / C-0a+).
+                            // Subscript-get index Unknown→ground sink (≠ close soft arm /).
                             self.check_unknown_to_ground_sink(
                                 &idx_ty,
                                 &found,
@@ -831,7 +831,7 @@ impl SemanticAnalyzer {
                         Some(value),
                         *span,
                     )?;
-                    // C-0a: reassignment to ground type from Unknown sink sources.
+                    // Reassignment to ground type from Unknown sink sources.
                     self.check_unknown_to_ground_sink(&expected, &ty, value, name, *span)?;
                 }
                 Ok(TypeId::Void)
@@ -860,7 +860,7 @@ impl SemanticAnalyzer {
                         expr_span(value),
                     )?;
                 }
-                // C-0g: compound-assign Unknown→ground sink (≠ close soft arm / C-0a+).
+                // Compound-assign Unknown→ground sink (≠ close soft arm /).
                 self.check_unknown_to_ground_sink(&expected, &ty, value, name, *span)?;
                 Ok(TypeId::Void)
             }
@@ -901,7 +901,7 @@ impl SemanticAnalyzer {
                         Some(value),
                         *span,
                     )?;
-                    // C-0h: member-assign Unknown→ground sink (≠ close soft arm / C-0a+).
+                    // Member-assign Unknown→ground sink (≠ close soft arm /).
                     self.check_unknown_to_ground_sink(&expected, &ty, value, name, *span)?;
                 }
                 Ok(TypeId::Void)
@@ -937,7 +937,7 @@ impl SemanticAnalyzer {
                                 Some(index),
                                 *span,
                             )?;
-                            // C-0s: subscript-set index Unknown→ground sink (≠ close soft arm / C-0a+).
+                            // Subscript-set index Unknown→ground sink (≠ close soft arm /).
                             self.check_unknown_to_ground_sink(
                                 &idx_ty,
                                 &found,
@@ -962,7 +962,7 @@ impl SemanticAnalyzer {
                                     Some(value),
                                     *span,
                                 )?;
-                                // C-0k: subscript_set Unknown→ground sink (≠ close soft arm / C-0a+).
+                                // Subscript_set Unknown→ground sink (≠ close soft arm /).
                                 self.check_unknown_to_ground_sink(
                                     &expected,
                                     &found,
@@ -990,7 +990,7 @@ impl SemanticAnalyzer {
                             Some(index),
                             *span,
                         )?;
-                        // C-0p: index-assign key Unknown→ground sink (≠ close soft arm / C-0a+).
+                        // Index-assign key Unknown→ground sink (≠ close soft arm /).
                         self.check_unknown_to_ground_sink(
                             key.as_ref(),
                             &found_key,
@@ -1011,7 +1011,7 @@ impl SemanticAnalyzer {
                             Some(value),
                             *span,
                         )?;
-                        // C-0i: index-assign Unknown→ground sink (≠ close soft arm / C-0a+).
+                        // Index-assign Unknown→ground sink (≠ close soft arm /).
                         self.check_unknown_to_ground_sink(
                             val_ty.as_ref(),
                             &found_val,
@@ -1034,7 +1034,7 @@ impl SemanticAnalyzer {
                         Some(index),
                         *span,
                     )?;
-                    // C-0p: index-assign index Unknown→ground sink (≠ close soft arm / C-0a+).
+                    // Index-assign index Unknown→ground sink (≠ close soft arm /).
                     self.check_unknown_to_ground_sink(
                         &idx_ty,
                         &found_idx,
@@ -1052,7 +1052,7 @@ impl SemanticAnalyzer {
                             Some(value),
                             *span,
                         )?;
-                        // C-0i: index-assign Unknown→ground sink (≠ close soft arm / C-0a+).
+                        // Index-assign Unknown→ground sink (≠ close soft arm /).
                         self.check_unknown_to_ground_sink(
                             elem.as_ref(),
                             &found_val,

@@ -1,5 +1,5 @@
 //! Token-macro + pointcut unit probes
-//! (merged from phase130–138; duplicate sum-literal / token-enumerate nails removed).
+//! (merged; duplicate sum-literal / token-enumerate nails removed).
 
 use crate::expand_module;
 use crate::service::{

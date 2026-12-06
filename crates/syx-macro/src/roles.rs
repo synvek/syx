@@ -1,4 +1,4 @@
-//! Phase 56: freestanding macro roles (`@freestanding(...)`).
+//! Freestanding macro roles (`@freestanding(...)`).
 
 use crate::macro_error_at;
 use smol_str::SmolStr;
@@ -56,7 +56,7 @@ pub fn default_freestanding_roles() -> Vec<FreestandingRole> {
     vec![FreestandingRole::Statement, FreestandingRole::Expression]
 }
 
-/// Phase 119 M9: empty roles means "no freestanding roles declared" — callers must fail closed.
+/// M9: empty roles means "no freestanding roles declared" — callers must fail closed.
 pub fn macro_has_role(roles: &[FreestandingRole], role: FreestandingRole) -> bool {
     roles.contains(&role)
 }

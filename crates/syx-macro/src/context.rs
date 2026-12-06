@@ -1,4 +1,4 @@
-//! Phase 56 Macro M5: expansion context.
+//! Macro M5: expansion context.
 
 use syx_diagnostics::Span;
 

@@ -222,7 +222,7 @@ impl SemanticAnalyzer {
         cur
     }
 
-    /// C-0d: `&mut T` params require an explicit `&mut` borrow AST (not a bare value).
+    /// `&mut T` params require an explicit `&mut` borrow AST (not a bare value).
     fn is_explicit_mut_borrow(&self, expr: &Expr) -> bool {
         matches!(
             self.peel_expr_groups(expr),
@@ -230,7 +230,7 @@ impl SemanticAnalyzer {
         )
     }
 
-    /// C-0a: concrete ground types that must not silently accept Unknown sinks.
+    /// Concrete ground types that must not silently accept Unknown sinks.
     pub(crate) fn is_ground_concrete_type(&self, ty: &TypeId) -> bool {
         match ty {
             TypeId::Numeric(_) | TypeId::Bool | TypeId::String => true,
@@ -242,7 +242,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// C-0a: source is an untyped param Ident or a Member (missing → Unknown).
+    /// Source is an untyped param Ident or a Member (missing → Unknown).
     pub(crate) fn is_unknown_sink_source(&self, expr: &Expr) -> bool {
         match self.peel_expr_groups(expr) {
             Expr::Ident { name, .. } => self.current_untyped_params.contains(name),
@@ -251,7 +251,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// C-0a sink gate: Unknown → ground concrete from untyped param / missing member.
+    /// Sink gate: Unknown → ground concrete from untyped param / missing member.
     pub(crate) fn check_unknown_to_ground_sink(
         &self,
         expected: &TypeId,
@@ -263,7 +263,7 @@ impl SemanticAnalyzer {
         if !self.is_ground_concrete_type(expected) {
             return Ok(());
         }
-        // C-0a+1: InferenceVar is also a sink hole; ErrorType is not (poison ≠ hole).
+        // InferenceVar is also a sink hole; ErrorType is not (poison ≠ hole).
         if !found.is_inference_hole() {
             return Ok(());
         }
@@ -869,7 +869,7 @@ impl SemanticAnalyzer {
                 // protocol-element checking (not homogeneous unify → S014).
                 // Untyped params are stored as Unknown — do not assign-check
                 // against Unknown (breaks `func id(x) -> Int { … }` / parity).
-                // C-0l/C-0n: ctor params keyed as {Type}_init (class / dataclass·struct / actor).
+                // Ctor params keyed as {Type}_init (class / dataclass·struct / actor).
                 let params = if self.class_names.contains(name)
                     || self.dataclass_names.contains(name)
                     || self.actor_types.contains(name)
@@ -898,7 +898,7 @@ impl SemanticAnalyzer {
                     let found = self.analyze_expr_with_expected(&arg.value, expected)?;
                     found_tys.push(found.clone());
                     if let Some(param_ty) = expected {
-                        // C-0d: reject bare values for `&mut T` (is_compatible would
+                        // Reject bare values for `&mut T` (is_compatible would
                         // accept them via MutReference(_, found) — do not change that arm).
                         if matches!(param_ty, TypeId::MutReference(_))
                             && !self.is_explicit_mut_borrow(&arg.value)
@@ -913,7 +913,7 @@ impl SemanticAnalyzer {
                                 "S004",
                             ));
                         }
-                        // C-0f: Unknown from untyped param / missing member → ground param.
+                        // Unknown from untyped param / missing member → ground param.
                         // Do not close is_compatible(_, Unknown); callee Unknown params still skipped above.
                         self.check_unknown_to_ground_sink(
                             param_ty,
@@ -977,10 +977,10 @@ impl SemanticAnalyzer {
                 if self.function_param_labels.contains_key(name) {
                     self.check_call_argument_labels(name, args, *span);
                 }
-                // C-0c: non-generic free-function arity (S061). After labels so
+                // Non-generic free-function arity (S061). After labels so
                 // Same-label all-positional still surfaces S042 first. Defaults
                 // may be omitted; trailing closures already sit in `args`.
-                // Type ctors key defaults as `{name}_init` (C-0l memberwise).
+                // Type ctors key defaults as `{name}_init` (memberwise).
                 if let Some(ref param_tys) = params {
                     let defaults_key = if self.class_names.contains(name)
                         || self.dataclass_names.contains(name)
@@ -1019,7 +1019,7 @@ impl SemanticAnalyzer {
                         self.check_call_argument_labels(&init_name, args, *span);
                     }
                 } else if self.actor_types.contains(name) {
-                    // C-0n: Actor ctor labels keyed {Actor}_init.
+                    // Actor ctor labels keyed {Actor}_init.
                     let init_name = SmolStr::new(format!("{name}_init"));
                     self.check_call_argument_labels(&init_name, args, *span);
                 }
@@ -1070,7 +1070,7 @@ impl SemanticAnalyzer {
                         for arg in args {
                             self.analyze_expr(&arg.value)?;
                         }
-                        // C-0a+3: Closure/KeyPath call result is an inference hole (≠ Unknown sink).
+                        // Closure/KeyPath call result is an inference hole (≠ Unknown sink).
                         return Ok(TypeId::InferenceVar);
                     }
                     return Err(self.error_at(
@@ -1138,7 +1138,7 @@ impl SemanticAnalyzer {
                 if let Expr::Ident { name: module, .. } = object.as_ref() {
                     self.check_import_member_access(module.as_str(), name.as_str(), *span)?;
                     if name.chars().next().is_some_and(|c| c.is_uppercase()) {
-                        // C-0u: Module.Type / Outer.Inner ctor — Unknown→ground via `{mod}_{Type}_init`.
+                        // Module.Type / Outer.Inner ctor — Unknown→ground via `{mod}_{Type}_init`.
                         let init_name = SmolStr::new(format!("{module}_{name}_init"));
                         let params = self.function_params.get(&init_name).cloned();
                         for (i, arg) in args.iter().enumerate() {
@@ -1230,7 +1230,7 @@ impl SemanticAnalyzer {
                 ) || name.as_str() == "flatMap";
                 if let Some((elem, role)) = collection_elem {
                     let found = self.analyze_expr_with_expected(&args[0].value, Some(&elem))?;
-                    // C-0f: Unknown → ground collection element (same sink as free-fn args).
+                    // Unknown → ground collection element (same sink as free-fn args).
                     self.check_unknown_to_ground_sink(
                         &elem,
                         &found,
@@ -1317,7 +1317,7 @@ impl SemanticAnalyzer {
                                         "S004",
                                     ));
                                 }
-                                // C-0j: method-arg Unknown→ground sink (≠ close soft arm / C-0a+).
+                                // Method-arg Unknown→ground sink (≠ close soft arm /).
                                 self.check_unknown_to_ground_sink(
                                     param_ty,
                                     &found,
@@ -1672,9 +1672,9 @@ impl SemanticAnalyzer {
                 return Ok(());
             }
         }
-        // C-0e-6: peel nested Group so `(128)` / `(8i16)` match bare-literal S011/S004.
-        // C-0e-8: after peel, fold one Unary Neg + Integer (`checked_neg`) → same S011/S004.
-        // C-0e-10: after peel, Double → integer annotation → S004 (mirror cast C-0e-5).
+        // Peel nested Group so `(128)` / `(8i16)` match bare-literal S011/S004.
+        // After peel, fold one Unary Neg + Integer (`checked_neg`) → same S011/S004.
+        // After peel, Double → integer annotation → S004 (mirror cast).
         // ≠ as? · ≠ change is_integer_narrowing · ≠ Cast · ≠ MIR R003.
         if let Some(init_expr) = init {
             let peeled = self.peel_expr_groups(init_expr);
@@ -1708,7 +1708,7 @@ impl SemanticAnalyzer {
                 None
             };
             if let Some(value) = value {
-                // C-0e-10: float literal → integer target (mirror cast S004).
+                // Float literal → integer target (mirror cast S004).
                 if let Literal::Double { suffix, .. } = value {
                     if let TypeId::Numeric(exp) = &expected {
                         if is_integer(*exp) {

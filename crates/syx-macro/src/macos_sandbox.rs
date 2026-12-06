@@ -1,7 +1,7 @@
-//! C-5f: macOS opt-in Seatbelt net-deny thin gate.
+//! MacOS opt-in Seatbelt net-deny thin gate.
 //! Opt-in via `SYX_EMBED_MACOS_SANDBOX=1` / `SYX_MACRO_MACOS_SANDBOX=1`.
 //! Uses deprecated-but-still-present `sandbox_init(SANDBOX_NAMED, "no-network")`
-//! (aligns with C-5c-2 net-deny subset). ≠ App Sandbox GA · ≠ C-5 `[x]`.
+//! (aligns with net-deny subset). ≠ App Sandbox GA · ≠ `[x]`.
 
 /// Mode when macOS sandbox env is set on Darwin (Seatbelt wired).
 pub const MODE_SEATBELT_NETDENY_WIRED: &str = "seatbelt-netdeny-wired";

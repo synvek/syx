@@ -454,7 +454,7 @@ fn expand_stmts(stmts: &mut Vec<Stmt>) -> SyxResult<()> {
                         else_branch: None,
                     });
                 } else if name.as_str() == "line" || name.as_str() == "file" {
-                    // Phase 16: freestanding source location hints (no runtime effect).
+                    // Freestanding source location hints (no runtime effect).
                 } else if name.as_str() == "while" {
                     let mut arg_iter = args.into_iter();
                     let cond = arg_iter.next().ok_or_else(|| {

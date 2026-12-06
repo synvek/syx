@@ -1,6 +1,6 @@
-//! Phase 119 Macro M9: `@resultBuilder` lives in the fixed-point pipeline (6th pass).
-//! Phase 122: literal+for-in mix uses buildBlock flatten (no E009 reject).
-//! Phase 123: HostCall+Closure bodies stay inside flat_map closure (no hoist).
+//! Macro M9: `@resultBuilder` lives in the fixed-point pipeline (6th pass).
+//! Literal+for-in mix uses buildBlock flatten (no E009 reject).
+//! HostCall+Closure bodies stay inside flat_map closure (no hoist).
 //! Fingerprint: `macro-pipeline-v6:rb-hostcall-closure-fixed`
 
 use smol_str::SmolStr;

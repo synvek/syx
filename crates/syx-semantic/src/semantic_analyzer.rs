@@ -74,7 +74,7 @@ pub struct SemanticAnalyzer {
     pub(crate) failable_inits: HashSet<SmolStr>,
     /// Computed properties with a getter but no setter (`let name { get { … } }`).
     pub(crate) getter_only_properties: HashSet<(SmolStr, SmolStr)>,
-    /// Phase 121: `@Service` / `@Component` types for typed `__syx_service_resolve`.
+    /// `@Service` / `@Component` types for typed `__syx_service_resolve`.
     pub(crate) service_class_names: HashSet<SmolStr>,
     pub(crate) class_methods: IndexMap<SmolStr, Vec<(SmolStr, TypeId)>>,
     /// Phase 65: child class -> direct superclass.
@@ -110,7 +110,7 @@ pub struct SemanticAnalyzer {
     /// External label strategy + internal name for call-site label checking.
     pub(crate) function_param_labels: IndexMap<SmolStr, Vec<(ParamLabel, SmolStr)>>,
     pub(crate) function_return_types: IndexMap<SmolStr, TypeId>,
-    /// C-0c: per-param `default` presence for non-generic free functions (arity).
+    /// Per-param `default` presence for non-generic free functions (arity).
     pub(crate) function_param_has_default: IndexMap<SmolStr, Vec<bool>>,
     /// Per-function `sending` param flags (top-level functions).
     pub(crate) function_sending_params: IndexMap<SmolStr, Vec<bool>>,
@@ -138,7 +138,7 @@ pub struct SemanticAnalyzer {
     pub(crate) current_equatable_params: HashSet<SmolStr>,
     /// S1-I6: open type params of the function currently under analysis (`T`, `U`, …).
     pub(crate) current_type_params: HashSet<SmolStr>,
-    /// C-0a: parameter names with no type annotation in the current function body.
+    /// Parameter names with no type annotation in the current function body.
     pub(crate) current_untyped_params: HashSet<SmolStr>,
     /// P0d: contextual types for untyped closure params (e.g. `Array.map` element).
     pub(crate) closure_param_tys: Option<Vec<TypeId>>,
@@ -156,7 +156,7 @@ pub struct SemanticAnalyzer {
     pub(crate) borrow_region_depth: u32,
     /// Phase 40: top-level type aliases.
     pub(crate) type_aliases: IndexMap<SmolStr, TypeExpr>,
-    /// Phase 139: dotted nested path → mangled type (`Outer.Inner` → `Outer_Inner`).
+    /// Dotted nested path → mangled type (`Outer.Inner` → `Outer_Inner`).
     pub(crate) nested_type_dotted: IndexMap<SmolStr, SmolStr>,
     /// Phase 40: types with user subscript getters.
     pub(crate) subscript_types: HashSet<SmolStr>,
@@ -440,7 +440,7 @@ impl SemanticAnalyzer {
                 }
             }
         }
-        // Phase 122: multi-package workspace scan + queued services for typed resolve (no silent).
+        // Multi-package workspace scan + queued services for typed resolve (no silent).
         for name in syx_meta::service_di_known_type_names() {
             analyzer.service_class_names.insert(SmolStr::new(name));
         }
@@ -986,7 +986,7 @@ impl SemanticAnalyzer {
         if method == "json" {
             return type_name_to_id("Object");
         }
-        // C-0a+2: missing member is an inference hole (sink / soft until +3).
+        // Missing member is an inference hole (sink / soft until +3).
         TypeId::InferenceVar
     }
 

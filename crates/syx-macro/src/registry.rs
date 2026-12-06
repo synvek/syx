@@ -1,15 +1,15 @@
-//! Phase 56: macro expansion pass registry.
-//! Phase 130 Track A fingerprints (owned surfaces): `macro-token-v1:expr-token-mvp`,
+//! Macro expansion pass registry.
+//! Track A fingerprints (owned surfaces): `macro-token-v1:expr-token-mvp`,
 //! `macro-service-v11:pointcut-name-mvp`.
-//! Phase 131 Track A fingerprints: `macro-token-v2:decl-param-subst-mvp`,
+//! Track A fingerprints: `macro-token-v2:decl-param-subst-mvp`,
 //! `macro-service-v12:pointcut-execution-name-mvp`.
-//! Phase 133 Track A fingerprints: `macro-token-v4:stmt-token-subst-mvp`,
+//! Track A fingerprints: `macro-token-v4:stmt-token-subst-mvp`,
 //! `macro-service-v14:pointcut-within-name-mvp`.
-//! Phase 134 Track A fingerprints: `macro-service-v15:pointcut-args-name-mvp`,
-//! Phase 135 Track E fingerprints: `macro-service-v16:pointcut-and-compose-mvp`,
+//! Track A fingerprints: `macro-service-v15:pointcut-args-name-mvp`,
+//! Track E fingerprints: `macro-service-v16:pointcut-and-compose-mvp`,
 //! `macro-token-v6:decl-token-subst-mvp`.
 //! `macro-token-v5:expr-token-subst-mvp`.
-//! Phase 136 Track E fingerprints: `macro-service-v17:pointcut-or-compose-mvp`,
+//! Track E fingerprints: `macro-service-v17:pointcut-or-compose-mvp`,
 //! `macro-token-v7:token-stream-mvp`.
 
 use syx_ast::Module;

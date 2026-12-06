@@ -1,5 +1,5 @@
 //! Macro roles / stringify / attached / result-builder unit probes
-//! (merged from phase119–123; duplicate RB/scope nails removed).
+//! (merged; duplicate RB/scope nails removed).
 
 use smol_str::SmolStr;
 use syx_ast::{AccessLevel, Attribute, AttributeArg, Decl, Module, TypeExpr};

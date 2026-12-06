@@ -1,5 +1,5 @@
-//! Phase 50 ADR-070 M2: MacroParamId hygiene v2.
-//! Phase 132 M22: declaration-site body rename (`macro-token-v3:decl-hygiene-mvp`).
+//! ADR-070 M2: MacroParamId hygiene v2.
+//! M22: declaration-site body rename (`macro-token-v3:decl-hygiene-mvp`).
 
 use crate::macro_error_at;
 use smol_str::SmolStr;
@@ -21,7 +21,7 @@ pub fn hygienic_param_name(macro_name: &str, param: &str, expansion_id: u32) -> 
     SmolStr::new(format!("__syx_mp_{macro_name}_{param}_{expansion_id}"))
 }
 
-/// Phase 58: `\name` intentional outer capture (ADR-070).
+/// `\name` intentional outer capture (ADR-070).
 pub fn is_hygiene_escape_ident(name: &str) -> bool {
     name.starts_with('\\') && name.len() > 1
 }
@@ -132,7 +132,7 @@ pub fn check_macro_hygiene_capture(
     reject_captured_idents(macro_name, &param_set, &used, module_bindings)
 }
 
-/// Phase 132: same capture check over declaration-site `#macro` bodies.
+/// Same capture check over declaration-site `#macro` bodies.
 pub fn check_macro_decl_hygiene_capture(
     macro_name: &str,
     params: &[SmolStr],
@@ -232,7 +232,7 @@ pub fn rename_macro_body(stmts: &mut [Stmt], renames: &[(SmolStr, SmolStr)]) {
     }
 }
 
-/// Phase 132 M22: rename hygienic params inside declaration-site `#macro` bodies.
+/// M22: rename hygienic params inside declaration-site `#macro` bodies.
 pub fn rename_macro_decls(decls: &mut [Decl], renames: &[(SmolStr, SmolStr)]) {
     for decl in decls {
         rename_decl(decl, renames);

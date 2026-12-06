@@ -1,18 +1,18 @@
 use syx_config;
 
-/// Phase 23 ADR-020: hygienic `@attached` v2 with `{type}` prefix in templates.
+/// ADR-020: hygienic `@attached` v2 with `{type}` prefix in templates.
 pub fn attached_hygienic_v2_enabled() -> bool {
     std::env::var("SYX_ATTACHED_HYGIENIC_V2")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(true)
 }
 
-/// Phase 41: user `#macro` param gensym prefix (ADR-059 v1). Opt out via `--no-macro-hygiene` or `SYX_MACRO_HYGIENE=0`.
+/// User `#macro` param gensym prefix (ADR-059 v1). Opt out via `--no-macro-hygiene` or `SYX_MACRO_HYGIENE=0`.
 pub fn macro_hygiene_enabled() -> bool {
     syx_config::macro_hygiene_enabled()
 }
 
-/// Phase 23 ADR-018/020: built-in `@attached` source body templates.
+/// ADR-018/020: built-in `@attached` source body templates.
 pub fn attached_source_template(kind: &str) -> &'static str {
     if attached_hygienic_v2_enabled() {
         return match kind {

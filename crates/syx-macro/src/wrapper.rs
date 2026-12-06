@@ -1,4 +1,4 @@
-//! Phase 58: `@attached(wrapper)` GA — property wrapper desugar in macro engine.
+//! `@attached(wrapper)` GA — property wrapper desugar in macro engine.
 
 use indexmap::IndexMap;
 use smol_str::SmolStr;

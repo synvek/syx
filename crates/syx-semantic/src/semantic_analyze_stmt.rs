@@ -56,7 +56,7 @@ impl SemanticAnalyzer {
                         (ty.clone(), ty)
                     }
                 } else {
-                    // C-0a+2: bare let with no init/annotation is an inference hole.
+                    // Bare let with no init/annotation is an inference hole.
                     (TypeId::InferenceVar, TypeId::InferenceVar)
                 };
                 let has_annotation = annotated.is_some();
@@ -76,7 +76,7 @@ impl SemanticAnalyzer {
                         Some(init_expr),
                         *span,
                     )?;
-                    // C-0a: annotated ground sink — reject Unknown from
+                    // Annotated ground sink — reject Unknown from
                     // untyped params / missing members (is_compatible still soft).
                     if has_annotation {
                         self.check_unknown_to_ground_sink(
@@ -174,7 +174,7 @@ impl SemanticAnalyzer {
                 Ok(())
             }
             Stmt::Return { value, span } => {
-                // C-0b: declared return type must accept the returned expression (S004).
+                // Declared return type must accept the returned expression (S004).
                 if let Some(v) = value {
                     // Closure expr analyze returns body result (HOF); return sites need
                     // the callable surface type (P0b D6 — mirror let/global remap).
@@ -205,7 +205,7 @@ impl SemanticAnalyzer {
                                 Some(v),
                                 *span,
                             )?;
-                            // C-0a: Unknown from untyped param / missing member → ground.
+                            // Unknown from untyped param / missing member → ground.
                             self.check_unknown_to_ground_sink(
                                 &expected,
                                 &found,

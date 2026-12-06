@@ -31,7 +31,7 @@ impl SemanticAnalyzer {
         );
     }
 
-    /// C-0t: enum/final-class case payload → function_params for Ident/Member Call sink.
+    /// Enum/final-class case payload → function_params for Ident/Member Call sink.
     fn register_enum_case_payload_params(
         &mut self,
         enum_name: &SmolStr,
@@ -56,7 +56,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// C-0u: nested type Init → `{Outer}_{Inner}_init` for Module.Type / Outer.Inner Call sink.
+    /// Nested type Init → `{Outer}_{Inner}_init` for Module.Type / Outer.Inner Call sink.
     fn register_nested_type_init_params(&mut self, qualified: &SmolStr, members: &[Decl]) {
         for member in members {
             if let Decl::Init {
@@ -125,7 +125,7 @@ impl SemanticAnalyzer {
                     self.type_conformances
                         .insert(qualified.clone(), conformances.clone());
                 }
-                // C-0u: nested Module.Type / Outer.Inner Init → `{Outer}_{Inner}_init` params.
+                // Nested Module.Type / Outer.Inner Init → `{Outer}_{Inner}_init` params.
                 self.register_nested_type_init_params(&qualified, members);
                 self.record_member_typealias_bindings(&qualified, members);
                 self.globals.insert(
@@ -183,7 +183,7 @@ impl SemanticAnalyzer {
                 if !field_types.is_empty() {
                     self.dataclass_fields.insert(qualified.clone(), field_types);
                 }
-                // C-0u: nested struct Init → `{Outer}_{Inner}_init` params (≠ C-0a+).
+                // Nested struct Init → `{Outer}_{Inner}_init` params (≠).
                 self.register_nested_type_init_params(&qualified, members);
                 self.globals.insert(
                     qualified.clone(),
@@ -327,7 +327,7 @@ impl SemanticAnalyzer {
                                 })
                                 .collect(),
                         );
-                        // C-0c: keep default flags so arity can omit trailing defaults.
+                        // Keep default flags so arity can omit trailing defaults.
                         self.function_param_has_default.insert(
                             name.clone(),
                             params.iter().map(|p| p.default.is_some()).collect(),
@@ -486,7 +486,7 @@ impl SemanticAnalyzer {
                                 .as_ref()
                                 .map(type_expr_to_id)
                                 .unwrap_or(TypeId::Void);
-                            // C-0m: class-body desugared subscript (≠ extension-only C-0k registration).
+                            // Class-body desugared subscript (≠ extension-only registration).
                             if method.as_str() == "__subscript_get" {
                                 self.subscript_types.insert(name.clone());
                                 self.subscript_return_types
@@ -589,7 +589,7 @@ impl SemanticAnalyzer {
                                     .map(|p| (p.external_label.clone(), p.name.clone()))
                                     .collect(),
                             );
-                            // C-0l: ctor params for Unknown→ground sink (keyed {Type}_init).
+                            // Ctor params for Unknown→ground sink (keyed {Type}_init).
                             self.function_params.insert(
                                 init_name,
                                 params
@@ -622,7 +622,7 @@ impl SemanticAnalyzer {
                                     .map(|p| (p.external_label.clone(), p.name.clone()))
                                     .collect(),
                             );
-                            // C-0j: mangled method params for Member Unknown→ground sink.
+                            // Mangled method params for Member Unknown→ground sink.
                             if type_params.is_empty() {
                                 self.function_params.insert(
                                     method_name.clone(),
@@ -731,7 +731,7 @@ impl SemanticAnalyzer {
                                     .map(|p| (p.external_label.clone(), p.name.clone()))
                                     .collect(),
                             );
-                            // C-0n: Actor ctor params for Unknown→ground sink (keyed {Actor}_init).
+                            // Actor ctor params for Unknown→ground sink (keyed {Actor}_init).
                             self.function_params.insert(
                                 init_name,
                                 params
@@ -855,7 +855,7 @@ impl SemanticAnalyzer {
                     self.dataclass_fields
                         .insert(name.clone(), field_types.clone());
                     // DataClass memberwise ctor labels match Struct / book `Point(x:y:)`.
-                    // (Was C-0o Omitted → labeled calls S042; P0b D4 restores Same.)
+                    // (Was Omitted → labeled calls S042; P0b D4 restores Same.)
                     let init_name = SmolStr::new(format!("{name}_init"));
                     self.function_param_labels.insert(
                         init_name.clone(),
@@ -954,7 +954,7 @@ impl SemanticAnalyzer {
                                 .as_ref()
                                 .map(|ty| type_expr_to_id_with_type_params(ty, type_params))
                                 .unwrap_or(TypeId::Void);
-                            // C-0m: struct-body desugared subscript (≠ extension-only C-0k registration).
+                            // Struct-body desugared subscript (≠ extension-only registration).
                             if method.as_str() == "__subscript_get" {
                                 self.subscript_types.insert(name.clone());
                                 self.subscript_return_types
@@ -975,7 +975,7 @@ impl SemanticAnalyzer {
                                     .map(|p| (p.external_label.clone(), p.name.clone()))
                                     .collect(),
                             );
-                            // C-0j: mangled method params for Member Unknown→ground sink.
+                            // Mangled method params for Member Unknown→ground sink.
                             if method_type_params.is_empty() {
                                 self.function_params.insert(
                                     method_name.clone(),
@@ -1002,7 +1002,7 @@ impl SemanticAnalyzer {
                                     .map(|p| (p.external_label.clone(), p.name.clone()))
                                     .collect(),
                             );
-                            // C-0l: ctor params for Unknown→ground sink (keyed {Type}_init).
+                            // Ctor params for Unknown→ground sink (keyed {Type}_init).
                             self.function_params.insert(
                                 init_name,
                                 params
@@ -1033,7 +1033,7 @@ impl SemanticAnalyzer {
                                 .map(|(f, _)| (ParamLabel::Same, f.clone()))
                                 .collect(),
                         );
-                        // C-0l: memberwise ctor params for Unknown→ground sink.
+                        // Memberwise ctor params for Unknown→ground sink.
                         self.function_params.insert(
                             init_name.clone(),
                             field_types.iter().map(|(_, ty)| ty.clone()).collect(),
@@ -1186,13 +1186,13 @@ impl SemanticAnalyzer {
                             let is_prop_accessor = name.as_str().starts_with("__get_")
                                 || name.as_str().starts_with("__set_");
                             // SyxHost façades land as pending Extension (SA-4-04); do not
-                            // attach C-0w param sinks — host Object/Any honesty is façade-only
+                            // Attach param sinks — host Object/Any honesty is façade-only
                             // (≠ MethodId GA; keeps Hashable scalars calling hasher_combine).
                             let is_host_facade = type_name.as_str() == "SyxHost";
-                            // C-0s: extension subscript index params.
-                            // C-0w: ordinary extension method params for Member Unknown→ground
+                            // Extension subscript index params.
+                            // Ordinary extension method params for Member Unknown→ground
                             // sink (≠ host MethodId GA / generic extension / close soft arm).
-                            // Type sink only (C-0w). Do not attach function_param_labels here —
+                            // Type sink only. Do not attach function_param_labels here —
                             // stdlib extension label tables are incomplete vs call sites (S042).
                             if !is_prop_accessor && !is_host_facade && type_params.is_empty() {
                                 self.function_params.insert(
@@ -1258,7 +1258,7 @@ impl SemanticAnalyzer {
                         if !fields.is_empty() {
                             self.enum_case_field_types
                                 .insert((name.clone(), case.clone()), fields.clone());
-                            // C-0t: enum case payload params (≠ Module.Type / C-0a+).
+                            // Enum case payload params (≠ Module.Type /).
                             self.register_enum_case_payload_params(name, case, fields);
                         }
                     }
@@ -1308,7 +1308,7 @@ impl SemanticAnalyzer {
                 }
                 Decl::ExportList { .. } => {}
                 Decl::Protocol { name, span, .. } => {
-                    // Phase 125: local protocols used as `: Protocol` superclass syntax (protocol binding).
+                    // Local protocols used as `: Protocol` superclass syntax (protocol binding).
                     self.class_names.insert(name.clone());
                     self.protocol_names.insert(name.clone());
                     self.type_decl_spans.insert(name.clone(), *span);

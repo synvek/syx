@@ -126,14 +126,14 @@ impl SemanticAnalyzer {
                     if let Some(ty) = &param.ty {
                         self.validate_type_expr(ty, *span);
                     } else {
-                        // C-0a: track untyped params for Unknown→ground sink gate.
+                        // Track untyped params for Unknown→ground sink gate.
                         self.current_untyped_params.insert(param.name.clone());
                     }
                     let param_ty = param
                         .ty
                         .as_ref()
                         .map(|t| self.resolve_type_expr(t))
-                        // C-0a+2: untyped params are InferenceVar holes (≠ ErrorType).
+                        // Untyped params are InferenceVar holes (≠ ErrorType).
                         .unwrap_or(TypeId::InferenceVar);
                     let param_mutable = matches!(param_ty, TypeId::MutReference(_));
                     if let Some(lt) = param.ty.as_ref().and_then(Self::infer_elided_lifetime) {
@@ -449,7 +449,7 @@ impl SemanticAnalyzer {
     pub(crate) fn validate_type_expr(&mut self, ty: &TypeExpr, span: syx_diagnostics::Span) {
         match ty {
             TypeExpr::Named { name, generics } => {
-                // C-0v6k: SyxHost façades use bare `Array` as erasure (is_compatible
+                // SyxHost façades use bare `Array` as erasure (is_compatible
                 // Named("Array") ↔ Array(_)); do not S040 host params like channel_select.
                 let host_bare_array = self
                     .current_class_context

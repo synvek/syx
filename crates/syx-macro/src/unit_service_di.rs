@@ -1,5 +1,5 @@
 //! Service DI / advice / bean / lazy / Codable-attached unit probes
-//! (merged from phase120–129; duplicate request-scope / weak boot nails removed).
+//! (merged; duplicate request-scope / weak boot nails removed).
 
 use smol_str::SmolStr;
 use syx_ast::{AccessLevel, Attribute, Decl};

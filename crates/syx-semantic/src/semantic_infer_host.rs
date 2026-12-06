@@ -188,7 +188,7 @@ impl SemanticAnalyzer {
                 "S022",
             ));
         }
-        // M3-E02 / ADR-310–311 / C-5h: permission sandbox default-on — net + fs domains.
+        // M3-E02 / ADR-310–311: permission sandbox default-on — net + fs domains.
         // P0c D10: do not fire S024 for package-internal façade bodies.
         if !self.permission_sandbox_exempt() {
             let net_host = matches!(id, HostFnId::TcpConnect | HostFnId::HttpGet);

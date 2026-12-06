@@ -1,4 +1,4 @@
-//! ADR-070 M4: JSON protocol for external macro expansion (Phase 52).
+//! ADR-070 M4: JSON protocol for external macro expansion.
 
 use crate::macro_error_at;
 use serde::{Deserialize, Serialize};
@@ -165,7 +165,7 @@ impl ExternalMacroExpander for InProcessMacroExpander {
                     expr: None,
                 })
             }
-            // Phase 119 M9: production JSON-protocol external type (cdylib / in-process).
+            // M9: production JSON-protocol external type (cdylib / in-process).
             "JsonPluginMacro" | "ProdMemberMacro" => {
                 let member = req
                     .members

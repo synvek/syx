@@ -1,4 +1,4 @@
-//! Phase 49 ADR-070 M1: macro expansion engine.
+//! ADR-070 M1: macro expansion engine.
 
 #![allow(dead_code)]
 mod attached;
@@ -72,9 +72,9 @@ pub use warnings::take_macro_warnings;
 use syx_ast::Module;
 use syx_diagnostics::SyxResult;
 
-/// AST in / AST out: fixed-point macro expansion (Phase 56 M5).
-/// Phase 119 M9: `@resultBuilder` is the post-fixed-point engine pass (`macro-pipeline-v2`).
-/// Phase 120 M10 / Phase 121 M11: `@Service` DI scan + registry codegen.
+/// AST in / AST out: fixed-point macro expansion (M5).
+/// M9: `@resultBuilder` is the post-fixed-point engine pass (`macro-pipeline-v2`).
+/// M10 / M11: `@Service` DI scan + registry codegen.
 pub fn expand_module(module: Module) -> SyxResult<Module> {
     let _ = take_macro_warnings();
     let mut module = engine::expand_to_fixed_point(module)?;

@@ -1,7 +1,7 @@
-//! C-5c-2: Linux opt-in net-deny seccomp-BPF (default-allow; deny socket/connect/bind/listen).
-//! C-5g: Linux opt-in **default-deny** allowlist BPF (`try_install_seccomp_allowlist`).
+//! Linux opt-in net-deny seccomp-BPF (default-allow; deny socket/connect/bind/listen).
+//! Linux opt-in **default-deny** allowlist BPF (`try_install_seccomp_allowlist`).
 //! Allowlist SSOT aligns with `embed_v11_seccomp_allowlist` + minimal runnable supplements.
-//! ≠ full sandbox GA · ≠ Job Object · ≠ C-5 `[x]`.
+//! ≠ full sandbox GA · ≠ Job Object · ≠ `[x]`.
 
 /// Install net-deny filter on this thread (Linux). Other OS → Err (fail-closed).
 pub fn try_install_seccomp_netdeny() -> Result<(), String> {
@@ -15,7 +15,7 @@ pub fn try_install_seccomp_netdeny() -> Result<(), String> {
     }
 }
 
-/// C-5g: install **default-deny** allowlist filter on this thread (Linux).
+/// Install **default-deny** allowlist filter on this thread (Linux).
 /// Other OS → Err (fail-closed).
 pub fn try_install_seccomp_allowlist() -> Result<(), String> {
     #[cfg(target_os = "linux")]
@@ -34,10 +34,10 @@ pub const MODE_SECCOMP_NETDENY_WIRED: &str = "seccomp-netdeny-wired";
 /// Mode label when env set on non-Linux (parent fail-closed; no pretend install).
 pub const MODE_SECCOMP_UNSUPPORTED: &str = "seccomp-unsupported-fail-closed";
 
-/// C-5g: mode when allowlist env is set on Linux.
+/// Mode when allowlist env is set on Linux.
 pub const MODE_SECCOMP_ALLOWLIST_WIRED: &str = "seccomp-allowlist-wired";
 
-/// C-5g: mode when allowlist env is set on non-Linux.
+/// Mode when allowlist env is set on non-Linux.
 pub const MODE_SECCOMP_ALLOWLIST_UNSUPPORTED: &str = "seccomp-allowlist-unsupported-fail-closed";
 
 /// Authoritative allowlist names (v11 SSOT + minimal runnable supplements).
@@ -52,7 +52,7 @@ pub const SECCOMP_ALLOWLIST_SYSCALL_NAMES: &[&str] = &[
     "mmap",
     "munmap",
     "getrusage",
-    // C-5g minimal runnable supplements (≠ full GA)
+    // Minimal runnable supplements (≠ full GA)
     "futex",
     "brk",
     "openat",
