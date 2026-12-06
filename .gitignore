@@ -53,6 +53,9 @@ plan/*
 !plan/README.md
 !plan/01-project-status.md
 !plan/02-improvement-roadmap.md
+!plan/03-maintainer-harness-governance.md
+!plan/ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md
+!plan/ProjectAnalysisAndImprovementPlan.zh-CN.md
 
 # plan-001 Phase 6b: qs1 ledger — public stub is tracked; private sibling may
 # overlay a fuller body before qs1 CI. (R-37: stub required for cargo fmt resolve.)

@@ -1,4 +1,19 @@
 ### SYX 0.4.3
+
+#### 已知回归 / Known issues（0.4.3）
+
+- **GeBox / 泛型 ctor**：`examples/comprehensive_demo/suite_generics.sy` 仍 `skipCase` — `GeBox<Int>(v:)` 形参未替换为 `Int`（S004）；≠ 语料闸门失败（综合 demo 默认 exit 0）
+- **`@Lazy` 环**：`examples/service_di` 环依赖懒代理 MVP 下，`tag()` 运行时可能打印 `nil`
+- **整数溢出**：默认 **wrap**（[`docs/adr/integer-overflow.md`](docs/adr/integer-overflow.md) / S1-07）；≠ Swift trap；`&+` / R011 / LLVM `native_strict` 大字面量 parity **park**
+- **多诊断（D16）**：单文件 / 项目 `check`·`run` 仍非多诊断 GA → P3-3
+- **类型体 `;` 成员分隔（D17）**：`struct P { var x: Int; var y: Int }` 仍可触发 **P001**（可选 `;` 仅限语句块）
+- **corpus-skip**：约 **22** 条（阻塞 `Http.serve` / GUI / linalg 插件等）— 见 [`corpus-skip.txt`](corpus-skip.txt)；≠ `corpus-known-failures`（**0**）
+- **三后端 differential**：语料级 VM/MIR/WASM 未强制 → P3-1 / M4；套件级 wasm **46/46** 仍硬 KPI
+- **P1-4 residual**：driver/pkg **tests** 内 Phase/`C-*` 注释盐仍在；用户可见诊断已清（**≠** P1-4 `[x]`）
+- **已缓解（勿再当 open）**：PR job soft `continue-on-error` = **5**（P1-5）；D1–D10 已关（见 `plan/01` §4）
+
+- docs (P2-5): `.gitignore` allow `plan/03` + `ProjectAnalysis*`; track analysis docs; **P2-5 `[x]`** · **P2 complete**; **P1-4 `[~]`**; next **park** (P3 / P1-4 tests elective); ≠ language GA
+- docs (P2-6): add 0.4.3 **已知回归 / Known issues** section (honest park list); retire obsolete soft-CI-high note (soft=5 via P1-5); **P2-6 `[x]`**; **P1-4 `[~]`**; next **P2-5**; ≠ language GA
 - docs (P2-4): slim `implementation-status.md` to ≤300-line living table (history → `plan/archive/implementation-status-pre-p2-4-ledger.md`); move ADR mega-ledger → `plan/archive/architecture-decisions-historical-ledger.md` + public stub; **P2-4 `[x]`**; **P1-4 `[~]`**; next **P2-6**; ≠ language GA
 - docs (P1-6): accept integer-overflow **wrap** ADR (`docs/adr/integer-overflow.md`); Ch03/Ch30 cross-link; `edge_overflow` MIR+WASM nails green; **P1-6 `[x]` scoped**; **P1-4 `[~]`**; next **P2-4**; ≠ trap/`&+`/R011 / ≠ language GA
 - chore (P1-4ai): neutralize `syx-driver/build.rs` Phase 105 echo-plugin dylib doc; production-side census ≈ **0**; **P1-4 `[~]`** (tests residual); next **P1-6** (overflow ADR); ≠ language GA
@@ -47,7 +62,6 @@
 - chore (P1-1b / SYX-ARCH-003): merge 51 stack floors into single-pass `verify_mir_stack_floor` + `mir_op_underflow_code`
 - chore (P1-1a / SYX-ARCH-003): `mir_op_stack_effect` + jump-target helpers; `verify_mir` / `verify_mir_functions` facade (driver + codegen)
 - fix (P0e / M1): HTTP examples → `HTTPResponse`; `__syx_service_lazy_proxy` typed as Named; `@Codable` associated-enum decode casts; generic struct method returns via `type_expr_to_id_with_type_params`; corpus known-failures **0**; blocking `Http.serve` demos → skip (driver nails)
-- Known issues: GeBox ctor still SKIP in comprehensive (param subst); `@Lazy` cycle `tag()` may print nil at runtime; soft CI `continue-on-error` still high
 - fix (P0d): if-let Optional unwrap + MIR StoreLocal/ValueNe; Array map/reduce closure param context; typealias expand; designated class init call-site args (≠ field pad); if-case/switch CFG links; CompoundAssign no Pop; tutorial **33/33**
 - fix (P0c): subclass empty ctor pads via `merged_class_fields` + `lookup_field_default` (D7); `TypeMetadata.parent` + runtime `is`/`as?` upcast/`Any` (D9); S024 only at user call sites, corpus default sandbox restored (D10); `tutorial/14`/`20` green
 - fix (P0b2): generic struct/data-class ctor instantiate (`generic_type_ctors` + subst); `tutorial/24` green; struct `: Proto` kept in AST/parser → `type_conformances` (existential / `Array<Proto>`)
