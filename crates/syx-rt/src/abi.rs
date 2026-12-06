@@ -752,7 +752,7 @@ pub extern "C" fn syx_rt_shr(kind: i32) {
     let _ = rt_direct_exec(syx_mir_run::SHR, kind, 1);
 }
 
-/// Phase 104 locals v10: frame `MirRuntime::locals` owns Value slots; no TLS slab hot path.
+/// Locals v10: frame `MirRuntime::locals` owns Value slots; no TLS slab hot path.
 /// Gate fingerprint: `native-llvm-locals-v10:no-tls-slab`
 
 fn locals_v10_hard_fail_legacy_local_bits(caller: &str) -> ! {

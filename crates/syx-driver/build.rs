@@ -1215,7 +1215,7 @@ fn main() {
     build_echo_plugin_test_dylib();
 }
 
-/// Phase 105: CI must have echo plugin dylib for unload hard-fail gate (not skip).
+/// CI must have echo plugin dylib for unload hard-fail gate (not skip).
 fn build_echo_plugin_test_dylib() {
     use std::process::Command;
     let root = repo_root();

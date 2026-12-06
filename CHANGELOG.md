@@ -1,4 +1,7 @@
 ### SYX 0.4.3
+- chore (P1-4ai): neutralize `syx-driver/build.rs` Phase 105 echo-plugin dylib doc; production-side census ≈ **0**; **P1-4 `[~]`** (tests residual); next **P1-6** (overflow ADR); ≠ language GA
+- chore (P1-4ah): neutralize `syx-rt` Phase 104 abi doc (`MirRuntime::locals` Value slots); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ai** (driver build.rs comments); ≠ language GA
+- chore (P1-4ag): neutralize `syx-cst` C-06 crate-doc slice note (keep W683/ADR-1027); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ah** (rt comments); ≠ language GA
 - chore (P1-4af): neutralize `syx-wasm-run` Phase 100/101 comments (guest i32 placeholders + ConstStr RT stack); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ag** (cst comments); ≠ language GA
 - chore (P1-4ae): neutralize `syx-lexer` Phase 111 token docs (select `timeout`/`deadline` arms); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4af** (wasm-run comments); ≠ language GA
 - chore (P1-4ad): neutralize `syx-frontend` Phase 136/137 desugar comments (computed get/set + `@Published` willSet); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ae** (lexer comments); ≠ language GA

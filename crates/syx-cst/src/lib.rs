@@ -1,6 +1,6 @@
 //! ADR-142 / M1-E04: lossless CST skeleton — trivia-preserving subset for `func main()`.
 //! S2-I160 / ADR stage2-s2-04-cst-lower-probe: thin CST→AST lower probe (`lower_cst_subset_probe`).
-//! W683 / ADR-1027: body may hold a single `print(<int>)` stmt (C-06 first slice).
+//! W683 / ADR-1027: body may hold a single `print(<int>)` stmt (first slice).
 //! W790 / ADR-1134: body may hold 0..N `print(<int|ident|string>)` stmts (comment-preserving deepen).
 //! W791 / ADR-1135: body may interleave `let <ident> = <simple>` with print stmts.
 //! W792 / ADR-1136: body may interleave `return <simple>` with print / let stmts.
