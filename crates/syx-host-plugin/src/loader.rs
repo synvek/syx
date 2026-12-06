@@ -562,7 +562,7 @@ fn register_v2m_hosts_from_info(
     Ok(())
 }
 
-/// Phase 103: unload dynamic library (`dlclose`) and poison epoch for stale symbols.
+/// Unload dynamic library (`dlclose`) and poison epoch for stale symbols.
 pub fn unload_plugin(plugin_id: &str) -> Result<(), String> {
     crate::registry::unload_plugin_library(plugin_id)
 }

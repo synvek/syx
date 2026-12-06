@@ -30,7 +30,7 @@ static RUNTIME_HOSTS: OnceLock<RwLock<Vec<LoadedPluginHost>>> = OnceLock::new();
 #[cfg(any(unix, windows))]
 static LOADED_LIBRARIES: OnceLock<std::sync::Mutex<Vec<LoadedDynamicLibrary>>> = OnceLock::new();
 
-/// Phase 103: retain `Library` handles so unload can `dlclose` (drop), not `mem::forget`.
+/// Retain `Library` handles so unload can `dlclose` (drop), not `mem::forget`.
 #[cfg(any(unix, windows))]
 pub struct LoadedDynamicLibrary {
     pub plugin_id: String,
@@ -46,7 +46,7 @@ pub fn register_loaded_library(plugin_id: String, library: libloading::Library) 
     }
 }
 
-/// Phase 103: drop the dynamic library for `plugin_id` and remove its runtime hosts.
+/// Drop the dynamic library for `plugin_id` and remove its runtime hosts.
 #[cfg(any(unix, windows))]
 pub fn unload_plugin_library(plugin_id: &str) -> Result<(), String> {
     {

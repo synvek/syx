@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P1-4aa): neutralize `syx-host-plugin` Phase 103 docs (`registry`/`loader` dlclose retain); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ab** (llvm comments); ≠ language GA
 - chore (P1-4z): neutralize `syx-lsp` C-2b comment + hover `phaseNNN` fixture strings; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4aa** (host-plugin comments); ≠ language GA
 - chore (P1-4y): neutralize `syx-config` Phase/C-5h comments + assert strings; drop evergreen soft nail `cfg_src.contains("C-5h")`; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4z** (lsp comments); ≠ language GA
 - chore (P1-4x): neutralize `syx-cli` Phase/C-5h/C-8b comments + help string; drop evergreen soft nail `cli.contains("C-5h")`; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4y** (config comments); ≠ language GA
