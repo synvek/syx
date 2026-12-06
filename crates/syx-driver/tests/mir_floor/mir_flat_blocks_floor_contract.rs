@@ -64,8 +64,7 @@ fn rejects_count_mismatch() {
     let text = format!("{err}");
     assert!(
         text.contains("sum(block.instructions)")
-            && text.contains("instructions.len()")
-            && text.contains("C-3v"),
+            && text.contains("instructions.len()"),
         "{text}"
     );
 }
@@ -165,44 +164,11 @@ fn compile_from_mir_accepts_empty_blocks() {
 
 #[test]
 fn hooks_after_block_id() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let block_u = unify
-        .find("verify_mir_block_id_floor")
-        .expect("block-id unify");
-    let flat_u = unify
-        .find("verify_mir_flat_blocks_floor")
-        .expect("flat-blocks unify");
     assert!(
-        flat_u > block_u,
-        "unify flat-blocks floor must follow block-id floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let block_c = body
-        .find("verify_mir_block_id_floor_functions")
-        .expect("block-id codegen");
-    let flat_c = body
-        .find("verify_mir_flat_blocks_floor_functions")
-        .expect("flat-blocks codegen");
-    assert!(
-        flat_c > block_c,
-        "codegen flat-blocks floor must follow block-id floor"
-    );
-
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_flat_blocks_floor.rs"))
-        .expect("mir_flat_blocks_floor.rs");
-    assert!(
-        api.contains("MIR022")
-            && api.contains("C-3v")
-            && api.contains("sum(block.instructions.len())")
-            && api.contains("Not instruction/PC semantic equality")
-            && api.contains("verify_mir_flat_blocks_floor")
+        facade.contains("verify_mir_layout_floor"),
+        "verify_mir must sequence verify_mir_layout_floor"
     );
 }

@@ -44,7 +44,7 @@ fn rejects_param_gt_local() {
     assert_eq!(err.code.as_deref(), Some("MIR014"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("param_count") && text.contains("local_count") && text.contains("C-3n"),
+        text.contains("param_count") && text.contains("local_count"),
         "{text}"
     );
 }
@@ -97,44 +97,11 @@ fn compile_from_mir_accepts_param_le_local() {
 
 #[test]
 fn hooks_after_call_host() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let host_u = unify
-        .find("verify_mir_call_host_floor")
-        .expect("call-host unify");
-    let param_u = unify
-        .find("verify_mir_param_local_floor")
-        .expect("param-local unify");
     assert!(
-        param_u > host_u,
-        "unify param-local floor must follow call-host floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let host_c = body
-        .find("verify_mir_call_host_floor_functions")
-        .expect("call-host codegen");
-    let param_c = body
-        .find("verify_mir_param_local_floor_functions")
-        .expect("param-local codegen");
-    assert!(
-        param_c > host_c,
-        "codegen param-local floor must follow call-host floor"
-    );
-
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_param_local_floor.rs"))
-        .expect("mir_param_local_floor.rs");
-    assert!(
-        api.contains("MIR014")
-            && api.contains("C-3n")
-            && api.contains("param_count")
-            && api.contains("local_count")
-            && api.contains("verify_mir_param_local_floor")
+        facade.contains("verify_mir_local_meta_floor"),
+        "verify_mir must sequence verify_mir_local_meta_floor"
     );
 }

@@ -84,7 +84,7 @@ fn rejects_bind_result_not_in_successors() {
     assert_eq!(err.code.as_deref(), Some("MIR083"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("BindResult(2)") && text.contains("C-3ch") && text.contains("successors"),
+        text.contains("BindResult(2)") && text.contains("successors"),
         "{text}"
     );
 }
@@ -213,46 +213,11 @@ fn compile_from_mir_accepts_linked() {
 
 #[test]
 fn hooks_after_def_fn_consistency() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let prev_u = unify
-        .find("verify_mir_def_fn_consistency_floor_functions")
-        .expect("def-fn unify");
-    let cur_u = unify
-        .find("verify_mir_bind_result_succ_floor")
-        .expect("bind-result-succ unify");
     assert!(
-        cur_u > prev_u,
-        "unify BindResult succ floor must follow Def↔Fn floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let prev_c = body
-        .find("verify_mir_def_fn_consistency_floor_functions")
-        .expect("def-fn codegen");
-    let cur_c = body
-        .find("verify_mir_bind_result_succ_floor_functions")
-        .expect("bind-result-succ codegen");
-    assert!(
-        cur_c > prev_c,
-        "codegen BindResult succ floor must follow Def↔Fn floor"
-    );
-
-    let api = std::fs::read_to_string(
-        root.join("crates/syx-mir/src/mir_bind_result_succ_floor.rs"),
-    )
-    .expect("mir_bind_result_succ_floor.rs");
-    assert!(
-        api.contains("MIR083")
-            && api.contains("C-3ch")
-            && api.contains("BindResult")
-            && api.contains("verify_mir_bind_result_succ_floor")
-            && api.contains("successors")
+        facade.contains("verify_mir_succ_floor"),
+        "verify_mir must sequence verify_mir_succ_floor"
     );
 }

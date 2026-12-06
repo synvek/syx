@@ -25,7 +25,7 @@ pub fn collect_module_names_from_paths<'a>(
             if prev != path {
                 return Err(mir_error(
                     format!(
-                        "MIR mod index: duplicate module stem '{name}' (paths '{}' vs '{}'); C-3h",
+                        "MIR mod index: duplicate module stem '{name}' (paths '{}' vs '{}')",
                         prev.display(),
                         path.display()
                     ),
@@ -64,7 +64,7 @@ impl MirModIndex {
             if let Some(prev) = by_name.insert(name.clone(), id) {
                 return Err(mir_error(
                     format!(
-                        "MIR mod index: duplicate name '{name}' (prev ModuleId({}), new ModuleId({})); C-3h",
+                        "MIR mod index: duplicate name '{name}' (prev ModuleId({}), new ModuleId({}))",
                         prev.0, id.0
                     ),
                     "MIR008",
@@ -81,7 +81,7 @@ impl MirModIndex {
     pub fn require(&self, name: &SmolStr) -> SyxResult<ModuleId> {
         self.resolve(name).ok_or_else(|| {
             mir_error(
-                format!("MIR mod index: unknown module '{name}'; C-3h"),
+                format!("MIR mod index: unknown module '{name}'"),
                 "MIR008",
             )
         })

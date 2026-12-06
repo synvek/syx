@@ -1,4 +1,4 @@
-//! C-3fy MIR thick residual park-prep — four buckets inventoried; no new MIR codes; C-3cb 不插队.
+//! MIR thick residual park-prep — four buckets inventoried; no new MIR codes; C-3cb 不插队.
 
 use smol_str::SmolStr;
 use syx_mir::MirOp;
@@ -17,7 +17,7 @@ fn read_rel(rel: &str) -> String {
 
 /// ADR + census must inventory four thick buckets and keep C-3cb 不插队 / park C-0e.
 #[test]
-fn c3fy_adr_and_census_four_buckets_ok() {
+fn adr_and_census_four_buckets_ok() {
     let adr = read_rel("docs/adr/mir-hostfn-defid-park-prep.md");
     for needle in [
         "Full exception GA",
@@ -69,7 +69,7 @@ fn c3fy_adr_and_census_four_buckets_ok() {
 
 /// Prior park-prep boundaries must remain: Call name-based; C-3fw deferred dual set still None.
 #[test]
-fn c3fy_prior_defid_dual_boundaries_still_hold() {
+fn prior_defid_dual_boundaries_still_hold() {
     let op = MirOp::Call(SmolStr::new("foo"));
     match op {
         MirOp::Call(name) => assert_eq!(name.as_str(), "foo"),
@@ -111,7 +111,7 @@ fn c3fy_prior_defid_dual_boundaries_still_hold() {
 
 /// No new MIR diagnostic code introduced by this park-prep window (honesty pin).
 #[test]
-fn c3fy_no_new_mir_code_claimed_in_adr() {
+fn no_new_mir_code_claimed_in_adr() {
     let adr = read_rel("docs/adr/mir-hostfn-defid-park-prep.md");
     assert!(
         adr.contains("≠ new MIR diagnostic codes") || adr.contains("no new MIR"),

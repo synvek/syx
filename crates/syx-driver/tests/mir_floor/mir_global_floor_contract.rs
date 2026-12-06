@@ -50,7 +50,7 @@ fn rejects_oob_load() {
     let err = verify_mir_global_floor(&mir).expect_err("OOB Load");
     assert_eq!(err.code.as_deref(), Some("MIR012"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("LoadGlobal") && text.contains("C-3l"), "{text}");
+    assert!(text.contains("LoadGlobal"), "{text}");
 }
 
 #[test]
@@ -66,7 +66,7 @@ fn rejects_oob_store() {
     let err = verify_mir_global_floor(&mir).expect_err("OOB Store");
     assert_eq!(err.code.as_deref(), Some("MIR012"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("StoreGlobal") && text.contains("C-3l"), "{text}");
+    assert!(text.contains("StoreGlobal"), "{text}");
 }
 
 #[test]
@@ -144,7 +144,7 @@ fn hooks_after_local_and_schema() {
     let types = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_types.rs"))
         .expect("mir_types");
     assert!(
-        types.contains("global_count") && types.contains("C-3l"),
+        types.contains("global_count"),
         "MirModule must carry global_count"
     );
 
@@ -152,7 +152,6 @@ fn hooks_after_local_and_schema() {
         .expect("mir_global_floor.rs");
     assert!(
         api.contains("MIR012")
-            && api.contains("C-3l")
             && api.contains("Not global name table")
             && api.contains("verify_mir_global_floor")
     );
@@ -160,7 +159,7 @@ fn hooks_after_local_and_schema() {
     let lower = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_lower_module.rs"))
         .expect("lower");
     assert!(
-        lower.contains("global_count") && lower.contains("C-3l"),
+        lower.contains("global_count"),
         "lower_module must populate global_count"
     );
 }

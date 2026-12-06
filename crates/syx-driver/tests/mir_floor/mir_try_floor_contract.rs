@@ -70,7 +70,7 @@ fn rejects_endtry_without_begin() {
     let err = verify_mir_try_floor(&mir).expect_err("EndTry");
     assert_eq!(err.code.as_deref(), Some("MIR009"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("EndTry") && text.contains("C-3i"), "{text}");
+    assert!(text.contains("EndTry"), "{text}");
 }
 
 #[test]
@@ -182,7 +182,6 @@ fn hooks_and_symbols_exist() {
         .expect("mir_try_floor.rs");
     assert!(
         api.contains("MIR009")
-            && api.contains("C-3i")
             && api.contains("Not a full exception")
             && api.contains("verify_mir_try_floor")
     );

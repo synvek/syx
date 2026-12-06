@@ -8,7 +8,7 @@ use smol_str::SmolStr;
 use syx_diagnostics::SyxResult;
 
 fn def_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
-    mir_error(format!("MIR def floor: {detail}; C-3j"), "MIR010")
+    mir_error(format!("MIR def floor: {detail}"), "MIR010")
 }
 
 /// Stable `(owner_module, name)` → first function index for owned defs.
@@ -132,7 +132,7 @@ mod tests {
         let err = verify_mir_def_floor(&mir).expect_err("OOB");
         assert_eq!(err.code.as_deref(), Some("MIR010"));
         let text = format!("{err}");
-        assert!(text.contains("out of range") && text.contains("C-3j"), "{text}");
+        assert!(text.contains("out of range"), "{text}");
     }
 
     #[test]
@@ -145,7 +145,7 @@ mod tests {
         let err = verify_mir_def_floor(&mir).expect_err("dup");
         assert_eq!(err.code.as_deref(), Some("MIR010"));
         let text = format!("{err}");
-        assert!(text.contains("duplicate") && text.contains("C-3j"), "{text}");
+        assert!(text.contains("duplicate"), "{text}");
     }
 
     #[test]

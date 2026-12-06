@@ -50,7 +50,7 @@ fn rejects_unknown_call() {
     assert_eq!(err.code.as_deref(), Some("MIR016"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("missing") && text.contains("C-3p") && text.contains("unknown callee"),
+        text.contains("missing") && text.contains("unknown callee"),
         "{text}"
     );
 }
@@ -162,7 +162,6 @@ fn hooks_after_fn_lit() {
         .expect("mir_named_callee_floor.rs");
     assert!(
         api.contains("MIR016")
-            && api.contains("C-3p")
             && api.contains("ActorSend")
             && api.contains("ConstFnIndex")
             && api.contains("Not ConstFnIndex")

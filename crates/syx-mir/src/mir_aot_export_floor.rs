@@ -11,7 +11,7 @@ use syx_diagnostics::SyxResult;
 
 fn export_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR aot-export floor: {detail}; C-3s"),
+        format!("MIR aot-export floor: {detail}"),
         "MIR019",
     )
 }
@@ -95,7 +95,6 @@ mod tests {
         assert!(
             text.contains("aot_export_roots")
                 && text.contains("missing")
-                && text.contains("C-3s")
                 && text.contains("functions[].name"),
             "{text}"
         );

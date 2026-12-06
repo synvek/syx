@@ -1,4 +1,4 @@
-//! C-3fz HostFn arity pilot honesty repair — ledger 622/10; RandomNextInt64 deferred.
+//! HostFn arity pilot honesty repair — ledger 622/10; RandomNextInt64 deferred.
 
 use syx_stdlib::{host_fn_arity, host_fn_index, HostFnId};
 
@@ -14,7 +14,7 @@ fn read_rel(rel: &str) -> String {
 }
 
 #[test]
-fn c3fz_adr_census_keywords_ok() {
+fn adr_census_keywords_ok() {
     let adr = read_rel("docs/adr/mir-hostfn-defid-park-prep.md");
     for needle in [
         "622",
@@ -51,7 +51,7 @@ fn c3fz_adr_census_keywords_ok() {
 }
 
 #[test]
-fn c3fz_random_next_int64_deferred_and_pilot_622() {
+fn random_next_int64_deferred_and_pilot_622() {
     assert_eq!(
         host_fn_arity(host_fn_index(HostFnId::RandomNextInt64)),
         None,

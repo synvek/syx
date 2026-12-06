@@ -14,7 +14,7 @@ use syx_diagnostics::SyxResult;
 
 fn fn_lit_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR fn-lit floor: {detail} in '{func_name}'; C-3o"),
+        format!("MIR fn-lit floor: {detail} in '{func_name}'"),
         "MIR015",
     )
 }
@@ -172,7 +172,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR015"));
         let text = format!("{err}");
         assert!(
-            text.contains("CallWitness") && text.contains("C-3o") && text.contains("method"),
+            text.contains("CallWitness") && text.contains("method"),
             "{text}"
         );
     }
@@ -209,7 +209,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR015"));
         let text = format!("{err}");
         assert!(
-            text.contains("AwaitSuspend") && text.contains("resume_fn") && text.contains("C-3o"),
+            text.contains("AwaitSuspend") && text.contains("resume_fn"),
             "{text}"
         );
     }

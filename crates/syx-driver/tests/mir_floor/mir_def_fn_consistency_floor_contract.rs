@@ -52,7 +52,7 @@ fn rejects_stale_fn_index_missing() {
     assert_eq!(err.code.as_deref(), Some("MIR082"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("missing from MirFnIndex") && text.contains("C-3cf"),
+        text.contains("missing from MirFnIndex"),
         "{text}"
     );
 }
@@ -67,7 +67,7 @@ fn rejects_stale_fn_index_wrong_slot() {
     assert_eq!(err.code.as_deref(), Some("MIR082"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("MirFnIndex resolves to FuncId") && text.contains("C-3cf"),
+        text.contains("MirFnIndex resolves to FuncId"),
         "{text}"
     );
 }
@@ -153,7 +153,6 @@ fn hooks_after_call_host_arity() {
     .expect("mir_def_fn_consistency_floor.rs");
     assert!(
         api.contains("MIR082")
-            && api.contains("C-3cf")
             && api.contains("MirDefIndex")
             && api.contains("MirFnIndex")
             && api.contains("verify_mir_def_fn_consistency_floor")

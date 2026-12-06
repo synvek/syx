@@ -51,7 +51,7 @@ fn rejects_unresolved_call_host() {
     assert_eq!(err.code.as_deref(), Some("MIR013"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("CallHost") && text.contains("C-3m") && text.contains("unresolved"),
+        text.contains("CallHost") && text.contains("unresolved"),
         "{text}"
     );
 }
@@ -138,7 +138,6 @@ fn hooks_after_global() {
         .expect("mir_call_host_floor.rs");
     assert!(
         api.contains("MIR013")
-            && api.contains("C-3m")
             && api.contains("host_fn_name_for_index")
             && api.contains("Not bytecode trim")
             && api.contains("verify_mir_call_host_floor")

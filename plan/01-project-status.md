@@ -4,12 +4,12 @@
 > **活 backlog：** [`02-improvement-roadmap.md`](02-improvement-roadmap.md)（**可用性恢复期 · P0–P3**）  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **系统分析（本轮 SSOT 输入）：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **P1-1b `[x]`**（stack floor 单遍合并）；P1-1a `[x]`；M1 `[x]`；KF **0**；**默认下一 = P1-1c**。
+> **最近更新：** 2026-12-06 · **P1-1 `[x]`**（P1-1c 非栈合并；floor **18 / ~4.5k**）；M1 `[x]`；KF **0**；**默认下一 = P1-2**。
 
 ## 1. 一句话现状
 
 **SYX 0.4.3 已达 M1（可用性恢复）：** tutorial **33/33**，examples 入口全绿（`corpus-skip` 除外），corpus known-failures **空**，D1–D10 关。  
-P1-1b 将 51 stack floor 收成单遍 `mir_stack_floor` + `mir_op_underflow_code`（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.md)）；floor **32 / ~6.2k**。综合成熟度仍约 **2.6/5**；**不**宣称 M2 / P1-1 `[x]`。默认下一 = **P1-1c**（cfg/succ/meta 冲 ≤5k）。
+P1-1a/b/c 落地单一 MIR verifier（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.md)）：floor **18 / ~4.5k**（≤5k），诊断无 `C-3*` 窗号。综合成熟度约 **2.7/5**；**不**宣称 M2。默认下一 = **P1-2**（semantic 测扩面）。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -47,11 +47,11 @@ P1-1b 将 51 stack floor 收成单遍 `mir_stack_floor` + `mir_op_underflow_code
 | wasm 行为套件 | **46 / 46** | 不破 |
 | browser failed | **0** | 不破 |
 | CI `continue-on-error`（ci.yml） | **21** | ≤ 5（M3） |
-| `syx-mir` floor 文件 | **32**（~6.2k LOC；P1-1b 已并 stack） | ≤ 5k + 薄测试（M2 / P1-1c） |
+| `syx-mir` floor 文件 | **18**（~4.5k LOC；P1-1 `[x]`） | 维持 ≤5k；余债在 P1-4 / 薄测 |
 
 **硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
 
-**corpus 摘要（P1-1b · 默认沙箱）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
+**corpus 摘要（P1-1c · 默认沙箱）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
 
 ## 4. 阻断级已知回归（D1–D10）
 
@@ -76,7 +76,7 @@ P1-1b 将 51 stack floor 收成单遍 `mir_stack_floor` + `mir_op_underflow_code
 |------|---:|------|
 | 语法 / 诊断 | 2.5 | 表面广；用户诊断渗入内部编号；多诊断未落地 |
 | 语义 / 泛型 / 引用 | **2.6** | D4–D6/D8/D9 + P0d/P0e；类默认泛型 ctor / GeBox 实例化仍薄 |
-| MIR / VM | **2.8** | P1-1b 单遍栈；非栈 floor 仍 ~6k → P1-1c |
+| MIR / VM | **3.0** | P1-1 单一 verifier；floor ≤5k；余 ICE 语气 / P1-4 |
 | Wasm | 3.0 | 46/46 仍在；性能与语料端到端未绑死 |
 | Native LLVM | 2.9 | paid 矩阵仍在；非本轮默认 |
 | JIT | 1.5 | 非生产默认；扩面冻结 |
@@ -85,8 +85,8 @@ P1-1b 将 51 stack floor 收成单遍 `mir_stack_floor` + `mir_op_underflow_code
 | CI / docs / release | **2.6** | 语料闸门 required + M1；软失败 21 → P1-5 |
 | LSP / DX | 3.5 | 编辑器面仍强 |
 
-**综合：约 2.6/5 — 研究型 beta；M1 语料门槛已达；下一刀结构债（P1）。**  
-不宣称 C-3 / C-5 / C-0e / 语言 GA。
+**综合：约 2.7/5 — 研究型 beta；M1 + P1-1 MIR DoD 已达；下一刀 P1-2 语义测。**  
+不宣称 M2 / 语言 GA。
 
 ## 6. 开放债（对接 `02`）
 
@@ -100,9 +100,11 @@ P1-1b 将 51 stack floor 收成单遍 `mir_stack_floor` + `mir_op_underflow_code
 6. **P0d** tutorial 余债 — **`[x]`**  
 7. **P0e** examples → M1 — **`[x]`**
 
-### P1 — 结构收敛（默认下一）
+### P1 — 结构收敛（默认下一 = P1-2）
 
-单一 MIR verifier；语义测试与双向推断；拆 `syx-driver`；清账本编号；CI 软失败治理；整数溢出 ADR。
+1. **P1-1** 单一 MIR verifier — **`[x]`（P1-1c）**  
+2. **P1-2** `syx-semantic` 测 ≥ 300 — `[ ]`（**默认下一**）  
+3. P1-3…P1-6 — `[ ]`
 
 ### P2 / P3
 

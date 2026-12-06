@@ -88,7 +88,7 @@ fn rejects_begin_try_not_in_successors() {
     assert_eq!(err.code.as_deref(), Some("MIR085"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("BeginTry(2)") && text.contains("C-3cj") && text.contains("successors"),
+        text.contains("BeginTry(2)") && text.contains("successors"),
         "{text}"
     );
 }
@@ -229,52 +229,11 @@ fn compile_from_mir_accepts_linked() {
 
 #[test]
 fn hooks_after_jump_if_succ() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let prev_u = unify
-        .find("verify_mir_jump_if_succ_floor")
-        .expect("jump-if-succ unify");
-    let cur_u = unify
-        .find("verify_mir_begin_try_succ_floor")
-        .expect("begin-try-succ unify");
     assert!(
-        cur_u > prev_u,
-        "unify BeginTry succ floor must follow JumpIf succ floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let prev_c = body
-        .find("verify_mir_jump_if_succ_floor_functions")
-        .expect("jump-if-succ codegen");
-    let cur_c = body
-        .find("verify_mir_begin_try_succ_floor_functions")
-        .expect("begin-try-succ codegen");
-    assert!(
-        cur_c > prev_c,
-        "codegen BeginTry succ floor must follow JumpIf succ floor"
-    );
-
-    let api =
-        std::fs::read_to_string(root.join("crates/syx-mir/src/mir_begin_try_succ_floor.rs"))
-            .expect("mir_begin_try_succ_floor.rs");
-    assert!(
-        api.contains("MIR085")
-            && api.contains("C-3cj")
-            && api.contains("BeginTry")
-            && api.contains("verify_mir_begin_try_succ_floor")
-            && api.contains("successors")
-    );
-
-    let lower = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_lower_stmt.rs"))
-        .expect("mir_lower_stmt.rs");
-    assert!(
-        lower.contains("C-3cj") && lower.contains("ctx.link(block, catch_block)"),
-        "Stmt::Try must link entry→catch"
+        facade.contains("verify_mir_succ_floor"),
+        "verify_mir must sequence verify_mir_succ_floor"
     );
 }

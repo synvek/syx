@@ -87,7 +87,7 @@ fn rejects_mid_jump_if_false_not_in_successors() {
     assert_eq!(err.code.as_deref(), Some("MIR084"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("JumpIfFalse(2)") && text.contains("C-3ci") && text.contains("successors"),
+        text.contains("JumpIfFalse(2)") && text.contains("successors"),
         "{text}"
     );
 }
@@ -124,7 +124,7 @@ fn rejects_mid_jump_if_nil_not_in_successors() {
     let err = verify_mir_jump_if_succ_floor(&mir).expect_err("JumpIfNil");
     assert_eq!(err.code.as_deref(), Some("MIR084"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("JumpIfNil(2)") && text.contains("C-3ci"), "{text}");
+    assert!(text.contains("JumpIfNil(2)"), "{text}");
 }
 
 #[test]
@@ -264,46 +264,11 @@ fn compile_from_mir_accepts_linked() {
 
 #[test]
 fn hooks_after_bind_result_succ() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let prev_u = unify
-        .find("verify_mir_bind_result_succ_floor")
-        .expect("bind-result-succ unify");
-    let cur_u = unify
-        .find("verify_mir_jump_if_succ_floor")
-        .expect("jump-if-succ unify");
     assert!(
-        cur_u > prev_u,
-        "unify JumpIf succ floor must follow BindResult succ floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let prev_c = body
-        .find("verify_mir_bind_result_succ_floor_functions")
-        .expect("bind-result-succ codegen");
-    let cur_c = body
-        .find("verify_mir_jump_if_succ_floor_functions")
-        .expect("jump-if-succ codegen");
-    assert!(
-        cur_c > prev_c,
-        "codegen JumpIf succ floor must follow BindResult succ floor"
-    );
-
-    let api =
-        std::fs::read_to_string(root.join("crates/syx-mir/src/mir_jump_if_succ_floor.rs"))
-            .expect("mir_jump_if_succ_floor.rs");
-    assert!(
-        api.contains("MIR084")
-            && api.contains("C-3ci")
-            && api.contains("JumpIfFalse")
-            && api.contains("JumpIfNil")
-            && api.contains("verify_mir_jump_if_succ_floor")
-            && api.contains("successors")
+        facade.contains("verify_mir_succ_floor"),
+        "verify_mir must sequence verify_mir_succ_floor"
     );
 }

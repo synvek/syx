@@ -18,7 +18,7 @@ use syx_diagnostics::SyxResult;
 
 fn cfi_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR ConstFnIndex floor: {detail} in '{func_name}'; C-3cd"),
+        format!("MIR ConstFnIndex floor: {detail} in '{func_name}'"),
         "MIR080",
     )
 }
@@ -174,7 +174,6 @@ mod tests {
         let text = format!("{err}");
         assert!(
             text.contains("Int8_equals")
-                && text.contains("C-3cd")
                 && text.contains("unknown ConstFnIndex"),
             "{text}"
         );

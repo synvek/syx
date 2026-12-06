@@ -55,7 +55,7 @@ fn rejects_known_arity_call_host_underflow() {
     assert_eq!(err.code.as_deref(), Some("MIR081"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("before CallHost") && text.contains("C-3ce") && text.contains("underflow"),
+        text.contains("before CallHost") && text.contains("underflow"),
         "{text}"
     );
 }
@@ -190,7 +190,6 @@ fn hooks_after_const_fn_index() {
             .expect("mir_call_host_arity_floor.rs");
     assert!(
         api.contains("MIR081")
-            && api.contains("C-3ce")
             && api.contains("host_fn_arity")
             && api.contains("verify_mir_call_host_arity_floor")
             && api.contains("CallHost")

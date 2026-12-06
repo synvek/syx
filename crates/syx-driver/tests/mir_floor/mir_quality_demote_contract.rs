@@ -1,4 +1,4 @@
-//! C-3a: duplicate MIR bodies must fail closed (no silent quality pick).
+//! duplicate MIR bodies must fail closed (no silent quality pick).
 
 use smol_str::SmolStr;
 use syx_ast::Module;
@@ -7,7 +7,7 @@ use syx_mir::{MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3a"),
+        name: SmolStr::new("quality_demote"),
         decls: vec![],
     }
 }
@@ -50,7 +50,7 @@ fn mir_fn(name: &str, param_count: u32, extra_nops: usize) -> MirFunction {
 }
 
 #[test]
-fn c3a_duplicate_mir_body_different_fingerprint_fails() {
+fn duplicate_mir_body_different_fingerprint_fails() {
     let mir = MirModule {
         functions: vec![
             mir_fn("dup", 0, 0),
@@ -71,7 +71,7 @@ fn c3a_duplicate_mir_body_different_fingerprint_fails() {
 }
 
 #[test]
-fn c3a_duplicate_mir_body_identical_fingerprint_keeps_first() {
+fn duplicate_mir_body_identical_fingerprint_keeps_first() {
     let mir = MirModule {
         functions: vec![mir_fn("same", 0, 0), mir_fn("same", 0, 0)],
         ..Default::default()

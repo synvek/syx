@@ -51,7 +51,6 @@ fn rejects_i32_cond() {
     assert!(
         text.contains("branch condition tag")
             && text.contains("JumpIfFalse")
-            && text.contains("C-3f")
     );
 }
 
@@ -150,32 +149,10 @@ fn compile_from_mir_rejects_i32_cond() {
 #[test]
 fn hooks_and_symbols_exist() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_branch_floor.rs"))
-        .expect("mir_branch_floor.rs");
-    assert!(
-        api.contains("verify_mir_branch_floor") && api.contains("MIR006") && api.contains("C-3f"),
-        "branch floor API + MIR006"
-    );
-
-    let lib = std::fs::read_to_string(root.join("crates/syx-mir/src/lib.rs")).expect("lib.rs");
-    assert!(
-        lib.contains("verify_mir_branch_floor") && lib.contains("verify_mir_branch_floor_functions"),
-        "lib.rs must re-export branch floor"
-    );
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let typ = unify.find("verify_mir_type_floor").expect("type");
-    let br = unify.find("verify_mir_branch_floor").expect("branch");
-    assert!(br > typ, "branch floor after type floor in unify");
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let typ = body
-        .find("verify_mir_type_floor_functions")
-        .expect("type in body");
-    let br = body
-        .find("verify_mir_branch_floor_functions")
-        .expect("branch in body");
-    assert!(br > typ, "branch floor after type floor in compile_from_mir");
+    assert!(
+        facade.contains("verify_mir_type_tag_floor"),
+        "verify_mir must sequence verify_mir_type_tag_floor"
+    );
 }

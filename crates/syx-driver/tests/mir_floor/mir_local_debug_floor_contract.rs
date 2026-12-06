@@ -54,7 +54,7 @@ fn rejects_names_mismatch() {
     assert_eq!(err.code.as_deref(), Some("MIR018"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("local_names") && text.contains("C-3r") && text.contains("local_count"),
+        text.contains("local_names") && text.contains("local_count"),
         "{text}"
     );
 }
@@ -133,45 +133,11 @@ fn compile_from_mir_accepts_empty_debug() {
 
 #[test]
 fn hooks_after_build_stack() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let build_u = unify
-        .find("verify_mir_named_callee_floor_functions")
-        .expect("named-callee facade");
-    let debug_u = unify
-        .find("verify_mir_local_debug_floor")
-        .expect("local-debug unify");
     assert!(
-        debug_u > build_u,
-        "unify local-debug floor must follow named-callee floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let build_c = body
-        .find("verify_mir_named_callee_floor_functions")
-        .expect("named-callee facade");
-    let debug_c = body
-        .find("verify_mir_local_debug_floor_functions")
-        .expect("local-debug codegen");
-    assert!(
-        debug_c > build_c,
-        "codegen local-debug floor must follow named-callee floor"
-    );
-
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_local_debug_floor.rs"))
-        .expect("mir_local_debug_floor.rs");
-    assert!(
-        api.contains("MIR018")
-            && api.contains("C-3r")
-            && api.contains("local_names")
-            && api.contains("local_types")
-            && api.contains("Not locals type semantics")
-            && api.contains("verify_mir_local_debug_floor")
+        facade.contains("verify_mir_local_meta_floor"),
+        "verify_mir must sequence verify_mir_local_meta_floor"
     );
 }

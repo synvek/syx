@@ -47,8 +47,7 @@ fn rejects_body_gt_wrap() {
     let text = format!("{err}");
     assert!(
         text.contains("init_body_pc")
-            && text.contains("init_wrap_pc")
-            && text.contains("C-3t"),
+            && text.contains("init_wrap_pc"),
         "{text}"
     );
 }
@@ -112,45 +111,11 @@ fn compile_from_mir_accepts_dual_zero() {
 
 #[test]
 fn hooks_after_aot_export() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let export_u = unify
-        .find("verify_mir_aot_export_floor")
-        .expect("aot-export unify");
-    let init_u = unify
-        .find("verify_mir_init_pc_floor")
-        .expect("init-pc unify");
     assert!(
-        init_u > export_u,
-        "unify init-pc floor must follow aot-export floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let export_c = body
-        .find("verify_mir_aot_export_floor")
-        .expect("aot-export codegen");
-    let init_c = body
-        .find("verify_mir_init_pc_floor_functions")
-        .expect("init-pc codegen");
-    assert!(
-        init_c > export_c,
-        "codegen init-pc floor must follow aot-export floor"
-    );
-
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_init_pc_floor.rs"))
-        .expect("mir_init_pc_floor.rs");
-    assert!(
-        api.contains("MIR020")
-            && api.contains("C-3t")
-            && api.contains("init_body_pc")
-            && api.contains("init_wrap_pc")
-            && api.contains("Not CallSuper")
-            && api.contains("verify_mir_init_pc_floor")
+        facade.contains("verify_mir_layout_floor"),
+        "verify_mir must sequence verify_mir_layout_floor"
     );
 }

@@ -16,7 +16,7 @@ use syx_diagnostics::SyxResult;
 
 fn callee_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR named-callee floor: {detail} in '{func_name}'; C-3p"),
+        format!("MIR named-callee floor: {detail} in '{func_name}'"),
         "MIR016",
     )
 }
@@ -148,7 +148,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR016"));
         let text = format!("{err}");
         assert!(
-            text.contains("missing") && text.contains("C-3p") && text.contains("unknown callee"),
+            text.contains("missing") && text.contains("unknown callee"),
             "{text}"
         );
     }

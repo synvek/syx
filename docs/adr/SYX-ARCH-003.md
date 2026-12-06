@@ -1,31 +1,32 @@
 # SYX-ARCH-003 — Single MIR verifier (stack / CFG SSOT)
 
-**Status:** **In progress** (P1-1a SSOT+facade; **P1-1b** merged stack floors; full ≤5k + cfg/succ thin = P1-1c).  
+**Status:** **Accepted for P1-1 MIR DoD** (P1-1a/b/c landed; M2 still needs semantic ≥300 + full P1-4).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md) P1-1.  
 **Analysis:** [`plan/ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](../../plan/ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md) §P1-1.
 
 ## Decision
 
-1. **Stack Δ SSOT:** `syx_mir::mir_op_stack_effect(op, callees, by_index) -> Option<(pops, pushes)>` is the only authoritative per-op stack effect table.
-2. **Underflow code SSOT:** `syx_mir::mir_op_underflow_code(op) -> Option<&'static str>` maps dedicated `MIR0xx` codes (else `MIR004`).
-3. **Single stack pass:** `verify_mir_stack_floor` scans **every** basic block from height 0 (no φ); CallHost/non-pilot abandon; Return empty = Nil pad.
-4. **Jump targets helper:** `mir_op_jump_target` / `mir_op_conditional_jump_target`.
-5. **Facade:** `syx_mir::verify_mir` / `verify_mir_functions` are the only production sequencing call sites.
-6. **ICE / diagnostics:** stack-path messages no longer embed `C-3x` window ids; codes remain `MIR0xx`. Full ICE tone / remaining floors = P1-1c / P1-4.
-7. **Positive corpus:** verifier must not false-positive on tutorial/examples MIR.
+1. **Stack Δ SSOT:** `mir_op_stack_effect` — only authoritative per-op stack effect table.
+2. **Underflow code SSOT:** `mir_op_underflow_code` — dedicated `MIR0xx` (else `MIR004`).
+3. **Single stack pass:** `verify_mir_stack_floor` — every block from height 0.
+4. **Jump helpers:** `mir_op_jump_target` / `mir_op_conditional_jump_target`.
+5. **Merged non-stack clusters (P1-1c):**
+   - `verify_mir_type_tag_floor` — type + branch + nil-branch
+   - `verify_mir_layout_floor` — block_id / instr / flat / init_pc / fn_name / module_names
+   - `verify_mir_local_meta_floor` — local_debug / names_empty / types_empty / param_local
+   - `verify_mir_succ_floor` — succ_term / unique / JumpIf* / BindResult / BeginTry
+6. **Facade:** `verify_mir` / `verify_mir_functions` are the only production sequencing call sites.
+7. **Diagnostics:** floor / index messages no longer embed `C-3*` window ids; codes remain `MIR0xx`.
+8. **Positive corpus:** verifier must not false-positive on tutorial/examples MIR.
 
-## Inventory (P1-1b close)
+## Inventory (P1-1c close)
 
-| Family | Files | LOC (`wc -l`) |
-|--------|------:|----:|
-| `*floor*.rs` total | **32** | **~6 244** |
-| stack | **1** (`mir_stack_floor.rs`) | **337** |
-| other (cfg/succ/meta/…) | 31 | ~5 907 |
+| Metric | Value |
+|--------|------:|
+| `*floor*.rs` files | **18** |
+| Floor LOC (`wc -l`) | **~4 484** (≤ 5 000) |
 
-Deleted in P1-1b: 50 per-op `*_stack_floor.rs` (incl. build/pop/dup/…).
+## Non-claims
 
-## Non-claims (P1-1b)
-
-- ≠ floor related source ≤ 5k / M2 `[x]` (still ~6.2k)  
-- ≠ merging 31 non-stack floors (P1-1c)  
-- ≠ HostFn arity expand / façade batch / new `*_floor.rs`
+- ≠ M2 `[x]` (needs P1-2 semantic ≥300 + broader P1-4 / CI)  
+- ≠ HostFn arity expand / façade batch / new per-op floors

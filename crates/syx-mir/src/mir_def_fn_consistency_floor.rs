@@ -17,7 +17,7 @@ use syx_diagnostics::SyxResult;
 
 fn consistency_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR def-fn consistency floor: {detail}; C-3cf"),
+        format!("MIR def-fn consistency floor: {detail}"),
         "MIR082",
     )
 }
@@ -148,7 +148,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR082"));
         let text = format!("{err}");
         assert!(
-            text.contains("missing from MirFnIndex") && text.contains("C-3cf"),
+            text.contains("missing from MirFnIndex"),
             "{text}"
         );
     }
@@ -167,7 +167,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR082"));
         let text = format!("{err}");
         assert!(
-            text.contains("MirFnIndex resolves to FuncId") && text.contains("C-3cf"),
+            text.contains("MirFnIndex resolves to FuncId"),
             "{text}"
         );
     }

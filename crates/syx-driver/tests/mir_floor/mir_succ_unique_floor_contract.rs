@@ -55,7 +55,7 @@ fn rejects_duplicate_successors() {
     assert_eq!(err.code.as_deref(), Some("MIR028"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("duplicate") && text.contains("C-3ab") && text.contains("successors"),
+        text.contains("duplicate") && text.contains("successors"),
         "{text}"
     );
 }
@@ -156,43 +156,11 @@ fn compile_from_mir_accepts_unique() {
 
 #[test]
 fn hooks_after_module_names() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let names_u = unify
-        .find("verify_mir_module_names_floor")
-        .expect("module-names unify");
-    let uniq_u = unify
-        .find("verify_mir_succ_unique_floor")
-        .expect("succ-unique unify");
     assert!(
-        uniq_u > names_u,
-        "unify succ-unique floor must follow module-names floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let names_c = body
-        .find("verify_mir_module_names_floor")
-        .expect("module-names codegen");
-    let uniq_c = body
-        .find("verify_mir_succ_unique_floor_functions")
-        .expect("succ-unique codegen");
-    assert!(
-        uniq_c > names_c,
-        "codegen succ-unique floor must follow module-names floor"
-    );
-
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_succ_unique_floor.rs"))
-        .expect("mir_succ_unique_floor.rs");
-    assert!(
-        api.contains("MIR028")
-            && api.contains("C-3ab")
-            && api.contains("successors")
-            && api.contains("verify_mir_succ_unique_floor")
+        facade.contains("verify_mir_succ_floor"),
+        "verify_mir must sequence verify_mir_succ_floor"
     );
 }

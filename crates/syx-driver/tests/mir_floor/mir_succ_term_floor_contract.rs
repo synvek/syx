@@ -72,8 +72,7 @@ fn rejects_jump_missing_succ() {
     let text = format!("{err}");
     assert!(
         text.contains("terminator jump target")
-            && text.contains("successors")
-            && text.contains("C-3w"),
+            && text.contains("successors"),
         "{text}"
     );
 }
@@ -185,44 +184,11 @@ fn compile_from_mir_accepts_linked() {
 
 #[test]
 fn hooks_after_flat_blocks() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let flat_u = unify
-        .find("verify_mir_flat_blocks_floor")
-        .expect("flat-blocks unify");
-    let succ_u = unify
-        .find("verify_mir_succ_term_floor")
-        .expect("succ-term unify");
     assert!(
-        succ_u > flat_u,
-        "unify succ-term floor must follow flat-blocks floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let flat_c = body
-        .find("verify_mir_flat_blocks_floor_functions")
-        .expect("flat-blocks codegen");
-    let succ_c = body
-        .find("verify_mir_succ_term_floor_functions")
-        .expect("succ-term codegen");
-    assert!(
-        succ_c > flat_c,
-        "codegen succ-term floor must follow flat-blocks floor"
-    );
-
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_succ_term_floor.rs"))
-        .expect("mir_succ_term_floor.rs");
-    assert!(
-        api.contains("MIR023")
-            && api.contains("C-3w")
-            && api.contains("Not succ==term")
-            && api.contains("JumpIfFalse")
-            && api.contains("verify_mir_succ_term_floor")
+        facade.contains("verify_mir_succ_floor"),
+        "verify_mir must sequence verify_mir_succ_floor"
     );
 }

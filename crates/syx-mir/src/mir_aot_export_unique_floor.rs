@@ -15,7 +15,7 @@ use syx_diagnostics::SyxResult;
 
 fn export_unique_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR aot-export-unique floor: {detail}; C-3ac"),
+        format!("MIR aot-export-unique floor: {detail}"),
         "MIR029",
     )
 }
@@ -88,7 +88,6 @@ mod tests {
         let text = format!("{err}");
         assert!(
             text.contains("duplicate")
-                && text.contains("C-3ac")
                 && text.contains("aot_export_roots"),
             "{text}"
         );

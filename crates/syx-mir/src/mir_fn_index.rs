@@ -32,7 +32,7 @@ impl MirFnIndex {
             if let Some(prev) = by_name.insert(func.name.clone(), id) {
                 return Err(mir_error(
                     format!(
-                        "MIR fn index: duplicate name '{}' (prev FuncId({}), new FuncId({})); C-3c",
+                        "MIR fn index: duplicate name '{}' (prev FuncId({}), new FuncId({}))",
                         func.name, prev.0, id.0
                     ),
                     "MIR003",
@@ -50,7 +50,7 @@ impl MirFnIndex {
             if let Some(prev) = by_name.insert(name.clone(), id) {
                 return Err(mir_error(
                     format!(
-                        "MIR fn index: duplicate name '{name}' (prev FuncId({}), new FuncId({})); C-3c",
+                        "MIR fn index: duplicate name '{name}' (prev FuncId({}), new FuncId({}))",
                         prev.0, id.0
                     ),
                     "MIR003",
@@ -67,7 +67,7 @@ impl MirFnIndex {
     pub fn require(&self, name: &SmolStr) -> SyxResult<FuncId> {
         self.resolve(name).ok_or_else(|| {
             mir_error(
-                format!("MIR fn index: unknown callee '{name}'; C-3c"),
+                format!("MIR fn index: unknown callee '{name}'"),
                 "MIR003",
             )
         })

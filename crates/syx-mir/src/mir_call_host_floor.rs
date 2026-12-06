@@ -13,7 +13,7 @@ use syx_diagnostics::SyxResult;
 
 fn call_host_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR call-host floor: {detail} in '{func_name}'; C-3m"),
+        format!("MIR call-host floor: {detail} in '{func_name}'"),
         "MIR013",
     )
 }
@@ -125,7 +125,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR013"));
         let text = format!("{err}");
         assert!(
-            text.contains("CallHost") && text.contains("C-3m") && text.contains("unresolved"),
+            text.contains("CallHost") && text.contains("unresolved"),
             "{text}"
         );
     }

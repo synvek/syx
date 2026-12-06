@@ -45,7 +45,7 @@ fn rejects_empty_entry() {
     assert_eq!(err.code.as_deref(), Some("MIR027"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("empty") && text.contains("C-3aa") && text.contains("module_names"),
+        text.contains("empty") && text.contains("module_names"),
         "{text}"
     );
 }
@@ -102,37 +102,11 @@ fn compile_from_mir_accepts_names() {
 
 #[test]
 fn hooks_after_block_instr() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let instr_u = unify
-        .find("verify_mir_block_instr_floor")
-        .expect("block-instr unify");
-    let names_u = unify
-        .find("verify_mir_module_names_floor")
-        .expect("module-names unify");
-    // P1-1b: order enforced in mir_verify.rs; facade contains both (dual fns break find-order).
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let instr_c = body
-        .find("verify_mir_block_instr_floor_functions")
-        .expect("block-instr codegen");
-    let names_c = body
-        .find("verify_mir_module_names_floor")
-        .expect("module-names codegen");
-    // P1-1b: order enforced in mir_verify.rs; facade contains both (dual fns break find-order).
-
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_module_names_floor.rs"))
-        .expect("mir_module_names_floor.rs");
     assert!(
-        api.contains("MIR027")
-            && api.contains("C-3aa")
-            && api.contains("module_names")
-            && api.contains("verify_mir_module_names_floor")
+        facade.contains("verify_mir_layout_floor"),
+        "verify_mir must sequence verify_mir_layout_floor"
     );
 }

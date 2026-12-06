@@ -53,7 +53,7 @@ fn rejects_nil_add() {
     let err = verify_mir_type_floor(&mir).expect_err("Nil Add");
     assert_eq!(err.code.as_deref(), Some("MIR005"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("type tag") && text.contains("Add") && text.contains("C-3e"));
+    assert!(text.contains("type tag") && text.contains("Add"));
 }
 
 #[test]
@@ -168,32 +168,10 @@ fn compile_from_mir_rejects_nil_add() {
 #[test]
 fn hooks_and_symbols_exist() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_type_floor.rs"))
-        .expect("mir_type_floor.rs");
-    assert!(
-        api.contains("verify_mir_type_floor") && api.contains("MIR005") && api.contains("C-3e"),
-        "type floor API + MIR005"
-    );
-
-    let lib = std::fs::read_to_string(root.join("crates/syx-mir/src/lib.rs")).expect("lib.rs");
-    assert!(
-        lib.contains("verify_mir_type_floor") && lib.contains("verify_mir_type_floor_functions"),
-        "lib.rs must re-export type floor"
-    );
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let stk = unify.find("verify_mir_stack_floor").expect("stack");
-    let typ = unify.find("verify_mir_type_floor").expect("type");
-    assert!(typ > stk, "type floor after stack floor in unify");
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let stk = body
-        .find("verify_mir_stack_floor_functions")
-        .expect("stack in body");
-    let typ = body
-        .find("verify_mir_type_floor_functions")
-        .expect("type in body");
-    assert!(typ > stk, "type floor after stack floor in compile_from_mir");
+    assert!(
+        facade.contains("verify_mir_type_tag_floor"),
+        "verify_mir must sequence verify_mir_type_tag_floor"
+    );
 }

@@ -3,7 +3,7 @@
 //! Public CI invariants formerly under `tests/credibility` c3* contracts.
 //! Maintainer meta stays out of this harness (see plan/03 / C-9).
 
-mod c3a_mir_quality_demote_contract;
+mod mir_quality_demote_contract;
 mod mir_module_names_floor_contract;
 mod mir_succ_unique_floor_contract;
 mod mir_aot_export_unique_floor_contract;

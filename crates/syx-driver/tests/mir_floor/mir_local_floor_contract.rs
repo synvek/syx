@@ -50,7 +50,7 @@ fn rejects_oob_load() {
     let err = verify_mir_local_floor(&mir).expect_err("OOB Load");
     assert_eq!(err.code.as_deref(), Some("MIR011"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("LoadLocal") && text.contains("C-3k"), "{text}");
+    assert!(text.contains("LoadLocal"), "{text}");
 }
 
 #[test]
@@ -66,7 +66,7 @@ fn rejects_oob_store() {
     let err = verify_mir_local_floor(&mir).expect_err("OOB Store");
     assert_eq!(err.code.as_deref(), Some("MIR011"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("StoreLocal") && text.contains("C-3k"), "{text}");
+    assert!(text.contains("StoreLocal"), "{text}");
 }
 
 #[test]
@@ -144,7 +144,6 @@ fn hooks_after_def() {
         .expect("mir_local_floor.rs");
     assert!(
         api.contains("MIR011")
-            && api.contains("C-3k")
             && api.contains("Not full locals type")
             && api.contains("verify_mir_local_floor")
     );

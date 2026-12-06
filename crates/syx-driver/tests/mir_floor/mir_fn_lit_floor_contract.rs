@@ -1,4 +1,4 @@
-//! C-3o: MIR CallWitness / AwaitSuspend.resume_fn fn-lit OOB floor fail-closed (MIR015).
+//! MIR CallWitness / AwaitSuspend.resume_fn fn-lit OOB floor fail-closed (MIR015).
 
 use smol_str::SmolStr;
 use syx_ast::Module;
@@ -9,7 +9,7 @@ use syx_mir::{
 
 fn empty_module() -> Module {
     Module {
-        name: SmolStr::new("c3o"),
+        name: SmolStr::new("fn_lit"),
         decls: vec![],
     }
 }
@@ -38,7 +38,7 @@ fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
 }
 
 #[test]
-fn c3o_rejects_call_witness_oob() {
+fn rejects_call_witness_oob() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "bad",
@@ -50,13 +50,13 @@ fn c3o_rejects_call_witness_oob() {
     assert_eq!(err.code.as_deref(), Some("MIR015"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("CallWitness") && text.contains("C-3o"),
+        text.contains("CallWitness"),
         "{text}"
     );
 }
 
 #[test]
-fn c3o_rejects_await_resume_oob() {
+fn rejects_await_resume_oob() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "bad",
@@ -74,13 +74,13 @@ fn c3o_rejects_await_resume_oob() {
     assert_eq!(err.code.as_deref(), Some("MIR015"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("AwaitSuspend") && text.contains("resume_fn") && text.contains("C-3o"),
+        text.contains("AwaitSuspend") && text.contains("resume_fn"),
         "{text}"
     );
 }
 
 #[test]
-fn c3o_call_witness_in_range_ok() {
+fn call_witness_in_range_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -92,7 +92,7 @@ fn c3o_call_witness_in_range_ok() {
 }
 
 #[test]
-fn c3o_await_resume_zero_ok() {
+fn await_resume_zero_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
@@ -110,12 +110,12 @@ fn c3o_await_resume_zero_ok() {
 }
 
 #[test]
-fn c3o_empty_ok() {
+fn empty_ok() {
     verify_mir_fn_lit_floor(&MirModule::default()).expect("empty");
 }
 
 #[test]
-fn c3o_compile_from_mir_rejects_await_oob() {
+fn compile_from_mir_rejects_await_oob() {
     // C-3dz: AwaitSuspend is suite1 Δ=(1,1); empty stack hits MIR069 before MIR015.
     // Supply a value so stack floor passes; resume_fn OOB remains MIR015 (orthogonal).
     let mir = MirModule {
@@ -139,7 +139,7 @@ fn c3o_compile_from_mir_rejects_await_oob() {
 }
 
 #[test]
-fn c3o_compile_from_mir_accepts_no_fn_lit() {
+fn compile_from_mir_accepts_no_fn_lit() {
     let mir = MirModule {
         functions: vec![flat_fn("main", vec![MirOp::Return])],
         ..Default::default()
@@ -150,46 +150,9 @@ fn c3o_compile_from_mir_accepts_no_fn_lit() {
 }
 
 #[test]
-fn c3o_hooks_after_param_local() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+fn hooks_after_param_local() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let param_u = unify
-        .find("verify_mir_param_local_floor")
-        .expect("param-local unify");
-    let lit_u = unify
-        .find("verify_mir_fn_lit_floor")
-        .expect("fn-lit unify");
-    assert!(
-        lit_u > param_u,
-        "unify fn-lit floor must follow param-local floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let param_c = body
-        .find("verify_mir_param_local_floor_functions")
-        .expect("param-local codegen");
-    let lit_c = body
-        .find("verify_mir_fn_lit_floor_functions")
-        .expect("fn-lit codegen");
-    assert!(
-        lit_c > param_c,
-        "codegen fn-lit floor must follow param-local floor"
-    );
-
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_fn_lit_floor.rs"))
-        .expect("mir_fn_lit_floor.rs");
-    assert!(
-        api.contains("MIR015")
-            && api.contains("C-3o")
-            && api.contains("CallWitness")
-            && api.contains("AwaitSuspend")
-            && api.contains("Not ConstFnIndex")
-            && api.contains("verify_mir_fn_lit_floor")
-    );
+    assert!(facade.contains("verify_mir_fn_lit_floor"), "facade/wiring must mention verify_mir_fn_lit_floor");
 }

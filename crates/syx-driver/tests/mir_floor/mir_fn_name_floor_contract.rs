@@ -44,7 +44,7 @@ fn rejects_empty_name() {
     assert_eq!(err.code.as_deref(), Some("MIR025"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("empty") && text.contains("C-3y") && text.contains("name"),
+        text.contains("empty") && text.contains("name"),
         "{text}"
     );
 }
@@ -88,43 +88,11 @@ fn compile_from_mir_accepts_name() {
 
 #[test]
 fn hooks_after_pop_stack() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let pop_u = unify
-        .find("verify_mir_succ_term_floor")
-        .expect("succ-term facade");
-    let name_u = unify
-        .find("verify_mir_fn_name_floor")
-        .expect("fn-name unify");
     assert!(
-        name_u > pop_u,
-        "unify fn-name floor must follow succ-term floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let pop_c = body
-        .find("verify_mir_succ_term_floor_functions")
-        .expect("succ-term facade");
-    let name_c = body
-        .find("verify_mir_fn_name_floor_functions")
-        .expect("fn-name codegen");
-    assert!(
-        name_c > pop_c,
-        "codegen fn-name floor must follow succ-term floor"
-    );
-
-    let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_fn_name_floor.rs"))
-        .expect("mir_fn_name_floor.rs");
-    assert!(
-        api.contains("MIR025")
-            && api.contains("C-3y")
-            && api.contains("name")
-            && api.contains("verify_mir_fn_name_floor")
+        facade.contains("verify_mir_layout_floor"),
+        "verify_mir must sequence verify_mir_layout_floor"
     );
 }

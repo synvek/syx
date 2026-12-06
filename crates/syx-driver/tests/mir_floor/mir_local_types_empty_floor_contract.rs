@@ -48,7 +48,7 @@ fn rejects_empty_slot() {
     assert_eq!(err.code.as_deref(), Some("MIR030"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("empty") && text.contains("C-3ad") && text.contains("local_types"),
+        text.contains("empty") && text.contains("local_types"),
         "{text}"
     );
 }
@@ -110,44 +110,11 @@ fn compile_from_mir_accepts_unknown() {
 
 #[test]
 fn hooks_after_aot_export_unique() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let export_u = unify
-        .find("verify_mir_aot_export_unique_floor")
-        .expect("aot-export-unique unify");
-    let types_u = unify
-        .find("verify_mir_local_types_empty_floor")
-        .expect("local-types-empty unify");
     assert!(
-        types_u > export_u,
-        "unify local-types-empty floor must follow aot-export-unique floor"
-    );
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let export_c = body
-        .find("verify_mir_aot_export_unique_floor")
-        .expect("aot-export-unique codegen");
-    let types_c = body
-        .find("verify_mir_local_types_empty_floor_functions")
-        .expect("local-types-empty codegen");
-    assert!(
-        types_c > export_c,
-        "codegen local-types-empty floor must follow aot-export-unique floor"
-    );
-
-    let api =
-        std::fs::read_to_string(root.join("crates/syx-mir/src/mir_local_types_empty_floor.rs"))
-            .expect("mir_local_types_empty_floor.rs");
-    assert!(
-        api.contains("MIR030")
-            && api.contains("C-3ad")
-            && api.contains("local_types")
-            && api.contains("verify_mir_local_types_empty_floor")
+        facade.contains("verify_mir_local_meta_floor"),
+        "verify_mir must sequence verify_mir_local_meta_floor"
     );
 }

@@ -24,12 +24,40 @@ mod mir_mod_index;
 pub use mir_mod_index::{collect_module_names_from_paths, MirModIndex, ModuleId};
 mod mir_stack_floor;
 pub use mir_stack_floor::{verify_mir_stack_floor, verify_mir_stack_floor_functions};
-mod mir_type_floor;
-pub use mir_type_floor::{verify_mir_type_floor, verify_mir_type_floor_functions};
-mod mir_branch_floor;
-pub use mir_branch_floor::{verify_mir_branch_floor, verify_mir_branch_floor_functions};
-mod mir_nil_branch_floor;
-pub use mir_nil_branch_floor::{verify_mir_nil_branch_floor, verify_mir_nil_branch_floor_functions};
+mod mir_type_tag_floor;
+pub use mir_type_tag_floor::{
+    verify_mir_type_tag_floor, verify_mir_type_tag_floor_functions,
+    verify_mir_type_floor, verify_mir_type_floor_functions,
+    verify_mir_branch_floor, verify_mir_branch_floor_functions,
+    verify_mir_nil_branch_floor, verify_mir_nil_branch_floor_functions,
+};
+mod mir_layout_floor;
+pub use mir_layout_floor::{
+    verify_mir_layout_floor, verify_mir_layout_floor_functions,
+    verify_mir_block_id_floor, verify_mir_block_id_floor_functions,
+    verify_mir_block_instr_floor, verify_mir_block_instr_floor_functions,
+    verify_mir_flat_blocks_floor, verify_mir_flat_blocks_floor_functions,
+    verify_mir_init_pc_floor, verify_mir_init_pc_floor_functions,
+    verify_mir_fn_name_floor, verify_mir_fn_name_floor_functions,
+    verify_mir_module_names_floor,
+};
+mod mir_local_meta_floor;
+pub use mir_local_meta_floor::{
+    verify_mir_local_meta_floor, verify_mir_local_meta_floor_functions,
+    verify_mir_local_debug_floor, verify_mir_local_debug_floor_functions,
+    verify_mir_local_names_empty_floor, verify_mir_local_names_empty_floor_functions,
+    verify_mir_local_types_empty_floor, verify_mir_local_types_empty_floor_functions,
+    verify_mir_param_local_floor, verify_mir_param_local_floor_functions,
+};
+mod mir_succ_floor;
+pub use mir_succ_floor::{
+    verify_mir_succ_floor, verify_mir_succ_floor_functions,
+    verify_mir_succ_term_floor, verify_mir_succ_term_floor_functions,
+    verify_mir_succ_unique_floor, verify_mir_succ_unique_floor_functions,
+    verify_mir_jump_if_succ_floor, verify_mir_jump_if_succ_floor_functions,
+    verify_mir_bind_result_succ_floor, verify_mir_bind_result_succ_floor_functions,
+    verify_mir_begin_try_succ_floor, verify_mir_begin_try_succ_floor_functions,
+};
 mod mir_try_floor;
 pub use mir_try_floor::{verify_mir_try_floor, verify_mir_try_floor_functions};
 mod mir_def_floor;
@@ -45,54 +73,16 @@ pub use mir_global_floor::{
 };
 mod mir_call_host_floor;
 pub use mir_call_host_floor::{verify_mir_call_host_floor, verify_mir_call_host_floor_functions};
-mod mir_param_local_floor;
-pub use mir_param_local_floor::{
-    verify_mir_param_local_floor, verify_mir_param_local_floor_functions,
-};
 mod mir_fn_lit_floor;
 pub use mir_fn_lit_floor::{verify_mir_fn_lit_floor, verify_mir_fn_lit_floor_functions};
 mod mir_named_callee_floor;
 pub use mir_named_callee_floor::{
     verify_mir_named_callee_floor, verify_mir_named_callee_floor_functions,
 };
-mod mir_local_debug_floor;
-pub use mir_local_debug_floor::{
-    verify_mir_local_debug_floor, verify_mir_local_debug_floor_functions,
-};
 mod mir_aot_export_floor;
 pub use mir_aot_export_floor::verify_mir_aot_export_floor;
-mod mir_init_pc_floor;
-pub use mir_init_pc_floor::{verify_mir_init_pc_floor, verify_mir_init_pc_floor_functions};
-mod mir_block_id_floor;
-pub use mir_block_id_floor::{verify_mir_block_id_floor, verify_mir_block_id_floor_functions};
-mod mir_flat_blocks_floor;
-pub use mir_flat_blocks_floor::{
-    verify_mir_flat_blocks_floor, verify_mir_flat_blocks_floor_functions,
-};
-mod mir_succ_term_floor;
-pub use mir_succ_term_floor::{verify_mir_succ_term_floor, verify_mir_succ_term_floor_functions};
-mod mir_fn_name_floor;
-pub use mir_fn_name_floor::{verify_mir_fn_name_floor, verify_mir_fn_name_floor_functions};
-mod mir_block_instr_floor;
-pub use mir_block_instr_floor::{
-    verify_mir_block_instr_floor, verify_mir_block_instr_floor_functions,
-};
-mod mir_module_names_floor;
-pub use mir_module_names_floor::verify_mir_module_names_floor;
-mod mir_succ_unique_floor;
-pub use mir_succ_unique_floor::{
-    verify_mir_succ_unique_floor, verify_mir_succ_unique_floor_functions,
-};
 mod mir_aot_export_unique_floor;
 pub use mir_aot_export_unique_floor::verify_mir_aot_export_unique_floor;
-mod mir_local_types_empty_floor;
-pub use mir_local_types_empty_floor::{
-    verify_mir_local_types_empty_floor, verify_mir_local_types_empty_floor_functions,
-};
-mod mir_local_names_empty_floor;
-pub use mir_local_names_empty_floor::{
-    verify_mir_local_names_empty_floor, verify_mir_local_names_empty_floor_functions,
-};
 mod mir_const_fn_index_floor;
 pub use mir_const_fn_index_floor::{
     demote_unresolved_const_fn_index, verify_mir_const_fn_index_floor,
@@ -105,18 +95,6 @@ pub use mir_call_host_arity_floor::{
 mod mir_def_fn_consistency_floor;
 pub use mir_def_fn_consistency_floor::{
     verify_mir_def_fn_consistency_floor, verify_mir_def_fn_consistency_floor_functions,
-};
-mod mir_bind_result_succ_floor;
-pub use mir_bind_result_succ_floor::{
-    verify_mir_bind_result_succ_floor, verify_mir_bind_result_succ_floor_functions,
-};
-mod mir_jump_if_succ_floor;
-pub use mir_jump_if_succ_floor::{
-    verify_mir_jump_if_succ_floor, verify_mir_jump_if_succ_floor_functions,
-};
-mod mir_begin_try_succ_floor;
-pub use mir_begin_try_succ_floor::{
-    verify_mir_begin_try_succ_floor, verify_mir_begin_try_succ_floor_functions,
 };
 mod mir_verify;
 pub use mir_verify::{verify_mir, verify_mir_functions};

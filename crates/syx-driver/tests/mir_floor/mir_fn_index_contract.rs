@@ -44,7 +44,7 @@ fn build_rejects_duplicate_name() {
     };
     let err = MirFnIndex::build(&mir).expect_err("duplicate name");
     assert_eq!(err.code.as_deref(), Some("MIR003"), "{err}");
-    assert!(format!("{err}").contains("duplicate name") && format!("{err}").contains("C-3c"));
+    assert!(format!("{err}").contains("duplicate name"));
 }
 
 #[test]

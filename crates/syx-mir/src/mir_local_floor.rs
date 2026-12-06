@@ -12,7 +12,7 @@ use syx_diagnostics::SyxResult;
 
 fn local_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR local floor: {detail} in '{func_name}'; C-3k"),
+        format!("MIR local floor: {detail} in '{func_name}'"),
         "MIR011",
     )
 }
@@ -163,7 +163,7 @@ mod tests {
         let err = verify_mir_local_floor(&mir).expect_err("OOB Load");
         assert_eq!(err.code.as_deref(), Some("MIR011"));
         let text = format!("{err}");
-        assert!(text.contains("LoadLocal") && text.contains("C-3k"), "{text}");
+        assert!(text.contains("LoadLocal"), "{text}");
     }
 
     #[test]
@@ -179,7 +179,7 @@ mod tests {
         let err = verify_mir_local_floor(&mir).expect_err("OOB Store");
         assert_eq!(err.code.as_deref(), Some("MIR011"));
         let text = format!("{err}");
-        assert!(text.contains("StoreLocal") && text.contains("C-3k"), "{text}");
+        assert!(text.contains("StoreLocal"), "{text}");
     }
 
     #[test]

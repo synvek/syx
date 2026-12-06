@@ -44,7 +44,7 @@ fn rejects_oob_owner() {
     let err = verify_mir_def_floor(&mir).expect_err("OOB");
     assert_eq!(err.code.as_deref(), Some("MIR010"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("out of range") && text.contains("C-3j"), "{text}");
+    assert!(text.contains("out of range"), "{text}");
 }
 
 #[test]
@@ -57,7 +57,7 @@ fn rejects_dup_owner_name() {
     let err = verify_mir_def_floor(&mir).expect_err("dup");
     assert_eq!(err.code.as_deref(), Some("MIR010"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("duplicate") && text.contains("C-3j"), "{text}");
+    assert!(text.contains("duplicate"), "{text}");
 }
 
 #[test]
@@ -148,7 +148,6 @@ fn hooks_after_try_and_populate_user_owner() {
         .expect("mir_def_floor.rs");
     assert!(
         api.contains("MIR010")
-            && api.contains("C-3j")
             && api.contains("Not a DefId graph")
             && api.contains("verify_mir_def_floor")
             && api.contains("MirDefIndex")
@@ -157,7 +156,7 @@ fn hooks_after_try_and_populate_user_owner() {
     let types = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_types.rs"))
         .expect("mir_types");
     assert!(
-        types.contains("owner_module") && types.contains("C-3j"),
+        types.contains("owner_module"),
         "MirFunction must carry owner_module"
     );
 }

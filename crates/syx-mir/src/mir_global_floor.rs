@@ -12,7 +12,7 @@ use syx_diagnostics::SyxResult;
 
 fn global_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR global floor: {detail} in '{func_name}'; C-3l"),
+        format!("MIR global floor: {detail} in '{func_name}'"),
         "MIR012",
     )
 }
@@ -173,7 +173,7 @@ mod tests {
         let err = verify_mir_global_floor(&mir).expect_err("OOB Load");
         assert_eq!(err.code.as_deref(), Some("MIR012"));
         let text = format!("{err}");
-        assert!(text.contains("LoadGlobal") && text.contains("C-3l"), "{text}");
+        assert!(text.contains("LoadGlobal"), "{text}");
     }
 
     #[test]
@@ -189,7 +189,7 @@ mod tests {
         let err = verify_mir_global_floor(&mir).expect_err("OOB Store");
         assert_eq!(err.code.as_deref(), Some("MIR012"));
         let text = format!("{err}");
-        assert!(text.contains("StoreGlobal") && text.contains("C-3l"), "{text}");
+        assert!(text.contains("StoreGlobal"), "{text}");
     }
 
     #[test]

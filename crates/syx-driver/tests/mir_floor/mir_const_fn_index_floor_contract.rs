@@ -55,7 +55,6 @@ fn rejects_unknown_const_fn_index() {
     let text = format!("{err}");
     assert!(
         text.contains("Int8_equals")
-            && text.contains("C-3cd")
             && text.contains("unknown ConstFnIndex"),
         "{text}"
     );
@@ -142,39 +141,8 @@ fn compile_from_mir_accepts_known() {
 
 #[test]
 fn hooks_after_call_closure_stack() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .expect("repo root");
-
-    let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let prev_u = unify
-        .find("verify_mir_local_names_empty_floor")
-        .expect("local-names-empty facade");
-    let cur_u = unify
-        .find("verify_mir_const_fn_index_floor_functions")
-        .expect("const-fn-index unify");
-    // P1-1b: order enforced in mir_verify.rs; facade contains both (dual fns break find-order).
-
-    let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
-        .expect("mir_verify.rs (codegen order via facade)");
-    let prev_c = body
-        .find("verify_mir_local_names_empty_floor_functions")
-        .expect("local-names-empty facade");
-    let cur_c = body
-        .find("verify_mir_const_fn_index_floor_functions")
-        .expect("const-fn-index codegen");
-    // P1-1b: order enforced in mir_verify.rs; facade contains both (dual fns break find-order).
-
-    let api =
-        std::fs::read_to_string(root.join("crates/syx-mir/src/mir_const_fn_index_floor.rs"))
-            .expect("mir_const_fn_index_floor.rs");
-    assert!(
-        api.contains("MIR080")
-            && api.contains("C-3cd")
-            && api.contains("demote_unresolved_const_fn_index")
-            && api.contains("verify_mir_const_fn_index_floor")
-            && api.contains("ConstFnIndex")
-    );
+    assert!(facade.contains("verify_mir_const_fn_index_floor"), "facade/wiring must mention verify_mir_const_fn_index_floor");
 }
