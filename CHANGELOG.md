@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P2-1 / M3): refresh `verify_corpus.sh` (`passed=78` · tutorial **33/33** · examples **45/45**); anchor `plan/01` maturity to corpus; **P2-1 `[x]`** · **M3 `[x]`**; next **P2-2**; ≠ language GA
 - chore (P1-3d): drop `syx-driver` crate-level `#![allow]`; clear `-Dwarnings` / CI clippy correctness; trim fingerprint re-exports; minimal `syx-farm` dead_code allows; remove unused `cc` dep; driver `src` **14,747**; **P1-3 `[x]`**; next **P2-1**; ≠ M3
 - chore (P2-3): align host/mir capability + public banners to workspace **0.4.3**; add `scripts/verify_version_ssot.sh` to CI lint; vscode extension version bump; **P2-3 `[x]`**; next **P1-3d**; ≠ M3 / full P1-3
 - chore (P1-3c): extract `embedded_std` → `syx-embedded-std`; `cache_fingerprint` + `lang_surface_v1` → `syx-cache-fingerprint` (driver thin adapters + `pub use`); bake via fingerprint `build.rs`; driver `src` **14,780** (&lt;15k); **P1-3 `[~]`** (still owe `#![allow]`/clippy); next **P2-3**; ≠ M3

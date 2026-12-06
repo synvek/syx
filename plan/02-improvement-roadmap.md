@@ -4,7 +4,7 @@
 > **状态页：** [`01-project-status.md`](01-project-status.md)  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **分析输入：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **P1-3d**（去 crate `#![allow]` + CI clippy；driver **14,747**）；**P1-3 `[x]`**；**默认下一 = P2-1**；**不**勾 M3（欠 P2-1）；仍冻结**新开** floor / park-prep / façade。
+> **最近更新：** 2026-12-06 · **P2-1**（`01` 锚定语料；`passed=78`）；**P2-1 `[x]`** · **M3 `[x]`**；**默认下一 = P2-2**；≠ 语言 GA；仍冻结**新开** floor / park-prep / façade。
 
 ## 0. 时代切换
 
@@ -129,7 +129,7 @@ flowchart TD
 - D1–D10 关闭  
 - `corpus` 为 required；known-failures **空**  
 - 发布叙事 **0.4.3**；CHANGELOG 列回归修复 + Known issues  
-- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-5** / **P2-3** 已关；**M2 `[x]`**；默认下一 = **P2-1**；**不**勾 M3
+- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-5** / **P2-1** / **P2-3** 已关；**M2 `[x]`** · **M3 `[x]`**；默认下一 = **P2-2**；≠ 语言 GA
 
 ## 3. P1 —— 结构性收敛（建议 2–5 周）
 
@@ -148,8 +148,8 @@ flowchart TD
 
 | ID | 内容 | 状态 |
 |----|------|:----:|
-| **P2-1** | `01` 成熟度必须引用语料数字 | `[~]` 本整合已起步 |
-| **P2-2** | 页眉瘦身（≤5 行要点） | `[~]` 本整合已起步 |
+| **P2-1** | `01` 成熟度必须引用语料数字；examples x/y + fresh `verify_corpus.sh` | `[x]` |
+| **P2-2** | 页眉瘦身（≤5 行要点） | `[~]` 本整合已起步；**默认下一** |
 | **P2-3** | 全仓版本号 = workspace（脚本/CI）；host/mir+横幅+`verify_version_ssot.sh` | `[x]` |
 | **P2-4** | 大文档拆分（implementation-status / architecture-decisions） | `[ ]` |
 | **P2-5** | 分析文档入库（gitignore 例外） | `[ ]` 见本轮 `.gitignore` |
@@ -175,22 +175,22 @@ flowchart TD
 |--------|------|
 | **M1（0.4.3）** | tutorial 33/33；examples 入口全绿；corpus required；D1–D10 关 — **`[x]`（P0e）** |
 | **M2** | 单一 MIR verifier；floor 源 ≤ 5k；semantic 测 ≥ 300；用户诊断无内部编号 — **`[x]`（P1-4 用户可见）** |
-| **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 — soft/LOC/P2-3/P1-3 已齐；**仍 `[ ]`**（欠 **P2-1** 成熟度语料口径） |
+| **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 — **`[x]`（P2-1）**；≠ 语言 GA |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P1-3d 后 · **P2-1**）
+## 7. 立即可执行的前 5 步（P2-1 / M3 后 · **P2-2**）
 
-1. **P2-1**：`01` 成熟度必须以最新语料数字为据并收口叙事 → 可评估勾 M3。  
+1. **P2-2**：页眉瘦身（`01`/`02`/`03` ≤5 行要点）。  
 2. **P1-4 余量**（可选并行）：清注释/`phase` 指纹盐全仓污染。  
 3. **P1-6**：整数溢出 ADR + 三后端一致。  
 4. （可选）P2-4/P2-6 文档拆分与 Known issues。  
-5. **不做**：新 floor / façade batch / MethodId GA；**不**在未收口 P2-1 时宣称 M3。
+5. **不做**：新 floor / façade batch / MethodId GA；**不**宣称语言 GA / 不把 M3 说成产品 GA。
 
 ## 8. 与冻结 C-* 账本的关系
 
 | 既有 C-* 表述 | 本路线图立场 |
 |---------------|--------------|
-| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P2-1**（P1-3 已 `[x]`；仍不勾 M3） |
+| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P2-2**（M3 已 `[x]`；≠ 语言 GA） |
 | C-0 sink `[x]` | 保留工程价值，但对泛型/闭包/协议有误报 → P0-3 修正；新 sink 须正向用例 |
 | C-3 薄 floor `[x]` | floor 正确拦了部分坏 MIR，但无正向语料 → P0-1 + P1-1「语料零 floor 误报」 |
 | C-9 证据链 `[x]` | 已落地；详章并入现 `03`；不回灌公开 meta |
