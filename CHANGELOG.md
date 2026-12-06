@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P1-4 / M2): scrub user-visible `C-*` / embedded `Phase NNN` in codegen/pkg/macro/wasm-emit; MIR floor msgs → ICE tone; `internal_id_leak` Display + literal gate; **M2 `[x]`**; P1-4 full comment/`phase` salt residual
 - chore (P1-2): expand `syx-semantic` unit tests to **443** with per-emitted-code pos/neg matrix (`diag_matrix`); break parser↔semantic cycle via local typealias gate; **P1-2 `[x]`**
 - fix (P1-1 follow-up): stack floor verifies entry block only (no false MIR004 on join blocks without φ); track `ConstNumeric` / `ConstNumeric128`
 - chore (P1-1c / SYX-ARCH-003): merge succ/type-tag/layout/local-meta floors; floor files **18** / ~4.5k LOC (≤5k); strip `C-3*` from floor diagnostics; **P1-1 `[x]`**

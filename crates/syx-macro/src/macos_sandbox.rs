@@ -21,7 +21,7 @@ pub fn try_install_seatbelt_netdeny() -> Result<(), String> {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        Err("Seatbelt net-deny unsupported on this OS (C-5f fail-closed)".into())
+        Err("Seatbelt net-deny unsupported on this OS (fail-closed)".into())
     }
 }
 

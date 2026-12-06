@@ -8,9 +8,9 @@ use indexmap::IndexSet;
 use smol_str::SmolStr;
 use syx_diagnostics::SyxResult;
 
-fn succ_error(kind: &str, func_name: &SmolStr, detail: &str, code: &str) -> syx_diagnostics::SyxDiagnostic {
+fn succ_error(_kind: &str, func_name: &SmolStr, detail: &str, code: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR {kind} floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         code,
     )
 }

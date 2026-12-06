@@ -92,7 +92,7 @@ impl ExternalMacroExpander for SandboxMacroExpander {
         // C-5c-2: non-Linux + SYX_MACRO_SECCOMP=1 → fail-closed (no pretend install).
         if macro_seccomp_requested() && !cfg!(target_os = "linux") {
             return Err(macro_error_at(
-                "macro seccomp requested but unsupported on this OS (C-5c-2 fail-closed)",
+                "macro seccomp requested but unsupported on this OS (fail-closed)",
                 None,
                 Span::DUMMY,
                 "M040",
@@ -102,7 +102,7 @@ impl ExternalMacroExpander for SandboxMacroExpander {
         if macro_seccomp_allowlist_requested() {
             if macro_seccomp_requested() {
                 return Err(macro_error_at(
-                    "macro SECCOMP and SECCOMP_ALLOWLIST are mutually exclusive (C-5g fail-closed)",
+                    "macro SECCOMP and SECCOMP_ALLOWLIST are mutually exclusive (fail-closed)",
                     None,
                     Span::DUMMY,
                     "M040",
@@ -110,7 +110,7 @@ impl ExternalMacroExpander for SandboxMacroExpander {
             }
             if !cfg!(target_os = "linux") {
                 return Err(macro_error_at(
-                    "macro seccomp allowlist requested but unsupported on this OS (C-5g fail-closed)",
+                    "macro seccomp allowlist requested but unsupported on this OS (fail-closed)",
                     None,
                     Span::DUMMY,
                     "M040",
@@ -122,7 +122,7 @@ impl ExternalMacroExpander for SandboxMacroExpander {
             && !cfg!(any(target_os = "linux", target_os = "windows"))
         {
             return Err(macro_error_at(
-                "macro RSS hard wall requested but unsupported on this OS (C-5e fail-closed)",
+                "macro RSS hard wall requested but unsupported on this OS (fail-closed)",
                 None,
                 Span::DUMMY,
                 "M040",
@@ -131,7 +131,7 @@ impl ExternalMacroExpander for SandboxMacroExpander {
         // C-5f: non-macOS + SYX_MACRO_MACOS_SANDBOX=1 → fail-closed.
         if macro_macos_sandbox_requested() && !cfg!(target_os = "macos") {
             return Err(macro_error_at(
-                "macro macOS Seatbelt requested but unsupported on this OS (C-5f fail-closed)",
+                "macro macOS Seatbelt requested but unsupported on this OS (fail-closed)",
                 None,
                 Span::DUMMY,
                 "M040",

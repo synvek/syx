@@ -11,7 +11,7 @@ use syx_diagnostics::SyxResult;
 
 fn export_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR aot-export floor: {detail}"),
+        format!("internal compiler error: {detail}"),
         "MIR019",
     )
 }

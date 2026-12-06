@@ -23,7 +23,7 @@ pub fn try_apply_rss_hard_wall_bytes(limit_bytes: u64) -> Result<(), String> {
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
         let _ = limit_bytes;
-        Err("RSS hard wall unsupported on this OS (C-5e fail-closed)".into())
+        Err("RSS hard wall unsupported on this OS (fail-closed)".into())
     }
 }
 
@@ -41,7 +41,7 @@ pub fn try_apply_rss_hard_wall_for_pid(pid: u32, limit_bytes: u64) -> Result<(),
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
         let _ = (pid, limit_bytes);
-        Err("RSS hard wall unsupported on this OS (C-5e fail-closed)".into())
+        Err("RSS hard wall unsupported on this OS (fail-closed)".into())
     }
 }
 
@@ -54,7 +54,7 @@ pub fn try_create_job_with_process_memory_limit(limit_bytes: u64) -> Result<JobH
     #[cfg(not(target_os = "windows"))]
     {
         let _ = limit_bytes;
-        Err("CreateJobObject unsupported on this OS (C-5e fail-closed)".into())
+        Err("CreateJobObject unsupported on this OS (fail-closed)".into())
     }
 }
 
@@ -67,7 +67,7 @@ pub fn try_assign_pid_to_job(job: &JobHandle, pid: u32) -> Result<(), String> {
     #[cfg(not(target_os = "windows"))]
     {
         let _ = (job, pid);
-        Err("AssignProcessToJobObject unsupported on this OS (C-5e fail-closed)".into())
+        Err("AssignProcessToJobObject unsupported on this OS (fail-closed)".into())
     }
 }
 

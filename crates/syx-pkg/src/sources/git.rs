@@ -31,7 +31,7 @@ pub fn resolve_git_dependency(
     // C-4a: manifest git rev is mandatory — never default to "main".
     let rev = spec.resolve_rev().ok_or_else(|| {
         pkg_error_at(
-            format!("Git dependency '{dep_name}': git rev required (C-4a)"),
+            format!("Git dependency '{dep_name}': git rev required"),
             None,
             Span::DUMMY,
             "P043",
@@ -87,7 +87,7 @@ fn resolve_git_dependency_locked(
     // Manifest still requires an explicit rev (fail-closed C-4a contract).
     let _manifest_rev = spec.resolve_rev().ok_or_else(|| {
         pkg_error_at(
-            format!("Git dependency '{dep_name}': git rev required (C-4a)"),
+            format!("Git dependency '{dep_name}': git rev required"),
             None,
             Span::DUMMY,
             "P043",

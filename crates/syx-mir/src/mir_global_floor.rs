@@ -12,7 +12,7 @@ use syx_diagnostics::SyxResult;
 
 fn global_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR global floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR012",
     )
 }

@@ -60,7 +60,7 @@ fn callee_param_counts<'a>(
 fn type_tag_error(func_name: &SmolStr, op: &MirOp, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
         format!(
-            "MIR type floor: type tag mismatch before {} in '{}': {detail}",
+            "internal compiler error: type tag mismatch before {} in '{}': {detail}",
             op_label(op),
             func_name
         ),
@@ -159,7 +159,7 @@ fn verify_type_instr_stream(
 fn branch_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
         format!(
-            "MIR branch floor: branch condition tag mismatch before JumpIfFalse in '{func_name}': {detail}"
+            "internal compiler error: branch condition tag mismatch before JumpIfFalse in '{func_name}': {detail}"
         ),
         "MIR006",
     )
@@ -268,7 +268,7 @@ fn verify_branch_instr_stream(
 fn nil_branch_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
         format!(
-            "MIR nil-branch floor: nil-branch condition tag mismatch before JumpIfNil in '{func_name}': {detail}"
+            "internal compiler error: nil-branch condition tag mismatch before JumpIfNil in '{func_name}': {detail}"
         ),
         "MIR007",
     )

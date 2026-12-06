@@ -7,7 +7,7 @@ use syx_diagnostics::SyxResult;
 
 fn debug_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR local-debug floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR018",
     )
 }
@@ -38,7 +38,7 @@ fn verify_function_local_debug_floor(func: &MirFunction) -> SyxResult<()> {
 
 fn local_names_empty_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR local-names-empty floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR031",
     )
 }
@@ -60,7 +60,7 @@ fn verify_function_local_names_empty_floor(func: &MirFunction) -> SyxResult<()> 
 
 fn local_types_empty_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR local-types-empty floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR030",
     )
 }
@@ -82,7 +82,7 @@ fn verify_function_local_types_empty_floor(func: &MirFunction) -> SyxResult<()> 
 
 fn param_local_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR param-local floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR014",
     )
 }

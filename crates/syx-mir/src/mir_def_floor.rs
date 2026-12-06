@@ -8,7 +8,7 @@ use smol_str::SmolStr;
 use syx_diagnostics::SyxResult;
 
 fn def_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
-    mir_error(format!("MIR def floor: {detail}"), "MIR010")
+    mir_error(format!("internal compiler error: {detail}"), "MIR010")
 }
 
 /// Stable `(owner_module, name)` → first function index for owned defs.

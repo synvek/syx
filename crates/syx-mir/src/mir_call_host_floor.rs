@@ -13,7 +13,7 @@ use syx_diagnostics::SyxResult;
 
 fn call_host_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR call-host floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR013",
     )
 }

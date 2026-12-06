@@ -8,7 +8,7 @@ use syx_diagnostics::SyxResult;
 
 fn block_id_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR block-id floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR021",
     )
 }
@@ -33,7 +33,7 @@ fn verify_function_block_id_floor(func: &MirFunction) -> SyxResult<()> {
 
 fn block_instr_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR block-instr floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR026",
     )
 }
@@ -55,7 +55,7 @@ fn verify_function_block_instr_floor(func: &MirFunction) -> SyxResult<()> {
 
 fn flat_blocks_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR flat-blocks floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR022",
     )
 }
@@ -79,7 +79,7 @@ fn verify_function_flat_blocks_floor(func: &MirFunction) -> SyxResult<()> {
 
 fn init_pc_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR init-pc floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR020",
     )
 }
@@ -107,7 +107,7 @@ fn verify_function_init_pc_floor(func: &MirFunction) -> SyxResult<()> {
 }
 
 fn fn_name_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
-    mir_error(format!("MIR fn-name floor: {detail}"), "MIR025")
+    mir_error(format!("internal compiler error: {detail}"), "MIR025")
 }
 
 fn verify_function_fn_name_floor(index: usize, func: &MirFunction) -> SyxResult<()> {
@@ -120,7 +120,7 @@ fn verify_function_fn_name_floor(index: usize, func: &MirFunction) -> SyxResult<
 }
 
 fn module_names_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
-    mir_error(format!("MIR module-names floor: {detail}"), "MIR027")
+    mir_error(format!("internal compiler error: {detail}"), "MIR027")
 }
 
 fn verify_module_module_names_floor(module: &MirModule) -> SyxResult<()> {

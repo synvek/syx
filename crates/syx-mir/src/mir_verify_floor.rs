@@ -36,7 +36,7 @@ fn verify_function_cfg_floor(func: &MirFunction) -> SyxResult<()> {
     if !ids.contains(&func.entry) {
         return Err(mir_error(
             format!(
-                "MIR CFG floor: bad entry {} in '{}'",
+                "internal compiler error: bad entry {} in '{}'",
                 func.entry, func.name
             ),
             "MIR002",
@@ -47,7 +47,7 @@ fn verify_function_cfg_floor(func: &MirFunction) -> SyxResult<()> {
             if !ids.contains(&succ) {
                 return Err(mir_error(
                     format!(
-                        "MIR CFG floor: oob successor {} in '{}'; block {}",
+                        "internal compiler error: oob successor {} in '{}'; block {}",
                         succ, func.name, block.id
                     ),
                     "MIR002",
@@ -59,7 +59,7 @@ fn verify_function_cfg_floor(func: &MirFunction) -> SyxResult<()> {
                 if !ids.contains(&t) {
                     return Err(mir_error(
                         format!(
-                            "MIR CFG floor: oob jump {} in '{}'; block {}",
+                            "internal compiler error: oob jump {} in '{}'; block {}",
                             t, func.name, block.id
                         ),
                         "MIR002",
@@ -71,7 +71,7 @@ fn verify_function_cfg_floor(func: &MirFunction) -> SyxResult<()> {
             if !is_terminator_floor(&last.op) {
                 return Err(mir_error(
                     format!(
-                        "MIR CFG floor: missing terminator in '{}'; block {}",
+                        "internal compiler error: missing terminator in '{}'; block {}",
                         func.name, block.id
                     ),
                     "MIR002",

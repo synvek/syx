@@ -135,7 +135,7 @@ pub fn install_project_with_mode(root: &Path, mode: InstallMode) -> SyxResult<In
     if locked {
         let Some(ref lock) = existing else {
             return Err(pkg_error_at(
-                "locked install requires an existing syx.lock (C-4b)",
+                "locked install requires an existing syx.lock",
                 None,
                 Span::DUMMY,
                 "P014",

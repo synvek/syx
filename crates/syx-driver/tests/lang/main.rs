@@ -27,6 +27,7 @@ mod conditional_conformance;
 mod contextual_int_literal;
 mod dataclass_labels;
 mod diagnostics_quality;
+mod internal_id_leak;
 mod dict_keys_values_type;
 mod dict_subscript_check;
 mod duplicate_func;

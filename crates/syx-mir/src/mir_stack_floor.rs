@@ -43,7 +43,7 @@ fn verify_instr_stream(
             let code = mir_op_underflow_code(op).unwrap_or("MIR004");
             return Err(mir_error(
                 format!(
-                    "MIR stack floor: stack underflow before {} in '{}'; height={height} pops={pops}",
+                    "internal compiler error: stack underflow before {} in '{}'; height={height} pops={pops}",
                     mir_op_label(op),
                     func_name
                 ),

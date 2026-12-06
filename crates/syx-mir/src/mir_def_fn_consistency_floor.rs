@@ -17,7 +17,7 @@ use syx_diagnostics::SyxResult;
 
 fn consistency_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR def-fn consistency floor: {detail}"),
+        format!("internal compiler error: {detail}"),
         "MIR082",
     )
 }

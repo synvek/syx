@@ -4,12 +4,12 @@
 > **活 backlog：** [`02-improvement-roadmap.md`](02-improvement-roadmap.md)（**可用性恢复期 · P0–P3**）  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **系统分析（本轮 SSOT 输入）：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **P1-2 `[x]`**（`syx-semantic` **443** 测；56 码正负矩阵）；P1-1 `[x]`；M1 `[x]`；KF **0**；**默认下一 = P1-4**。
+> **最近更新：** 2026-12-06 · **M2 `[x]`**；P1-4 用户可见子 DoD `[x]`（全量注释/`phase` 盐余量）；P1-2/P1-1/M1 `[x]`；KF **0**；**默认下一 = P1-5**。
 
 ## 1. 一句话现状
 
-**SYX 0.4.3 已达 M1（可用性恢复）：** tutorial **33/33**，examples 入口全绿（`corpus-skip` 除外），corpus known-failures **空**，D1–D10 关。  
-P1-1 MIR DoD + **P1-2** semantic 测扩面（**443** `#[test]`，源码发出码正负成对）已落地。综合成熟度约 **2.8/5**；**不**宣称 M2（仍欠 P1-4 用户可见内部编号）。默认下一 = **P1-4**。
+**SYX 0.4.3 已达 M1 + M2：** tutorial **33/33**，examples 入口全绿（`corpus-skip` 除外），corpus known-failures **空**，D1–D10 关；单一 verifier · floor ≤5k · semantic **443** · 用户诊断无内部编号。  
+P1-4 用户可见 scrub + lint + MIR ICE 语气已落地；全仓注释/`phase` 指纹盐清零仍为余量（P1-4 `[~]`）。综合成熟度约 **2.9/5**。默认下一 = **P1-5**。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -35,7 +35,7 @@ P1-1 MIR DoD + **P1-2** semantic 测扩面（**443** `#[test]`，源码发出码
 
 ## 3. 语料与工程指标（指导成熟度）
 
-> 口径：2026-12-05 · `target/release/syx`（workspace **0.4.3**）。更新本页时**必须**附最新 `scripts/verify_corpus.sh` 摘要。
+> 口径：2026-12-06 · `target/release/syx`（workspace **0.4.3**）。更新本页时**必须**附最新 `scripts/verify_corpus.sh` 摘要。
 
 | 指标 | 现状 | 目标（M1） |
 |------|------|-------------------|
@@ -47,12 +47,13 @@ P1-1 MIR DoD + **P1-2** semantic 测扩面（**443** `#[test]`，源码发出码
 | wasm 行为套件 | **46 / 46** | 不破 |
 | browser failed | **0** | 不破 |
 | CI `continue-on-error`（ci.yml） | **21** | ≤ 5（M3） |
-| `syx-mir` floor 文件 | **18**（~4.5k LOC；P1-1 `[x]`） | 维持 ≤5k；余债在 P1-4 / 薄测 |
+| `syx-mir` floor 文件 | **18**（~4.5k LOC；P1-1 `[x]`） | 维持 ≤5k；薄测守门 |
 | `syx-semantic` `#[test]` | **443**（P1-2 `[x]`） | 维持 ≥300；每发出码 ≥1 正 1 负 |
+| 用户诊断内部编号 | **无**（P1-4 用户可见 `[x]`；lint 钉） | 全量注释/`phase` 盐 → 0（余量） |
 
 **硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
 
-**corpus 摘要（P1-2 · release syx）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
+**corpus 摘要（P1-4 · release syx）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
 
 ## 4. 阻断级已知回归（D1–D10）
 
@@ -75,19 +76,19 @@ P1-1 MIR DoD + **P1-2** semantic 测扩面（**443** `#[test]`，源码发出码
 
 | 领域 | /5 | 判断 |
 |------|---:|------|
-| 语法 / 诊断 | 2.5 | 表面广；用户诊断渗入内部编号；多诊断未落地 |
+| 语法 / 诊断 | **2.8** | 用户可见无 `C-*`/`Phase NNN`；多诊断未落地；注释账本余量 |
 | 语义 / 泛型 / 引用 | **2.8** | P1-2 码矩阵 443 测；D4–D6/D8/D9 已关；双向推断仍薄 |
-| MIR / VM | **3.0** | P1-1 单一 verifier；floor ≤5k；余 ICE 语气 / P1-4 |
+| MIR / VM | **3.1** | 单一 verifier；floor ≤5k；ICE 语气；M2 四件齐 |
 | Wasm | 3.0 | 46/46 仍在；性能与语料端到端未绑死 |
 | Native LLVM | 2.9 | paid 矩阵仍在；非本轮默认 |
 | JIT | 1.5 | 非生产默认；扩面冻结 |
 | stdlib / HostFn | **2.6** / 2.2 | D10 后空 import 默认可跑 |
 | package / security | **2.7** | 默认沙箱 + 用户调用点 S024 |
-| CI / docs / release | **2.6** | 语料闸门 required + M1；软失败 21 → P1-5 |
+| CI / docs / release | **2.6** | 语料闸门 required + M1/M2；软失败 21 → P1-5 |
 | LSP / DX | 3.5 | 编辑器面仍强 |
 
-**综合：约 2.8/5 — 研究型 beta；M1 + P1-1 + P1-2 已达；下一刀 P1-4 清编号。**  
-不宣称 M2 / 语言 GA。
+**综合：约 2.9/5 — 研究型 beta；M1 + M2 已达；下一刀 P1-5 CI soft。**  
+不宣称语言 GA。
 
 ## 6. 开放债（对接 `02`）
 
@@ -101,12 +102,13 @@ P1-1 MIR DoD + **P1-2** semantic 测扩面（**443** `#[test]`，源码发出码
 6. **P0d** tutorial 余债 — **`[x]`**  
 7. **P0e** examples → M1 — **`[x]`**
 
-### P1 — 结构收敛（默认下一 = P1-4）
+### P1 — 结构收敛（默认下一 = P1-5）
 
 1. **P1-1** 单一 MIR verifier — **`[x]`（P1-1c）**  
 2. **P1-2** `syx-semantic` 测 ≥ 300 — **`[x]`（443；每发出码正负成对）**  
-3. **P1-4** 清 `phaseNNN` / 用户可见内部编号 — `[ ]`（**默认下一**）  
-4. P1-3 / P1-5 / P1-6 — `[ ]`
+3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；全量注释/`phase` 盐余量）  
+4. **P1-5** CI soft 治理 — `[ ]`（**默认下一**）  
+5. P1-3 / P1-6 — `[ ]`
 
 ### P2 / P3
 

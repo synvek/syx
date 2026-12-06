@@ -80,7 +80,7 @@ fn resolve_path_dependency_locked(
     if lock_checksum.is_empty() {
         return Err(pkg_error_at(
             format!(
-                "SYX_INSTALL_LOCKED: path package '{dep_name}' missing checksum in syx.lock (C-4e)"
+                "SYX_INSTALL_LOCKED: path package '{dep_name}' missing checksum in syx.lock"
             ),
             None,
             Span::DUMMY,
@@ -91,7 +91,7 @@ fn resolve_path_dependency_locked(
     if lock_path != rel {
         return Err(pkg_error_at(
             format!(
-                "SYX_INSTALL_LOCKED: path mismatch for '{dep_name}': lock={lock_path} resolved={rel} (C-4e)"
+                "SYX_INSTALL_LOCKED: path mismatch for '{dep_name}': lock={lock_path} resolved={rel}"
             ),
             None,
             Span::DUMMY,
@@ -103,7 +103,7 @@ fn resolve_path_dependency_locked(
     if actual != lock_checksum {
         return Err(pkg_error_at(
             format!(
-                "SYX_INSTALL_LOCKED: path content hash mismatch for '{dep_name}': lock={lock_checksum} actual={actual} (C-4e)"
+                "SYX_INSTALL_LOCKED: path content hash mismatch for '{dep_name}': lock={lock_checksum} actual={actual}"
             ),
             None,
             Span::DUMMY,

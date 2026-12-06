@@ -72,6 +72,10 @@ fn rejects_add_underflow() {
     assert_eq!(err.code.as_deref(), Some("MIR004"), "{err}");
     let text = format!("{err}");
     assert!(text.contains("stack underflow") && text.contains("Add"), "{text}");
+    assert!(
+        text.to_lowercase().contains("internal compiler error"),
+        "ICE tone missing: {text}"
+    );
     assert!(!text.contains("C-3"), "window id leaked: {text}");
 }
 

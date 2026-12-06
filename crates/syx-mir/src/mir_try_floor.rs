@@ -20,7 +20,7 @@ use syx_diagnostics::SyxResult;
 
 fn try_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR try floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR009",
     )
 }

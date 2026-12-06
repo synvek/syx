@@ -16,7 +16,7 @@ use syx_diagnostics::SyxResult;
 
 fn callee_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR named-callee floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR016",
     )
 }

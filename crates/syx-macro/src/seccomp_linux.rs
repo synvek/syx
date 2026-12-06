@@ -11,7 +11,7 @@ pub fn try_install_seccomp_netdeny() -> Result<(), String> {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        Err("seccomp net-deny unsupported on this OS (C-5c-2 fail-closed)".into())
+        Err("seccomp net-deny unsupported on this OS (fail-closed)".into())
     }
 }
 
@@ -24,7 +24,7 @@ pub fn try_install_seccomp_allowlist() -> Result<(), String> {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        Err("seccomp allowlist unsupported on this OS (C-5g fail-closed)".into())
+        Err("seccomp allowlist unsupported on this OS (fail-closed)".into())
     }
 }
 

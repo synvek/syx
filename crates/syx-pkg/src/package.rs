@@ -12,7 +12,7 @@ use crate::sources::registry::{create_tar_gz, tarball_checksum, validate_package
 pub fn require_publish_lock(root: &Path) -> SyxResult<SyxLockfile> {
     let Some(lock) = try_load_lockfile(root)? else {
         return Err(pkg_error_at(
-            "publish requires an existing syx.lock (C-4c); run syx install",
+            "publish requires an existing syx.lock; run syx install",
             None,
             Span::DUMMY,
             "P014",

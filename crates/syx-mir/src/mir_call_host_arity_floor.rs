@@ -19,7 +19,7 @@ use syx_stdlib::host_fn_arity;
 
 fn call_host_arity_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
-        format!("MIR call-host-arity floor: {detail} in '{func_name}'"),
+        format!("internal compiler error: {detail} in '{func_name}'"),
         "MIR081",
     )
 }

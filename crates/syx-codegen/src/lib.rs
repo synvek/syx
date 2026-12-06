@@ -646,7 +646,7 @@ impl CodeGenerator {
                     {
                         return Err(codegen_error_at(
                             format!(
-                                "duplicate MIR body for '{}'; quality heuristic forbidden (C-3a)",
+                                "duplicate MIR body for '{}'; quality heuristic forbidden",
                                 func.name
                             ),
                             None,
@@ -679,7 +679,7 @@ impl CodeGenerator {
                     {
                         return Err(codegen_error_at(
                             format!(
-                                "duplicate MIR body for '{}'; quality heuristic forbidden (C-3a)",
+                                "duplicate MIR body for '{}'; quality heuristic forbidden",
                                 func.name
                             ),
                             None,
@@ -1091,7 +1091,7 @@ impl CodeGenerator {
                             "type '{type_name}' has no '{op_sym}' operator; \
                              define `func {op_sym}(lhs: {type_name}, rhs: {type_name})` \
                              or remove the operator (only '==' and '!=' are synthesized \
-                             for structs and data classes) (C-3c)"
+                             for structs and data classes)"
                         ),
                         source,
                         span,
@@ -1099,7 +1099,7 @@ impl CodeGenerator {
                     );
                 }
                 codegen_error_at(
-                    format!("MIR fn index: unknown callee '{name}'; C-3c"),
+                    format!("MIR fn index: unknown callee '{name}'"),
                     source,
                     span,
                     "MIR003",

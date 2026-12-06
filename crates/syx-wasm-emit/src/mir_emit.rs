@@ -645,7 +645,7 @@ pub fn emit_wasm_with_options(module: &MirModule, aot: bool) -> SyxResult<Vec<u8
     // Phase 100: guest control/string opcodes require AOT stack typing (no mir_exec POP_BOOL/CONST_STR).
     let wants_guest_control = module_needs_guest_control(module);
     if syx_config::wasm_mir_exec_only() && wants_guest_control {
-        return Err(wasm_emit_error_at("wasm AOT hard-zero emit failed: Phase 100 guest control (JumpIfFalse/ConstStr/Pop) is incompatible with SYX_WASM_MIR_EXEC_ONLY", None, Span::DUMMY, "W001"));
+        return Err(wasm_emit_error_at("wasm AOT hard-zero emit failed: guest control (JumpIfFalse/ConstStr/Pop) is incompatible with SYX_WASM_MIR_EXEC_ONLY", None, Span::DUMMY, "W001"));
     }
     let aot = (aot || wants_guest_control) && !syx_config::wasm_mir_exec_only();
     let plan = build_emit_plan(module, aot);
@@ -6720,7 +6720,7 @@ fn emit_mir_instr(
                 emit_mir_exec(body, o, a, b, false, catch_br(br_to_loop));
             } else {
                 aot_emit_hard_fail(&format!(
-                    "Phase 105: unmapped sync opcode (no mir_exec catch-all): {:?}",
+                    "unmapped sync opcode (no mir_exec catch-all): {:?}",
                     instr.op
                 ));
                 emit_wasm_instr(body, &WasmInstr::Unreachable);
@@ -6794,14 +6794,14 @@ fn emit_mir_exec(
 ) {
     if !syx_config::wasm_mir_exec_only() {
         aot_emit_hard_fail(&format!(
-            "Phase 105: emit_mir_exec is debug-only (SYX_WASM_MIR_EXEC_ONLY); opcode {opcode}"
+            "emit_mir_exec is debug-only (SYX_WASM_MIR_EXEC_ONLY); opcode {opcode}"
         ));
         emit_wasm_instr(body, &WasmInstr::Unreachable);
         return;
     }
     if mir_exec_op_banned(opcode) {
         aot_emit_hard_fail(&format!(
-            "Phase 100: banned mir_exec opcode {opcode} (guest control/string only)"
+            "banned mir_exec opcode {opcode} (guest control/string only)"
         ));
         emit_wasm_instr(body, &WasmInstr::Unreachable);
         return;
@@ -6820,7 +6820,7 @@ fn emit_mir_exec(
     ) && !mir_exec_op_allowlisted(opcode)
     {
         aot_emit_hard_fail(&format!(
-            "Phase 104: mir_exec opcode {opcode} is guest-only (SIMD/i128 allowlist empty)"
+            "mir_exec opcode {opcode} is guest-only (SIMD/i128 allowlist empty)"
         ));
         emit_wasm_instr(body, &WasmInstr::Unreachable);
         return;

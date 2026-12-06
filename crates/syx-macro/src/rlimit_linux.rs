@@ -23,7 +23,7 @@ pub fn try_set_as_limit_bytes_for_pid(pid: i32, limit_bytes: u64) -> Result<(), 
     #[cfg(not(target_os = "linux"))]
     {
         let _ = (pid, limit_bytes);
-        Err("prlimit(RLIMIT_AS) unsupported on this OS (C-5d fail-closed)".into())
+        Err("prlimit(RLIMIT_AS) unsupported on this OS (fail-closed)".into())
     }
 }
 
@@ -102,7 +102,7 @@ mod tests {
         if !dead {
             let _ = child.kill();
             let _ = child.wait();
-            panic!("C-5d: expected prlimit to kill allocating child");
+            panic!("expected prlimit to kill allocating child");
         }
     }
 }
