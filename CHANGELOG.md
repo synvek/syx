@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- docs (P1-6): accept integer-overflow **wrap** ADR (`docs/adr/integer-overflow.md`); Ch03/Ch30 cross-link; `edge_overflow` MIR+WASM nails green; **P1-6 `[x]` scoped**; **P1-4 `[~]`**; next **P2-4**; ≠ trap/`&+`/R011 / ≠ language GA
 - chore (P1-4ai): neutralize `syx-driver/build.rs` Phase 105 echo-plugin dylib doc; production-side census ≈ **0**; **P1-4 `[~]`** (tests residual); next **P1-6** (overflow ADR); ≠ language GA
 - chore (P1-4ah): neutralize `syx-rt` Phase 104 abi doc (`MirRuntime::locals` Value slots); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ai** (driver build.rs comments); ≠ language GA
 - chore (P1-4ag): neutralize `syx-cst` C-06 crate-doc slice note (keep W683/ADR-1027); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4ah** (rt comments); ≠ language GA

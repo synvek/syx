@@ -241,7 +241,7 @@ struct Score: Comparable {
 | Nil coalescing `??` | **Implemented** |
 | `===` | **MVP subset** |
 | `#available` | **Not implemented** |
-| Overflow behavior | Always two's-complement wrapping (≠ Swift default trap; **R011** panic **not delivered**; **`&+`/`&-`/`&*` not implemented**; unary `-Int.min` wraps, **not** trap GA) |
+| Overflow behavior | Always two's-complement wrapping (≠ Swift default trap; **R011** panic **not delivered**; **`&+`/`&-`/`&*` not implemented**; unary `-Int.min` wraps, **not** trap GA). Charters: [S1-07](../../docs/adr/stage1-s1-07-overflow-wrap-scope.md) · [P1-6](../../docs/adr/integer-overflow.md) |
 
 ## Complete Example
 

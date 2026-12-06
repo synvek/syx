@@ -12,6 +12,7 @@
 | [sa-2-01-do-catch.md](sa-2-01-do-catch.md) | **SA-2-01**：语言面 `do/catch`；`try` 仅表达式；破坏性删除语句级 `try { }` | 公开 |
 | [language-book-ssot.md](language-book-ssot.md) | **S1-01**：书（Swift 风格）为语言面 SSOT + 一周期兼容弃用 | 公开 |
 | [stage1-s1-07-overflow-wrap-scope.md](stage1-s1-07-overflow-wrap-scope.md) | **S1-07 scoped**：整数溢出 **wrap SSOT**；≠ trap / R011 / `&+` / 阶段1退出 | 公开 |
+| [integer-overflow.md](integer-overflow.md) | **P1-6 scoped**：恢复期批准 **默认 wrap**（继承 S1-07）；≠ trap / `&+` / R011 / 语言 GA | 公开 |
 | [stage1-s1-08-cli-multidiag-scope.md](stage1-s1-08-cli-multidiag-scope.md) | **S1-08 scoped**：LSP + 单文件 check + 项目 check parse 多诊；≠ build·run 多诊 / 阶段1退出 | 公开 |
 | [stage1-s1-09-book-kpi-ci-scope.md](stage1-s1-09-book-kpi-ci-scope.md) | **S1-09 scoped**：en `book_pass_rate` CI 硬闸（100% + parse_fail=0）；≠ zh 矩阵 / 阶段1退出 | 公开 |
 | [stage1-s1-10-vm-inventory-scope.md](stage1-s1-10-vm-inventory-scope.md) | **S1-10 scoped**：VM allowlist + CI = 验收完成；≠ 拉满 / 三后端 / 阶段1退出 | 公开 |

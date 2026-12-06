@@ -15,6 +15,7 @@ Crate / docs banner version: **0.4.3** (Cargo workspace SSOT · C-6a / P2-3).
 | 7 | [sa-exit.md](sa-exit.md) | SA exit / non-claims |
 | 8 | [stage1-exit.md](stage1-exit.md) | Stage-1 exit evidence |
 | 9 | [stage1-s1-07-overflow-wrap-scope.md](stage1-s1-07-overflow-wrap-scope.md) | S1-07: integer overflow wrap SSOT |
+| 9a | [integer-overflow.md](integer-overflow.md) | P1-6: recovery-era overflow wrap ratification (≠ trap GA) |
 | 10 | [stage1-s1-09-book-kpi-ci-scope.md](stage1-s1-09-book-kpi-ci-scope.md) | S1-09: book-pass CI scope |
 | 11 | [stage2-exit.md](stage2-exit.md) | Stage-2 exit |
 | 12 | [stage3-exit.md](stage3-exit.md) | Stage-3 exit |
