@@ -1,4 +1,4 @@
-//! Phase 98: LLVM IR clang compile parity for parity fixtures + examples/hello.sy.
+//! LLVM IR clang compile parity for parity fixtures + examples/hello.sy.
 
 use std::fs;
 use std::path::PathBuf;

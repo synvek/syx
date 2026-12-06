@@ -1,4 +1,4 @@
-//! Phase 91: Native LLVM direct emit GA.
+//! Native LLVM direct emit GA.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 use syx_llvm::{append_native_runtime_shim, emit_llvm_ir, llvm_ir_uses_mir_main_entry};

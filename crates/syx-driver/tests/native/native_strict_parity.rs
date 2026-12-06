@@ -1,4 +1,4 @@
-//! Phase 91: native strict parity extended with Phase 86 stdlib fixtures + async-free CFG cases.
+//! Native strict parity extended with stdlib fixtures + async-free CFG cases.
 //! Soft-skips when the toolchain lacks `--features full-native` (L006).
 
 use std::fs;
@@ -99,6 +99,6 @@ fn p98_native_strict_parity_count_gate() {
         + src.matches("p98_strict_fixture!").count();
     assert!(
         count >= 12,
-        "native_strict_parity_phase98 needs 12+ tests, found {count}"
+        "native_strict_parity needs 12+ tests, found {count}"
     );
 }

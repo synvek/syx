@@ -1,4 +1,4 @@
-//! Phase 101 Track B+C: native string interp exact wasm + locals v8 frame slab gates.
+//! Native string interp exact wasm + locals v8 frame slab gates.
 
 use std::fs;
 

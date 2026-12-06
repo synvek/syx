@@ -1,4 +1,4 @@
-//! Phase 91 + M0-A07 + W313: public syx-rt stub audit inventories.
+//! Public syx-rt stub audit inventories (M0-A07 / W313).
 //! Counts / POP≠GA nails; no stub semantic rewrite.
 //! S2-I14: W315 declare-diff companion removed with orphan clear upstream feed.
 //! S2-I17: W314 capability_align companion removed (HostFn←align decouple).

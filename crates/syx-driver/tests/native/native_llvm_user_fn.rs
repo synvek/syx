@@ -1,4 +1,4 @@
-//! Phase 91: multi-fn sync LLVM IR must not reference `syx_rt_call_fn`.
+//! Multi-fn sync LLVM IR must not reference `syx_rt_call_fn`.
 
 use syx_llvm::{emit_llvm_ir, llvm_ir_uses_mir_call_fn, llvm_ir_uses_mir_main_entry};
 use syx_mir::{MirBlock, MirFunction, MirInstr, MirModule, MirOp};

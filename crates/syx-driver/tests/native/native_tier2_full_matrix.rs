@@ -1,4 +1,4 @@
-//! Phase 74: opcode matrix Native=yes rows must not emit `@syx_rt_exec_op` in sample IR.
+//! Opcode matrix Native=yes rows must not emit `@syx_rt_exec_op` in sample IR.
 // was: native_tier2_full_matrix
 
 use std::path::PathBuf;

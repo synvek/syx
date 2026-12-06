@@ -1,4 +1,4 @@
-//! Phase 98: native build debug/release profile GA.
+//! Native build debug/release profile GA.
 
 use std::fs;
 use std::process::Command;

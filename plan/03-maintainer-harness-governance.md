@@ -1,6 +1,6 @@
 # 维护者证据链与语料闸门治理
 
-> **最近更新：** 2026-12-06 · **P1-4aj** · **P1-4 `[~]`** · **P2 满** · 下一 = **park** · **≠ 语言 GA**。  
+> **最近更新：** 2026-12-06 · **P1-4ak** · **P1-4 `[~]`** · **P2 满** · 下一 = **park** · **≠ 语言 GA**。  
 > **状态：** P0-1 / M1 已落地；C-9 原稿 [`archive/03-maintainer-harness-governance-c9.md`](archive/03-maintainer-harness-governance-c9.md)  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`docs/dual-repo.md`](../docs/dual-repo.md) · [`harness/`](harness/) · **≠** 产品语义实现
 

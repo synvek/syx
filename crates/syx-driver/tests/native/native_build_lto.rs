@@ -1,4 +1,4 @@
-//! Phase 98: release thin-LTO opt-in smoke gate.
+//! Release thin-LTO opt-in smoke gate.
 
 use syx_driver::BuildProfile;
 

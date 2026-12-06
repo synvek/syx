@@ -1,4 +1,4 @@
-//! Phase 91: Native LLVM CallHost stack + MIR closure executor stdout hard.
+//! Native LLVM CallHost stack + MIR closure executor stdout hard.
 
 #[path = "../support/native_aot.rs"]
 mod native_aot;

@@ -1,4 +1,4 @@
-//! Phase 91: Native LLVM full GA — sync main + CallHost stack + MIR closure executor.
+//! Native LLVM full GA — sync main + CallHost stack + MIR closure executor.
 
 use std::fs;
 use syx_driver::{compile_and_run_embedded, DriverOptions};
