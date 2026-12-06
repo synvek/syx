@@ -1,4 +1,4 @@
-//! Phase 120–129: runtime ServiceContainer (singleton + prototype + request + Qualifier/Primary/Profile + `@Bean` + `@Lazy`).
+//! Runtime ServiceContainer (singleton + prototype + request + Qualifier/Primary/Profile + `@Bean` + `@Lazy`).
 //! Fingerprints: `runtime-service-v5:with-request`, `macro-service-v5:conditional-qualifier`,
 //! `macro-service-v5:conditional-profile`, `runtime-service-v7:protocol-witness`,
 //! `runtime-service-v8:configuration-bean-mvp`, `runtime-service-v9:lazy-cycle-proxy-mvp`,
@@ -27,13 +27,13 @@ struct ServiceEntry {
     primary: bool,
     profile: Option<String>,
     binding_aliases: Vec<String>,
-    /// Phase 128: `@Lazy` deferral / cycle-break proxy.
+    /// `@Lazy` deferral / cycle-break proxy.
     lazy: bool,
     bean_config: Option<String>,
     bean_method: Option<String>,
 }
 
-/// Phase 126: explicit protocol → concrete `@Service` witness entry.
+/// Explicit protocol → concrete `@Service` witness entry.
 #[derive(Clone)]
 struct ProtocolWitness {
     impl_type: String,
@@ -45,9 +45,9 @@ struct ServiceContainer {
     registry: HashMap<String, ServiceEntry>,
     order: Vec<String>,
     singletons: HashMap<String, Value>,
-    /// Phase 126: protocol conformance witness table (protocol name → impl candidates).
+    /// Protocol conformance witness table (protocol name → impl candidates).
     protocol_witnesses: HashMap<String, Vec<ProtocolWitness>>,
-    /// Phase 123: per-request-frame instances for `@Scope("request")` services.
+    /// Per-request-frame instances for `@Scope("request")` services.
     request_frame: Option<HashMap<String, Value>>,
     sealed: bool,
     resolving: Vec<String>,
@@ -355,7 +355,7 @@ pub fn host_service_end_request(stack: &mut Vec<Value>) -> SyxResult<()> {
     with_container(|c| run_request_frame_predestroy(c, &frame))
 }
 
-/// Phase 124: begin request, invoke zero-arg handler by name, end request (Ui onClick pattern).
+/// Begin request, invoke zero-arg handler by name, end request (Ui onClick pattern).
 pub fn host_service_run_in_request(stack: &mut Vec<Value>) -> SyxResult<()> {
     let handler = pop_string(stack, "handler")?;
     host_service_begin_request(&mut Vec::new())?;
@@ -365,7 +365,7 @@ pub fn host_service_run_in_request(stack: &mut Vec<Value>) -> SyxResult<()> {
     end
 }
 
-/// Phase 124: set active `@Profile` name (empty clears to env/`SYX_DI_PROFILE` fallback).
+/// Set active `@Profile` name (empty clears to env/`SYX_DI_PROFILE` fallback).
 pub fn host_service_set_profile(stack: &mut Vec<Value>) -> SyxResult<()> {
     let name = pop_string(stack, "profile")?;
     if name.is_empty() {
@@ -435,7 +435,7 @@ pub fn host_service_register(stack: &mut Vec<Value>) -> SyxResult<()> {
     })
 }
 
-/// Phase 126: register explicit protocol conformance witness (protocol → impl + optional qualifier).
+/// Register explicit protocol conformance witness (protocol → impl + optional qualifier).
 pub fn host_service_register_witness(stack: &mut Vec<Value>) -> SyxResult<()> {
     let primary_raw = pop_string(stack, "primary")?;
     let qualifier_raw = pop_string(stack, "qualifier")?;
@@ -686,7 +686,7 @@ fn make_lazy_proxy(type_name: &str) -> Value {
     Value::object_ref_from_map(map, true)
 }
 
-/// Phase 128: create or reuse a lazy proxy handle for `typeName`.
+/// Create or reuse a lazy proxy handle for `typeName`.
 pub fn host_service_lazy_proxy(stack: &mut Vec<Value>) -> SyxResult<()> {
     let type_name = pop_string(stack, "type")?;
     let proxy = with_container_mut(|c| {
@@ -1130,7 +1130,7 @@ fn construct_bean(concrete: &str, entry: &ServiceEntry) -> SyxResult<Value> {
     let config_init = find_user_fn_name(config, "init", entry.module_stem.as_deref());
     let config_inst = invoke_user_fn(&config_init, &[])?;
     let factory = find_user_fn_name(config, method, entry.module_stem.as_deref());
-    // Phase 129: `@Bean` method params resolved like ctor `@Inject` (type / qualifier).
+    // `@Bean` method params resolved like ctor `@Inject` (type / qualifier).
     let mut args = vec![config_inst];
     args.extend(build_init_args(entry)?);
     invoke_user_fn(&factory, &args)

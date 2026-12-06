@@ -1,7 +1,7 @@
-//! Phase 133 Track E: `Os` runtime queries (cpu / memory / user).
-//! Phase 136 Track D: hostname / uptimeMs (`stdlib-os-v2:hostname-uptime-mvp`).
-//! Phase 137 Track D: disk / load (`stdlib-os-v3:disk-load-mvp`).
-//! Phase 138 Track D: primary IPv4 (`stdlib-os-v4:network-mvp`).
+//! Track E: `Os` runtime queries (cpu / memory / user).
+//! Track D: hostname / uptimeMs (`stdlib-os-v2:hostname-uptime-mvp`).
+//! Track D: disk / load (`stdlib-os-v3:disk-load-mvp`).
+//! Track D: primary IPv4 (`stdlib-os-v4:network-mvp`).
 //! M2 W26 / ADR-170: memoryTotal fail-closed (inject via SYX_OS_MEMORY_TOTAL_FORCE_ERR).
 //! M2 W27 / ADR-171: memoryAvailable fail-closed (inject via SYX_OS_MEMORY_AVAILABLE_FORCE_ERR).
 //! M2 W28 / ADR-172: uptimeMs fail-closed (inject via SYX_OS_UPTIME_MS_FORCE_ERR).

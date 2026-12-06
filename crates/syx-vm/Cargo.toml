@@ -55,9 +55,9 @@ http = ["dep:syx-http-impl"]
 tls = ["dep:syx-tls-impl", "dep:rustls", "dep:rcgen"]
 file = ["dep:notify"]
 gui-winit = ["dep:winit", "dep:softbuffer"]
-# Phase 124: syx-gui no longer default; optional opt-in only (retired product path).
+# Syx-gui no longer default; optional opt-in only (retired product path).
 gui-syx-isolated = ["dep:syx-gui"]
-# Phase 124: dlopen libsyx_gui retired from default driver path.
+# Dlopen libsyx_gui retired from default driver path.
 gui-dlopen = ["dep:libloading"]
 # Opt-in SynUI host bridge (sibling ../synui). Off by default — not for server builds.
 gui-synui = ["dep:synui"]

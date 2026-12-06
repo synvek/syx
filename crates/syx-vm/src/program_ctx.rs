@@ -32,7 +32,7 @@ pub fn clear_program_ctx() {
     PROGRAM_CTX.with(|c| *c.borrow_mut() = None);
 }
 
-/// Phase 121: active interpreter VM for host-initiated user fn calls (service ctor).
+/// Active interpreter VM for host-initiated user fn calls (service ctor).
 pub fn set_active_vm(vm: &mut crate::VmInstance) {
     ACTIVE_VM.with(|c| *c.borrow_mut() = Some(vm as *mut crate::VmInstance));
 }

@@ -60,9 +60,9 @@ pub fn register_task_hosts(
     let _ = TASK_GROUP_WAIT_FN.set(group_wait);
 }
 
-/// Phase 133 Track E: concurrency control hosts (worker count / max actors / mailbox).
-/// Phase 134 Track E: Task queue capacity (Abort reject on overflow).
-/// Phase 135 Track E: Task reject policy (Abort / CallerRuns).
+/// Track E: concurrency control hosts (worker count / max actors / mailbox).
+/// Track E: Task queue capacity (Abort reject on overflow).
+/// Track E: Task reject policy (Abort / CallerRuns).
 pub fn register_concurrency_control_hosts(
     set_worker_count: HostFn,
     worker_count: HostFn,
@@ -87,7 +87,7 @@ pub fn register_concurrency_control_hosts(
     let _ = ACTOR_MAILBOX_CAPACITY_FN.set(mailbox_capacity);
 }
 
-/// Phase 138 Track E: Actor shared pool opt-in hosts.
+/// Track E: Actor shared pool opt-in hosts.
 pub fn register_actor_shared_pool_hosts(
     set_enabled: HostFn,
     enabled: HostFn,
@@ -100,7 +100,7 @@ pub fn register_actor_shared_pool_hosts(
     let _ = ACTOR_SHARED_POOL_SIZE_FN.set(size);
 }
 
-/// Phase 136 Track E: Task pool core / max / keepAlive sizing hosts.
+/// Track E: Task pool core / max / keepAlive sizing hosts.
 pub fn register_task_pool_sizing_hosts(
     set_core: HostFn,
     core: HostFn,

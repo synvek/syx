@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P1-4n): neutralize `syx-vm` Phase/C-* comments (synui/channel/service/hosts/…); rename `phase125_`/`phase126_` tests; drop `(Phase 100)` from gui_dlopen hard-fail string; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4o** (runtime-core comments); ≠ language GA
 - chore (P1-4m): neutralize `syx-semantic` Phase NNN/C-0* comments (analyze_*/collect/type_checker/…); drop type_soundness `contains("C-0v6h")` soft nail; keep 2-digit `Phase NN` + diag codes; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4n** (vm comments); ≠ language GA
 - chore (P1-4l): neutralize `syx-macro` Phase/C-5* comments (service/user/sandbox/…); drop evergreen soft nails that `contains("C-5*")` on macro sources; keep `M040` / mode labels; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4m** (semantic comments); ≠ language GA
 - chore (P1-4k): neutralize `syx-fmt` C-* comments (`lib.rs` + `fmt_dry_run`); strip `C-06`/`C-8b`/`C-8f`; keep W###/ADR/F003/CST001; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4l** (macro comments); ≠ language GA

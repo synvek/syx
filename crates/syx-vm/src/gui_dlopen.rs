@@ -261,7 +261,7 @@ pub fn ensure_loaded() -> bool {
     false
 }
 
-/// Phase 100: VISIBLE without dylib is a hard process failure (no silent headless).
+/// VISIBLE without dylib is a hard process failure (no silent headless).
 pub fn require_dylib_if_visible() {
     if !std::env::var("SYX_GUI_VISIBLE")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -273,7 +273,7 @@ pub fn require_dylib_if_visible() {
         return;
     }
     eprintln!(
-        "syx-gui: SYX_GUI_VISIBLE=1 but libsyx_gui not found — hard fail (Phase 100).\n\
+        "syx-gui: SYX_GUI_VISIBLE=1 but libsyx_gui not found — hard fail.\n\
          Hint: cargo build -p syx-gui -p syx-cli\n\
          Or: export SYX_GUI_DYLIB=target/debug/libsyx_gui.dylib"
     );

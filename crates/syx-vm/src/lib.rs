@@ -1007,7 +1007,7 @@ impl VmInstance {
         }
     }
 
-    /// Phase 134: `super.init(...)` runs the superclass init body on an existing subclass `self`.
+    /// `super.init(...)` runs the superclass init body on an existing subclass `self`.
     fn run_init_on_existing_self(
         &mut self,
         func: &FunctionUnit,
@@ -2387,7 +2387,7 @@ impl VmInstance {
                 }
                 let start = self.stack.len().saturating_sub(arg_count);
                 let mut args: Vec<Value> = self.stack.drain(start..).collect();
-                // Phase 128: materialize `@Lazy` proxy receivers before instance methods
+                // Materialize `@Lazy` proxy receivers before instance methods
                 // (not init/deinit — first arg is a ctor parameter, not `self`).
                 let is_ctor = func.name.ends_with("_init") || func.name.ends_with("_deinit");
                 if func.name.ends_with("_deinit") {
@@ -3178,7 +3178,7 @@ impl VmInstance {
             return func;
         };
         let receiver = Self::virtual_dispatch_receiver(receiver);
-        // Phase 126: protocol witness slots from class init (`__witness_Protocol_method`).
+        // Protocol witness slots from class init (`__witness_Protocol_method`).
         let witness_key = Value::Str(format!("__witness_{static_class}_{method}"));
         if let Value::I32(idx) = receiver.get_by_key(&witness_key) {
             if let Some(slot_fn) = program.functions.get(idx as usize) {
@@ -3187,7 +3187,7 @@ impl VmInstance {
                 }
             }
         }
-        // Phase 125: instance vtable slot wins when present (MIR init emits __vtable_*).
+        // Instance vtable slot wins when present (MIR init emits __vtable_*).
         if let Some(slot_fn) = Self::virtual_fn_from_vtable_slot(&receiver, method, program) {
             if slot_fn.name != func.name {
                 return slot_fn;
@@ -3559,12 +3559,12 @@ pub fn gc_native_card_table_count() -> i32 {
     VM_NATIVE_GC_CARD_TABLE.load(std::sync::atomic::Ordering::SeqCst)
 }
 
-/// Reset the Phase 120/121/122 runtime service container (embed/tests).
+/// Reset the runtime service container (embed/tests).
 pub fn reset_service_container() {
     let _ = service_hosts::host_service_reset(&mut Vec::new());
 }
 
-/// Phase 122: explicit destroy with `@PreDestroy` hooks (embed/tests).
+/// Explicit destroy with `@PreDestroy` hooks (embed/tests).
 pub fn destroy_service_container() {
     let _ = service_hosts::host_service_destroy(&mut Vec::new());
 }

@@ -2012,7 +2012,7 @@ pub fn host_simd_i8_max(stack: &mut Vec<Value>) -> SyxResult<()> {
     host_simd_max(stack)
 }
 
-/// Phase 130: unsigned lane min (`i8x16.min_u`).
+/// Unsigned lane min (`i8x16.min_u`).
 pub fn host_simd_i8_umin(stack: &mut Vec<Value>) -> SyxResult<()> {
     let b = stack.pop().unwrap_or(Value::Nil);
     let a = stack.pop().unwrap_or(Value::Nil);
@@ -2024,7 +2024,7 @@ pub fn host_simd_i8_umin(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 130: unsigned lane max (`i8x16.max_u`).
+/// Unsigned lane max (`i8x16.max_u`).
 pub fn host_simd_i8_umax(stack: &mut Vec<Value>) -> SyxResult<()> {
     let b = stack.pop().unwrap_or(Value::Nil);
     let a = stack.pop().unwrap_or(Value::Nil);
@@ -2036,7 +2036,7 @@ pub fn host_simd_i8_umax(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 131: signed lane abs (`i8x16.abs`).
+/// Signed lane abs (`i8x16.abs`).
 pub fn host_simd_i8_abs(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     if let Some(r) = syx_runtime_core::simd_abs(&v) {
@@ -2047,7 +2047,7 @@ pub fn host_simd_i8_abs(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 132: signed lane neg (`i8x16.neg`).
+/// Signed lane neg (`i8x16.neg`).
 pub fn host_simd_i8_neg(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     if let Some(r) = syx_runtime_core::simd_neg(&v) {
@@ -2136,7 +2136,7 @@ pub fn host_simd_i8_avgr_u(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 137: lane-wise popcnt (`i8x16.popcnt`).
+/// Lane-wise popcnt (`i8x16.popcnt`).
 pub fn host_simd_i8_popcnt(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     if let Some(r) = syx_runtime_core::simd_popcnt(&v) {
@@ -2147,7 +2147,7 @@ pub fn host_simd_i8_popcnt(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 138: MSB bitmask (`i8x16.bitmask`).
+/// MSB bitmask (`i8x16.bitmask`).
 pub fn host_simd_i8_bitmask(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     if let Some(r) = syx_runtime_core::simd_bitmask(&v) {
@@ -2158,7 +2158,7 @@ pub fn host_simd_i8_bitmask(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 139: all lanes non-zero (`i8x16.all_true`).
+/// All lanes non-zero (`i8x16.all_true`).
 pub fn host_simd_i8_all_true(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     if let Some(r) = syx_runtime_core::simd_all_true(&v) {
@@ -2169,7 +2169,7 @@ pub fn host_simd_i8_all_true(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 139: any lane non-zero (`v128.any_true`).
+/// Any lane non-zero (`v128.any_true`).
 pub fn host_simd_i8_any_true(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     if let Some(r) = syx_runtime_core::simd_any_true(&v) {
@@ -3660,7 +3660,7 @@ pub fn host_fn_for(id: HostFnId) -> Option<HostFn> {
         }
         HostFnId::XmlParse => crate::stdlib_wire_hosts::host_xml_parse,
         HostFnId::XmlXPath => crate::stdlib_gui_sql_hosts::host_xml_xpath,
-        // Phase 124: old string-id GUI hosts retired — SynUI surface only.
+        // Old string-id GUI hosts retired — SynUI surface only.
         HostFnId::GuiWindowCreate => crate::synui_hosts::host_gui_retired_str1,
         HostFnId::GuiEventPump => crate::synui_hosts::host_gui_retired_str1,
         HostFnId::GuiCanvasDraw => crate::synui_hosts::host_gui_retired_bool2,

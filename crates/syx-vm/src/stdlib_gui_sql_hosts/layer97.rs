@@ -737,7 +737,7 @@ fn flatten_rb_chunk(v: Value, out: &mut Vec<Value>) {
     }
 }
 
-/// Phase 102: concat two result-builder chunks into one flat Array.
+/// Concat two result-builder chunks into one flat Array.
 pub fn host_result_builder_build_block(stack: &mut Vec<Value>) -> SyxResult<()> {
     let right = stack.pop().unwrap_or(Value::Nil);
     let left = stack.pop().unwrap_or(Value::Nil);
@@ -748,7 +748,7 @@ pub fn host_result_builder_build_block(stack: &mut Vec<Value>) -> SyxResult<()> 
     Ok(())
 }
 
-/// Phase 102: pick then/else chunk by Bool condition.
+/// Pick then/else chunk by Bool condition.
 pub fn host_result_builder_build_either(stack: &mut Vec<Value>) -> SyxResult<()> {
     let b = stack.pop().unwrap_or(Value::Nil);
     let a = stack.pop().unwrap_or(Value::Nil);
@@ -759,7 +759,7 @@ pub fn host_result_builder_build_either(stack: &mut Vec<Value>) -> SyxResult<()>
     Ok(())
 }
 
-/// Phase 102: identity / normalize to flat Array.
+/// Identity / normalize to flat Array.
 pub fn host_result_builder_build_array(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     let mut out = Vec::new();
@@ -768,7 +768,7 @@ pub fn host_result_builder_build_array(stack: &mut Vec<Value>) -> SyxResult<()> 
     Ok(())
 }
 
-/// Phase 103: optional branch — include `then` chunk when binding is not `Nil`.
+/// Optional branch — include `then` chunk when binding is not `Nil`.
 pub fn host_result_builder_build_optional(stack: &mut Vec<Value>) -> SyxResult<()> {
     let else_chunk = stack.pop().unwrap_or(Value::Nil);
     let then_chunk = stack.pop().unwrap_or(Value::Nil);
@@ -784,7 +784,7 @@ pub fn host_result_builder_build_optional(stack: &mut Vec<Value>) -> SyxResult<(
     Ok(())
 }
 
-/// Phase 103: weak ref from class instance without retaining.
+/// Weak ref from class instance without retaining.
 pub fn host_weak_from(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     // Class locals are MutRefCell wrappers; follow __syx_ref to ObjectRef.
@@ -793,14 +793,14 @@ pub fn host_weak_from(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 103: upgrade weak handle to strong ref or `Nil`.
+/// Upgrade weak handle to strong ref or `Nil`.
 pub fn host_weak_load(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     stack.push(Value::weak_load(&v));
     Ok(())
 }
 
-/// Phase 103: whether weak still points at a live object.
+/// Whether weak still points at a live object.
 pub fn host_weak_alive(stack: &mut Vec<Value>) -> SyxResult<()> {
     let v = stack.pop().unwrap_or(Value::Nil);
     stack.push(Value::Bool(Value::weak_is_alive(&v)));

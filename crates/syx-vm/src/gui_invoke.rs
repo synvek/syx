@@ -1,4 +1,4 @@
-//! Phase 103: invoke registered SYX GUI handlers; pump errors surface as `error:…` (no swallow).
+//! Invoke registered SYX GUI handlers; pump errors surface as `error:…` (no swallow).
 //! Fingerprint: gui-onclick-hard-v1:no-swallow-err
 
 use std::sync::OnceLock;

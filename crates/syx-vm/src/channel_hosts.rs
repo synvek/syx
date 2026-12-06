@@ -53,7 +53,7 @@ static GLOBAL_CHANNELS: std::sync::LazyLock<Arc<Mutex<HashMap<i64, Arc<ChannelPa
     std::sync::LazyLock::new(|| Arc::new(Mutex::new(HashMap::new())));
 static NEXT_CHANNEL_ID: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(1);
 
-/// Phase 107: fair round-robin cursor for multi-ready channel select.
+/// Fair round-robin cursor for multi-ready channel select.
 /// Thread-local so tests/seeds stay deterministic without cross-thread interference.
 /// Each successful select advances the cursor so simultaneous ready ops share wins
 /// deterministically (start = cursor % n, then scan).
@@ -61,7 +61,7 @@ thread_local! {
     static SELECT_FAIR_CURSOR: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// Phase 107 fingerprint: fair multi-ready select.
+/// Fingerprint: fair multi-ready select.
 pub fn select_fair_digest() -> &'static str {
     "select-fair-v1:round-robin"
 }
@@ -83,7 +83,7 @@ enum SelectOp {
 const SELECT_SEND_VALUE_KEY: &str = "__syx_select_send_value";
 const SELECT_DIR_KEY: &str = "__syx_select_dir";
 
-/// Phase 108: tagged select arm convention for mixed send/recv fair poll.
+/// Tagged select arm convention for mixed send/recv fair poll.
 ///
 /// Host accepts (in one fair poll):
 /// 1. bare channel object → recv (legacy all-recv)
@@ -97,23 +97,23 @@ pub fn select_mixed_unified_digest() -> &'static str {
     SELECT_MIXED_UNIFIED_DIGEST
 }
 
-/// Phase 109: mixed select + await interleave hard gate.
+/// Mixed select + await interleave hard gate.
 pub const SELECT_MIXED_AWAIT_DIGEST: &str = "select-mixed-await-v1:interleave";
 
 pub fn select_mixed_await_digest() -> &'static str {
     SELECT_MIXED_AWAIT_DIGEST
 }
 
-/// Phase 110: mixed select + await requires cancel or deadline hard gate.
+/// Mixed select + await requires cancel or deadline hard gate.
 pub const SELECT_MIXED_TIMEOUT_DIGEST: &str = "select-mixed-timeout-v1:cancel-or-deadline";
 
-/// Phase 111: language-level `timeout(ms):` / `deadline ms:` select arms (not env-only GA).
+/// Language-level `timeout(ms):` / `deadline ms:` select arms (not env-only GA).
 pub const SELECT_TIMEOUT_SYNTAX_DIGEST: &str = "select-timeout-syntax-v1:lang-arm";
 
-/// Phase 112 (historical): mixed+await unified with language timeout/deadline ms.
+/// (historical): mixed+await unified with language timeout/deadline ms.
 pub const SELECT_DEADLINE_UNIFY_DIGEST: &str = "select-deadline-unify-v1:lang-over-env";
 
-/// Phase 113: mixed+await requires syntax timeout/deadline; env fallback hard-banned.
+/// Mixed+await requires syntax timeout/deadline; env fallback hard-banned.
 pub const SELECT_DEADLINE_STRICT_DIGEST: &str = "select-deadline-strict-v1:no-env";
 
 pub fn select_mixed_timeout_digest() -> &'static str {
@@ -143,7 +143,7 @@ fn mixed_await_is_cancelled() -> bool {
     MIXED_AWAIT_CANCEL_PROBE.get().copied().unwrap_or(|| false)()
 }
 
-/// Phase 113: env fallback removed (`select-deadline-strict-v1:no-env`).
+/// Env fallback removed (`select-deadline-strict-v1:no-env`).
 /// Kept as a hard-ban probe — calling this is not a GA timeout source.
 pub fn mixed_await_select_timeout_ms() -> u64 {
     let _ = SELECT_DEADLINE_STRICT_DIGEST;
@@ -160,7 +160,7 @@ pub fn mixed_await_select_timeout_ms() -> u64 {
 
 fn parse_select_op(v: &Value) -> SyxResult<SelectOp> {
     let v = Value::resolve_heap_slot(v);
-    // Phase 108: tagged arm `[dir, channel, payload?]` (dir 0=recv, 1=send).
+    // Tagged arm `[dir, channel, payload?]` (dir 0=recv, 1=send).
     if let Some(parts) = Value::materialize_array(v.clone()) {
         if parts.is_empty() {
             return Err(vm_error_at(
@@ -189,7 +189,7 @@ fn parse_select_op(v: &Value) -> SyxResult<SelectOp> {
         }
     }
     if let Value::Object(map) = &v {
-        // Phase 108 sugar: Object-tagged arm with `__syx_select_dir`.
+        // Sugar: Object-tagged arm with `__syx_select_dir`.
         if let Some(dir_v) = map.get(SELECT_DIR_KEY) {
             match dir_v.as_i64() {
                 0 => return Ok(SelectOp::Recv { channel: v.clone() }),
@@ -213,7 +213,7 @@ fn parse_select_op(v: &Value) -> SyxResult<SelectOp> {
                 }
             }
         }
-        // Legacy Phase 107: send ops marked with `__syx_select_send_value` only.
+        // Legacy send ops marked with `__syx_select_send_value` only.
         if let Some(send_val) = map.get(SELECT_SEND_VALUE_KEY) {
             return Ok(SelectOp::Send {
                 channel: v.clone(),
@@ -473,7 +473,7 @@ pub fn host_channel_close(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 108: `__syx_select_tag(dir, channel, payload) -> Object`
+/// `__syx_select_tag(dir, channel, payload) -> Object`
 /// Builds a homogeneous Object-tagged select arm for mixed send/recv array polls.
 /// `dir` 0 = recv, 1 = send (payload used only for send).
 pub fn host_select_tag(stack: &mut Vec<Value>) -> SyxResult<()> {
@@ -599,7 +599,7 @@ pub fn host_channel_select_timeout(stack: &mut Vec<Value>) -> SyxResult<()> {
     }
 }
 
-/// Phase 110: mixed select + await poll with cooperative cancel **or** deadline timeout.
+/// Mixed select + await poll with cooperative cancel **or** deadline timeout.
 /// Stack: `channels` array, `fallback`, `timeout_ms`. Returns same shape as
 /// [`host_channel_select_default`] (indexed `[index, value]` or miss as `["-1", fallback]`).
 pub fn host_channel_select_mixed_await(stack: &mut Vec<Value>) -> SyxResult<()> {
@@ -678,7 +678,7 @@ pub fn host_channel_recv_async(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 133: `__syx_channel_length(channel) -> Int`
+/// `__syx_channel_length(channel) -> Int`
 pub fn host_channel_length(stack: &mut Vec<Value>) -> SyxResult<()> {
     let channel = stack.pop().unwrap_or(Value::Nil);
     let id = channel_id_from_value(&channel)?;
@@ -687,7 +687,7 @@ pub fn host_channel_length(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 133: `__syx_channel_capacity(channel) -> Int` (`0` = unbounded).
+/// `__syx_channel_capacity(channel) -> Int` (`0` = unbounded).
 pub fn host_channel_capacity(stack: &mut Vec<Value>) -> SyxResult<()> {
     let channel = stack.pop().unwrap_or(Value::Nil);
     let id = channel_id_from_value(&channel)?;

@@ -8,57 +8,57 @@ use syx_diagnostics::{Span, SyxDiagnostic, SyxResult};
 use crate::vm_error_at;
 use syx_runtime_core::Value;
 
-/// Cache-v96 / Phase 124 GA host-bridge fingerprint.
+/// Cache-v96 / GA host-bridge fingerprint.
 pub const SYNUI_HOST_BRIDGE_DIGEST: &str = "gui-synui-v1:host-bridge";
 /// Path-dep / desktop MVP fingerprint.
 pub const SYNUI_PATH_DEP_DIGEST: &str = "gui-synui-v1:path-dep-desktop-mvp";
 /// UI package surface fingerprint.
 pub const SYNUI_UI_PACKAGE_DIGEST: &str = "gui-synui-v1:ui-package-surface";
-/// Phase 125 v2 fingerprints.
+/// V2 fingerprints.
 pub const SYNUI_V2_DESKTOP_RUN_DIGEST: &str = "gui-synui-v2:desktop-run-mvp";
 pub const SYNUI_V2_SIGNAL_CALLBACK_DIGEST: &str = "gui-synui-v2:signal-callback";
 pub const SYNUI_V2_WIDGET_EXPAND_DIGEST: &str = "gui-synui-v2:widget-expand";
 pub const SYNUI_V2_CI_SIBLING_CHECKOUT_DIGEST: &str = "gui-synui-v2:ci-sibling-checkout";
-/// Phase 126 v3 fingerprints.
+/// V3 fingerprints.
 pub const SYNUI_V3_DESKTOP_RUN_DIGEST: &str = "gui-synui-v3:desktop-run-optin";
 pub const SYNUI_V3_WIDGET_CHECKBOX_SLIDER_DIGEST: &str = "gui-synui-v3:widget-checkbox-slider";
-/// Phase 127 v4 fingerprints.
+/// V4 fingerprints.
 pub const SYNUI_V4_SIGNAL_WIDGET_BIND_DIGEST: &str = "gui-synui-v4:signal-widget-bind";
 pub const SYNUI_V4_DESKTOP_ONCLICK_WIRE_DIGEST: &str = "gui-synui-v4:desktop-onclick-wire";
 pub const SYNUI_V4_WIDGET_SWITCH_RADIO_DIGEST: &str = "gui-synui-v4:widget-switch-radio";
-/// Phase 128 v5 fingerprints.
+/// V5 fingerprints.
 pub const SYNUI_V5_TOGGLE_RADIO_BIND_DIGEST: &str = "gui-synui-v5:toggle-radio-bind";
 pub const SYNUI_V5_WIDGET_PROGRESS_PICKER_DIGEST: &str = "gui-synui-v5:widget-progress-picker";
 pub const SYNUI_V5_MOBILE_SURFACE_UNRETIRE_DIGEST: &str = "gui-synui-v5:mobile-surface-unretire";
-/// Phase 129 v6 fingerprints.
+/// V6 fingerprints.
 pub const SYNUI_V6_WIDGET_TEXTAREA_LIST_DIGEST: &str = "gui-synui-v6:widget-textarea-list";
 pub const SYNUI_V6_PROGRESS_NUMBER_BIND_DIGEST: &str = "gui-synui-v6:progress-number-bind";
 pub const SYNUI_V6_DESKTOP_RUN_LAYOUT_GA_DIGEST: &str = "gui-synui-v6:desktop-run-layout-ga";
-/// Phase 130 v7 fingerprints.
+/// V7 fingerprints.
 pub const SYNUI_V7_WIDGET_IMAGE_SCROLL_DIGEST: &str = "gui-synui-v7:widget-image-scroll";
 pub const SYNUI_V7_PICKER_SIGNAL_BIND_DIGEST: &str = "gui-synui-v7:picker-signal-bind";
 pub const SYNUI_V7_WEB_LANGUAGE_SURFACE_MVP_DIGEST: &str = "gui-synui-v7:web-language-surface-mvp";
-/// Phase 131 v8 fingerprints.
+/// V8 fingerprints.
 pub const SYNUI_V8_TEXTAREA_LIST_BIND_DIGEST: &str = "gui-synui-v8:textarea-list-bind";
 pub const SYNUI_V8_WIDGET_SPACER_DIGEST: &str = "gui-synui-v8:widget-spacer";
 pub const SYNUI_V8_WEB_MOBILE_SURFACE_DEEPEN_DIGEST: &str =
     "gui-synui-v8:web-mobile-surface-deepen";
-/// Phase 132 v9 fingerprints.
+/// V9 fingerprints.
 pub const SYNUI_V9_IMAGE_SIGNAL_BIND_DIGEST: &str = "gui-synui-v9:image-signal-bind";
 pub const SYNUI_V9_WIDGET_DIVIDER_DIGEST: &str = "gui-synui-v9:widget-divider";
 pub const SYNUI_V9_WEB_MOBILE_CONTROLS_DEEPEN_DIGEST: &str =
     "gui-synui-v9:web-mobile-controls-deepen";
-/// Phase 133 v10 fingerprints.
+/// V10 fingerprints.
 pub const SYNUI_V10_WIDGET_STACK_DIGEST: &str = "gui-synui-v10:widget-stack";
 pub const SYNUI_V10_SCROLLVIEW_SIGNAL_BIND_DIGEST: &str = "gui-synui-v10:scrollview-signal-bind";
 pub const SYNUI_V10_WEB_MOBILE_LAYOUT_DEEPEN_DIGEST: &str =
     "gui-synui-v10:web-mobile-layout-deepen";
-/// Phase 134 v11 fingerprints.
+/// V11 fingerprints.
 pub const SYNUI_V11_WIDGET_TABVIEW_DIGEST: &str = "gui-synui-v11:widget-tabview";
 pub const SYNUI_V11_TAB_SIGNAL_BIND_DIGEST: &str = "gui-synui-v11:tab-signal-bind";
 pub const SYNUI_V11_WEB_MOBILE_CONTROLS_DEEPEN_DIGEST: &str =
     "gui-synui-v11:web-mobile-controls-deepen";
-/// Phase 135 v12 fingerprints.
+/// V12 fingerprints.
 pub const SYNUI_V12_WIDGET_NAVIGATION_DIGEST: &str = "gui-synui-v12:widget-navigation";
 pub const SYNUI_V12_NAV_SIGNAL_BIND_DIGEST: &str = "gui-synui-v12:nav-signal-bind";
 pub const SYNUI_V12_WEB_MOBILE_SURFACE_DEEPEN_DIGEST: &str =
