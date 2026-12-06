@@ -7891,7 +7891,6 @@ dependencies = [
  "syx-ast",
  "syx-diagnostics",
  "syx-lexer",
- "syx-semantic",
 ]
 
 [[package]]
@@ -7953,6 +7952,7 @@ dependencies = [
  "syx-diagnostics",
  "syx-meta",
  "syx-mono",
+ "syx-parser",
  "syx-stdlib",
 ]
 

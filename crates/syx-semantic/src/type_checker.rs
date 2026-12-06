@@ -120,8 +120,8 @@ mod c0ap_tests {
                 value: Box::new(TypeId::InferenceVar),
             }
         ));
-        // Narrow Dictionary ← Object carve-out (façade honesty deferral).
-        assert!(is_compatible(
+        // C-0v4: Dictionary←Object carve-out removed (host tables return Dictionary).
+        assert!(!is_compatible(
             &TypeId::Dictionary {
                 key: Box::new(TypeId::String),
                 value: Box::new(TypeId::InferenceVar),

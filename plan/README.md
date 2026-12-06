@@ -41,4 +41,4 @@
 6. **不要**在 `archive/*-ledger.md` 上继续当 backlog 打勾。  
 7. 开新窗口：引用 `02` 的 **P0-*** ID；需要施工步骤时再建 `.cursor/plans/*.plan.md`。
 
-**当前提示：** **M1 / P1-1 `[x]`**（floor **18 / ~4.5k**）；**默认下一 = P1-2**（semantic ≥300）。workspace **0.4.3**；tutorial **33/33**；corpus known-failures **0**。冻结新 floor / park-prep / façade。不宣称 M2。
+**当前提示：** **M1 / P1-1 / P1-2 `[x]`**（semantic **443** 测；floor **18 / ~4.5k**）；**默认下一 = P1-4**（清内部编号）。workspace **0.4.3**；tutorial **33/33**；corpus known-failures **0**。冻结新 floor / park-prep / façade。不宣称 M2。

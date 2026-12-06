@@ -45,6 +45,9 @@ pub(crate) use semantic_helpers::{
 };
 
 #[cfg(test)]
+mod diag_matrix;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use syx_ast::{

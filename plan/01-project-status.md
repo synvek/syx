@@ -4,12 +4,12 @@
 > **活 backlog：** [`02-improvement-roadmap.md`](02-improvement-roadmap.md)（**可用性恢复期 · P0–P3**）  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **系统分析（本轮 SSOT 输入）：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **P1-1 `[x]`**（P1-1c 非栈合并；floor **18 / ~4.5k**）；M1 `[x]`；KF **0**；**默认下一 = P1-2**。
+> **最近更新：** 2026-12-06 · **P1-2 `[x]`**（`syx-semantic` **443** 测；56 码正负矩阵）；P1-1 `[x]`；M1 `[x]`；KF **0**；**默认下一 = P1-4**。
 
 ## 1. 一句话现状
 
 **SYX 0.4.3 已达 M1（可用性恢复）：** tutorial **33/33**，examples 入口全绿（`corpus-skip` 除外），corpus known-failures **空**，D1–D10 关。  
-P1-1a/b/c 落地单一 MIR verifier（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.md)）：floor **18 / ~4.5k**（≤5k），诊断无 `C-3*` 窗号。综合成熟度约 **2.7/5**；**不**宣称 M2。默认下一 = **P1-2**（semantic 测扩面）。
+P1-1 MIR DoD + **P1-2** semantic 测扩面（**443** `#[test]`，源码发出码正负成对）已落地。综合成熟度约 **2.8/5**；**不**宣称 M2（仍欠 P1-4 用户可见内部编号）。默认下一 = **P1-4**。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -48,10 +48,11 @@ P1-1a/b/c 落地单一 MIR verifier（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.
 | browser failed | **0** | 不破 |
 | CI `continue-on-error`（ci.yml） | **21** | ≤ 5（M3） |
 | `syx-mir` floor 文件 | **18**（~4.5k LOC；P1-1 `[x]`） | 维持 ≤5k；余债在 P1-4 / 薄测 |
+| `syx-semantic` `#[test]` | **443**（P1-2 `[x]`） | 维持 ≥300；每发出码 ≥1 正 1 负 |
 
 **硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
 
-**corpus 摘要（P1-1c · 默认沙箱）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
+**corpus 摘要（P1-2 · release syx）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
 
 ## 4. 阻断级已知回归（D1–D10）
 
@@ -75,7 +76,7 @@ P1-1a/b/c 落地单一 MIR verifier（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.
 | 领域 | /5 | 判断 |
 |------|---:|------|
 | 语法 / 诊断 | 2.5 | 表面广；用户诊断渗入内部编号；多诊断未落地 |
-| 语义 / 泛型 / 引用 | **2.6** | D4–D6/D8/D9 + P0d/P0e；类默认泛型 ctor / GeBox 实例化仍薄 |
+| 语义 / 泛型 / 引用 | **2.8** | P1-2 码矩阵 443 测；D4–D6/D8/D9 已关；双向推断仍薄 |
 | MIR / VM | **3.0** | P1-1 单一 verifier；floor ≤5k；余 ICE 语气 / P1-4 |
 | Wasm | 3.0 | 46/46 仍在；性能与语料端到端未绑死 |
 | Native LLVM | 2.9 | paid 矩阵仍在；非本轮默认 |
@@ -85,7 +86,7 @@ P1-1a/b/c 落地单一 MIR verifier（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.
 | CI / docs / release | **2.6** | 语料闸门 required + M1；软失败 21 → P1-5 |
 | LSP / DX | 3.5 | 编辑器面仍强 |
 
-**综合：约 2.7/5 — 研究型 beta；M1 + P1-1 MIR DoD 已达；下一刀 P1-2 语义测。**  
+**综合：约 2.8/5 — 研究型 beta；M1 + P1-1 + P1-2 已达；下一刀 P1-4 清编号。**  
 不宣称 M2 / 语言 GA。
 
 ## 6. 开放债（对接 `02`）
@@ -100,11 +101,12 @@ P1-1a/b/c 落地单一 MIR verifier（[`SYX-ARCH-003`](../docs/adr/SYX-ARCH-003.
 6. **P0d** tutorial 余债 — **`[x]`**  
 7. **P0e** examples → M1 — **`[x]`**
 
-### P1 — 结构收敛（默认下一 = P1-2）
+### P1 — 结构收敛（默认下一 = P1-4）
 
 1. **P1-1** 单一 MIR verifier — **`[x]`（P1-1c）**  
-2. **P1-2** `syx-semantic` 测 ≥ 300 — `[ ]`（**默认下一**）  
-3. P1-3…P1-6 — `[ ]`
+2. **P1-2** `syx-semantic` 测 ≥ 300 — **`[x]`（443；每发出码正负成对）**  
+3. **P1-4** 清 `phaseNNN` / 用户可见内部编号 — `[ ]`（**默认下一**）  
+4. P1-3 / P1-5 / P1-6 — `[ ]`
 
 ### P2 / P3
 

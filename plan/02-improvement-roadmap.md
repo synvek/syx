@@ -4,7 +4,7 @@
 > **状态页：** [`01-project-status.md`](01-project-status.md)  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **分析输入：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **P1-1 `[x]`**（P1-1c）；floor **18 / ~4.5k**；M1 `[x]`；KF **0**；**默认下一 = P1-2**；仍冻结**新开** floor / park-prep / façade。
+> **最近更新：** 2026-12-06 · **P1-2 `[x]`**（semantic **443** 测）；P1-1 `[x]`；M1 `[x]`；KF **0**；**默认下一 = P1-4**；仍冻结**新开** floor / park-prep / façade。
 
 ## 0. 时代切换
 
@@ -129,14 +129,14 @@ flowchart TD
 - D1–D10 关闭  
 - `corpus` 为 required；known-failures **空**  
 - 发布叙事 **0.4.3**；CHANGELOG 列回归修复 + Known issues  
-- **已勾 M1**；P1-1 已关；默认下一 = **P1-2**
+- **已勾 M1**；P1-1 / P1-2 已关；默认下一 = **P1-4**
 
-## 3. P1 —— 结构性收敛（建议 2–5 周 · 默认下一 = **P1-2**）
+## 3. P1 —— 结构性收敛（建议 2–5 周 · 默认下一 = **P1-4**）
 
 | ID | 内容 | 状态 | DoD 摘要 |
 |----|------|:----:|----------|
 | **P1-1** | 单一 MIR verifier（`SYX-ARCH-003`）：`MirOp` 栈效应/后继唯一来源；82 floor → 薄测试；失败报 ICE（无 `C-3x`）；正向语料零误报 | `[x]` | floor **18 / ~4.5k**（≤5k）；P1-1a/b/c 全勾；floor 诊断无 `C-3*` |
-| **P1-2** | `syx-semantic` 测试 ≥ 300；双向检查系统修 D5/D6/D8 类问题 | `[ ]` | 每诊断码 ≥1 正 1 负 |
+| **P1-2** | `syx-semantic` 测试 ≥ 300；双向检查系统修 D5/D6/D8 类问题 | `[x]` | **443** 测；源码发出 **56** 码各 ≥1 正 1 负；全量双向重写仍 park |
 | **P1-3** | 拆 `syx-driver`（farm / marketing 迁出）；去 crate 级 `#![allow]` | `[ ]` | `src` < 15k；clippy `-D warnings` |
 | **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[ ]` | src 污染 → 0 |
 | **P1-5** | `continue-on-error` 登记 owner+到期；required ≥ fmt/clippy/lang/corpus/mir_verify/fuzz-smoke | `[ ]` | soft ≤ 5 |
@@ -178,19 +178,19 @@ flowchart TD
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P1-1 后 · **P1-2**）
+## 7. 立即可执行的前 5 步（P1-2 后 · **P1-4**）
 
-1. **P1-2**：`syx-semantic` 测试扩面（目标 ≥300；每诊断码 ≥1 正 1 负）。  
-2. **P1-4**：清 `phaseNNN` / 余内部编号；ICE 语气钉。  
-3. **P1-5**：登记 `continue-on-error` owner+到期。  
-4. **P1-3**：拆 `syx-driver` 起步。  
-5. **不做**：新 floor / façade batch / MethodId GA；不把 P1-1 说成 M2。
+1. **P1-4**：清用户可见 `C-3*` / `phaseNNN`；ICE 语气钉；lint 守门。  
+2. **P1-5**：登记 `continue-on-error` owner+到期。  
+3. **P1-3**：拆 `syx-driver` 起步。  
+4. （可选）P1-2 余债：双向推断系统性重写。  
+5. **不做**：新 floor / façade batch / MethodId GA；**不**把 P1-2 说成 M2（仍欠 P1-4）。
 
 ## 8. 与冻结 C-* 账本的关系
 
 | 既有 C-* 表述 | 本路线图立场 |
 |---------------|--------------|
-| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P1-2**（P1-1 / M1 已勾） |
+| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P1-4**（P1-1 / P1-2 / M1 已勾） |
 | C-0 sink `[x]` | 保留工程价值，但对泛型/闭包/协议有误报 → P0-3 修正；新 sink 须正向用例 |
 | C-3 薄 floor `[x]` | floor 正确拦了部分坏 MIR，但无正向语料 → P0-1 + P1-1「语料零 floor 误报」 |
 | C-9 证据链 `[x]` | 已落地；详章并入现 `03`；不回灌公开 meta |

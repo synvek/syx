@@ -1,4 +1,6 @@
 ### SYX 0.4.3
+- chore (P1-2): expand `syx-semantic` unit tests to **443** with per-emitted-code pos/neg matrix (`diag_matrix`); break parser↔semantic cycle via local typealias gate; **P1-2 `[x]`**
+- fix (P1-1 follow-up): stack floor verifies entry block only (no false MIR004 on join blocks without φ); track `ConstNumeric` / `ConstNumeric128`
 - chore (P1-1c / SYX-ARCH-003): merge succ/type-tag/layout/local-meta floors; floor files **18** / ~4.5k LOC (≤5k); strip `C-3*` from floor diagnostics; **P1-1 `[x]`**
 - chore (P1-1b / SYX-ARCH-003): merge 51 stack floors into single-pass `verify_mir_stack_floor` + `mir_op_underflow_code`
 - chore (P1-1a / SYX-ARCH-003): `mir_op_stack_effect` + jump-target helpers; `verify_mir` / `verify_mir_functions` facade (driver + codegen)

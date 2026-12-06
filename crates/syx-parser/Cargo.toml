@@ -11,5 +11,4 @@ authors.workspace = true
 syx-diagnostics = { workspace = true }
 syx-lexer = { workspace = true }
 syx-ast = { workspace = true }
-syx-semantic = { workspace = true }
 smol_str = { workspace = true }

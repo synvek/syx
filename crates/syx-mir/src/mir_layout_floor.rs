@@ -227,7 +227,7 @@ pub fn verify_mir_module_names_floor(module: &MirModule) -> SyxResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mir_types::{MirInstr, MirOp};
+    use crate::mir_types::{MirBlock, MirInstr, MirOp};
 
     fn ret() -> MirInstr {
         MirInstr {

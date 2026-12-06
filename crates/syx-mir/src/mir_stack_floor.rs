@@ -61,12 +61,16 @@ fn verify_function_stack_floor(
     by_index: &[u32],
 ) -> SyxResult<()> {
     if !func.blocks.is_empty() {
-        // P1-1b: every block from height 0 (align former per-op / build floors).
-        // No cross-block join φ — incoming height is not modeled.
-        for block in &func.blocks {
-            verify_instr_stream(&func.name, &block.instructions, callees, by_index)?;
-        }
-        return Ok(());
+        // Only the entry block has a known incoming height (0). Successor blocks
+        // may inherit stack slots across edges; without φ we must not pretend
+        // height=0 (false MIR004 on Print / multi-arg Call). Non-entry streams
+        // are skipped until a CFG-aware pass lands.
+        return verify_instr_stream(
+            &func.name,
+            &func.blocks[0].instructions,
+            callees,
+            by_index,
+        );
     }
     verify_instr_stream(&func.name, &func.instructions, callees, by_index)
 }
@@ -207,7 +211,8 @@ mod tests {
     }
 
     #[test]
-    fn rejects_dup_underflow_in_non_entry_after_push() {
+    fn skips_non_entry_block_stack_without_phi() {
+        // Successor-block underflows are not diagnosed until CFG φ exists.
         let mir = MirModule {
             functions: vec![MirFunction {
                 name: SmolStr::new("multi"),
@@ -223,8 +228,6 @@ mod tests {
                     MirBlock {
                         id: 1,
                         instructions: vec![
-                            instr(MirOp::ConstI32(1)),
-                            instr(MirOp::JumpIfFalse(0)),
                             instr(MirOp::Dup),
                             instr(MirOp::Return),
                         ],
@@ -240,34 +243,26 @@ mod tests {
             }],
             ..Default::default()
         };
-        let err = verify_mir_stack_floor(&mir).expect_err("non-entry Dup");
-        assert_eq!(err.code.as_deref(), Some("MIR032"), "{err}");
+        verify_mir_stack_floor(&mir).expect("non-entry skipped");
     }
 
     #[test]
-    fn rejects_build_underflow_in_non_entry() {
+    fn rejects_build_underflow_in_entry() {
         let mir = MirModule {
             functions: vec![MirFunction {
-                name: SmolStr::new("build_ne"),
+                name: SmolStr::new("build_entry"),
                 param_count: 0,
                 local_count: 0,
                 entry: 0,
-                blocks: vec![
-                    MirBlock {
-                        id: 0,
-                        instructions: vec![instr(MirOp::Jump(1))],
-                        successors: vec![1],
-                    },
-                    MirBlock {
-                        id: 1,
-                        instructions: vec![
-                            instr(MirOp::ConstI32(1)),
-                            instr(MirOp::ArrayBuild(2)),
-                            instr(MirOp::Return),
-                        ],
-                        successors: vec![],
-                    },
-                ],
+                blocks: vec![MirBlock {
+                    id: 0,
+                    instructions: vec![
+                        instr(MirOp::ConstI32(1)),
+                        instr(MirOp::ArrayBuild(2)),
+                        instr(MirOp::Return),
+                    ],
+                    successors: vec![],
+                }],
                 instructions: vec![],
                 local_names: vec![],
                 local_types: vec![],
@@ -277,7 +272,7 @@ mod tests {
             }],
             ..Default::default()
         };
-        let err = verify_mir_stack_floor(&mir).expect_err("non-entry Build");
+        let err = verify_mir_stack_floor(&mir).expect_err("entry Build");
         assert_eq!(err.code.as_deref(), Some("MIR017"), "{err}");
     }
 

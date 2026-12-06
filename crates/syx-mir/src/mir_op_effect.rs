@@ -17,6 +17,8 @@ pub fn mir_op_stack_effect(
 ) -> Option<(u32, u32)> {
     match op {
         MirOp::ConstI32(_)
+        | MirOp::ConstNumeric { .. }
+        | MirOp::ConstNumeric128 { .. }
         | MirOp::ConstStr(_)
         | MirOp::ConstBool(_)
         | MirOp::ConstNil

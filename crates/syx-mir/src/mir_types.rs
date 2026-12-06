@@ -271,6 +271,8 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
     matches!(
         op,
         MirOp::ConstI32(_)
+            | MirOp::ConstNumeric { .. }
+            | MirOp::ConstNumeric128 { .. }
             | MirOp::ConstStr(_)
             | MirOp::ConstBool(_)
             | MirOp::ConstNil

@@ -9,6 +9,21 @@ use syx_ast::{
 use syx_diagnostics::{SourceFile, Span, SyxDiagnostic, SyxResult};
 use syx_lexer::{InterpPart, Lexer, Token, TokenKind};
 
+/// Local copy of semantic `typealias_parser_enabled` (env defaults on).
+/// Kept here so `syx-parser` does not depend on `syx-semantic` (avoids a cycle for
+/// semantic unit tests that parse source strings).
+fn typealias_parser_enabled() -> bool {
+    let parser_gate = std::env::var("SYX_TYPEALIAS_PARSER")
+        .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
+        .unwrap_or(true);
+    if !parser_gate {
+        return false;
+    }
+    std::env::var("SYX_TYPEALIAS")
+        .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
+        .unwrap_or(true)
+}
+
 #[derive(Clone)]
 enum SelectCaseKind {
     Recv { binding: SmolStr, channel: Expr },
@@ -366,7 +381,7 @@ impl Parser {
             TokenKind::Var | TokenKind::Let => {
                 self.parse_global_var(AccessLevel::Internal, vec![], false, false)
             }
-            TokenKind::Typealias if syx_semantic::typealias_parser_enabled() => {
+            TokenKind::Typealias if typealias_parser_enabled() => {
                 self.parse_typealias(AccessLevel::Internal)
             }
             TokenKind::Hash => self.parse_user_macro_decl_with_attrs(vec![]),
@@ -472,7 +487,7 @@ impl Parser {
             TokenKind::Actor => self.parse_actor(access),
             TokenKind::Struct => self.parse_struct(access, vec![]),
             TokenKind::Var | TokenKind::Let => self.parse_global_var(access, vec![], false, false),
-            TokenKind::Typealias if syx_semantic::typealias_parser_enabled() => {
+            TokenKind::Typealias if typealias_parser_enabled() => {
                 self.parse_typealias(access)
             }
             _ => self.error("Expected declaration after access modifier"),
