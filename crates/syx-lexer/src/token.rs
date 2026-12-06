@@ -48,9 +48,9 @@ pub enum TokenKind {
     Select,
     Case,
     Default,
-    /// Phase 111: `timeout(ms):` arm inside `select`.
+    /// `timeout(ms):` arm inside `select`.
     Timeout,
-    /// Phase 111: `deadline ms:` arm inside `select`.
+    /// `deadline ms:` arm inside `select`.
     Deadline,
     For,
     In,
