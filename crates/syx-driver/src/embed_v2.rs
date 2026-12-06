@@ -7,13 +7,13 @@
 //! Phase 20: Embed v6 — Linux wasmtime subprocess **real run** with fuel/timeout (ADR-014).
 //! Phase 21: Embed v7 — macOS wasmtime real run + `SYX_EMBED_CAPABILITIES` whitelist MVP (ADR-006 v7).
 //! Phase 22: Embed v8 — Windows wasmtime real run + `SYX_EMBED_DENY_UNKNOWN=1` capability hardening (ADR-006 v8).
-//! C-5b: when `SYX_EMBED_WASM_SANDBOX=1`, wasm failure/unavailable → null (no silent in-process).
-//! C-5c-1: opt-in timeout hard wall — env∪CLI + wasmtime kill; in-process recv_timeout (≠ OS sandbox).
-//! C-5c-2: opt-in `SYX_EMBED_SECCOMP=1` → Linux net-deny BPF in worker thread; else null.
-//! C-5g: opt-in `SYX_EMBED_SECCOMP_ALLOWLIST=1` → Linux default-deny allowlist; mutually exclusive with SECCOMP.
-//! C-5d: opt-in `SYX_EMBED_RSS_MB` → Linux `prlimit(RLIMIT_AS)` hard kill; MEMORY env∪CLI.
-//! C-5e: same env → Windows Job Object `PROCESS_MEMORY_LIMIT`; macOS/other → null.
-//! C-5f: opt-in `SYX_EMBED_MACOS_SANDBOX=1` → macOS Seatbelt net-deny via sandbox-exec on
+//! When `SYX_EMBED_WASM_SANDBOX=1`, wasm failure/unavailable → null (no silent in-process).
+//! Opt-in timeout hard wall — env∪CLI + wasmtime kill; in-process recv_timeout (≠ OS sandbox).
+//! Opt-in `SYX_EMBED_SECCOMP=1` → Linux net-deny BPF in worker thread; else null.
+//! Opt-in `SYX_EMBED_SECCOMP_ALLOWLIST=1` → Linux default-deny allowlist; mutually exclusive with SECCOMP.
+//! Opt-in `SYX_EMBED_RSS_MB` → Linux `prlimit(RLIMIT_AS)` hard kill; MEMORY env∪CLI.
+//! Same env → Windows Job Object `PROCESS_MEMORY_LIMIT`; macOS/other → null.
+//! Opt-in `SYX_EMBED_MACOS_SANDBOX=1` → macOS Seatbelt net-deny via sandbox-exec on
 //! wasmtime child; in-process → null (Seatbelt is process-wide).
 
 #![allow(clippy::not_unsafe_ptr_arg_deref)] // C ABI entrypoints take raw pointers by design
@@ -109,7 +109,7 @@ fn embed_wasm_sandbox_wasmtime_available() -> bool {
         .unwrap_or(false)
 }
 
-/// C-5b: in-process fallback is allowed only when wasm sandbox is **not** requested.
+/// In-process fallback is allowed only when wasm sandbox is **not** requested.
 /// When `SYX_EMBED_WASM_SANDBOX=1`, callers must fail-closed (no silent in-process).
 pub fn embed_wasm_inprocess_fallback_allowed() -> bool {
     !embed_wasm_sandbox_enabled()
@@ -146,7 +146,7 @@ fn embed_wasmtime_real_run(source: &str) -> Option<EmbedResult> {
     let wasm_path = dir.path().join("embed.wasm");
     std::fs::write(&wasm_path, &wasm).ok()?;
     let fuel = embed_wasm_fuel_limit();
-    // C-5f: macOS Seatbelt via sandbox-exec wrapper around wasmtime.
+    // MacOS Seatbelt via sandbox-exec wrapper around wasmtime.
     let want_macos_sb = embed_macos_sandbox_enabled();
     if want_macos_sb && !cfg!(target_os = "macos") {
         return None;
@@ -169,7 +169,7 @@ fn embed_wasmtime_real_run(source: &str) -> Option<EmbedResult> {
             .arg(&wasm_path);
         c
     };
-    // C-5d/C-5e: RSS hard wall on child (Linux prlimit / Windows Job Object); also honors timeout.
+    // RSS hard wall on child (Linux prlimit / Windows Job Object); also honors timeout.
     let rss = embed_rss_limit_bytes();
     if rss.is_some() && !cfg!(any(target_os = "linux", target_os = "windows")) {
         return None;
@@ -187,7 +187,7 @@ fn embed_wasmtime_real_run(source: &str) -> Option<EmbedResult> {
         .filter(|l| !l.is_empty())
         .map(String::from)
         .collect();
-    // C-5d: MEMORY remains stdout-sum soft gate (honest); apply after wasmtime too.
+    // MEMORY remains stdout-sum soft gate (honest); apply after wasmtime too.
     if let Some(limit) = embed_memory_limit_bytes() {
         if embed_memory_exceeded(&printed, limit) {
             return None;
@@ -200,8 +200,8 @@ fn embed_wasmtime_real_run(source: &str) -> Option<EmbedResult> {
 }
 
 /// Spawn `cmd` with piped stdio.
-/// - `timeout_ms`: kill + `None` if wall clock exceeded (C-5c-1).
-/// - `rss_limit_bytes`: Linux prlimit / Windows Job Object on child (C-5d/C-5e); fail → `None`.
+/// - `timeout_ms`: kill + `None` if wall clock exceeded.
+/// - `rss_limit_bytes`: Linux prlimit / Windows Job Object on child ; fail → `None`.
 fn wait_command_output_deadline(
     cmd: &mut Command,
     timeout_ms: Option<u64>,
@@ -261,7 +261,7 @@ fn embed_wasm_sandbox_probe() -> bool {
     embed_wasm_inprocess_fallback_allowed()
 }
 
-/// C-5c-1: env `SYX_EMBED_TIMEOUT_MS` wins; else CLI/`runtime_config().embed.timeout_ms`.
+/// Env `SYX_EMBED_TIMEOUT_MS` wins; else CLI/`runtime_config.embed.timeout_ms`.
 pub fn embed_timeout_ms() -> Option<u64> {
     if let Some(ms) = std::env::var("SYX_EMBED_TIMEOUT_MS")
         .ok()
@@ -272,7 +272,7 @@ pub fn embed_timeout_ms() -> Option<u64> {
     syx_config::runtime_config().embed.timeout_ms
 }
 
-/// C-5d: env `SYX_EMBED_MEMORY_MB` wins; else CLI/`runtime_config().embed.memory_mb`.
+/// Env `SYX_EMBED_MEMORY_MB` wins; else CLI/`runtime_config.embed.memory_mb`.
 /// Gate is still stdout-sum soft (honest); ≠ true heap metering.
 pub fn embed_memory_limit_bytes() -> Option<usize> {
     if let Some(mb) = std::env::var("SYX_EMBED_MEMORY_MB")
@@ -292,7 +292,7 @@ fn embed_memory_exceeded(printed: &[String], limit: usize) -> bool {
     used > limit
 }
 
-/// C-5d/C-5e: opt-in hard memory wall (`SYX_EMBED_RSS_MB`);
+/// Opt-in hard memory wall (`SYX_EMBED_RSS_MB`);
 /// Linux prlimit · Windows Job Object · else fail-closed at call sites.
 pub fn embed_rss_limit_bytes() -> Option<usize> {
     std::env::var("SYX_EMBED_RSS_MB")
@@ -301,7 +301,7 @@ pub fn embed_rss_limit_bytes() -> Option<usize> {
         .map(|mb| mb.saturating_mul(1024 * 1024))
 }
 
-/// C-5f: opt-in macOS Seatbelt net-deny (`SYX_EMBED_MACOS_SANDBOX=1`).
+/// Opt-in macOS Seatbelt net-deny (`SYX_EMBED_MACOS_SANDBOX=1`).
 pub fn embed_macos_sandbox_enabled() -> bool {
     std::env::var("SYX_EMBED_MACOS_SANDBOX")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -375,7 +375,7 @@ fn embed_run_worker_hardened(
     let opts = embed_driver_options();
     let timeout = embed_timeout_ms();
     thread::spawn(move || {
-        // C-5c-2 / C-5g: install seccomp before RSS (order fixed).
+        // Install seccomp before RSS (order fixed).
         if install_seccomp_netdeny && syx_macro::try_install_seccomp_netdeny().is_err() {
             let _ = tx.send(None);
             return;
@@ -385,7 +385,7 @@ fn embed_run_worker_hardened(
             return;
         }
         if let Some(limit) = rss_limit {
-            // C-5d Linux prlimit · C-5e Windows Job Object.
+            // Linux prlimit · Windows Job Object.
             if syx_macro::try_apply_rss_hard_wall_bytes(limit as u64).is_err() {
                 let _ = tx.send(None);
                 return;
@@ -420,13 +420,13 @@ pub extern "C" fn syx_embed_v2_run(source: *const c_char) -> *mut SyxEmbedV2Resu
     };
     let compile_ok = compile_file_from_source("embed_v2.sy", src).is_ok() as i32;
     let rss_limit = embed_rss_limit_bytes();
-    // C-5d/C-5e: RSS hard wall only on Linux/Windows; macOS/other → fail-closed null.
+    // RSS hard wall only on Linux/Windows; macOS/other → fail-closed null.
     if rss_limit.is_some() && !cfg!(any(target_os = "linux", target_os = "windows")) {
         let _ = compile_ok;
         return std::ptr::null_mut();
     }
     let want_macos_sb = embed_macos_sandbox_enabled();
-    // C-5f: Seatbelt is process-wide — in-process embed must not silently install on host.
+    // Seatbelt is process-wide — in-process embed must not silently install on host.
     // Non-macOS + env → null. macOS in-process (no wasmtime path) → null.
     if want_macos_sb {
         if !cfg!(target_os = "macos") {
@@ -439,7 +439,7 @@ pub extern "C" fn syx_embed_v2_run(source: *const c_char) -> *mut SyxEmbedV2Resu
         }
         // Fall through to wasmtime path below (sandbox-exec wrapper).
     }
-    // C-5b: opt-in wasm sandbox must not silently fall back to in-process.
+    // Opt-in wasm sandbox must not silently fall back to in-process.
     if embed_wasm_sandbox_enabled() {
         #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
         {
@@ -454,11 +454,11 @@ pub extern "C" fn syx_embed_v2_run(source: *const c_char) -> *mut SyxEmbedV2Resu
     }
     let want_seccomp = embed_seccomp_mvp_enabled();
     let want_allowlist = embed_seccomp_allowlist_enabled();
-    // C-5g: SECCOMP and SECCOMP_ALLOWLIST are mutually exclusive.
+    // SECCOMP and SECCOMP_ALLOWLIST are mutually exclusive.
     if want_seccomp && want_allowlist {
         return std::ptr::null_mut();
     }
-    // C-5c-2 / C-5d / C-5g: hardened worker when seccomp and/or RSS hard wall opted in.
+    // / : hardened worker when seccomp and/or RSS hard wall opted in.
     if want_seccomp || want_allowlist || rss_limit.is_some() {
         if (want_seccomp || want_allowlist) && !cfg!(target_os = "linux") {
             return std::ptr::null_mut();
@@ -532,7 +532,7 @@ pub fn embed_seccomp_mvp_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// C-5g: opt-in Linux default-deny seccomp allowlist (`SYX_EMBED_SECCOMP_ALLOWLIST=1`).
+/// Opt-in Linux default-deny seccomp allowlist (`SYX_EMBED_SECCOMP_ALLOWLIST=1`).
 pub fn embed_seccomp_allowlist_enabled() -> bool {
     std::env::var("SYX_EMBED_SECCOMP_ALLOWLIST")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -578,7 +578,7 @@ pub fn embed_v11_seccomp_probe() -> &'static str {
 }
 
 /// Phase 25 DN4: v11 allowlist extends v10 with mmap/brk for RSS tracking scaffold.
-/// C-5g: base names are wired via `syx_macro::try_install_seccomp_allowlist` (+ runnable supplements).
+/// Base names are wired via `syx_macro::try_install_seccomp_allowlist` (+ runnable supplements).
 pub fn embed_v11_seccomp_allowlist() -> &'static [&'static str] {
     &[
         "read",

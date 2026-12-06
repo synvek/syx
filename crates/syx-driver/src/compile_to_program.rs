@@ -71,8 +71,8 @@ pub(crate) fn compile_to_program(
         &int_kinds,
         source.as_ref(),
     )?;
-    // C-3cc: prelude modules lower alone (Float.bitWidth → Call Float32_bitWidth);
-    // pull missing named callees from already-loaded stdlib graph before C-3p.
+    // Prelude modules lower alone (Float.bitWidth → Call Float32_bitWidth);
+    // Pull missing named callees from already-loaded stdlib graph before
     if let Some(graph) = graph {
         crate::mir_unify::ensure_stdlib_mir_call_closure(
             graph,

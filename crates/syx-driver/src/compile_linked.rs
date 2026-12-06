@@ -258,7 +258,7 @@ fn scan_dir_services(dir: &Path) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 122: aggregate `@Service` across workspace packages before entry expand.
+/// Aggregate `@Service` across workspace packages before entry expand.
 fn scan_workspace_services(
     root: &Path,
     manifest: &SyxManifest,

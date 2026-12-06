@@ -621,7 +621,7 @@ pub fn farm_worker_run_cycle(queue_url: &str, farm_url: &str) -> Result<Option<S
     ))
 }
 
-/// Phase 104: cross-node lease authority (TCP grant/renew); not process-local Mutex GA.
+/// Cross-node lease authority (TCP grant/renew); not process-local Mutex GA.
 pub fn farm_lease_acquire(ttl_secs: u32) -> Result<(), String> {
     syx_farm::farm_lease_acquire(ttl_secs)
 }

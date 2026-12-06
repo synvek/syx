@@ -8,12 +8,12 @@ use syx_fmt::{format_dry_run, format_dry_run_with, FormatPolicy};
 use syx_lint::lint_source_auto;
 use syx_pkg::load_manifest;
 
-/// Format project entry (default refuse-lossy; C-8b).
+/// Format project entry (default refuse-lossy;).
 pub fn format_project(path: &Path) -> SyxResult<()> {
     format_project_with(path, false)
 }
 
-/// C-8b: format with explicit `allow_lossy` (CLI `--allow-lossy`).
+/// Format with explicit `allow_lossy` (CLI `--allow-lossy`).
 pub fn format_project_with(path: &Path, allow_lossy: bool) -> SyxResult<()> {
     if path.is_file() {
         return format_file(path, allow_lossy);
@@ -46,7 +46,7 @@ fn format_file(path: &Path, allow_lossy: bool) -> SyxResult<()> {
     })?;
     let source = SourceFile::new(path.display().to_string(), text);
     // S2-I151 / ADR stage2-s2-04-fmt-write-migration: write shares `--check` SSOT
-    // (`format_dry_run` / `format_dry_run_with`; C-8b refuse-lossy default).
+    // (`format_dry_run` / `format_dry_run_with`; refuse-lossy default).
     let report = format_dry_run_with(
         &source,
         FormatPolicy {
@@ -64,15 +64,15 @@ fn format_file(path: &Path, allow_lossy: bool) -> SyxResult<()> {
 }
 
 /// S2-I152 / ADR stage2-s2-04-lsp-document-formatting: buffer format for LSP
-/// (`textDocument/formatting`) — C-8b: **hard** refuse-lossy (`allow_lossy=false`).
+/// (`textDocument/formatting`) — : **hard** refuse-lossy (`allow_lossy=false`).
 pub fn format_document_for_lsp(name: &str, contents: &str) -> SyxResult<String> {
     let source = SourceFile::new(name, contents);
-    // LSP never allows lossy AST fallback (C-8b).
+    // LSP never allows lossy AST fallback.
     let report = format_dry_run_with(&source, FormatPolicy { allow_lossy: false })?;
     Ok(report.formatted)
 }
 
-/// W683 / C-06: aggregate for `syx format --check` (never writes).
+/// W683: aggregate for `syx format --check` (never writes).
 #[derive(Debug, Clone, Default)]
 pub struct FormatCheckReport {
     pub checked: usize,
@@ -189,12 +189,12 @@ fn format_check_path_with(
 }
 
 /// Recursively dry-run format under `path` (file or directory). Does **not** write.
-/// C-8b default: refuse-lossy (`format_dry_run`).
+/// Default: refuse-lossy (`format_dry_run`).
 pub fn format_check_path(path: &Path) -> SyxResult<FormatCheckReport> {
     format_check_path_with(path, format_dry_run)
 }
 
-/// C-8b: `--check` with explicit `allow_lossy` (CLI `--allow-lossy`).
+/// `--check` with explicit `allow_lossy` (CLI `--allow-lossy`).
 pub fn format_check_path_with_policy(path: &Path, allow_lossy: bool) -> SyxResult<FormatCheckReport> {
     format_check_path_with(path, |source| {
         format_dry_run_with(

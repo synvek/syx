@@ -49,7 +49,7 @@ pub fn reflect_specialization_info(
     syx_meta::reflect_specialization_lookup(fn_name, type_args)
 }
 
-/// Phase 105: record mono witness entries for MIR/native instantiations (unified cache path).
+/// Record mono witness entries for MIR/native instantiations (unified cache path).
 pub fn backfill_mono_witness_cache(
     instantiations: &std::collections::HashSet<(SmolStr, Vec<SmolStr>)>,
     mir: &syx_mir::MirModule,

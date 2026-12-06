@@ -80,7 +80,7 @@ fn finalize_unified_mir(mir: &mut syx_mir::MirModule) {
     mir.functions
         .sort_by(|a, b| a.name.as_str().cmp(b.name.as_str()));
     renumber_protocol_witnesses(mir);
-    // C-3cd: optional missing shells → ConstI32(-1) before ConstFnIndex floor (MIR080).
+    // Optional missing shells → ConstI32(-1) before ConstFnIndex floor (MIR080).
     syx_mir::demote_unresolved_const_fn_index(mir);
 }
 
@@ -375,7 +375,7 @@ pub(crate) fn collect_stdlib_extension_methods(
     set
 }
 
-/// C-3cc: named callees referenced by a MIR function (C-3p Call* family).
+/// Named callees referenced by a MIR function (Call* family).
 fn mir_fn_named_callees(func: &MirFunction) -> Vec<SmolStr> {
     let mut names = Vec::new();
     let push_ops = |instructions: &[syx_mir::MirInstr], names: &mut Vec<SmolStr>| {
@@ -401,7 +401,7 @@ fn mir_fn_named_callees(func: &MirFunction) -> Vec<SmolStr> {
     names
 }
 
-/// C-3cc: pull transitive Call* callees from `pool` into `selected` (stdlib MIR link).
+/// Pull transitive Call* callees from `pool` into `selected` (stdlib MIR link).
 /// Mirrors interpret-path [`crate::stdlib_fastpath::link_stdlib_callees`] for MIR fragments.
 pub(crate) fn link_stdlib_mir_call_closure(
     selected: &mut Vec<MirFunction>,
@@ -447,7 +447,7 @@ fn lower_stdlib_modules_to_functions(
     let mut selected = Vec::new();
     let mut seen_pool = std::collections::HashSet::<SmolStr>::new();
     let mut seen_sel = std::collections::HashSet::<SmolStr>::new();
-    // C-3a: pre-advertise arity-qualified overload MIR names so cross-module Calls
+    // Pre-advertise arity-qualified overload MIR names so cross-module Calls
     // (e.g. Concurrency → SyxHost.task_detach) resolve before bodies are merged.
     let mut arity_callables: indexmap::IndexSet<SmolStr> = indexmap::IndexSet::new();
     let mut prepared: Vec<(PathBuf, syx_ast::Module, IndexMap<SmolStr, TypeId>)> = Vec::new();
@@ -504,17 +504,17 @@ fn lower_stdlib_modules_to_functions(
             }
         }
     }
-    // C-3cc: export filter can keep Float_bitWidth but drop Float32_bitWidth — close the gap.
+    // Export filter can keep Float_bitWidth but drop Float32_bitWidth — close the gap.
     link_stdlib_mir_call_closure(&mut selected, &pool);
     Ok(selected)
 }
 
-/// C-3cc: if `functions` has Call* targets missing from itself, refill from a full stdlib lower.
+/// If `functions` has Call* targets missing from itself, refill from a full stdlib lower.
 /// Used by unified merge **and** prelude `compile_to_program` (Float_bitWidth→Float32_bitWidth).
 ///
 /// Interpret/`syx run` prefers the rkyv VM image (empty per-module sources). Graph re-lower
 /// then cannot produce `Hasher_newHasher` etc.; fall back to the embedded/process stdlib MIR
-/// pool so C-3p named-callee (MIR016) still closes before bytecode link.
+/// Pool so named-callee (MIR016) still closes before bytecode link.
 pub(crate) fn ensure_stdlib_mir_call_closure(
     graph: &ModuleGraph,
     instantiations: &std::collections::HashSet<(SmolStr, Vec<SmolStr>)>,
@@ -567,7 +567,7 @@ fn append_mir_functions(mir: &mut syx_mir::MirModule, functions: &[MirFunction])
             mir.functions.push(func.clone());
         }
     }
-    // C-3l: function-only fragments (stdlib cache) may omit MirModule.global_count —
+    // Function-only fragments (stdlib cache) may omit MirModule.global_count —
     // raise bound from max Load/StoreGlobal slot so legitimate stdlib does not MIR012.
     syx_mir::absorb_mir_global_count(mir, syx_mir::mir_global_slot_bound(functions.iter()));
 }
@@ -580,7 +580,7 @@ fn absorb_fragment_global_count(mir: &mut syx_mir::MirModule, fragment: &syx_mir
     );
 }
 
-/// C-3j: resolve path stem → ModuleId index into `mir.module_names` (None if missing).
+/// Resolve path stem → ModuleId index into `mir.module_names` (None if missing).
 fn owner_module_for_path(mir: &syx_mir::MirModule, path: &Path) -> Option<u32> {
     let stem = path.file_stem().and_then(|s| s.to_str())?;
     mir.module_names
@@ -642,7 +642,7 @@ fn merge_stdlib_modules_into_mir(
                 if trace {
                     eprintln!("stdlib_mir_trace=process fns={}", entry.functions.len());
                 }
-                // Clone out of the lock so C-3cc ensure can cold-lower if the cache
+                // Clone out of the lock so ensure can cold-lower if the cache
                 // predates Call-closure linking (embed/disk may still be incomplete).
                 let mut functions = entry.functions.as_ref().clone();
                 drop(guard);
@@ -738,7 +738,7 @@ fn merge_stdlib_modules_into_mir(
         functions = lower_stdlib_modules_to_functions(graph, instantiations, options, None)?;
     }
 
-    // C-3cc: embed/disk images may predate Call-closure link; refill missing callees.
+    // Embed/disk images may predate Call-closure link; refill missing callees.
     ensure_stdlib_mir_call_closure(graph, instantiations, options, &mut functions)?;
 
     append_mir_functions(mir, &functions);
@@ -858,7 +858,7 @@ pub(crate) fn build_mir_from_graph(
     )?;
     let prelude_extensions = collect_stdlib_extension_methods(graph);
     let mut mir = syx_mir::MirModule::default();
-    // C-3h: populate ordered module identity stems (stem collision → MIR008).
+    // Populate ordered module identity stems (stem collision → MIR008).
     mir.module_names = syx_mir::collect_module_names_from_paths(graph.order.iter().map(|p| p.as_path()))?;
     let exports_by_dep: IndexMap<PathBuf, IndexMap<SmolStr, TypeId>> = graph
         .modules
@@ -983,7 +983,7 @@ pub(crate) fn build_mir_from_graph(
             mir.functions.push(func);
         }
     }
-    // Interpret/`syx run` (stdlib_mir=false): skip fat merge but still close C-3p Call*
+    // Interpret/`syx run` (stdlib_mir=false): skip fat merge but still close Call*
     // gaps (Hasher_newHasher, …) from graph lower and/or stdlib MIR embed before floors.
     if !stdlib_mir {
         ensure_stdlib_mir_call_closure(

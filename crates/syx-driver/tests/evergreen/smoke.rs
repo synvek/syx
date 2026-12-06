@@ -225,8 +225,7 @@ fn c5c2_hooks_and_mode_labels() {
         .expect("embed_v2");
     assert!(
         embed.contains("embed_seccomp_mvp_enabled")
-            && embed.contains("try_install_seccomp_netdeny")
-            && embed.contains("C-5c-2"),
+            && embed.contains("try_install_seccomp_netdeny"),
         "embed must wire seccomp install"
     );
     let mac = std::fs::read_to_string(root.join("crates/syx-macro/src/external_sandbox.rs"))
@@ -323,7 +322,6 @@ fn c5e_jobobject_hooks_and_fail_closed() {
         .expect("embed_v2");
     assert!(
         embed.contains("try_apply_rss_hard_wall")
-            && embed.contains("C-5e")
             && embed.contains("target_os = \"windows\""),
         "embed must dispatch RSS hard wall to Windows Job Object"
     );
@@ -390,8 +388,7 @@ fn c5f_macos_seatbelt_hooks_and_fail_closed() {
     assert!(
         embed.contains("embed_macos_sandbox_enabled")
             && embed.contains("sandbox-exec")
-            && embed.contains("SYX_EMBED_MACOS_SANDBOX")
-            && embed.contains("C-5f"),
+            && embed.contains("SYX_EMBED_MACOS_SANDBOX"),
         "embed must wire macOS Seatbelt / sandbox-exec"
     );
     let mac = std::fs::read_to_string(root.join("crates/syx-macro/src/external_sandbox.rs"))
@@ -496,8 +493,7 @@ fn c5g_seccomp_allowlist_hooks_and_mutex() {
     assert!(
         embed.contains("embed_seccomp_allowlist_enabled")
             && embed.contains("SYX_EMBED_SECCOMP_ALLOWLIST")
-            && embed.contains("try_install_seccomp_allowlist")
-            && embed.contains("C-5g"),
+            && embed.contains("try_install_seccomp_allowlist"),
         "embed must wire SECCOMP_ALLOWLIST"
     );
     let mac = std::fs::read_to_string(root.join("crates/syx-macro/src/external_sandbox.rs"))
@@ -589,9 +585,8 @@ fn c5d_memory_cli_merge_and_hooks() {
     let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
         .expect("embed_v2");
     assert!(
-        embed.contains("try_set_as_limit_bytes")
-            && embed.contains("try_set_as_limit_bytes_for_pid")
-            && embed.contains("C-5d")
+        embed.contains("try_apply_rss_hard_wall")
+            && embed.contains("try_apply_rss_hard_wall_for_pid")
             && embed.contains("runtime_config()")
             && embed.contains("memory_mb"),
         "embed must wire prlimit + MEMORY env∪CLI"
@@ -618,8 +613,7 @@ fn c5c1_hooks_and_symbols_exist() {
     assert!(
         embed.contains("wait_command_output_deadline")
             && embed.contains("child.kill()")
-            && embed.contains("runtime_config().embed.timeout_ms")
-            && embed.contains("C-5c-1"),
+            && embed.contains("runtime_config().embed.timeout_ms"),
         "embed must wire wasmtime deadline kill + CLI merge"
     );
     assert!(
