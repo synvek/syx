@@ -50,7 +50,6 @@ mod debug_repl;
 mod doc_project;
 mod driver_diag;
 mod driver_options;
-mod farm_lease_auth;
 mod farm_tcp;
 mod feature_gates;
 mod format_lint;
@@ -92,7 +91,7 @@ pub use farm_tcp::{
     push_cache_remote_nodes, spawn_farm_tcp_node, FarmTcpResponse,
 };
 
-pub use farm_lease_auth::{
+pub use syx_farm::{
     farm_lease_acquire, farm_lease_acquire_tenant, farm_lease_acquire_tenant_token,
     farm_lease_auth_clear_configured, farm_lease_auth_configure, farm_lease_auth_configure_ha,
     farm_lease_auth_configure_raft, farm_lease_auth_is_configured,

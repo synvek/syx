@@ -152,7 +152,7 @@ pub fn farm_tcp_handle_request(
     store: &mut std::collections::HashMap<String, Vec<u8>>,
     req: &[u8],
 ) -> Vec<u8> {
-    if let Err(msg) = crate::farm_lease_auth::farm_lease_require_active() {
+    if let Err(msg) = syx_farm::farm_lease_require_active() {
         return farm_tcp_encode_err(&msg);
     }
     if let Some(key) = req.strip_prefix(b"GET\0") {
@@ -242,10 +242,10 @@ pub fn fetch_cache_remote(url: &str) -> Result<Vec<u8>, String> {
     if let Some(rest) = url.strip_prefix("tcp://") {
         // Phase 105 fail-closed: missing authority OR inactive/expired lease → ERR
         // without opening TCP (avoids farm-node accept/join hangs when clients stop early).
-        if !crate::farm_lease_auth::farm_lease_auth_is_configured() {
+        if !syx_farm::farm_lease_auth_is_configured() {
             return Err("tcp cache lease: farm lease authority not configured".into());
         }
-        crate::farm_lease_auth::farm_lease_require_active()
+        syx_farm::farm_lease_require_active()
             .map_err(|e| format!("tcp cache lease: {e}"))?;
 
         let (host_port, key) = farm_tcp_url_parts(rest);
@@ -284,10 +284,10 @@ pub fn push_cache_remote(url: &str, bytes: &[u8]) -> Result<(), String> {
             .map(|_| ());
     }
     if let Some(rest) = url.strip_prefix("tcp://") {
-        if !crate::farm_lease_auth::farm_lease_auth_is_configured() {
+        if !syx_farm::farm_lease_auth_is_configured() {
             return Err("tcp cache lease: farm lease authority not configured".into());
         }
-        crate::farm_lease_auth::farm_lease_require_active()
+        syx_farm::farm_lease_require_active()
             .map_err(|e| format!("tcp cache lease: {e}"))?;
 
         let (host_port, key) = farm_tcp_url_parts(rest);

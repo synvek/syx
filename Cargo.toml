@@ -60,6 +60,7 @@ syx-codegen = { path = "crates/syx-codegen" }
 syx-vm = { path = "crates/syx-vm", default-features = true }
 syx-stdlib = { path = "crates/syx-stdlib" }
 syx-driver = { path = "crates/syx-driver" }
+syx-farm = { path = "crates/syx-farm" }
 syx-pkg = { path = "crates/syx-pkg" }
 syx-async = { path = "crates/syx-async", default-features = true }
 syx-mir = { path = "crates/syx-mir" }

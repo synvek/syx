@@ -7594,6 +7594,7 @@ dependencies = [
  "syx-debug",
  "syx-diagnostics",
  "syx-doc",
+ "syx-farm",
  "syx-fmt",
  "syx-frontend",
  "syx-host-plugin",
@@ -7619,6 +7620,13 @@ dependencies = [
  "tempfile",
  "toml 0.8.2",
  "wasmparser 0.219.2",
+]
+
+[[package]]
+name = "syx-farm"
+version = "0.4.3"
+dependencies = [
+ "libloading 0.8.9",
 ]
 
 [[package]]

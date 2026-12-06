@@ -4392,7 +4392,7 @@ fn serve_ha_os_child(bind: &str, max_conns: usize, peer: Option<String>, ready_f
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum RaftRole {
     Follower,
     Candidate,
@@ -5308,7 +5308,19 @@ fn encode_append_ok(term: u64) -> Vec<u8> {
 }
 
 fn raft_rpc(url: &str, payload: &[u8]) -> Result<Vec<u8>, String> {
-    lease_auth_rpc_one(url, payload)
+    // Short timeouts: single-threaded OS children must return to accept() to
+    // handle inbound VOTE/APPEND. A dead peer with a 200–500ms client timeout
+    // stalls election and deadlocks post-failover leadership (P1-3a).
+    let host_port = host_port_of(url);
+    let addr: SocketAddr = host_port
+        .parse()
+        .map_err(|e| format!("raft rpc bad addr {host_port}: {e}"))?;
+    let mut stream = TcpStream::connect_timeout(&addr, Duration::from_millis(40))
+        .map_err(|e| format!("raft rpc connect failed: {e}"))?;
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(80)));
+    let _ = stream.set_write_timeout(Some(Duration::from_millis(80)));
+    tcp_write_frame(&mut stream, payload)?;
+    tcp_read_frame(&mut stream)
 }
 
 fn raft_send_append_v2(state: &mut RaftNodeState, peer_id: u32, peer_url: &str) -> bool {
@@ -5960,7 +5972,9 @@ fn serve_raft_os_child(
     let mut state = build_raft_state_from_wal(node_id, member_urls, wal_dir.as_deref());
     state.reset_election_timeout();
 
-    let accept_deadline = Instant::now() + Duration::from_secs(5);
+    // Failover / catch-up tests need headroom after spawn+GRANT (5s was too tight once
+    // the lease crate is a separate, larger test binary — children exited mid-election).
+    let accept_deadline = Instant::now() + Duration::from_secs(30);
     let mut accepted = 0usize;
     while accepted < max_conns && Instant::now() < accept_deadline {
         if Instant::now() >= state.election_deadline && state.role != RaftRole::Leader {
@@ -5990,10 +6004,12 @@ fn serve_raft_os_child(
                         let is_peer = req.starts_with(b"VOTE\0")
                             || req.starts_with(b"APPEND2\0")
                             || req.starts_with(b"APPEND\0");
-                        if !is_peer {
+                        let resp = handle_raft_request(&mut state, &req);
+                        // Count only successful client OK replies. refresh_leader round-robins
+                        // GRANT probes; counting ERR/not-leader would exit followers pre-failover.
+                        if !is_peer && resp.starts_with(b"OK\0") {
                             accepted += 1;
                         }
-                        let resp = handle_raft_request(&mut state, &req);
                         let _ = tcp_write_frame(&mut stream, &resp);
                     }
                     Err(_) => {}
@@ -6322,12 +6338,19 @@ impl FarmLeaseRaftCluster {
     /// Probe which node accepts GRANT (is leader). Updates `leader_idx`.
     /// Phase 113: always uses token probe (legacy anonymous GRANT rejected).
     pub fn refresh_leader(&mut self, ttl_secs: u32) -> Result<SocketAddr, String> {
-        let deadline = Instant::now() + Duration::from_millis(1500);
+        // Post-kill election can exceed 1.5s on loaded hosts / larger test bins (P1-3a).
+        let deadline = Instant::now() + Duration::from_millis(5000);
         let req = encode_leader_probe_grant(ttl_secs);
         while Instant::now() < deadline {
             for (i, addr) in self.addrs.iter().enumerate() {
                 if self.children[i].is_none() {
                     continue;
+                }
+                if let Some(child) = self.children[i].as_mut() {
+                    if let Ok(Some(_)) = child.try_wait() {
+                        self.children[i] = None;
+                        continue;
+                    }
                 }
                 let url = format!("tcp://{addr}");
                 match lease_auth_rpc_one(&url, &req) {
@@ -6337,12 +6360,24 @@ impl FarmLeaseRaftCluster {
                         let _ = lease_auth_rpc_one(&url, b"RESET\0");
                         return Ok(*addr);
                     }
-                    _ => {}
+                    Ok(resp) => {
+                        // Leader reached: probe token ≠ existing tenant grant. Still a hit.
+                        let msg = String::from_utf8_lossy(&resp);
+                        if msg.contains("token mismatch") {
+                            self.leader_idx = i;
+                            let _ = lease_auth_rpc_one(&url, b"RESET\0");
+                            return Ok(*addr);
+                        }
+                    }
+                    Err(_) => {}
                 }
             }
             std::thread::sleep(Duration::from_millis(25));
         }
-        Err("raft: no leader elected within deadline".into())
+        Err(format!(
+            "raft: no leader elected within deadline (live={})",
+            self.live_count()
+        ))
     }
 
     pub fn join(mut self) {

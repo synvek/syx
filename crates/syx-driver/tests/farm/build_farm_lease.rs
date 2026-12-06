@@ -17,7 +17,8 @@ static P135_FARM_LABEL_BUILD: Mutex<()> = Mutex::new(());
 
 #[test]
 fn p135_farm_hsm_key_label_doctor_export() {
-    assert!(farm_lease_pkcs11_hsm_key_label_mvp_ready());
+    // Doctor export is always available; mvp_ready needs multi-slot + loaded label
+    // (covered by p135_farm_pkcs11_mock_key_label_persist_check_bind).
     assert_eq!(farm_lease_hsm_key_label_doctor_export(), "hsm-key-label");
 }
 

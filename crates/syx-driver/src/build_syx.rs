@@ -547,7 +547,7 @@ fn farm_worker_urls_need_lease(queue_url: &str, farm_url: &str) -> bool {
 /// Phase 78: run one farm worker cycle (queue → farm cache dir).
 pub fn farm_worker_run_cycle(queue_url: &str, farm_url: &str) -> Result<Option<String>, String> {
     if farm_worker_urls_need_lease(queue_url, farm_url) {
-        crate::farm_lease_auth::farm_lease_require_active()
+        syx_farm::farm_lease_require_active()
             .map_err(|e| format!("farm lease hard reject: {e}"))?;
     }
     let farm_url = if farm_url.is_empty() {
@@ -623,15 +623,15 @@ pub fn farm_worker_run_cycle(queue_url: &str, farm_url: &str) -> Result<Option<S
 
 /// Phase 104: cross-node lease authority (TCP grant/renew); not process-local Mutex GA.
 pub fn farm_lease_acquire(ttl_secs: u32) -> Result<(), String> {
-    crate::farm_lease_auth::farm_lease_acquire(ttl_secs)
+    syx_farm::farm_lease_acquire(ttl_secs)
 }
 
 pub fn farm_lease_expired() -> bool {
-    crate::farm_lease_auth::farm_lease_expired()
+    syx_farm::farm_lease_expired()
 }
 
 pub fn farm_lease_reset() {
-    crate::farm_lease_auth::farm_lease_reset();
+    syx_farm::farm_lease_reset();
 }
 
 static LAST_FARM_QUEUE_HIT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);

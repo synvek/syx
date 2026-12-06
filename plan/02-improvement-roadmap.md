@@ -4,7 +4,7 @@
 > **状态页：** [`01-project-status.md`](01-project-status.md)  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **分析输入：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **P1-5 `[x]`**（PR soft job ≤5）；**M2 `[x]`**；P1-4 用户可见 `[x]` / 全量余量；KF **0**；**默认下一 = P1-3**；**不**勾 M3；仍冻结**新开** floor / park-prep / façade。
+> **最近更新：** 2026-12-06 · **P1-3a**（`syx-farm` lease；driver **18,465**）；P1-3 **`[~]`**；**默认下一 = P1-3b**；**不**勾 M3 / 全量 P1-3；仍冻结**新开** floor / park-prep / façade。
 
 ## 0. 时代切换
 
@@ -129,15 +129,15 @@ flowchart TD
 - D1–D10 关闭  
 - `corpus` 为 required；known-failures **空**  
 - 发布叙事 **0.4.3**；CHANGELOG 列回归修复 + Known issues  
-- **已勾 M1**；P1-1 / P1-2 / P1-4 用户可见 / **P1-5** 已关；**M2 `[x]`**；默认下一 = **P1-3**；**不**勾 M3
+- **已勾 M1**；P1-1 / P1-2 / P1-4 用户可见 / **P1-5** 已关；**M2 `[x]`**；P1-3 **`[~]`**（lease）；默认下一 = **P1-3b**；**不**勾 M3
 
-## 3. P1 —— 结构性收敛（建议 2–5 周 · 默认下一 = **P1-3**）
+## 3. P1 —— 结构性收敛（建议 2–5 周 · 默认下一 = **P1-3b**）
 
 | ID | 内容 | 状态 | DoD 摘要 |
 |----|------|:----:|----------|
 | **P1-1** | 单一 MIR verifier（`SYX-ARCH-003`）：`MirOp` 栈效应/后继唯一来源；82 floor → 薄测试；失败报 ICE（无 `C-3x`）；正向语料零误报 | `[x]` | floor **18 / ~4.5k**（≤5k）；P1-1a/b/c 全勾；floor 诊断无 `C-3*` |
 | **P1-2** | `syx-semantic` 测试 ≥ 300；双向检查系统修 D5/D6/D8 类问题 | `[x]` | **443** 测；源码发出 **56** 码各 ≥1 正 1 负；全量双向重写仍 park |
-| **P1-3** | 拆 `syx-driver`（farm / marketing 迁出）；去 crate 级 `#![allow]` | `[ ]` | `src` < 15k；clippy `-D warnings`（**默认下一** / M3 余） |
+| **P1-3** | 拆 `syx-driver`（farm / marketing 迁出）；去 crate 级 `#![allow]` | `[~]` | P1-3a：`syx-farm` lease（**6,728**）；driver **18,465**；`pub use` 保 API；**下一 = P1-3b**（tcp/pages）；仍 &gt;15k → ≠ M3 |
 | **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[~]` | 用户可见 + lint + ICE `[x]`；全量注释/`phase` 盐 → 0 余量 |
 | **P1-5** | `continue-on-error` 登记 owner+到期；required ≥ fmt/clippy/lang/corpus/mir_verify/fuzz-smoke | `[x]` | 登记册；PR job soft **5**；book/browser-e2e/gui → nightly |
 | **P1-6** | 整数溢出 ADR（建议 Swift：默认 trap，`&+` 回绕）；三后端一致 | `[ ]` | 书 + 实现一致 |
@@ -175,22 +175,22 @@ flowchart TD
 |--------|------|
 | **M1（0.4.3）** | tutorial 33/33；examples 入口全绿；corpus required；D1–D10 关 — **`[x]`（P0e）** |
 | **M2** | 单一 MIR verifier；floor 源 ≤ 5k；semantic 测 ≥ 300；用户诊断无内部编号 — **`[x]`（P1-4 用户可见）** |
-| **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 — soft 半门槛已由 P1-5 满足；**仍 `[ ]`**（欠 P1-3） |
+| **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 — soft 半门槛已由 P1-5 满足；lease 已离仓；**仍 `[ ]`**（driver **18,465**；欠 P1-3 收口） |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P1-5 后 · **P1-3**）
+## 7. 立即可执行的前 5 步（P1-3a 后 · **P1-3b**）
 
-1. **P1-3**：拆 `syx-driver`（farm / marketing 迁出）；去 crate `#![allow]`；目标 `src` &lt;15k → 勾 M3。  
+1. **P1-3b**：`farm_tcp` 解耦迁入 `syx-farm`（或继续减体积）+ capability pages；目标逼近 `src` &lt;15k。  
 2. **P1-4 余量**（可选并行）：清注释/`phase` 指纹盐全仓污染。  
 3. **P1-6**：整数溢出 ADR + 三后端一致。  
-4. （可选）P1-2 余债：双向推断系统性重写。  
-5. **不做**：新 floor / façade batch / MethodId GA；**不**宣称 M3/语言 GA（仅 soft 半门槛不够）。
+4. （可选）marketing/website/hosted 迁出；去 driver 根 `#![allow]`。  
+5. **不做**：新 floor / façade batch / MethodId GA；**不**宣称 M3/全量 P1-3 `[x]`。
 
 ## 8. 与冻结 C-* 账本的关系
 
 | 既有 C-* 表述 | 本路线图立场 |
 |---------------|--------------|
-| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P1-3**（M1 / M2 / P1-5 已勾） |
+| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P1-3b**（P1-3a lease 已离仓） |
 | C-0 sink `[x]` | 保留工程价值，但对泛型/闭包/协议有误报 → P0-3 修正；新 sink 须正向用例 |
 | C-3 薄 floor `[x]` | floor 正确拦了部分坏 MIR，但无正向语料 → P0-1 + P1-1「语料零 floor 误报」 |
 | C-9 证据链 `[x]` | 已落地；详章并入现 `03`；不回灌公开 meta |

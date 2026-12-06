@@ -460,9 +460,9 @@ pub(crate) fn heap_v100_phase128_track_c_wasm_digest() -> String {
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
-    hasher.update(crate::farm_lease_auth::farm_lease_server_digest().as_bytes());
-    hasher.update(crate::farm_lease_auth::farm_lease_failclosed_digest().as_bytes());
-    hasher.update(crate::farm_lease_auth::farm_lease_auth_digest().as_bytes());
+    hasher.update(syx_farm::farm_lease_server_digest().as_bytes());
+    hasher.update(syx_farm::farm_lease_failclosed_digest().as_bytes());
+    hasher.update(syx_farm::farm_lease_auth_digest().as_bytes());
     hasher.update(b"farm-lease-ha-v2:process-isolated");
     hasher.update(b"dist-actor-mp-v2:no-inproc-fallback-ga");
     for id in syx_stdlib::HostFnId::all() {

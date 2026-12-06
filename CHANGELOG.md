@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P1-3a): extract `farm_lease_auth` → `crates/syx-farm`; driver `pub use` keeps API; driver `src` **18,465** / farm **6,728**; raft OS-child failover harness hardened; **P1-3 `[~]`**; next **P1-3b**; ≠ M3
 - chore (P1-5): soft-fail registry; migrate `book-doctest`/`browser-e2e`/`gui-xvfb` → nightly; default PR job soft **5**; **P1-5 `[x]`**; ≠ M3 (driver &lt;15k still open)
 - chore (P1-4 / M2): scrub user-visible `C-*` / embedded `Phase NNN` in codegen/pkg/macro/wasm-emit; MIR floor msgs → ICE tone; `internal_id_leak` Display + literal gate; **M2 `[x]`**; P1-4 full comment/`phase` salt residual
 - chore (P1-2): expand `syx-semantic` unit tests to **443** with per-emitted-code pos/neg matrix (`diag_matrix`); break parser↔semantic cycle via local typealias gate; **P1-2 `[x]`**

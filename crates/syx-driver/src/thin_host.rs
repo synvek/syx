@@ -19,7 +19,7 @@ pub fn require_gui_dylib_if_visible() {
 
 /// Serialize farm lease + TCP integration tests.
 pub fn farm_lease_test_lock() -> std::sync::MutexGuard<'static, ()> {
-    crate::farm_lease_auth::farm_lease_test_lock()
+    syx_farm::farm_lease_test_lock()
 }
 
 pub fn publish_package(root: &Path, registry_url: Option<&str>) -> SyxResult<()> {

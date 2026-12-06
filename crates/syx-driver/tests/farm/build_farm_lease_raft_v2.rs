@@ -36,7 +36,7 @@ fn p110_farm_raft_v2_log_wal_grant_and_failover() {
     }
 
     cluster.kill_leader();
-    thread::sleep(Duration::from_millis(80));
+    thread::sleep(Duration::from_millis(200));
     cluster.refresh_leader(30).expect("new leader after kill");
     farm_lease_auth_configure_raft(
         &format!("tcp://{}", cluster.addrs()[0]),

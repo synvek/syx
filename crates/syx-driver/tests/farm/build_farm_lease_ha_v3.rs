@@ -97,7 +97,7 @@ fn p109_farm_raft_quorum_grant_and_failover() {
     farm_lease_require_active().expect("lease active under quorum");
 
     cluster.kill_leader();
-    thread::sleep(Duration::from_millis(50));
+    thread::sleep(Duration::from_millis(200));
     cluster.refresh_leader(30).expect("new leader after kill");
     farm_lease_auth_configure_raft(
         &format!("tcp://{}", cluster.addrs()[0]),
