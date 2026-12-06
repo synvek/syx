@@ -36,26 +36,26 @@ struct SelectCase {
     body: Vec<Stmt>,
 }
 
-/// Phase 108: mixed send+recv select lowers to one tagged `__syx_channel_select` array poll.
+/// Mixed send+recv select lowers to one tagged `__syx_channel_select` array poll.
 /// Tagged arm convention: `[dir, channel, payload?]` with dir 0=recv, 1=send.
 pub const SELECT_MIXED_UNIFIED_DIGEST: &str = "select-mixed-unified-v1:tagged-array-poll";
 
-/// Phase 109: mixed select case bodies may interleave `await` (hard gate).
+/// Mixed select case bodies may interleave `await` (hard gate).
 pub const SELECT_MIXED_AWAIT_DIGEST: &str = "select-mixed-await-v1:interleave";
 
-/// Phase 110: mixed+await select poll must honor cancel or deadline timeout.
+/// Mixed+await select poll must honor cancel or deadline timeout.
 pub const SELECT_MIXED_TIMEOUT_DIGEST: &str = "select-mixed-timeout-v1:cancel-or-deadline";
 
-/// Phase 111: language-level `timeout(ms):` / `deadline ms:` select arms (not env-only GA).
+/// Language-level `timeout(ms):` / `deadline ms:` select arms (not env-only GA).
 pub const SELECT_TIMEOUT_SYNTAX_DIGEST: &str = "select-timeout-syntax-v1:lang-arm";
 
-/// Phase 112 (historical): mixed+await unified with language timeout/deadline ms.
+/// (historical): mixed+await unified with language timeout/deadline ms.
 pub const SELECT_DEADLINE_UNIFY_DIGEST: &str = "select-deadline-unify-v1:lang-over-env";
 
-/// Phase 113: mixed+await requires syntax timeout/deadline; env fallback hard-banned.
+/// Mixed+await requires syntax timeout/deadline; env fallback hard-banned.
 pub const SELECT_DEADLINE_STRICT_DIGEST: &str = "select-deadline-strict-v1:no-env";
 
-/// Legacy alias name kept for call sites; value is the Phase 108 unified fingerprint.
+/// Legacy alias name kept for call sites; value is the unified fingerprint.
 pub const SELECT_MIXED_POLL_DIGEST: &str = SELECT_MIXED_UNIFIED_DIGEST;
 
 pub fn select_mixed_poll_digest() -> &'static str {
@@ -527,7 +527,7 @@ impl Parser {
         let mut attrs = Vec::new();
         while self.check(TokenKind::At) {
             self.advance();
-            // Phase 120: `Service` is a reserved keyword but valid as an attribute name.
+            // `Service` is a reserved keyword but valid as an attribute name.
             let name = match &self.peek().kind {
                 TokenKind::Identifier(ident) => {
                     let n = ident.clone();
@@ -1357,7 +1357,7 @@ impl Parser {
             return self.parse_function(access, false, attrs);
         }
         let attrs = self.parse_attributes()?;
-        // Phase 136: extension computed `{ get }` / `{ get set }` properties.
+        // Extension computed `{ get }` / `{ get set }` properties.
         if matches!(&self.peek().kind, TokenKind::Var | TokenKind::Let) {
             return self.parse_global_var(access, attrs, false, false);
         }
@@ -2352,7 +2352,7 @@ impl Parser {
         })
     }
 
-    /// Phase 103: `weak var` / `weak let` — init via `__syx_weak_from` without retaining.
+    /// `weak var` / `weak let` — init via `__syx_weak_from` without retaining.
     fn parse_weak_var_decl(&mut self) -> SyxResult<Stmt> {
         let _weak_kw = self.advance();
         let mut decl = self.parse_var_decl()?;
@@ -2822,7 +2822,7 @@ impl Parser {
             return Ok(self.lower_one_select_case(span, &cases[0], default_body));
         }
 
-        // Phase 108: ≥2 cases (recv-only or mixed send+recv) lower to one
+        // ≥2 cases (recv-only or mixed send+recv) lower to one
         // `__syx_channel_select` / `__syx_channel_select_default` array poll
         // (`select-mixed-unified-v1:tagged-array-poll`). nested if/else chain
         // (never `while true` + Break).
@@ -2830,10 +2830,10 @@ impl Parser {
         // then a homogeneous Object[] poll array (S014). Nested CallHost inside
         // ArrayBuild corrupts the MIR stack, so arms are bound first.
         // Host equivalent: `[dir, channel, payload?]` (dir 0=recv, 1=send).
-        // Phase 109: case bodies may contain `await` (`select-mixed-await-v1:interleave`).
-        // Phase 110: mixed+await uses cancel/deadline gate (`select-mixed-timeout-v1:cancel-or-deadline`).
-        // Phase 112: mixed+await + syntax timeout/deadline unifies language ms over env.
-        // Phase 113: env fallback hard-banned; mixed+await without timeout/deadline does not compile
+        // Case bodies may contain `await` (`select-mixed-await-v1:interleave`).
+        // Mixed+await uses cancel/deadline gate (`select-mixed-timeout-v1:cancel-or-deadline`).
+        // Mixed+await + syntax timeout/deadline unifies language ms over env.
+        // Env fallback hard-banned; mixed+await without timeout/deadline does not compile
         // (`select-deadline-strict-v1:no-env`).
         let _ = SELECT_MIXED_UNIFIED_DIGEST;
         let _ = SELECT_MIXED_AWAIT_DIGEST;
@@ -2931,7 +2931,7 @@ impl Parser {
                 value: miss.clone(),
             });
             if mixed_await {
-                // Phase 113: GA path is language timeout/deadline only (`select-deadline-strict-v1:no-env`).
+                // GA path is language timeout/deadline only (`select-deadline-strict-v1:no-env`).
                 let _ = mixed_await_lang_timeout;
                 select_args.push(syx_ast::CallArg {
                     label: None,
@@ -5718,7 +5718,7 @@ fn expr_has_await(expr: &Expr) -> bool {
     }
 }
 
-/// Phase 108: Object-tagged select arm via `__syx_select_tag(dir, channel, payload)`.
+/// Object-tagged select arm via `__syx_select_tag(dir, channel, payload)`.
 /// Returns Object so the poll array stays homogeneous (S014). Host equivalent of
 /// `[dir, channel, payload?]` (dir 0=recv, 1=send).
 fn select_tagged_arm_expr(span: Span, case: &SelectCase) -> Expr {
