@@ -530,7 +530,7 @@ pub fn desugar_property_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
             if let Decl::Class { name, members, .. } | Decl::Actor { name, members, .. } = decl {
                 walk(members, Some(name.clone()), hoisted).ok();
             }
-            // Phase 136: extension computed `{ get }` / `{ get set }` → `__get_` / `__set_` methods.
+            // Extension computed `{ get }` / `{ get set }` → `__get_` / `__set_` methods.
             if let Decl::Extension {
                 type_name, methods, ..
             } = decl
@@ -553,7 +553,7 @@ pub fn desugar_property_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
                 is_lazy,
             } = decl
             {
-                // Phase 137: `@Published var` on class stored → inject willSet notify print.
+                // `@Published var` on class stored → inject willSet notify print.
                 // Prefer willSet over didSet: didSet observer codegen + class writeback can drop stores.
                 if enclosing.is_some()
                     && computed_getter.is_none()
