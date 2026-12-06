@@ -2617,7 +2617,7 @@ fn hover_func_binding_v6() {
 
 #[test]
 fn hover_string_binding_v34() {
-    let text = "func main() {\n  let s = \"phase102\"\n}";
+    let text = "func main() {\n  let s = \"sample102\"\n}";
     let hover = hover_for_position("file:///p102.sy", text, 1, 6, &opts());
     let hs = hover.to_string();
     assert!(hs.contains('s') || hs.contains("String"), "{hs}");
@@ -2661,7 +2661,7 @@ fn hover_func_binding_v7() {
 
 #[test]
 fn hover_string_binding_v35() {
-    let text = "func main() {\n  let s = \"phase101\"\n}";
+    let text = "func main() {\n  let s = \"sample101\"\n}";
     let hover = hover_for_position("file:///p101.sy", text, 1, 6, &opts());
     let hs = hover.to_string();
     assert!(hs.contains('s') || hs.contains("String"), "{hs}");
@@ -2707,10 +2707,10 @@ fn hover_func_binding_v8() {
 
 #[test]
 fn hover_string_binding_v36() {
-    let text = "func main() {\n  let s = \"phase100\"\n}";
+    let text = "func main() {\n  let s = \"sample100\"\n}";
     let hover = hover_for_position("file:///p100.sy", text, 1, 6, &opts());
     let hs = hover.to_string();
-    assert!(hs.contains('s') || hs.contains("String") || hs.contains("phase100"), "{hs}");
+    assert!(hs.contains('s') || hs.contains("String"), "{hs}");
 }
 
 #[test]

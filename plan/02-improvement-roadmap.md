@@ -1,6 +1,6 @@
 # SYX 改进路线图（可用性恢复期 · P0–P3）
 
-> **最近更新：** 2026-12-06 · **P1-4y** · **P1-4 `[~]`** · **默认下一 = P1-4z** · **≠ 语言 GA**；冻结新开 floor / park-prep / façade。  
+> **最近更新：** 2026-12-06 · **P1-4z** · **P1-4 `[~]`** · **默认下一 = P1-4aa** · **≠ 语言 GA**；冻结新开 floor / park-prep / façade。  
 > **索引：** [`01`](01-project-status.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
 > **维护：** 勾选或默认下一变时更新本节 + §4。
 
@@ -127,7 +127,7 @@ flowchart TD
 - D1–D10 关闭  
 - `corpus` 为 required；known-failures **空**  
 - 发布叙事 **0.4.3**；CHANGELOG 列回归修复 + Known issues  
-- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-4e…y** / **P1-5** / **P2-1/2/3** 已关；**M2 `[x]`** · **M3 `[x]`**；默认下一 = **P1-4z**；≠ 语言 GA
+- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-4e…z** / **P1-5** / **P2-1/2/3** 已关；**M2 `[x]`** · **M3 `[x]`**；默认下一 = **P1-4aa**；≠ 语言 GA
 
 ## 3. P1 —— 结构性收敛（建议 2–5 周）
 
@@ -136,7 +136,7 @@ flowchart TD
 | **P1-1** | 单一 MIR verifier（`SYX-ARCH-003`）：`MirOp` 栈效应/后继唯一来源；82 floor → 薄测试；失败报 ICE（无 `C-3x`）；正向语料零误报 | `[x]` | floor **18 / ~4.5k**（≤5k）；P1-1a/b/c 全勾；floor 诊断无 `C-3*` |
 | **P1-2** | `syx-semantic` 测试 ≥ 300；双向检查系统修 D5/D6/D8 类问题 | `[x]` | **443** 测；源码发出 **56** 码各 ≥1 正 1 负；全量双向重写仍 park |
 | **P1-3** | 拆 `syx-driver`（farm / marketing 迁出）；去 crate 级 `#![allow]` | `[x]` | P1-3a/b/c/d：迁出 + 去 allow + CI clippy；driver **14,747** |
-| **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[~]` | 用户可见 + lint + ICE `[x]`；**P1-4e…y** 至 config ≈0；余量 → **P1-4z** |
+| **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[~]` | 用户可见 + lint + ICE `[x]`；**P1-4e…z** 至 lsp ≈0；余量 → **P1-4aa** |
 | **P1-5** | `continue-on-error` 登记 owner+到期；required ≥ fmt/clippy/lang/corpus/mir_verify/fuzz-smoke | `[x]` | 登记册；PR job soft **5**；book/browser-e2e/gui → nightly |
 | **P1-6** | 整数溢出 ADR（建议 Swift：默认 trap，`&+` 回绕）；三后端一致 | `[ ]` | 书 + 实现一致 |
 
@@ -176,9 +176,9 @@ flowchart TD
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 — **`[x]`（P2-1）**；≠ 语言 GA |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P1-4y 后 · **P1-4z**）
+## 7. 立即可执行的前 5 步（P1-4z 后 · **P1-4aa**）
 
-1. **P1-4z**：清 `syx-lsp` 注释族（config 已清）。  
+1. **P1-4aa**：清 `syx-host-plugin` 注释族（lsp 已清）。  
 2. **P1-6**：整数溢出 ADR + 三后端一致。  
 3. （可选）P2-4 大文档拆分。  
 4. （可选）P2-6 CHANGELOG「已知回归」小节。  
@@ -188,7 +188,7 @@ flowchart TD
 
 | 既有 C-* 表述 | 本路线图立场 |
 |---------------|--------------|
-| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P1-4z**（P1-4e…y/P2-2/M3 已 `[x]`；≠ 语言 GA） |
+| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P1-4aa**（P1-4e…z/P2-2/M3 已 `[x]`；≠ 语言 GA） |
 | C-0 sink `[x]` | 保留工程价值，但对泛型/闭包/协议有误报 → P0-3 修正；新 sink 须正向用例 |
 | C-3 薄 floor `[x]` | floor 正确拦了部分坏 MIR，但无正向语料 → P0-1 + P1-1「语料零 floor 误报」 |
 | C-9 证据链 `[x]` | 已落地；详章并入现 `03`；不回灌公开 meta |
