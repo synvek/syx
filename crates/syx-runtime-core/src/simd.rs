@@ -4,7 +4,7 @@ use crate::Value;
 
 pub fn simd_from_array(lanes: u8, element: NumericKind, items: &[Value]) -> Option<Value> {
     let mut element = resolve_alias(element);
-    // Phase 117: SIMD8 guest pilot packs as i16x8 (wasm simd128 width).
+    // SIMD8 guest pilot packs as i16x8 (wasm simd128 width).
     if lanes == 8 {
         element = NumericKind::I16;
     }
@@ -14,7 +14,7 @@ pub fn simd_from_array(lanes: u8, element: NumericKind, items: &[Value]) -> Opti
     if bit_width(element) > 64 {
         return None;
     }
-    // Phase 111/113: `f32x4` + `f64x2` pilots; other float widths remain unsupported.
+    // `f32x4` + `f64x2` pilots; other float widths remain unsupported.
     if is_float(element)
         && !(element == NumericKind::F32 || (element == NumericKind::F64 && lanes == 2))
     {
@@ -223,17 +223,17 @@ pub fn simd_max(a: &Value, b: &Value) -> Option<Value> {
     lanewise_cmp(a, b, |av, bv| if av > bv { av } else { bv })
 }
 
-/// Phase 130: unsigned lane-wise min (i8x16.min_u semantics regardless of element signedness).
+/// Unsigned lane-wise min (i8x16.min_u semantics regardless of element signedness).
 pub fn simd_umin(a: &Value, b: &Value) -> Option<Value> {
     lanewise_ucmp(a, b, |av, bv| if av < bv { av } else { bv })
 }
 
-/// Phase 130: unsigned lane-wise max (i8x16.max_u semantics regardless of element signedness).
+/// Unsigned lane-wise max (i8x16.max_u semantics regardless of element signedness).
 pub fn simd_umax(a: &Value, b: &Value) -> Option<Value> {
     lanewise_ucmp(a, b, |av, bv| if av > bv { av } else { bv })
 }
 
-/// Phase 131: signed lane-wise abs (`i8x16.abs`; INT_MIN stays INT_MIN).
+/// Signed lane-wise abs (`i8x16.abs`; INT_MIN stays INT_MIN).
 pub fn simd_abs(v: &Value) -> Option<Value> {
     let Value::Simd {
         lanes,
@@ -264,7 +264,7 @@ pub fn simd_abs(v: &Value) -> Option<Value> {
     })
 }
 
-/// Phase 132: signed lane-wise neg (`i8x16.neg`; INT_MIN wraps).
+/// Signed lane-wise neg (`i8x16.neg`; INT_MIN wraps).
 pub fn simd_neg(v: &Value) -> Option<Value> {
     let Value::Simd {
         lanes,
@@ -295,7 +295,7 @@ pub fn simd_neg(v: &Value) -> Option<Value> {
     })
 }
 
-/// Phase 130: unsigned lane compare helper for `umin`/`umax` (always read as unsigned).
+/// Unsigned lane compare helper for `umin`/`umax` (always read as unsigned).
 fn lanewise_ucmp(a: &Value, b: &Value, pick: fn(u128, u128) -> u128) -> Option<Value> {
     let Value::Simd {
         lanes: la,
@@ -504,17 +504,17 @@ pub fn simd_gt(a: &Value, b: &Value) -> Option<Value> {
     })
 }
 
-/// Phase 127: lane-wise signed saturating add (`i8x16.add_sat_s` guest pilot).
+/// Lane-wise signed saturating add (`i8x16.add_sat_s` guest pilot).
 pub fn simd_add_sat(a: &Value, b: &Value) -> Option<Value> {
     lanewise_signed_sat_binop(a, b, |av, bv| av.saturating_add(bv))
 }
 
-/// Phase 127: lane-wise signed saturating sub (`i8x16.sub_sat_s` guest pilot).
+/// Lane-wise signed saturating sub (`i8x16.sub_sat_s` guest pilot).
 pub fn simd_sub_sat(a: &Value, b: &Value) -> Option<Value> {
     lanewise_signed_sat_binop(a, b, |av, bv| av.saturating_sub(bv))
 }
 
-/// Phase 128: fixed-mode `i8x16` shuffle MVP (`i8x16.shuffle` guest pilot).
+/// Fixed-mode `i8x16` shuffle MVP (`i8x16.shuffle` guest pilot).
 /// mode 0 = reverse, mode 1 = swap pairs, else identity.
 pub fn simd_shuffle_i8(v: &Value, mode: i32) -> Option<Value> {
     let Value::Simd {
@@ -688,12 +688,12 @@ pub fn simd_ge(a: &Value, b: &Value) -> Option<Value> {
     })
 }
 
-/// Phase 136: unsigned rounding average (`i8x16.avgr_u`: `(a + b + 1) / 2` per lane).
+/// Unsigned rounding average (`i8x16.avgr_u`: `(a + b + 1) / 2` per lane).
 pub fn simd_avgr_u(a: &Value, b: &Value) -> Option<Value> {
     lanewise_ucmp(a, b, |av, bv| av.wrapping_add(bv).wrapping_add(1) / 2)
 }
 
-/// Phase 137: lane-wise population count (`i8x16.popcnt`).
+/// Lane-wise population count (`i8x16.popcnt`).
 pub fn simd_popcnt(v: &Value) -> Option<Value> {
     let Value::Simd {
         lanes,
@@ -719,7 +719,7 @@ pub fn simd_popcnt(v: &Value) -> Option<Value> {
     })
 }
 
-/// Phase 138: MSB bitmask (`i8x16.bitmask`) — returns lane MSBs as u16 mask.
+/// MSB bitmask (`i8x16.bitmask`) — returns lane MSBs as u16 mask.
 pub fn simd_bitmask(v: &Value) -> Option<Value> {
     let Value::Simd {
         lanes,
@@ -744,7 +744,7 @@ pub fn simd_bitmask(v: &Value) -> Option<Value> {
     Some(Value::I32(mask as i32))
 }
 
-/// Phase 139: `i8x16.all_true` — true when every lane is non-zero.
+/// `i8x16.all_true` — true when every lane is non-zero.
 pub fn simd_all_true(v: &Value) -> Option<Value> {
     let Value::Simd {
         lanes,
@@ -768,7 +768,7 @@ pub fn simd_all_true(v: &Value) -> Option<Value> {
     Some(Value::Bool(true))
 }
 
-/// Phase 139: `v128.any_true` on i8x16 — true when any lane is non-zero.
+/// `v128.any_true` on i8x16 — true when any lane is non-zero.
 pub fn simd_any_true(v: &Value) -> Option<Value> {
     let Value::Simd {
         lanes,
@@ -951,7 +951,7 @@ pub fn simd_store_to_array(array: &mut Value, offset: usize, simd: &Value) -> Op
     else {
         return None;
     };
-    // Phase 129: ArrayBuild often yields HeapSlot; match loadFromArray resolve path.
+    // ArrayBuild often yields HeapSlot; match loadFromArray resolve path.
     let array_outer = array.clone();
     let mut resolved = match &array_outer {
         Value::HeapSlot { .. } => Value::resolve_heap_slot(&array_outer),
@@ -1106,7 +1106,7 @@ fn write_float_lane(element: NumericKind, bits: &mut [u8; 64], lane: u8, value: 
     write_unsigned_lane(element, bits, lane, raw as u128)
 }
 
-/// Phase 125: extract one signed lane from a SIMD vector as platform Int.
+/// Extract one signed lane from a SIMD vector as platform Int.
 pub fn simd_extract_lane(v: &Value, lane: i32) -> Option<Value> {
     let Value::Simd {
         lanes,
@@ -1129,7 +1129,7 @@ pub fn simd_extract_lane(v: &Value, lane: i32) -> Option<Value> {
     Some(super::numeric::platform_int_value(n as i64))
 }
 
-/// Phase 125: replace one lane in a SIMD vector (scalar widened/truncated to lane width).
+/// Replace one lane in a SIMD vector (scalar widened/truncated to lane width).
 pub fn simd_replace_lane(v: &Value, lane: i32, scalar: &Value) -> Option<Value> {
     let Value::Simd {
         lanes,

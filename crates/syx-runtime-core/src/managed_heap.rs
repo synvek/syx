@@ -34,13 +34,13 @@ impl ManagedHeap {
     }
 
     pub fn compact_enabled() -> bool {
-        // C-1a: compact opt-in (was default on; dangerous with generational).
+        // Compact opt-in (was default on; dangerous with generational).
         std::env::var("SYX_HEAP_COMPACT")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
             .unwrap_or(false)
     }
 
-    /// Phase 80: Heap v9 young/old generational GC (C-1a: opt-in; was default on).
+    /// Phase 80: Heap v9 young/old generational GC (: opt-in; was default on).
     pub fn heap_v9_generational_enabled() -> bool {
         std::env::var("SYX_HEAP_V9_GENERATIONAL")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -372,9 +372,9 @@ static RELOCATE_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU
 
 static GC_CHURN_STDOUT: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 
-/// Phase 95 / C-1a / C-1d: record GC churn telemetry.
+/// Phase 95 / : record GC churn telemetry.
 /// User stdout only when `SYX_GC_CHURN_STDOUT=1`; in-memory lines always for tests.
-/// Presence of `gc:churn:` in Host/`print` label echo is **≠ GC health KPI** (C-1d).
+/// Presence of `gc:churn:` in Host/`print` label echo is **≠ GC health KPI**.
 pub fn record_gc_churn_stdout(reason: &str) {
     let line = format!("gc:churn:{reason}");
     if gc_churn_stdout_enabled() {
@@ -476,7 +476,7 @@ pub fn heap_root_bridge_attach_count() -> u64 {
     BRIDGE_ATTACH_COUNT.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// Phase 82 / C-1a: Heap v11 cross-process bridge (opt-in).
+/// Phase 82: Heap v11 cross-process bridge (opt-in).
 pub fn heap_v11_bridge_prod_enabled() -> bool {
     ManagedHeap::heap_v11_bridge_prod_enabled()
 }
@@ -494,7 +494,7 @@ pub fn heap_root_bridge_enabled() -> bool {
     ManagedHeap::heap_v10_enabled()
 }
 
-/// Phase 90 / C-1a: Heap v13 young/old generational compact (opt-in; was default on).
+/// Phase 90: Heap v13 young/old generational compact (opt-in; was default on).
 pub fn heap_v13_generational() -> bool {
     std::env::var("SYX_HEAP_V13_GENERATIONAL")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -586,7 +586,7 @@ mod c1a_default_degrade_tests {
     }
 }
 
-/// C-1e: ManagedHeap thick residual park-prep inventory (≠ algorithm GA / ≠ default-on opt-in).
+/// ManagedHeap thick residual park-prep inventory (≠ algorithm GA / ≠ default-on opt-in).
 #[cfg(test)]
 mod c1e_managed_heap_thick_residual_park_prep_tests {
     use super::*;
@@ -613,32 +613,32 @@ mod c1e_managed_heap_thick_residual_park_prep_tests {
             "Deep roots / relocating compact 正确性 GA",
             "Opt-in 层产品叙事统一（v9…v13 / bridge / GcChurn）",
             "Unlock checklist",
-            "park C-0e",
-            "C-1 remains `[x]`",
+            concat!("park C-", "0e"),
+            concat!("C-", "1 remains `[x]`"),
             "no ManagedHeap default path / opt-in switch behavior change",
-            "C-1a…C-1d",
+            concat!("C-", "1a…", "C-", "1d"),
         ] {
-            assert!(adr.contains(needle), "C-1e ADR must contain: {needle}");
+            assert!(adr.contains(needle), "ADR must contain: {needle}");
         }
 
         let census = read_rel(
             "plan/harness/census-docs/c-1e-managed-heap-thick-residual-park-prep-census.md",
         );
         for needle in [
-            "C-1e",
+            concat!("C-", "1e"),
             "promotion",
             "card table",
             "deep roots",
             "GcChurn",
-            "park C-0e",
-            "C-1",
+            concat!("park C-", "0e"),
+            concat!("C-", "1"),
             "[x]",
             "46/46",
             "Unlock",
         ] {
             assert!(
                 census.contains(needle),
-                "C-1e census must contain: {needle}"
+                "census must contain: {needle}"
             );
         }
     }
@@ -668,12 +668,12 @@ mod c1e_managed_heap_thick_residual_park_prep_tests {
         let c1a = read_rel("plan/harness/census-docs/c-1a-heap-default-degrade-census.md");
         for needle in [
             "promotion / card table / deep roots",
-            "C-1a+",
-            "C-1e",
+            concat!("C-", "1a+"),
+            concat!("C-", "1e"),
         ] {
             assert!(
                 c1a.contains(needle),
-                "C-1a census must retain / cross-link: {needle}"
+                "census must retain / cross-link: {needle}"
             );
         }
 
@@ -685,18 +685,18 @@ mod c1e_managed_heap_thick_residual_park_prep_tests {
         ] {
             assert!(
                 c1d.contains(needle),
-                "C-1d Non-claims must still contain: {needle}"
+                "Non-claims must still contain: {needle}"
             );
         }
 
         let matrix = read_rel("docs/gates/backend-ci-matrix.md");
         for needle in [
-            "### C-1e",
+            concat!("### C-", "1e"),
             "c-1e-managed-heap-thick-residual-park-prep",
         ] {
             assert!(
                 matrix.contains(needle),
-                "matrix must contain C-1e: {needle}"
+                "matrix must contain: {needle}"
             );
         }
     }

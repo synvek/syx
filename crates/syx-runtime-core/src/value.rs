@@ -59,7 +59,7 @@ pub enum Value {
         bits: [u8; 64],
     },
     Bool(bool),
-    /// Phase 139 L5: distinct Unicode scalar Character (single grapheme cluster).
+    /// L5: distinct Unicode scalar Character (single grapheme cluster).
     Character(String),
     Str(String),
     Nil,
@@ -80,7 +80,7 @@ pub enum Value {
         idx: usize,
         kind: HeapSlotKind,
     },
-    /// Phase 103: weak class handle — does not bump SharedCell Arc or keep it alive.
+    /// Weak class handle — does not bump SharedCell Arc or keep it alive.
     WeakRef(WeakCell),
     /// Legacy `&mut` borrow wrapper (non-class paths).
     MutRefCell(SharedCell),
@@ -131,7 +131,7 @@ impl Value {
         }
     }
 
-    /// Phase 103: create a weak handle from a class `ObjectRef` without retaining.
+    /// Create a weak handle from a class `ObjectRef` without retaining.
     /// Accepts bare `ObjectRef` or `MutRefCell` / heap wrappers (via `dispatch_receiver_for_method`).
     pub fn weak_from_object_ref(v: &Value) -> Value {
         let resolved = Self::dispatch_receiver_for_method(v.clone());
@@ -141,7 +141,7 @@ impl Value {
         }
     }
 
-    /// Phase 103 / C-1b: upgrade weak to a strong `ObjectRef`, or `Nil` when dead.
+    /// Upgrade weak to a strong `ObjectRef`, or `Nil` when dead.
     /// Reuses the upgraded Arc so `object_ref_identity` / `class_instance_identity`
     /// stay canonical with the source (≠ `object_ref_from_map` clone → new Arc).
     pub fn weak_load(v: &Value) -> Value {
@@ -163,7 +163,7 @@ impl Value {
         }
     }
 
-    /// Phase 103: true when weak still points at a live (not deinited) object.
+    /// True when weak still points at a live (not deinited) object.
     pub fn weak_is_alive(v: &Value) -> bool {
         match v {
             Value::WeakRef(WeakCell(w)) => w.upgrade().is_some_and(|arc| {
@@ -716,7 +716,7 @@ impl Value {
                 mutable,
                 deiniting,
             } => {
-                // C-1c: immutable ObjectRef refuses field writes (no insert; return
+                // Immutable ObjectRef refuses field writes (no insert; return
                 // same handle). Mutable path keeps shared-map mutation for DI /
                 // call-site unwrap; do not force mutable:true on success.
                 if !mutable {
@@ -814,7 +814,7 @@ mod runtime_type_display_tests {
 }
 
 #[cfg(test)]
-mod phase125_mutref_field_tests {
+mod mutref_field_tests {
     use super::*;
     use std::collections::HashMap;
 
@@ -858,17 +858,17 @@ mod c1c_immutable_write_tests {
         assert_eq!(
             object_ref_mutable(&returned),
             Some(false),
-            "C-1c: refuse must keep mutable=false (not Nil, not force true)"
+            "refuse must keep mutable=false (not Nil, not force true)"
         );
         assert_eq!(
             Value::object_ref_identity(&returned),
             Value::object_ref_identity(&o),
-            "C-1c: refuse returns same SharedCell handle"
+            "refuse returns same SharedCell handle"
         );
         assert_eq!(
             o.mut_ref_cell_get_field("n"),
             Value::I64(1),
-            "C-1c: field must stay unchanged"
+            "field must stay unchanged"
         );
     }
 
@@ -885,7 +885,7 @@ mod c1c_immutable_write_tests {
         assert_eq!(
             o.mut_ref_cell_get_field("n"),
             Value::I64(7),
-            "C-1c: weak_load handle must not mutate source map"
+            "weak_load handle must not mutate source map"
         );
     }
 
@@ -915,7 +915,7 @@ mod weak_ref_tests {
         assert!(!Value::weak_is_alive(&w), "dead after drop");
         assert!(
             matches!(Value::weak_load(&w), Value::Nil),
-            "C-1b: weak_load is Nil after strong drop"
+            "weak_load is Nil after strong drop"
         );
     }
 
@@ -927,12 +927,12 @@ mod weak_ref_tests {
         assert_eq!(
             Value::object_ref_identity(&loaded),
             Value::object_ref_identity(&o),
-            "C-1b: weak_load must reuse SharedCell Arc"
+            "weak_load must reuse SharedCell Arc"
         );
         assert_eq!(
             Value::class_instance_identity(&loaded),
             Value::class_instance_identity(&o),
-            "C-1b: class_instance_identity must match source"
+            "class_instance_identity must match source"
         );
     }
 
@@ -944,11 +944,11 @@ mod weak_ref_tests {
         Value::mark_object_weak_dead(&o);
         assert!(
             !Value::weak_is_alive(&w),
-            "C-1b: marked dead ⇒ !weak_is_alive (Arc may linger)"
+            "marked dead ⇒ !weak_is_alive (Arc may linger)"
         );
         assert!(
             matches!(Value::weak_load(&w), Value::Nil),
-            "C-1b: weak_load is Nil after mark_object_weak_dead"
+            "weak_load is Nil after mark_object_weak_dead"
         );
         // strong still held — identity nail only applies while live
         let _keep = o;
@@ -967,7 +967,7 @@ mod weak_ref_tests {
         assert!(!Value::weak_is_alive(&w), "dead after MutRefCell drop");
         assert!(
             matches!(Value::weak_load(&w), Value::Nil),
-            "C-1b: weak_load Nil after MutRefCell drop"
+            "weak_load Nil after MutRefCell drop"
         );
     }
 }

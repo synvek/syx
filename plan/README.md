@@ -1,6 +1,6 @@
 # plan/ — SYX 规划与状态 SSOT
 
-> **入口：** 恢复期 **P0–P3** · **M3 `[x]`** · **P1-4n** · **默认下一 = P1-4o** · **≠ 语言 GA** · `0.4.3` · 语料见 [`01` §3](01-project-status.md)。  
+> **入口：** 恢复期 **P0–P3** · **M3 `[x]`** · **P1-4o** · **默认下一 = P1-4p** · **≠ 语言 GA** · `0.4.3` · 语料见 [`01` §3](01-project-status.md)。  
 > **plan-001：** 窗账本迁私有 `ledger/` — [`plan-001-cleanup.md`](plan-001-cleanup.md) · [`docs/dual-repo.md`](../docs/dual-repo.md)。  
 > **读法：** 用户文档在 `docs/` / `books/`；本目录为维护者状态 + backlog。
 
