@@ -62,6 +62,8 @@ syx-stdlib = { path = "crates/syx-stdlib" }
 syx-driver = { path = "crates/syx-driver" }
 syx-farm = { path = "crates/syx-farm" }
 syx-capabilities = { path = "crates/syx-capabilities" }
+syx-embedded-std = { path = "crates/syx-embedded-std" }
+syx-cache-fingerprint = { path = "crates/syx-cache-fingerprint" }
 syx-pkg = { path = "crates/syx-pkg" }
 syx-async = { path = "crates/syx-async", default-features = true }
 syx-mir = { path = "crates/syx-mir" }

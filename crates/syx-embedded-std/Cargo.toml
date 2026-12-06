@@ -1,0 +1,12 @@
+[package]
+name = "syx-embedded-std"
+description = "SYX embedded core/stdlib prelude sources (include_str surfaces)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+syx-stdlib = { workspace = true }
+syx-config = { workspace = true }

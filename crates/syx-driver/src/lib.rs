@@ -28,9 +28,9 @@ pub use syx_capabilities::{
     capabilities, hosted_capabilities, marketing_capabilities, website_capabilities,
 };
 mod host_rt_stubs;
-pub mod lang_surface_v1;
+pub use syx_cache_fingerprint::lang_surface_v1;
 
-pub mod embedded_std;
+pub use syx_embedded_std as embedded_std;
 
 pub use build_syx::{
     farm_lease_expired, farm_lease_reset, farm_queue_last_hit, farm_worker_dequeue,

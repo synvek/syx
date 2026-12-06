@@ -1,0 +1,19 @@
+[package]
+name = "syx-cache-fingerprint"
+description = "SYX compile-cache invalidation digests and module hashes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+sha2 = { workspace = true }
+syx-embedded-std = { workspace = true }
+syx-stdlib = { workspace = true }
+syx-mir = { workspace = true }
+syx-config = { workspace = true }
+syx-farm = { workspace = true }
+
+[build-dependencies]
+sha2 = { workspace = true }

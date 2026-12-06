@@ -7451,6 +7451,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "syx-cache-fingerprint"
+version = "0.4.3"
+dependencies = [
+ "sha2",
+ "syx-config",
+ "syx-embedded-std",
+ "syx-farm",
+ "syx-mir",
+ "syx-stdlib",
+]
+
+[[package]]
 name = "syx-capabilities"
 version = "0.4.3"
 dependencies = [
@@ -7593,6 +7605,7 @@ dependencies = [
  "smol_str 0.3.6",
  "syx-ast",
  "syx-async",
+ "syx-cache-fingerprint",
  "syx-capabilities",
  "syx-codegen",
  "syx-compiler-wasm",
@@ -7602,6 +7615,7 @@ dependencies = [
  "syx-debug",
  "syx-diagnostics",
  "syx-doc",
+ "syx-embedded-std",
  "syx-farm",
  "syx-fmt",
  "syx-frontend",
@@ -7628,6 +7642,14 @@ dependencies = [
  "tempfile",
  "toml 0.8.2",
  "wasmparser 0.219.2",
+]
+
+[[package]]
+name = "syx-embedded-std"
+version = "0.4.3"
+dependencies = [
+ "syx-config",
+ "syx-stdlib",
 ]
 
 [[package]]

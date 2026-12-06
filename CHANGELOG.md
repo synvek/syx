@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P1-3c): extract `embedded_std` → `syx-embedded-std`; `cache_fingerprint` + `lang_surface_v1` → `syx-cache-fingerprint` (driver thin adapters + `pub use`); bake via fingerprint `build.rs`; driver `src` **14,780** (&lt;15k); **P1-3 `[~]`** (still owe `#![allow]`/clippy); next **P2-3**; ≠ M3
 - chore (P1-3b): farm TCP/remote → `syx-farm`; disk incremental cache stays in driver `compile_cache`; new `syx-capabilities` (report + marketing/website/hosted); driver `pub use` keeps API; driver `src` **17,565** / farm **7,074** / capabilities **561**; **P1-3 `[~]`**; next **P1-3c**; ≠ M3
 - chore (P1-3a): extract `farm_lease_auth` → `crates/syx-farm`; driver `pub use` keeps API; driver `src` **18,465** / farm **6,728**; raft OS-child failover harness hardened; **P1-3 `[~]`**; next **P1-3b**; ≠ M3
 - chore (P1-5): soft-fail registry; migrate `book-doctest`/`browser-e2e`/`gui-xvfb` → nightly; default PR job soft **5**; **P1-5 `[x]`**; ≠ M3 (driver &lt;15k still open)

@@ -14,7 +14,7 @@ Merges former import names (destructive; no aliases):
 python3 scripts/gen_system_mod.py
 ```
 
-Keep `crates/syx-driver/src/embedded_std.rs` `SYSTEM_SOURCE` file list in sync. Users should `import System` — domain dirs are not a supported public import surface (todo-005 F3 honesty; trees not deleted this window).
+Keep `crates/syx-embedded-std` `SYSTEM_SOURCE` / IMPORTABLE file list in sync. Users should `import System` — domain dirs are not a supported public import surface (todo-005 F3 honesty; trees not deleted this window).
 
 Runtime/workspace load prepends `packages/internal/system_host.sy` (SA-4-04a); `__syx_*` stay internal.
 

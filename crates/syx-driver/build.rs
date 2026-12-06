@@ -1119,7 +1119,8 @@ fn emit_cache_version_tag_env(root: &Path) {
     let mut hasher = Sha256::new();
     hasher.update(b"syx-cache-bake-v1:");
     for rel in [
-        "crates/syx-driver/src/cache_fingerprint.rs",
+        "crates/syx-cache-fingerprint/src/lib.rs",
+        "crates/syx-cache-fingerprint/src/lang_surface_v1.rs",
         "crates/syx-stdlib/src/registry.rs",
     ] {
         let path = root.join(rel);

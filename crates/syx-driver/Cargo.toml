@@ -37,6 +37,8 @@ syx-doc = { workspace = true }
 syx-pkg = { workspace = true }
 syx-farm = { workspace = true }
 syx-capabilities = { workspace = true }
+syx-embedded-std = { workspace = true }
+syx-cache-fingerprint = { workspace = true }
 syx-config = { workspace = true }
 syx-macro = { workspace = true }
 syx-host-plugin = { workspace = true, features = ["p-faer"] }

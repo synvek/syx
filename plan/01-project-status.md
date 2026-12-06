@@ -4,12 +4,12 @@
 > **活 backlog：** [`02-improvement-roadmap.md`](02-improvement-roadmap.md)（**可用性恢复期 · P0–P3**）  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **系统分析（本轮 SSOT 输入）：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **P1-3b**（farm TCP → `syx-farm`；`syx-capabilities` 页；driver `src` **17,565**）；P1-3 **`[~]`**；**默认下一 = P1-3c**；**不**勾 M3 / 全量 P1-3。
+> **最近更新：** 2026-12-06 · **P1-3c**（`syx-embedded-std` + `syx-cache-fingerprint`；driver `src` **14,780** &lt;15k）；P1-3 **`[~]`**（仍欠 allow/clippy）；**默认下一 = P2-3**；**不**勾 M3 / 全量 P1-3。
 
 ## 1. 一句话现状
 
-**SYX 0.4.3 已达 M1 + M2；P1-5 soft 半门槛已关；P1-3a/b farm+pages 离仓：** tutorial **33/33**，corpus 全绿；`syx-farm`（lease+TCP）· `syx-capabilities`（report+三页）；driver `src` **17,565**（仍 &gt;15k）。  
-综合成熟度约 **3.0/5**。**不**宣称 M3。默认下一 = **P1-3c**（继续减体积）。
+**SYX 0.4.3 已达 M1 + M2；P1-5 soft 半门槛已关；P1-3a/b/c 结构迁出：** tutorial **33/33**，corpus 全绿；`syx-farm` · `syx-capabilities` · `syx-embedded-std` · `syx-cache-fingerprint`；driver `src` **14,780**（LOC 半门槛已过）。  
+综合成熟度约 **3.0/5**。**不**宣称 M3（仍欠 P2-3 版本一致 + P1-3 去 `#![allow]`/clippy）。默认下一 = **P2-3**。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -46,7 +46,8 @@
 | 冷启动 `hello.sy` | **~0.08 s** | 不回退 |
 | wasm 行为套件 | **46 / 46** | 不破 |
 | browser failed | **0** | 不破 |
-| CI soft（job 级 `continue-on-error: true` @ ci.yml） | **5**（P1-5 `[x]`；+1 nested step；口径见 [`ci-soft-fail-registry`](../docs/gates/ci-soft-fail-registry.md)） | 维持 ≤5；M3 另欠 driver &lt;15k |
+| CI soft（job 级 `continue-on-error: true` @ ci.yml） | **5**（P1-5 `[x]`；+1 nested step；口径见 [`ci-soft-fail-registry`](../docs/gates/ci-soft-fail-registry.md)） | 维持 ≤5；M3 另欠 P2-3 版本一致 + P1-3 收口 |
+| `syx-driver` `src` LOC | **14,780**（P1-3c；&lt;15k） | 维持 &lt;15k；≠ 勾全量 P1-3 / M3 |
 | `syx-mir` floor 文件 | **18**（~4.5k LOC；P1-1 `[x]`） | 维持 ≤5k；薄测守门 |
 | `syx-semantic` `#[test]` | **443**（P1-2 `[x]`） | 维持 ≥300；每发出码 ≥1 正 1 负 |
 | 用户诊断内部编号 | **无**（P1-4 用户可见 `[x]`；lint 钉） | 全量注释/`phase` 盐 → 0（余量） |
@@ -84,10 +85,10 @@
 | JIT | 1.5 | 非生产默认；扩面冻结 |
 | stdlib / HostFn | **2.6** / 2.2 | D10 后空 import 默认可跑 |
 | package / security | **2.7** | 默认沙箱 + 用户调用点 S024 |
-| CI / docs / release | **2.9** | 语料闸门 required + M1/M2；P1-5 soft≤5；P1-3a/b farm+pages 离仓；仍欠 &lt;15k / M3 |
+| CI / docs / release | **2.9** | 语料闸门 required + M1/M2；P1-5 soft≤5；driver &lt;15k；仍欠 P2-3 / M3 |
 | LSP / DX | 3.5 | 编辑器面仍强 |
 
-**综合：约 3.0/5 — 研究型 beta；M1 + M2 + P1-5 已达；P1-3 `[~]`（lease+tcp+pages）；下一刀 P1-3c。**  
+**综合：约 3.0/5 — 研究型 beta；M1 + M2 + P1-5 已达；P1-3 `[~]`（LOC&lt;15k；欠 allow/clippy）；下一刀 P2-3。**  
 不宣称 M3 / 语言 GA。
 
 ## 6. 开放债（对接 `02`）
@@ -102,13 +103,13 @@
 6. **P0d** tutorial 余债 — **`[x]`**  
 7. **P0e** examples → M1 — **`[x]`**
 
-### P1 — 结构收敛（默认下一 = P1-3c）
+### P1 — 结构收敛（LOC 半门槛已过；默认下一 = P2-3）
 
 1. **P1-1** 单一 MIR verifier — **`[x]`（P1-1c）**  
 2. **P1-2** `syx-semantic` 测 ≥ 300 — **`[x]`（443；每发出码正负成对）**  
 3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；全量注释/`phase` 盐余量）  
 4. **P1-5** CI soft 治理 — **`[x]`**（登记册；PR job soft **5**；book/browser-e2e/gui → nightly）  
-5. **P1-3** 拆 `syx-driver` — **`[~]`**（P1-3a/b：lease+TCP → `syx-farm`；pages → `syx-capabilities`；driver **17,565**；**默认下一 = P1-3c**；≠ 全量 / M3）  
+5. **P1-3** 拆 `syx-driver` — **`[~]`**（P1-3a/b/c：farm+pages+embedded_std+fingerprint；driver **14,780**；仍欠去 `#![allow]`/clippy；≠ 全量 / M3）  
 6. P1-6 — `[ ]`
 
 ### P2 / P3

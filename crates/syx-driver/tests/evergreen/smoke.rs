@@ -41,7 +41,8 @@ fn architecture_decisions_exists() {
 fn cache_v91() {
     // Cache tag + heap digest live in peeled modules (not hub lib.rs).
     let fp = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/cache_fingerprint.rs"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../syx-cache-fingerprint/src/lib.rs"),
     )
     .unwrap();
     let lib = std::fs::read_to_string(
