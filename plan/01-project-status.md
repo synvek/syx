@@ -1,13 +1,13 @@
 # SYX 项目整体状态
 
-> **最近更新：** 2026-12-06 · **P1-6 `[x]` scoped**（wrap ADR） · **P1-4 `[~]`** · **默认下一 = P2-4** · **≠ 语言 GA**。  
+> **最近更新：** 2026-12-06 · **P2-4 `[x]`**（大文档拆分） · **P1-4 `[~]`** · **默认下一 = P2-6** · **≠ 语言 GA**。  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
 > **维护：** 语料/成熟度变 → 改 §3 并附 `verify_corpus.sh` 摘要。
 
 ## 1. 一句话现状
 
 **SYX 0.4.3 已达 M1 + M2 + M3：** tutorial **33/33** · examples 闸门内 **45/45** · corpus `passed=78` / `corpus_gate_ok=1`；driver `src` **14,747**；soft≤5；版本 SSOT **0.4.3**。  
-综合成熟度约 **3.1/5**（以 §3 语料/硬 KPI 为据）。**不**宣称语言 GA。**P1-6 `[x]` scoped**（默认 wrap；≠ trap/`&+`/R011）；**P1-4 `[~]`**（driver/pkg tests residual）；默认下一 = **P2-4**。
+综合成熟度约 **3.1/5**（以 §3 语料/硬 KPI 为据）。**不**宣称语言 GA。**P2-4 `[x]`**（status ≤300 + ADR ledger → archive）；**P1-4 `[~]`**（driver/pkg tests residual）；默认下一 = **P2-6**。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -17,8 +17,8 @@
 |----|-----|
 | Crate / workspace | **0.4.3**（Cargo `[workspace.package].version` = 公开 SSOT） |
 | 对外 semver | **0.4.3**（P2-3：横幅/capability/CI 闸门对齐；历史 CHANGELOG 小节除外） |
-| 程序轨道 | 可信度 / SA / R / U / **收敛期 C-*** 账面已退出或冻结；**可用性恢复期（P0–P3）** — **P0/M1 + P1 结构主轴 + M3 + P2-1/2/3 + P1-4e…ai 生产侧 + P1-6 scoped 已验收**；默认下一 = **P2-4** |
-| 架构 SSOT | [`docs/adr/architecture-decisions.md`](../docs/adr/architecture-decisions.md) · [`docs/adr/current.md`](../docs/adr/current.md) |
+| 程序轨道 | 可信度 / SA / R / U / **收敛期 C-*** 账面已退出或冻结；**可用性恢复期（P0–P3）** — **P0/M1 + P1 结构主轴 + M3 + P2-1/2/3/4 + P1-4e…ai 生产侧 + P1-6 scoped 已验收**；默认下一 = **P2-6** |
+| 架构 SSOT | [`docs/adr/current.md`](../docs/adr/current.md)（现行）；历史 stub [`architecture-decisions.md`](../docs/adr/architecture-decisions.md) → [`plan/archive/architecture-decisions-historical-ledger.md`](archive/architecture-decisions-historical-ledger.md) |
 | 语言面 SSOT | [`docs/adr/language-book-ssot.md`](../docs/adr/language-book-ssot.md) + `books/language-guide` |
 | 标准库机器清单 | [`packages/internal/manifest.json`](../packages/internal/manifest.json) |
 
@@ -88,7 +88,7 @@
 | CI / docs / release | **3.2** | soft **5** · LOC **14,747** · 版本 **0.4.3** · 语料 `passed=78`；**M3 `[x]`** |
 | LSP / DX | 3.5 | 编辑器面仍强；非语料闸门指标 |
 
-**综合：约 3.1/5 — 研究型 beta；M1 + M2 + M3 已达（以 §3 语料为准）；P1-6 wrap `[x]` scoped；下一刀 P2-4；P1-4 tests residual 仍 `[~]`。**  
+**综合：约 3.1/5 — 研究型 beta；M1 + M2 + M3 已达（以 §3 语料为准）；P2-4 大文档拆分 `[x]`；下一刀 P2-6；P1-4 tests residual 仍 `[~]`。**  
 不宣称语言 GA。
 
 ## 6. 开放债（对接 `02`）
@@ -112,9 +112,9 @@
 5. **P1-3** 拆 `syx-driver` — **`[x]`**（P1-3a/b/c/d；driver **14,747**）  
 6. **P1-6** 整数溢出 — **`[x]` scoped**（默认 wrap / S1-07；≠ trap/`&+`/R011）
 
-### P2 / P3（默认下一 = P2-4）
+### P2 / P3（默认下一 = P2-6）
 
-**P2-1/2/3 `[x]`**。默认下一 = **P2-4**；P2-5/6 / P3 / M4 可择机；P1-4 生产侧注释/`phase` 盐已清；driver/pkg tests residual 仍 park（P1-4 `[~]`）。
+**P2-1/2/3/4 `[x]`**。默认下一 = **P2-6**（CHANGELOG「已知回归」）；P2-5 / P3 / M4 可择机；P1-4 生产侧注释/`phase` 盐已清；driver/pkg tests residual 仍 park（P1-4 `[~]`）。
 
 ## 7. 文档边界
 

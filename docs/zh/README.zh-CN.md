@@ -8,7 +8,7 @@
 
 > **当前版本：** SYX **0.4.3** · cache `syx-cache-v1` · audit driver ≥3600 / LSP ≥1700 · 许可证 [Apache-2.0](../../LICENSE)  
 > **原生 AOT：** LLVM sole · **实现状态 SSOT：** [books/shared/implementation-status.md](../../books/shared/implementation-status.md)  
-> **现行 ADR：** [adr/current.md](../adr/current.md) · 历史账本：[adr/architecture-decisions.md](../adr/architecture-decisions.md)
+> **现行 ADR：** [adr/current.md](../adr/current.md) · 历史 stub：[adr/architecture-decisions.md](../adr/architecture-decisions.md) → [`plan/archive/architecture-decisions-historical-ledger.md`](../../plan/archive/architecture-decisions-historical-ledger.md)
 
 ## 文档地图
 
@@ -44,7 +44,7 @@
 | [syxbc-text-v1.md](../syxbc-text-v1.md) | SYXBC 文本格式 |
 | [wasm_native_opcode_matrix.md](../wasm_native_opcode_matrix.md) | WASM/native opcode 矩阵 |
 | [capability-manifest-v0.md](../capability-manifest-v0.md) · [ir-capability-manifest-v0.md](../ir-capability-manifest-v0.md) · [capability-sandbox-policy-v0.md](../capability-sandbox-policy-v0.md) | capability |
-| [adr/README.md](../adr/README.md) | 架构决议入口（仅 `architecture-decisions.md`） |
+| [adr/README.md](../adr/README.md) | 架构决议入口（`current.md` 现行；`architecture-decisions.md` stub） |
 | [differential/](../differential/) | oracle / differential 说明 |
 | [test-buckets.md](../test-buckets.md) | 测试分桶 |
 
@@ -63,7 +63,7 @@
 
 - **学语言：** books/language-guide → UsageGuide → QuickReference  
 - **读编译器：** 1 → 2 → 3 → 4 → 5 → BackendParity  
-- **查决议/状态：** architecture-decisions · implementation-status  
+- **查决议/状态：** adr/current · implementation-status  
 
 ## 仓库布局（摘要）
 
@@ -83,7 +83,7 @@ examples/            # 示例程序
 ## 当前版本（SYX 0.4.3）
 
 - **语言 / crate：** **0.4.3**（Cargo workspace SSOT）· MIR cache `syx-cache-v1`
-- **现行 ADR：** [adr/current.md](../adr/current.md) · 历史：[adr/architecture-decisions.md](../adr/architecture-decisions.md)
+- **现行 ADR：** [adr/current.md](../adr/current.md) · 历史 stub：[adr/architecture-decisions.md](../adr/architecture-decisions.md)
 - **Native：** LLVM only
 - **Audit：** driver ≥3600 · LSP ≥1700（见 `scripts/audit_behavioral_tests.sh`；仅 anti-delete ≠ 成熟度 KPI）
 - **实现状态：** [books/shared/implementation-status.md](../../books/shared/implementation-status.md)

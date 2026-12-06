@@ -6,7 +6,7 @@ Docs for the **Rust SYX compiler toolchain** (`crates/`). For install / CLI / st
 
 > **Current version:** SYX **0.4.3** · cache `syx-cache-v1` · audit driver ≥3600 / LSP ≥1700 · license [Apache-2.0](../LICENSE)  
 > **Native AOT:** LLVM sole · **Implementation status SSOT:** [books/shared/implementation-status.md](../books/shared/implementation-status.md)  
-> **Architecture (current):** [adr/current.md](./adr/current.md) · historical ledger: [adr/architecture-decisions.md](./adr/architecture-decisions.md)
+> **Architecture (current):** [adr/current.md](./adr/current.md) · historical: [adr/architecture-decisions.md](./adr/architecture-decisions.md) stub → [`plan/archive/architecture-decisions-historical-ledger.md`](../plan/archive/architecture-decisions-historical-ledger.md)
 
 Numbered pipeline docs below are **English by default**; Chinese copies live under [`zh/`](./zh/) as `*.zh-CN.md`.
 
@@ -44,7 +44,7 @@ Numbered pipeline docs below are **English by default**; Chinese copies live und
 | [syxbc-text-v1.md](./syxbc-text-v1.md) | SYXBC text format |
 | [wasm_native_opcode_matrix.md](./wasm_native_opcode_matrix.md) | WASM/native opcode matrix |
 | [capability-manifest-v0.md](./capability-manifest-v0.md) · [ir-capability-manifest-v0.md](./ir-capability-manifest-v0.md) · [capability-sandbox-policy-v0.md](./capability-sandbox-policy-v0.md) | Capability |
-| [adr/README.md](./adr/README.md) | ADR entry (`architecture-decisions.md`) |
+| [adr/README.md](./adr/README.md) | ADR entry (`current.md` living; `architecture-decisions.md` stub) |
 | [differential/](./differential/) | Oracle / differential notes |
 | [test-buckets.md](./test-buckets.md) | Test buckets |
 
@@ -63,7 +63,7 @@ Concurrency content lives in the UsageGuide and [18-concurrency](../books/langua
 
 - **Learn the language:** books/language-guide → UsageGuide → QuickReference  
 - **Read the compiler:** 1 → 2 → 3 → 4 → 5 → BackendParity  
-- **Decisions / status:** architecture-decisions · implementation-status  
+- **Decisions / status:** adr/current · implementation-status  
 
 ## Repo layout (summary)
 
@@ -83,7 +83,7 @@ examples/            # sample programs
 ## Current version (SYX 0.4.3)
 
 - **Language / crate:** **0.4.3** (Cargo workspace SSOT) · MIR cache `syx-cache-v1`
-- **Current ADRs:** [adr/current.md](./adr/current.md) · historical: [adr/architecture-decisions.md](./adr/architecture-decisions.md)
+- **Current ADRs:** [adr/current.md](./adr/current.md) · historical stub: [adr/architecture-decisions.md](./adr/architecture-decisions.md)
 - **Native:** LLVM only
 - **Audit:** driver ≥3600 · LSP ≥1700 (see `scripts/audit_behavioral_tests.sh`; anti-delete only ≠ maturity KPI)
 - **Implementation status:** [books/shared/implementation-status.md](../books/shared/implementation-status.md)

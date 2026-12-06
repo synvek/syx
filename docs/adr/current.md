@@ -1,6 +1,6 @@
 # Current ADR shortlist (R-49)
 
-**Living decisions for open-source readers.** Prefer this list over the historical mega-ledger [`architecture-decisions.md`](architecture-decisions.md) (transition only; many retired `native/` / `lang/` links unrepaired by design).
+**Living decisions for open-source readers.** Prefer this list over the historical mega-ledger. Public [`architecture-decisions.md`](architecture-decisions.md) is a **P2-4 stub**; full frozen stream: [`../../plan/archive/architecture-decisions-historical-ledger.md`](../../plan/archive/architecture-decisions-historical-ledger.md) (retired `native/` / `lang/` links unrepaired by design).
 
 Crate / docs banner version: **0.4.3** (Cargo workspace SSOT · C-6a / P2-3).
 
@@ -24,4 +24,4 @@ Crate / docs banner version: **0.4.3** (Cargo workspace SSOT · C-6a / P2-3).
 | 15 | [stage1-exit-examples-leg.md](stage1-exit-examples-leg.md) | Stage-1 exit examples leg |
 | 16 | [macro-embed-threat-model.md](macro-embed-threat-model.md) | C-5a: macro/embed threat model (≠ OS isolation) |
 
-**Index:** [README.md](README.md) · **Historical full stream:** [architecture-decisions.md](architecture-decisions.md)
+**Index:** [README.md](README.md) · **Stub:** [architecture-decisions.md](architecture-decisions.md) · **Archive:** [`../../plan/archive/architecture-decisions-historical-ledger.md`](../../plan/archive/architecture-decisions-historical-ledger.md)

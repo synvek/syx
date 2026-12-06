@@ -10,7 +10,7 @@ This directory contains three English Markdown eBooks for SYX language users and
 
 Shared resource: [shared/implementation-status.md](shared/implementation-status.md) — the **current** master feature implementation status table (SYX **0.4.3**).
 
-**Version alignment:** SYX **0.4.3** (Cargo workspace SSOT) · cache `syx-cache-v1` · audit 3600/1700 · current ADRs in [docs/adr/current.md](../docs/adr/current.md) · historical ledger [docs/adr/architecture-decisions.md](../docs/adr/architecture-decisions.md)
+**Version alignment:** SYX **0.4.3** (Cargo workspace SSOT) · cache `syx-cache-v1` · audit 3600/1700 · current ADRs in [docs/adr/current.md](../docs/adr/current.md) · historical stub [docs/adr/architecture-decisions.md](../docs/adr/architecture-decisions.md)
 
 ## Reading Recommendations
 
@@ -20,7 +20,7 @@ Shared resource: [shared/implementation-status.md](shared/implementation-status.
 | Looking up an embedded package (Linalg / Os / Log) | [Standard Library Guide](library-guide/00-preface.md) → [Package Overview](library-guide/01-overview.md) |
 | Looking up a specific syntax / type | [Language Reference · Contents](language-reference/00-about-this-reference.md) → the corresponding chapter |
 | Checking whether a feature is GA/partial | [Implementation Status Master Table](shared/implementation-status.md) (the **single** ground truth) |
-| Writing a compiler or SDK | [docs/README.md](../docs/README.md) → [Architecture Decisions](../docs/adr/architecture-decisions.md) |
+| Writing a compiler or SDK | [docs/README.md](../docs/README.md) → [Current ADRs](../docs/adr/current.md) |
 | Installing the CLI, running programs, debugging | [docs/9_UsageGuide.md](../docs/9_UsageGuide.md) |
 
 ## Building HTML / EPUB / PDF
@@ -78,7 +78,7 @@ Items prefixed with "**partial GA**" delivered a minimal working subset in that 
 | `books/` (this directory) | Language tutorial + formal reference + [Standard Library Guide](library-guide/00-preface.md) |
 | `docs/8_QuickReference.md` | Syntax cheat sheet (a short version strictly aligned with the parser) |
 | `docs/9_UsageGuide.md` | Toolchain, CLI, standard library and Native/WASM compilation |
-| [`docs/adr/architecture-decisions.md`](../docs/adr/architecture-decisions.md) | Architecture decisions SSOT |
+| [`docs/adr/current.md`](../docs/adr/current.md) | Architecture decisions SSOT (living); historical stub → [`architecture-decisions.md`](../docs/adr/architecture-decisions.md) |
 | `plan/topics/hostfn-extension.md` | Runtime extension layering and the maintainer checklist |
 | `docs/1–5_*.md` | Compiler implementation technical documentation (in 1→2→3→4→5 order) |
 | `packages/README.md` | Embedded standard library (`import DI` / `import System` / `import UI`, …) |

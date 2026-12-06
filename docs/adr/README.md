@@ -21,7 +21,7 @@
 | [stage2-open.md](stage2-open.md) | **阶段2开工（S2-I1）**：S2-01…07 轴；首刀 = 治理面普查基线；≠ S2-01 满勾 / ≠ 阶段2退出 | 公开 |
 | [r-42-simd-object-charter.md](r-42-simd-object-charter.md) | **R-42**：simd Object residual 章程（禁 wipe） | 公开 |
 | [macro-embed-threat-model.md](macro-embed-threat-model.md) | **C-5a**：macro/embed 威胁模型（reexec-only / soft embed；≠ OS isolation） | 公开 |
-| [architecture-decisions.md](architecture-decisions.md) | 历史全量决议（**过渡**；非现行主叙事；native/lang 断链不修） | 公开过渡 |
+| [architecture-decisions.md](architecture-decisions.md) | **P2-4 stub**：正文已迁 [`plan/archive/architecture-decisions-historical-ledger.md`](../../plan/archive/architecture-decisions-historical-ledger.md)；≠ 现行 SSOT | 公开 stub |
 | 私有仓 `ledger/adr-window-stream.md` | 窗级 Decision 流水 | **仅内部** |
 | 私有仓 `ledger/architecture-decisions.full.md` | ADR 全量副本 | **仅内部** |
 

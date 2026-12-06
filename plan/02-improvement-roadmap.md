@@ -1,6 +1,6 @@
 # SYX 改进路线图（可用性恢复期 · P0–P3）
 
-> **最近更新：** 2026-12-06 · **P1-6 `[x]` scoped** · **P1-4 `[~]`** · **默认下一 = P2-4** · **≠ 语言 GA**；冻结新开 floor / park-prep / façade。  
+> **最近更新：** 2026-12-06 · **P2-4 `[x]`** · **P1-4 `[~]`** · **默认下一 = P2-6** · **≠ 语言 GA**；冻结新开 floor / park-prep / façade。  
 > **索引：** [`01`](01-project-status.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
 > **维护：** 勾选或默认下一变时更新本节 + §4。
 
@@ -127,7 +127,7 @@ flowchart TD
 - D1–D10 关闭  
 - `corpus` 为 required；known-failures **空**  
 - 发布叙事 **0.4.3**；CHANGELOG 列回归修复 + Known issues  
-- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-4e…ai** 生产侧 / **P1-5** / **P1-6 scoped** / **P2-1/2/3** 已关；**M2 `[x]`** · **M3 `[x]`**；默认下一 = **P2-4**；P1-4 `[~]`（tests residual）；≠ 语言 GA
+- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-4e…ai** 生产侧 / **P1-5** / **P1-6 scoped** / **P2-1/2/3/4** 已关；**M2 `[x]`** · **M3 `[x]`**；默认下一 = **P2-6**；P1-4 `[~]`（tests residual）；≠ 语言 GA
 
 ## 3. P1 —— 结构性收敛（建议 2–5 周）
 
@@ -149,7 +149,7 @@ flowchart TD
 | **P2-1** | `01` 成熟度必须引用语料数字；examples x/y + fresh `verify_corpus.sh` | `[x]` |
 | **P2-2** | 页眉瘦身（≤5 行要点）；`01`/`02`/`03`/`README` 统一最近要点 | `[x]` |
 | **P2-3** | 全仓版本号 = workspace（脚本/CI）；host/mir+横幅+`verify_version_ssot.sh` | `[x]` |
-| **P2-4** | 大文档拆分（implementation-status / architecture-decisions） | `[ ]` |
+| **P2-4** | 大文档拆分：status ≤300 活表；ADR ledger → archive + 公开 stub | `[x]` |
 | **P2-5** | 分析文档入库（gitignore 例外） | `[ ]` 见本轮 `.gitignore` |
 | **P2-6** | CHANGELOG「已知回归」小节（0.4.3 起） | `[ ]` |
 
@@ -176,19 +176,19 @@ flowchart TD
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 — **`[x]`（P2-1）**；≠ 语言 GA |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P1-6 后 · **P2-4**）
+## 7. 立即可执行的前 5 步（P2-4 后 · **P2-6**）
 
-1. **P2-4**：大文档拆分（implementation-status / architecture-decisions）。  
-2. （可选）P2-6 CHANGELOG「已知回归」小节。  
-3. （可选）P2-5 分析文档入库。  
-4. （park）driver/pkg tests Phase/C residual；trap/`&+`/R011 — 不自动开。  
+1. **P2-6**：CHANGELOG「已知回归」小节（0.4.3 起）。  
+2. （可选）P2-5 分析文档入库（gitignore 例外）。  
+3. （park）driver/pkg tests Phase/C residual；trap/`&+`/R011 — 不自动开。  
+4. （park）P3-1 differential / 其它 P3。  
 5. **不做**：新 floor / façade batch / MethodId GA；**不**勾满 P1-4 `[x]` / **不**宣称语言 GA / **不**翻默认 trap。
 
 ## 8. 与冻结 C-* 账本的关系
 
 | 既有 C-* 表述 | 本路线图立场 |
 |---------------|--------------|
-| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P2-4**（P1-6 scoped / P1-4e…ai 生产侧 / P2-2 / M3 已 `[x]`；≠ 语言 GA） |
+| 「默认下一 = park C-0e」 | **作废**；现默认下一 = **P2-6**（P2-4 / P1-6 scoped / P2-2 / M3 已 `[x]`；≠ 语言 GA） |
 | C-0 sink `[x]` | 保留工程价值，但对泛型/闭包/协议有误报 → P0-3 修正；新 sink 须正向用例 |
 | C-3 薄 floor `[x]` | floor 正确拦了部分坏 MIR，但无正向语料 → P0-1 + P1-1「语料零 floor 误报」 |
 | C-9 证据链 `[x]` | 已落地；详章并入现 `03`；不回灌公开 meta |
