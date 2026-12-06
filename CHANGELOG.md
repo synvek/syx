@@ -1,4 +1,5 @@
 ### SYX 0.4.3
+- chore (P1-4x): neutralize `syx-cli` Phase/C-5h/C-8b comments + help string; drop evergreen soft nail `cli.contains("C-5h")`; crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4y** (config comments); ≠ language GA
 - chore (P1-4w): neutralize `syx-ast` Phase/C-06 comments (`lib.rs` tuple/computed/lazy/access docs); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4x** (cli comments); ≠ language GA
 - chore (P1-4v): neutralize `syx-codegen` Phase/C-3* comments (`lib.rs` init/CallSuper/ConstFnIndex docs); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4w** (ast comments); ≠ language GA
 - chore (P1-4u): neutralize `syx-parser` Phase comments (`lib.rs` select/mixed+await/weak/Service docs); crate match ≈ **0**; **P1-4 `[~]`**; next **P1-4v** (codegen comments); ≠ language GA

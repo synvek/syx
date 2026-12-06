@@ -442,9 +442,8 @@ fn c5h_permission_sandbox_default_on_and_opt_out() {
     let cli = std::fs::read_to_string(root.join("crates/syx-cli/src/main.rs")).expect("cli");
     assert!(
         cli.contains("no-permission-sandbox")
-            && cli.contains("no_permission_sandbox")
-            && cli.contains("C-5h"),
-        "CLI must expose --no-permission-sandbox three-state (C-5h)"
+            && cli.contains("no_permission_sandbox"),
+        "CLI must expose --no-permission-sandbox three-state"
     );
 
     let prev_env = std::env::var("SYX_PERMISSION_SANDBOX").ok();

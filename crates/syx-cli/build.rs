@@ -6,7 +6,7 @@ fn main() {
     if target_os == "linux" {
         println!("cargo:rustc-link-arg=-Wl,--export-dynamic");
     }
-    // Phase 124: libsyx_gui dlopen / copy side-car retired. SynUI is linked via syx-vm path dep.
+    // Libsyx_gui dlopen / copy side-car retired. SynUI is linked via syx-vm path dep.
 
     // `full-native` statically links both wasmtime (whose `helpers.c` defines
     // `__jit_debug_register_code` / `__jit_debug_descriptor` as non-weak

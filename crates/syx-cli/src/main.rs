@@ -69,11 +69,11 @@ struct Cli {
     #[arg(long = "embed-sandbox", global = true, action = clap::ArgAction::SetTrue)]
     embed_sandbox: bool,
 
-    /// Keep permission sandbox on (default); un-granted domains fail closed (C-5h)
+    /// Keep permission sandbox on (default); un-granted domains fail closed
     #[arg(long = "permission-sandbox", global = true, action = clap::ArgAction::SetTrue)]
     permission_sandbox: bool,
 
-    /// Opt out of permission sandbox (C-5h; overrides default-on)
+    /// Opt out of permission sandbox (; overrides default-on)
     #[arg(
         long = "no-permission-sandbox",
         global = true,
@@ -253,7 +253,7 @@ Examples:\n  \
         /// Check formatting only; exit non-zero if files would change
         #[arg(long)]
         check: bool,
-        /// Allow CST001→AST lossy rewrite (may drop comments/trivia). Default refuses (C-8b).
+        /// Allow CST001→AST lossy rewrite (may drop comments/trivia). Default refuses.
         #[arg(long)]
         allow_lossy: bool,
     },
@@ -441,7 +441,7 @@ fn run() -> miette::Result<()> {
             None
         },
         Some(backend_choice),
-        // C-5h three-state: --permission-sandbox → true; --no-permission-sandbox → false; else Default.
+        // Three-state: --permission-sandbox → true; --no-permission-sandbox → false; else Default.
         if cli.permission_sandbox {
             Some(true)
         } else if cli.no_permission_sandbox {
@@ -611,11 +611,11 @@ fn run() -> miette::Result<()> {
         } => {
             if gui_visible {
                 std::env::set_var("SYX_GUI_VISIBLE", "1");
-                // Phase 100: default HOLD unless explicitly disabled (CI sets SYX_GUI_HOLD=0).
+                // Default HOLD unless explicitly disabled (CI sets SYX_GUI_HOLD=0).
                 if std::env::var_os("SYX_GUI_HOLD").is_none() {
                     std::env::set_var("SYX_GUI_HOLD", "1");
                 }
-                // Phase 126: SynUI desktop run shares the same opt-in as --gui-visible.
+                // SynUI desktop run shares the same opt-in as --gui-visible.
                 if std::env::var_os("SYX_SYNUI_RUN").is_none() {
                     std::env::set_var("SYX_SYNUI_RUN", "1");
                 }
@@ -1458,7 +1458,7 @@ fn require_syx_target(path: &Path, cmd: &str) -> miette::Result<()> {
              - --with-cache           Incremental MIR/prelude disk cache\n\
              - --daemon               Forward to local syx daemon (Unix)\n\
              - --jit / --llvm-aot     Opt-in codegen backends\n\
-             - Permission sandbox is **default on** (C-5h): ungranted File/Http/Env/… → S024\n\
+ - Permission sandbox is **default on**: ungranted File/Http/Env/… → S024\n\
              - --allow-net/--allow-fs/--allow-env/--allow-process/--allow-plugin\n\
              - --no-permission-sandbox   Opt out (or SYX_PERMISSION_SANDBOX=0)\n\
              \n\
