@@ -2,7 +2,7 @@
 
 # Capability matrix (generated · schema syx-capability-v0)
 
-> SYX **0.4.0** · phase **139** · manifest v0.1
+> SYX **0.4.3** · phase **139** · manifest v0.1
 
 | ID | Feature | Status | VM | MIR | Native | WASM | Notes |
 |----|---------|--------|----|-----|--------|------|-------|
@@ -53,10 +53,11 @@
 | ci.job.native-macos | ci.job.native-macos | partial | partial | partial | unsupported | unsupported | C-2d: surface cites yaml job native-macos; R-37 continue-on-error soft; unpaid ≠ macOS required full-native |
 | ci.job.parity-gate | ci.job.parity-gate | partial | partial | partial | unsupported | unsupported | C-2d: surface cites yaml job extended-suites (no parity-gate job); R-37 continue-on-error soft; unpaid megagate |
 | ci.job.jit-tier2-default | ci.job.jit-tier2-default | partial | partial | partial | unsupported | unsupported | C-2d: surface cites yaml job jit; R-37 continue-on-error soft; Suite-1 unpaid park (≠ production JIT GA / ≠ default KPI) |
-| ci.job.phase125-gui-xvfb | ci.job.phase125-gui-xvfb | partial | partial | partial | unsupported | unsupported | C-2d: surface cites yaml job gui-xvfb; R-37 continue-on-error soft; unpaid park |
+| ci.job.phase125-gui-xvfb | ci.job.phase125-gui-xvfb | partial | partial | partial | unsupported | unsupported | P1-5: moved to .github/workflows/nightly.yml; R-37 soft advisory retained on nightly; unpaid park; ≠ SynUI GA; see docs/gates/ci-soft-fail-registry.md |
 | ci.job.phase125-driver-gates | ci.job.phase125-driver-gates | partial | partial | partial | unsupported | unsupported | C-2d: surface cites yaml job extended-suites (no dedicated phase125-driver job; hard shards are test-driver*); R-37 continue-on-error soft |
 | ci.job.windows-smoke | ci.job.windows-smoke | partial | partial | partial | unsupported | unsupported | C-2d: surface cites yaml job windows-smoke; R-37 continue-on-error soft; unpaid thin smoke |
-| ci.job.book-pass | ci.job.book-pass | partial | partial | partial | unsupported | unsupported | C-2d: surface cites yaml job book-doctest; R-37 continue-on-error soft; ≠ book run+stdout GA; hard Format/build remain trunk gates |
+| ci.job.book-pass | ci.job.book-pass | partial | partial | partial | unsupported | unsupported | P1-5: moved to .github/workflows/nightly.yml; R-37 soft advisory; ≠ book run+stdout GA; hard Format/build remain trunk gates; see docs/gates/ci-soft-fail-registry.md |
+| ci.job.browser-e2e | ci.job.browser-e2e | partial | partial | partial | unsupported | unsupported | P1-5: moved to .github/workflows/nightly.yml; Playwright soft wall; hard browser floor remains census browser_failed=0; see docs/gates/ci-soft-fail-registry.md |
 
 Source: [`packages/internal/capabilities.toml`](../../packages/internal/capabilities.toml).
 Schema: [`docs/capability-manifest-v0.md`](../../docs/capability-manifest-v0.md).

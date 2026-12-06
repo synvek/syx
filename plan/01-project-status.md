@@ -4,12 +4,12 @@
 > **活 backlog：** [`02-improvement-roadmap.md`](02-improvement-roadmap.md)（**可用性恢复期 · P0–P3**）  
 > **治理详章：** [`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
 > **系统分析（本轮 SSOT 输入）：** [`ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **最近更新：** 2026-12-06 · **M2 `[x]`**；P1-4 用户可见子 DoD `[x]`（全量注释/`phase` 盐余量）；P1-2/P1-1/M1 `[x]`；KF **0**；**默认下一 = P1-5**。
+> **最近更新：** 2026-12-06 · **P1-5 `[x]`**（PR soft job ≤5 + 登记册）；**M2 `[x]`**；P1-4 用户可见 `[x]` / 全量余量；KF **0**；**默认下一 = P1-3**；**不**勾 M3。
 
 ## 1. 一句话现状
 
-**SYX 0.4.3 已达 M1 + M2：** tutorial **33/33**，examples 入口全绿（`corpus-skip` 除外），corpus known-failures **空**，D1–D10 关；单一 verifier · floor ≤5k · semantic **443** · 用户诊断无内部编号。  
-P1-4 用户可见 scrub + lint + MIR ICE 语气已落地；全仓注释/`phase` 指纹盐清零仍为余量（P1-4 `[~]`）。综合成熟度约 **2.9/5**。默认下一 = **P1-5**。
+**SYX 0.4.3 已达 M1 + M2；P1-5 soft 半门槛已关：** tutorial **33/33**，corpus 全绿，用户诊断无内部编号；默认 PR `ci.yml` job 级 soft **5**（登记册 + nightly 迁出 book/browser-e2e/gui）。  
+综合成熟度约 **3.0/5**。**不**宣称 M3（仍欠 driver `src` &lt;15k）。默认下一 = **P1-3**。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -46,14 +46,14 @@ P1-4 用户可见 scrub + lint + MIR ICE 语气已落地；全仓注释/`phase` 
 | 冷启动 `hello.sy` | **~0.08 s** | 不回退 |
 | wasm 行为套件 | **46 / 46** | 不破 |
 | browser failed | **0** | 不破 |
-| CI `continue-on-error`（ci.yml） | **21** | ≤ 5（M3） |
+| CI soft（job 级 `continue-on-error: true` @ ci.yml） | **5**（P1-5 `[x]`；+1 nested step；口径见 [`ci-soft-fail-registry`](../docs/gates/ci-soft-fail-registry.md)） | 维持 ≤5；M3 另欠 driver &lt;15k |
 | `syx-mir` floor 文件 | **18**（~4.5k LOC；P1-1 `[x]`） | 维持 ≤5k；薄测守门 |
 | `syx-semantic` `#[test]` | **443**（P1-2 `[x]`） | 维持 ≥300；每发出码 ≥1 正 1 负 |
 | 用户诊断内部编号 | **无**（P1-4 用户可见 `[x]`；lint 钉） | 全量注释/`phase` 盐 → 0（余量） |
 
 **硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
 
-**corpus 摘要（P1-4 · release syx）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
+**corpus 摘要（P1-4 · release syx；P1-5 未改语料）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `corpus_gate_ok=1`。
 
 ## 4. 阻断级已知回归（D1–D10）
 
@@ -84,11 +84,11 @@ P1-4 用户可见 scrub + lint + MIR ICE 语气已落地；全仓注释/`phase` 
 | JIT | 1.5 | 非生产默认；扩面冻结 |
 | stdlib / HostFn | **2.6** / 2.2 | D10 后空 import 默认可跑 |
 | package / security | **2.7** | 默认沙箱 + 用户调用点 S024 |
-| CI / docs / release | **2.6** | 语料闸门 required + M1/M2；软失败 21 → P1-5 |
+| CI / docs / release | **2.9** | 语料闸门 required + M1/M2；P1-5 soft≤5；仍欠 P1-3 / M3 |
 | LSP / DX | 3.5 | 编辑器面仍强 |
 
-**综合：约 2.9/5 — 研究型 beta；M1 + M2 已达；下一刀 P1-5 CI soft。**  
-不宣称语言 GA。
+**综合：约 3.0/5 — 研究型 beta；M1 + M2 + P1-5 已达；下一刀 P1-3 拆 driver。**  
+不宣称 M3 / 语言 GA。
 
 ## 6. 开放债（对接 `02`）
 
@@ -102,13 +102,14 @@ P1-4 用户可见 scrub + lint + MIR ICE 语气已落地；全仓注释/`phase` 
 6. **P0d** tutorial 余债 — **`[x]`**  
 7. **P0e** examples → M1 — **`[x]`**
 
-### P1 — 结构收敛（默认下一 = P1-5）
+### P1 — 结构收敛（默认下一 = P1-3）
 
 1. **P1-1** 单一 MIR verifier — **`[x]`（P1-1c）**  
 2. **P1-2** `syx-semantic` 测 ≥ 300 — **`[x]`（443；每发出码正负成对）**  
 3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；全量注释/`phase` 盐余量）  
-4. **P1-5** CI soft 治理 — `[ ]`（**默认下一**）  
-5. P1-3 / P1-6 — `[ ]`
+4. **P1-5** CI soft 治理 — **`[x]`**（登记册；PR job soft **5**；book/browser-e2e/gui → nightly）  
+5. **P1-3** 拆 `syx-driver` — `[ ]`（**默认下一**；M3 余门槛）  
+6. P1-6 — `[ ]`
 
 ### P2 / P3
 

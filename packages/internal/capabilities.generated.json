@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "0.1",
-    "syx_version": "0.4.0",
+    "syx_version": "0.4.3",
     "phase": 139,
     "schema": "syx-capability-v0"
   },
@@ -1013,7 +1013,7 @@
     {
       "id": "ci.job.phase125-gui-xvfb",
       "feature": "ci.job.phase125-gui-xvfb",
-      "surface": "GitHub Actions job gui-xvfb (soft)",
+      "surface": "GitHub Actions nightly job gui-xvfb (P1-5 migrated off PR soft quota)",
       "status": "partial",
       "backends": {
         "vm": "partial",
@@ -1025,7 +1025,7 @@
         "linux"
       ],
       "tests": [],
-      "notes": "C-2d: surface cites yaml job gui-xvfb; R-37 continue-on-error soft; unpaid park",
+      "notes": "P1-5: moved to .github/workflows/nightly.yml; R-37 soft advisory retained on nightly; unpaid park; ≠ SynUI GA; see docs/gates/ci-soft-fail-registry.md",
       "since": "R-37"
     },
     {
@@ -1067,7 +1067,7 @@
     {
       "id": "ci.job.book-pass",
       "feature": "ci.job.book-pass",
-      "surface": "GitHub Actions job book-doctest (soft)",
+      "surface": "GitHub Actions nightly job book-doctest (P1-5 migrated off PR soft quota)",
       "status": "partial",
       "backends": {
         "vm": "partial",
@@ -1079,8 +1079,26 @@
         "linux"
       ],
       "tests": [],
-      "notes": "C-2d: surface cites yaml job book-doctest; R-37 continue-on-error soft; ≠ book run+stdout GA; hard Format/build remain trunk gates",
+      "notes": "P1-5: moved to .github/workflows/nightly.yml; R-37 soft advisory; ≠ book run+stdout GA; hard Format/build remain trunk gates; see docs/gates/ci-soft-fail-registry.md",
       "since": "R-37"
+    },
+    {
+      "id": "ci.job.browser-e2e",
+      "feature": "ci.job.browser-e2e",
+      "surface": "GitHub Actions nightly job browser-e2e (P1-5 migrated off PR soft quota)",
+      "status": "partial",
+      "backends": {
+        "vm": "partial",
+        "native": "unsupported",
+        "wasm": "unsupported",
+        "mir": "partial"
+      },
+      "platforms": [
+        "linux"
+      ],
+      "tests": [],
+      "notes": "P1-5: moved to .github/workflows/nightly.yml; Playwright soft wall; hard browser floor remains census browser_failed=0; see docs/gates/ci-soft-fail-registry.md",
+      "since": "P1-5"
     }
   ]
 }

@@ -29,7 +29,7 @@ LLVM refuse-without-`full-native` uses diagnostic code **L006** (toolchain gate;
 | **VM** | runnable / check smoke | required `lint` + driver / census |
 | **MIR** | runnable path | required CI + driver |
 | **Wasm** | **46/46** | `--test wasm` (census); required `compiler-wasm` / `wasm-aot-strict` / `wasm-aot-full` |
-| **Browser** | **0** failed | `--test browser` (census); note: CI job `browser-e2e` is still **soft** |
+| **Browser** | **0** failed | `--test browser` (census); Playwright `browser-e2e` is **nightly** (P1-5; not PR soft quota) |
 | **Book output** | `sy,output` **12/12** | `scripts/book_pass_rate.py` (census) |
 | **Object / simd residual** | **≤180/≤10** · **≥159** | packages scan (census) |
 | **Native paid floor** | required `full-native-linux` hello + path_file + tcp + sql + http GA + pool/row llvm + http.types/server/stream/timeout llvm + file raii/stream/watch llvm + tls.client aot | `.github/workflows/ci.yml` · LLVM 21.1.6 · `--features full-native` · **no** `continue-on-error` (C-2b-2…13) |
@@ -44,8 +44,9 @@ These are the **default support claims** for SYX as research beta. Do not advert
 |------------|-----------|----------|
 | `native-linux` | `.github/workflows/ci.yml` · `continue-on-error: true` · L006 → **step fail** (C-2b+; ≠ soft-skip exit 0) | Default CLI lacks `--features full-native` |
 | `native-macos` | same · L006 → **exit 1** (C-2b+) | same |
-| `browser-e2e` | `continue-on-error: true` | Soft e2e wall; hard browser floor is census `browser_failed=0` |
-| Extended / differential soft walls | `continue-on-error` | Unpaid vs default_hard |
+| `windows-smoke` · `extended-suites` · `jit` | same · job soft (P1-5 quota ≤5) | Unpaid platform / megagate / experimental JIT |
+| `browser-e2e` · `book-doctest` · `gui-xvfb` | **nightly.yml** (P1-5 migrated) | Advisory only; not PR soft quota — see [`ci-soft-fail-registry.md`](ci-soft-fail-registry.md) |
+| Extended / differential soft walls | `continue-on-error` on retained soft jobs | Unpaid vs default_hard |
 | `scripts/s0_backend_smoke.sh` | L006 **FAIL-CLOSED** counts as pass on required lint | Toolchain honesty, not native GA |
 | ~~`run_native_strict_or_mirror_vm`~~ | **C-2b exited** — helper **removed**; GA uses `try_run_native_strict` + **skip** (≠ VM mirror) | Forbidden: mirror VM stdout as native GA |
 
@@ -144,6 +145,11 @@ These are the **default support claims** for SYX as research beta. Do not advert
 - 8× `ci.job.*` `surface`/`notes` cite live yaml ids: `native-linux` · `native-macos` · `extended-suites` · `jit` · `gui-xvfb` · `windows-smoke` · `book-doctest`
 - Capability `id`/`feature` unchanged; yaml job names unchanged; soft `continue-on-error` unchanged
 - ≠ soft→hard · ≠ yaml rename · ≠ R-37/R-39 fossil script rewrite
+
+### P1-5 (done · PR soft ≤5)
+- Job-level `continue-on-error: true` on default `ci.yml` ≤ **5** (`windows-smoke` · `native-linux` · `native-macos` · `extended-suites` · `jit`); nested windows plugin step soft remains
+- Migrated to nightly: `book-doctest` · `browser-e2e` · `gui-xvfb`
+- Registry: [`ci-soft-fail-registry.md`](ci-soft-fail-registry.md) · ≠ M3 full (still needs P1-3 driver &lt;15k)
 
 ### Still park (post C-2)
 - ≠ `net.tls.server` paid raise (park；≠ daemon GA)

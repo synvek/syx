@@ -68,6 +68,23 @@ fn c7d_c7c_boundaries_and_matrix_ok() {
         ci.contains("continue-on-error: true"),
         "soft jobs must remain continue-on-error"
     );
+    // P1-5: PR soft job quota ≤5 (nested step soft uses deeper indent; not counted).
+    let job_soft = ci
+        .lines()
+        .filter(|l| {
+            let indent = l.len() - l.trim_start().len();
+            indent == 4 && l.trim_start().starts_with("continue-on-error:")
+        })
+        .count();
+    assert!(
+        job_soft <= 5,
+        "P1-5: job-level continue-on-error must be ≤5, got {job_soft}"
+    );
+    let reg = read_rel("docs/gates/ci-soft-fail-registry.md");
+    assert!(
+        reg.contains("P1-5") && reg.contains("job soft ≤5"),
+        "ci-soft-fail-registry must document P1-5 quota"
+    );
     assert!(
         ci.contains("--min-driver 3600 --min-lsp 1700"),
         "CI lint must retain 3600/1700"
