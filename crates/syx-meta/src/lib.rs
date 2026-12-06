@@ -214,7 +214,7 @@ pub struct MirMonoSig {
 static MONO_CACHE: LazyLock<Mutex<IndexMap<(SmolStr, Vec<SmolStr>), MirMonoSig>>> =
     LazyLock::new(|| Mutex::new(IndexMap::new()));
 
-/// Phase 106: active semantic generic instantiations (preferred over runtime mono cache).
+/// Active semantic generic instantiations (preferred over runtime mono cache).
 static SEMANTIC_INSTANTIATIONS: LazyLock<Mutex<HashSet<(SmolStr, Vec<SmolStr>)>>> =
     LazyLock::new(|| Mutex::new(HashSet::new()));
 
@@ -317,12 +317,12 @@ fn runtime_mono_cache_from_disk(fn_name: &str, type_args: &[&str]) -> Option<Mir
     None
 }
 
-/// Phase 107: honest witness fingerprint — never synthesize `has_witness: true`.
+/// Honest witness fingerprint — never synthesize `has_witness: true`.
 pub fn reflect_witness_honest_digest() -> &'static str {
     "reflect-witness-honest-v1:no-synthesize"
 }
 
-/// Phase 106/107: specialization lookup; semantic instantiations first, then runtime mono cache.
+/// Specialization lookup; semantic instantiations first, then runtime mono cache.
 /// Semantic hit still requires a real mono/witness entry — no empty-shell synthesis.
 pub fn reflect_specialization(fn_name: &str, type_args: &[&str]) -> SyxResult<MirMonoSig> {
     if semantic_instantiation_hit(fn_name, type_args) {
@@ -362,7 +362,7 @@ pub fn reflect_specialization_miss_error(fn_name: &str, type_args: &[&str]) -> S
     ), None, Span::DUMMY, "M105")
 }
 
-/// Phase 106: optional lookup; semantic instantiations preferred over cache.
+/// Optional lookup; semantic instantiations preferred over cache.
 pub fn reflect_specialization_lookup(fn_name: &str, type_args: &[&str]) -> Option<MirMonoSig> {
     if semantic_instantiation_hit(fn_name, type_args) {
         return reflect_specialization(fn_name, type_args).ok();
@@ -535,7 +535,7 @@ pub fn type_level_contains(mir: &MirModule, type_name: &str, value: i32) -> bool
 }
 
 pub fn service_wiring(services: &[&str]) -> IndexMap<String, String> {
-    // Phase 120: real singleton wiring graph (name → itself as concrete type).
+    // Real singleton wiring graph (name → itself as concrete type).
     // Legacy `{name}Impl` stub mapping is retired — do not document as implemented.
     services
         .iter()
@@ -543,7 +543,7 @@ pub fn service_wiring(services: &[&str]) -> IndexMap<String, String> {
         .collect()
 }
 
-/// Phase 121/122/124 Service DI compile-time metadata (`macro-service-v2/v3/v5:*`).
+/// Service DI compile-time metadata (`macro-service-v2/v3/v5:*`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ServiceDiEntry {
     pub type_name: String,
@@ -552,40 +552,40 @@ pub struct ServiceDiEntry {
     pub deps: Vec<String>,
     /// Init argument slots: `Some(dep_type)` = inject resolved singleton; `None` = pass Nil.
     pub init_slots: Vec<Option<String>>,
-    /// Phase 124: per-init-slot `@Qualifier` (parallel to `init_slots`).
+    /// Per-init-slot `@Qualifier` (parallel to `init_slots`).
     pub init_qualifiers: Vec<Option<String>>,
     /// Stored field `@Autowired` `(field_name, dep_type)`.
     pub field_autowires: Vec<(String, String)>,
-    /// Phase 125: per-field `@Qualifier` (parallel to `field_autowires`).
+    /// Per-field `@Qualifier` (parallel to `field_autowires`).
     pub field_qualifiers: Vec<Option<String>>,
     /// Optional `@PostConstruct` method name.
     pub post_construct: Option<String>,
-    /// Phase 122: `singleton` (default) or `prototype`.
+    /// `singleton` (default) or `prototype`.
     pub scope: String,
-    /// Phase 122: optional `@PreDestroy` method name.
+    /// Optional `@PreDestroy` method name.
     pub pre_destroy: Option<String>,
     /// Source module file stem for cross-package ctor/method mangling (multi-package scan).
     pub module_stem: Option<String>,
-    /// Phase 124: `@Qualifier("name")` on the `@Service` type.
+    /// `@Qualifier("name")` on the `@Service` type.
     pub qualifier: Option<String>,
-    /// Phase 124: `@Primary` preferred when multiple bindings match an unqualified inject.
+    /// `@Primary` preferred when multiple bindings match an unqualified inject.
     pub primary: bool,
-    /// Phase 124: `@Profile("name")` — only register when active profile matches.
+    /// `@Profile("name")` — only register when active profile matches.
     pub profile: Option<String>,
-    /// Phase 124: superclass + protocol conformances used as shared binding keys.
+    /// Superclass + protocol conformances used as shared binding keys.
     pub binding_aliases: Vec<String>,
-    /// Phase 126: protocol conformances registered in the DI witness table.
+    /// Protocol conformances registered in the DI witness table.
     pub protocol_conformances: Vec<String>,
-    /// Phase 128: `@Lazy` — defer factory until first resolve / proxy use.
+    /// `@Lazy` — defer factory until first resolve / proxy use.
     pub lazy: bool,
-    /// Phase 128: `@Bean` factory owner type (when `kind == "Bean"`).
+    /// `@Bean` factory owner type (when `kind == "Bean"`).
     pub bean_config: Option<String>,
-    /// Phase 128: `@Bean` factory method name (when `kind == "Bean"`).
+    /// `@Bean` factory method name (when `kind == "Bean"`).
     pub bean_method: Option<String>,
 }
 
 // Thread-local so parallel driver tests / concurrent embeds do not cross-pollute
-// multi-package scan queues (Phase 123 DI v4 hygiene).
+// Multi-package scan queues (DI v4 hygiene).
 std::thread_local! {
     static PENDING_SERVICE_DI: std::cell::RefCell<Vec<ServiceDiEntry>> =
         const { std::cell::RefCell::new(Vec::new()) };
@@ -593,7 +593,7 @@ std::thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-/// Phase 122: tag services scanned from a module path (multi-package workspace scan).
+/// Tag services scanned from a module path (multi-package workspace scan).
 pub fn service_di_set_scan_stem(stem: Option<String>) {
     SERVICE_DI_SCAN_STEM.with(|slot| {
         *slot.borrow_mut() = stem;
@@ -667,7 +667,7 @@ pub fn service_di_peek_entries() -> Vec<ServiceDiEntry> {
     PENDING_SERVICE_DI.with(|slot| slot.borrow().clone())
 }
 
-// Phase 124: active DI profile for `@Profile` filtering (`SYX_DI_PROFILE` / `Di.setProfile`).
+// Active DI profile for `@Profile` filtering (`SYX_DI_PROFILE` / `Di.setProfile`).
 std::thread_local! {
     static ACTIVE_DI_PROFILE: std::cell::RefCell<Option<String>> =
         const { std::cell::RefCell::new(None) };
