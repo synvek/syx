@@ -1,6 +1,6 @@
 [package]
 name = "syx-farm"
-description = "SYX farm lease authority (TCP grant/renew/query; HA/Raft MVP stubs)"
+description = "SYX farm lease authority + TCP cache protocol (HA/Raft MVP stubs)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,3 +9,4 @@ authors.workspace = true
 
 [dependencies]
 libloading = "0.8"
+reqwest = { workspace = true }

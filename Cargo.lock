@@ -7451,6 +7451,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "syx-capabilities"
+version = "0.4.3"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "syx-cli"
 version = "0.4.3"
 dependencies = [
@@ -7586,6 +7593,7 @@ dependencies = [
  "smol_str 0.3.6",
  "syx-ast",
  "syx-async",
+ "syx-capabilities",
  "syx-codegen",
  "syx-compiler-wasm",
  "syx-config",
@@ -7627,6 +7635,7 @@ name = "syx-farm"
 version = "0.4.3"
 dependencies = [
  "libloading 0.8.9",
+ "reqwest",
 ]
 
 [[package]]

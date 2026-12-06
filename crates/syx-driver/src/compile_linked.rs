@@ -2,7 +2,7 @@
 //! Extracted in S2-I220 (zero semantics).
 
 use crate::cache_fingerprint::dependency_hashes_from_graph;
-use crate::farm_tcp::{incremental_cache_path, purge_stale_incremental_caches};
+use crate::compile_cache::{incremental_cache_path, purge_stale_incremental_caches};
 use crate::module_ref::{embedded_module, ModuleRef};
 use crate::query;
 use crate::{

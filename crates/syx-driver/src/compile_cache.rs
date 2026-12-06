@@ -6,9 +6,9 @@ use crate::cache_fingerprint::{
     dependency_tree_digest, hash_source, module_hash,
 };
 use crate::driver_options::project_cache_dir;
-use crate::farm_tcp::{
-    cache_remote_push_enabled, fetch_cache_remote, incremental_cache_path,
-    purge_stale_incremental_caches, push_cache_remote_nodes, record_cache_remote_fetch,
+use syx_farm::{
+    cache_remote_push_enabled, fetch_cache_remote, push_cache_remote_nodes,
+    record_cache_remote_fetch,
 };
 use crate::module_ref::ModuleRef;
 use crate::{
@@ -421,4 +421,48 @@ pub(crate) fn store_prelude_snapshot(graph: &ModuleGraph, root: &Path, allow_dis
         let rkyv_path = prelude_rkyv_cache_path(root);
         let _ = crate::rkyv_image::write_rkyv_image(&rkyv_path, &image);
     }
+}
+
+/// Remove cache entries whose recorded dependency snapshots no longer match disk.
+/// (P1-3b: was `farm_tcp::purge_stale_incremental_caches` — disk path stays in driver.)
+pub fn purge_stale_incremental_caches(root: &Path) {
+    let cache_dir = project_cache_dir(root);
+    let Ok(entries) = std::fs::read_dir(&cache_dir) else {
+        // One-time migration: drop legacy `.sy-cache` at project root.
+        let legacy = root.join(".sy-cache");
+        if legacy.is_dir() {
+            let _ = std::fs::remove_dir_all(&legacy);
+        }
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("bin") {
+            continue;
+        }
+        // S3-I49: dedicated prelude snapshots use a different bincode shape.
+        if path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("prelude_"))
+        {
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&path) else {
+            continue;
+        };
+        let Ok(cached) = bincode::deserialize::<CachedModuleUnit>(&bytes) else {
+            let _ = std::fs::remove_file(&path);
+            continue;
+        };
+        let current = std::fs::read_to_string(&cached.path).unwrap_or_default();
+        if cached.source_hash != hash_source(&current) || !cache_entry_fresh(&cached, &current) {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+}
+
+pub fn incremental_cache_path(root: &Path, module: &Path) -> PathBuf {
+    // Callers that write must `create_dir_all`; probe-only paths must not mkdir.
+    project_cache_dir(root).join(format!("{}.bin", module_hash(module, root, &[])))
 }

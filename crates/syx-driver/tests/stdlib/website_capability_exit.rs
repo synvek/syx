@@ -7,7 +7,7 @@ fn website_capability_exit_evidence_files_exist() {
     for rel in [
         "docs/lang/website-capability-exit.md",
         "docs/lang/website-capability-vectors.md",
-        "crates/syx-driver/src/website_capabilities.rs",
+        "crates/syx-capabilities/src/website_capabilities.rs",
         "crates/syx-driver/tests/stdlib/website_capability_thin.rs",
         "crates/syx-driver/tests/stdlib/website_capability_deepen.rs",
     ] {
@@ -17,7 +17,7 @@ fn website_capability_exit_evidence_files_exist() {
             "website exit requires evidence file: {path}"
         );
     }
-    let helper = include_str!("../../src/website_capabilities.rs");
+    let helper = include_str!("../../../syx-capabilities/src/website_capabilities.rs");
     assert!(
         helper.contains("fn capabilities_for_website")
             && helper.contains("run_capabilities_report"),

@@ -1,4 +1,5 @@
 //! Phase 104–109: cross-node farm worker lease authority (TCP grant/renew/query).
+//! P1-3b: farm TCP / remote cache IO lives in [`farm_tcp`].
 //!
 //! Phase 107: dual-authority HA (shared Mutex — superseded).
 //! Phase 108: process-isolated HA — independent `AuthorityState` per node + SYNC
@@ -47,6 +48,15 @@
 //! `farm-lease-token-v9:pkcs11-sign-mvp`
 //! `farm-lease-token-v10:session-close-mvp`
 //! `farm-lease-token-v11:hsm-ref-bound-mvp`
+
+mod farm_tcp;
+pub use farm_tcp::{
+    cache_remote_push_enabled, cache_remote_report, default_farm_cache_url, farm_tcp_encode_err,
+    farm_tcp_encode_get, farm_tcp_encode_miss, farm_tcp_encode_ok, farm_tcp_encode_put,
+    farm_tcp_handle_request, farm_tcp_parse_response, farm_tcp_roundtrip, fetch_cache_remote,
+    fetch_cache_remote_hardened, push_cache_remote, push_cache_remote_nodes,
+    record_cache_remote_fetch, record_cache_remote_push, spawn_farm_tcp_node, FarmTcpResponse,
+};
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};

@@ -24,12 +24,11 @@ pub fn ensure_host_rt_link_stubs() {
 static FORCE_HOST_RT_STUBS: (extern "C" fn(), extern "C" fn() -> i32) =
     (host_rt_stubs::syx_user_init, host_rt_stubs::syx_user_main);
 
-pub mod capabilities;
+pub use syx_capabilities::{
+    capabilities, hosted_capabilities, marketing_capabilities, website_capabilities,
+};
 mod host_rt_stubs;
-pub mod hosted_capabilities;
 pub mod lang_surface_v1;
-pub mod marketing_capabilities;
-pub mod website_capabilities;
 
 pub mod embedded_std;
 
@@ -50,7 +49,6 @@ mod debug_repl;
 mod doc_project;
 mod driver_diag;
 mod driver_options;
-mod farm_tcp;
 mod feature_gates;
 mod format_lint;
 mod lsp_ide;
@@ -82,16 +80,13 @@ use cache_fingerprint::{
     witness_table_digest,
 };
 
-use farm_tcp::{cache_remote_push_enabled, record_cache_remote_fetch, record_cache_remote_push};
-pub use farm_tcp::{
-    cache_remote_report, default_farm_cache_url, farm_tcp_encode_err, farm_tcp_encode_get,
-    farm_tcp_encode_miss, farm_tcp_encode_ok, farm_tcp_encode_put, farm_tcp_handle_request,
-    farm_tcp_parse_response, farm_tcp_roundtrip, fetch_cache_remote, fetch_cache_remote_hardened,
-    incremental_cache_path, purge_stale_incremental_caches, push_cache_remote,
-    push_cache_remote_nodes, spawn_farm_tcp_node, FarmTcpResponse,
-};
-
+pub use compile_cache::{incremental_cache_path, purge_stale_incremental_caches};
 pub use syx_farm::{
+    cache_remote_push_enabled, cache_remote_report, default_farm_cache_url, farm_tcp_encode_err,
+    farm_tcp_encode_get, farm_tcp_encode_miss, farm_tcp_encode_ok, farm_tcp_encode_put,
+    farm_tcp_handle_request, farm_tcp_parse_response, farm_tcp_roundtrip, fetch_cache_remote,
+    fetch_cache_remote_hardened, push_cache_remote, push_cache_remote_nodes,
+    record_cache_remote_fetch, record_cache_remote_push, spawn_farm_tcp_node, FarmTcpResponse,
     farm_lease_acquire, farm_lease_acquire_tenant, farm_lease_acquire_tenant_token,
     farm_lease_auth_clear_configured, farm_lease_auth_configure, farm_lease_auth_configure_ha,
     farm_lease_auth_configure_raft, farm_lease_auth_is_configured,

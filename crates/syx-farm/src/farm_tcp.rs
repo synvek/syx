@@ -1,9 +1,5 @@
-//! SYX driver farm TCP protocol + remote cache IO.
-//! Extracted in S2-I216 (zero semantics).
+//! Farm TCP protocol + remote cache IO (P1-3b; was `syx-driver::farm_tcp`).
 
-use crate::cache_fingerprint::{hash_source, module_hash};
-use crate::{cache_entry_fresh, project_cache_dir, CachedModuleUnit};
-use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 static FARM_TCP_FETCH_MUTEX: Mutex<()> = Mutex::new(());
@@ -55,37 +51,31 @@ pub enum FarmTcpResponse {
     Err(String),
 }
 
-pub(crate) fn farm_tcp_url_parts(rest: &str) -> (&str, &str) {
+fn farm_tcp_url_parts(rest: &str) -> (&str, &str) {
     let (host_port, path) = rest.split_once('/').unwrap_or((rest, ""));
     (host_port, path.trim_start_matches('/'))
 }
 
-pub(crate) fn farm_tcp_write_frame(
+fn farm_tcp_write_frame(
     stream: &mut impl std::io::Write,
     payload: &[u8],
 ) -> Result<(), String> {
-    use std::io::Write;
     let len = u32::try_from(payload.len()).map_err(|_| "farm tcp frame too large".to_string())?;
-    stream
-        .write_all(&len.to_be_bytes())
+    std::io::Write::write_all(stream, &len.to_be_bytes())
         .map_err(|e| format!("farm tcp frame write len: {e}"))?;
-    stream
-        .write_all(payload)
+    std::io::Write::write_all(stream, payload)
         .map_err(|e| format!("farm tcp frame write body: {e}"))?;
     Ok(())
 }
 
-pub(crate) fn farm_tcp_read_frame(stream: &mut impl std::io::Read) -> Result<Vec<u8>, String> {
-    use std::io::Read;
+fn farm_tcp_read_frame(stream: &mut impl std::io::Read) -> Result<Vec<u8>, String> {
     let mut len_buf = [0u8; 4];
-    stream
-        .read_exact(&mut len_buf)
+    std::io::Read::read_exact(stream, &mut len_buf)
         .map_err(|e| format!("farm tcp frame read len: {e}"))?;
     let len = u32::from_be_bytes(len_buf) as usize;
     let mut payload = vec![0u8; len];
     if len > 0 {
-        stream
-            .read_exact(&mut payload)
+        std::io::Read::read_exact(stream, &mut payload)
             .map_err(|e| format!("farm tcp frame read body: {e}"))?;
     }
     Ok(payload)
@@ -147,12 +137,12 @@ pub fn farm_tcp_parse_response(payload: &[u8]) -> Result<FarmTcpResponse, String
 /// Handle one farm TCP request against an in-memory store; returns response payload (no length prefix).
 ///
 /// Gate fingerprint: `farm-lease-server-v1:node-enforces-ttl` — GET/PUT require
-/// [`farm_lease_require_active`] (authority grant + TTL); raw TCP without lease → `ERR`.
+/// [`crate::farm_lease_require_active`] (authority grant + TTL); raw TCP without lease → `ERR`.
 pub fn farm_tcp_handle_request(
     store: &mut std::collections::HashMap<String, Vec<u8>>,
     req: &[u8],
 ) -> Vec<u8> {
-    if let Err(msg) = syx_farm::farm_lease_require_active() {
+    if let Err(msg) = crate::farm_lease_require_active() {
         return farm_tcp_encode_err(&msg);
     }
     if let Some(key) = req.strip_prefix(b"GET\0") {
@@ -242,11 +232,10 @@ pub fn fetch_cache_remote(url: &str) -> Result<Vec<u8>, String> {
     if let Some(rest) = url.strip_prefix("tcp://") {
         // Phase 105 fail-closed: missing authority OR inactive/expired lease → ERR
         // without opening TCP (avoids farm-node accept/join hangs when clients stop early).
-        if !syx_farm::farm_lease_auth_is_configured() {
+        if !crate::farm_lease_auth_is_configured() {
             return Err("tcp cache lease: farm lease authority not configured".into());
         }
-        syx_farm::farm_lease_require_active()
-            .map_err(|e| format!("tcp cache lease: {e}"))?;
+        crate::farm_lease_require_active().map_err(|e| format!("tcp cache lease: {e}"))?;
 
         let (host_port, key) = farm_tcp_url_parts(rest);
         let mut stream = std::net::TcpStream::connect(host_port)
@@ -284,11 +273,10 @@ pub fn push_cache_remote(url: &str, bytes: &[u8]) -> Result<(), String> {
             .map(|_| ());
     }
     if let Some(rest) = url.strip_prefix("tcp://") {
-        if !syx_farm::farm_lease_auth_is_configured() {
+        if !crate::farm_lease_auth_is_configured() {
             return Err("tcp cache lease: farm lease authority not configured".into());
         }
-        syx_farm::farm_lease_require_active()
-            .map_err(|e| format!("tcp cache lease: {e}"))?;
+        crate::farm_lease_require_active().map_err(|e| format!("tcp cache lease: {e}"))?;
 
         let (host_port, key) = farm_tcp_url_parts(rest);
         let mut stream = std::net::TcpStream::connect(host_port)
@@ -322,19 +310,19 @@ pub fn push_cache_remote_nodes(base: &str, key: &str, bytes: &[u8]) {
     }
 }
 
-pub(crate) fn cache_remote_push_enabled() -> bool {
+pub fn cache_remote_push_enabled() -> bool {
     std::env::var("SYX_CACHE_REMOTE_PUSH")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(true)
 }
 
-pub(crate) fn record_cache_remote_push(url: &str) {
+pub fn record_cache_remote_push(url: &str) {
     if let Ok(mut g) = LAST_CACHE_REMOTE_PUSH.lock() {
         *g = Some(url.to_string());
     }
 }
 
-pub(crate) fn record_cache_remote_fetch(url: &str) {
+pub fn record_cache_remote_fetch(url: &str) {
     if let Ok(mut g) = LAST_CACHE_REMOTE_FETCH.lock() {
         *g = Some(url.to_string());
     }
@@ -345,47 +333,4 @@ pub fn cache_remote_report() -> (Option<String>, Option<String>) {
     let push = LAST_CACHE_REMOTE_PUSH.lock().ok().and_then(|g| g.clone());
     let fetch = LAST_CACHE_REMOTE_FETCH.lock().ok().and_then(|g| g.clone());
     (push, fetch)
-}
-
-/// Remove cache entries whose recorded dependency snapshots no longer match disk.
-pub fn purge_stale_incremental_caches(root: &Path) {
-    let cache_dir = project_cache_dir(root);
-    let Ok(entries) = std::fs::read_dir(&cache_dir) else {
-        // One-time migration: drop legacy `.sy-cache` at project root.
-        let legacy = root.join(".sy-cache");
-        if legacy.is_dir() {
-            let _ = std::fs::remove_dir_all(&legacy);
-        }
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("bin") {
-            continue;
-        }
-        // S3-I49: dedicated prelude snapshots use a different bincode shape.
-        if path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .is_some_and(|n| n.starts_with("prelude_"))
-        {
-            continue;
-        }
-        let Ok(bytes) = std::fs::read(&path) else {
-            continue;
-        };
-        let Ok(cached) = bincode::deserialize::<CachedModuleUnit>(&bytes) else {
-            let _ = std::fs::remove_file(&path);
-            continue;
-        };
-        let current = std::fs::read_to_string(&cached.path).unwrap_or_default();
-        if cached.source_hash != hash_source(&current) || !cache_entry_fresh(&cached, &current) {
-            let _ = std::fs::remove_file(&path);
-        }
-    }
-}
-
-pub fn incremental_cache_path(root: &Path, module: &Path) -> PathBuf {
-    // Callers that write must `create_dir_all`; probe-only paths must not mkdir.
-    project_cache_dir(root).join(format!("{}.bin", module_hash(module, root, &[])))
 }
