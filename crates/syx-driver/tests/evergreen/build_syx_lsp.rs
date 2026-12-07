@@ -1,4 +1,4 @@
-//! build.syb LSP / analyze diagnostics (Phase 66).
+//! build.syb LSP / analyze diagnostics.
 // was: build_syx_lsp
 
 use syx_diagnostics::SourceFile;

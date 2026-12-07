@@ -7,13 +7,13 @@ use syx_driver::{default_farm_cache_url, fetch_cache_remote_hardened, spawn_farm
 use crate::lease_test_harness::with_lease_auth;
 
 #[test]
-fn p98_farm_tcp_default_url_is_tcp() {
+fn farm_tcp_default_url_is_tcp() {
     let url = default_farm_cache_url();
     assert!(url.starts_with("tcp://"), "{url}");
 }
 
 #[test]
-fn p100_farm_tcp_hardened_three_node_fetch() {
+fn farm_tcp_hardened_three_node_fetch() {
     with_lease_auth(|| {
         let nodes: Vec<_> = (0..3)
             .map(|i| {

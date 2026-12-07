@@ -11,8 +11,9 @@ pub use super::layer92::{
     host_gui_run_loop_once, host_gui_text_field_create, host_gui_touch_event,
     host_orm_delete_where, host_orm_find_where, host_orm_update_where, host_sql_begin_transaction,
     host_sql_bind_multi, host_sql_bind_step, host_sql_commit_transaction, host_sql_migrate,
-    host_sql_rollback_transaction, host_xml_xpath, reset_phase92_state,
+    host_sql_rollback_transaction, host_xml_xpath,
 };
+use super::layer92::reset_layer92_state;
 
 use super::layer91::host_gui_winit_window_create as host_gui_winit_window_create_inner;
 
@@ -38,8 +39,8 @@ static VISIBLE_WINDOWS: LazyLock<Mutex<HashMap<String, bool>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Reset Phase 93 state between tests.
-pub fn reset_phase93_state() {
-    reset_phase92_state();
+pub(crate) fn reset_layer93_state() {
+    reset_layer92_state();
     if let Ok(mut g) = ORM_BOUND_VALUES.lock() {
         g.clear();
     }

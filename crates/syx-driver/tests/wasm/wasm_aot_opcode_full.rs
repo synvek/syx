@@ -1,4 +1,4 @@
-//! Phase 98: WASM AOT tier-3 full opcode direct emit (zero run_op on hot path).
+//! WASM AOT tier-3 full opcode direct emit (zero run_op on hot path).
 
 use syx_mir::{MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 use syx_wasm_emit::{emit_wasm_with_options, measure_aot_run_op_count, TIER3_NAMES};
@@ -60,12 +60,12 @@ fn tier3_hot_mir() -> MirModule {
 }
 
 #[test]
-fn p98_wasm_aot_opcode_full_tier3_names() {
+fn wasm_aot_opcode_full_tier3_names() {
     assert!(TIER3_NAMES.len() >= 4);
 }
 
 #[test]
-fn p98_wasm_aot_opcode_full_hot_path_zero_run_op() {
+fn wasm_aot_opcode_full_hot_path_zero_run_op() {
     std::env::set_var("SYX_WASM_AOT_TIER3", "1");
     std::env::set_var("SYX_WASM_ZERO_MIR_EXEC", "1");
     let wasm = emit_wasm_with_options(&tier3_hot_mir(), true).unwrap();

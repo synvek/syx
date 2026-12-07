@@ -1,4 +1,4 @@
-//! Phase 135 Track B — SynUI v12: navigation, nav Signal bind, Web/Mobile surface deepen.
+//! SynUI v12 Track B: navigation, nav Signal bind, Web/Mobile surface deepen.
 
 use std::sync::Mutex;
 
@@ -8,7 +8,7 @@ use syx_vm::reset_synui_state;
 static P135_SYNUI_ENV_LOCK: Mutex<()> = Mutex::new(());
 
 #[test]
-fn p135_synui_navigation_e2e_embedded() {
+fn synui_navigation_e2e_embedded() {
     let _guard = P135_SYNUI_ENV_LOCK.lock().unwrap();
     reset_synui_state();
     let out = compile_and_run_embedded(
@@ -40,7 +40,7 @@ func main() {
 }
 
 #[test]
-fn p135_synui_nav_bind_e2e_embedded() {
+fn synui_nav_bind_e2e_embedded() {
     let _guard = P135_SYNUI_ENV_LOCK.lock().unwrap();
     reset_synui_state();
     let out = compile_and_run_embedded(
@@ -72,7 +72,7 @@ func main() {
 }
 
 #[test]
-fn p135_synui_web_mobile_surface_e2e_embedded() {
+fn synui_web_mobile_surface_e2e_embedded() {
     let _guard = P135_SYNUI_ENV_LOCK.lock().unwrap();
     reset_synui_state();
     let out = compile_and_run_embedded(
@@ -111,7 +111,7 @@ func main() {
 }
 
 #[test]
-fn p135_synui_headless_widget_count_inherit() {
+fn synui_headless_widget_count_inherit() {
     let _guard = P135_SYNUI_ENV_LOCK.lock().unwrap();
     reset_synui_state();
     unsafe {

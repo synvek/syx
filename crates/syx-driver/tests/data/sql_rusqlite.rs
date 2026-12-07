@@ -12,7 +12,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_sql_rusqlite_create_insert_select() {
+fn sql_rusqlite_create_insert_select() {
     reset_rusqlite_store();
     let out = run(r#"func main() {
     __syx_sql_exec("CREATE TABLE IF NOT EXISTS users (id INT, name TEXT)")

@@ -1,4 +1,4 @@
-//! Phase 91: plugin marketplace install → poison → reinstall dlopen E2E stdout hard.
+//! Plugin marketplace install → poison → reinstall dlopen E2E stdout hard.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 use syx_host_plugin::{load_from_env, plugin_unload_epoch, plugins_enabled, poison_plugin_slot};
@@ -12,20 +12,20 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_plugin_marketplace_plugins_enabled_default() {
+fn plugin_marketplace_plugins_enabled_default() {
     std::env::remove_var("SYX_HOST_PLUGINS");
     assert!(plugins_enabled());
 }
 
 #[test]
-fn p98_plugin_marketplace_poison_epoch_bump() {
+fn plugin_marketplace_poison_epoch_bump() {
     let before = plugin_unload_epoch();
     poison_plugin_slot("p98_marketplace");
     assert!(plugin_unload_epoch() >= before);
 }
 
 #[test]
-fn p98_plugin_marketplace_load_from_env_stdout() {
+fn plugin_marketplace_load_from_env_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     assert!(load_from_env().is_ok());
     let out = run(r#"func main() {
@@ -35,7 +35,7 @@ fn p98_plugin_marketplace_load_from_env_stdout() {
 }
 
 #[test]
-fn p98_plugin_marketplace_reinstall_after_poison_stdout() {
+fn plugin_marketplace_reinstall_after_poison_stdout() {
     poison_plugin_slot("p98_reinstall");
     syx_host_plugin::register_echo_plugin_in_process();
     assert!(load_from_env().is_ok());

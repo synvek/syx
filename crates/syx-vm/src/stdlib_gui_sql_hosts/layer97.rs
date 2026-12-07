@@ -40,8 +40,8 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
     stack.pop().unwrap_or(Value::Str(String::new())).as_str()
 }
 
-pub fn reset_phase97_state() {
-    super::layer96::reset_phase96_state();
+pub(super) fn reset_layer97_state() {
+    super::layer96::reset_layer96_state();
     if let Ok(mut g) = CODABLE_L14_SCHEMA.lock() {
         g.clear();
     }
@@ -157,7 +157,7 @@ pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     hashmap_window_create(stack)
 }
 
-pub fn host_gui_winit_canvas_draw_phase97(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub fn host_gui_winit_canvas_draw_hosted(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-dlopen")]
     if use_dlopen_path() {
         return crate::gui_dlopen::host_canvas_draw(stack);
@@ -165,7 +165,7 @@ pub fn host_gui_winit_canvas_draw_phase97(stack: &mut Vec<Value>) -> SyxResult<(
     hashmap_canvas_draw(stack)
 }
 
-pub fn host_gui_winit_event_pump_phase97(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub fn host_gui_winit_event_pump_hosted(stack: &mut Vec<Value>) -> SyxResult<()> {
     let win_id = pop_str(stack);
     let mut inner = vec![Value::Str(win_id.clone())];
     #[cfg(feature = "gui-dlopen")]
@@ -180,7 +180,7 @@ pub fn host_gui_winit_event_pump_phase97(stack: &mut Vec<Value>) -> SyxResult<()
     Ok(())
 }
 
-pub fn host_gui_winit_run_loop_once_phase97(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub fn host_gui_winit_run_loop_once_hosted(stack: &mut Vec<Value>) -> SyxResult<()> {
     let win_id = pop_str(stack);
     let mut inner = vec![Value::Str(win_id.clone())];
     #[cfg(feature = "gui-dlopen")]
@@ -195,7 +195,7 @@ pub fn host_gui_winit_run_loop_once_phase97(stack: &mut Vec<Value>) -> SyxResult
     Ok(())
 }
 
-pub fn host_gui_pixel_read_phase97(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub fn host_gui_pixel_read_hosted(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-dlopen")]
     if use_dlopen_path() {
         return crate::gui_dlopen::host_pixel_read(stack);
@@ -717,7 +717,7 @@ pub fn require_gui_dylib_if_visible() {
 
 pub fn gui_sample_center_pixel(win_id: &str) -> i32 {
     let mut stack = vec![Value::Str(win_id.to_string())];
-    let _ = host_gui_pixel_read_phase97(&mut stack);
+    let _ = host_gui_pixel_read_hosted(&mut stack);
     stack.pop().map(|v| v.as_i32()).unwrap_or(0)
 }
 

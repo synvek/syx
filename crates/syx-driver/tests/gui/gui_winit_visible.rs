@@ -1,4 +1,4 @@
-//! Phase 102: GUI callback GA gate (invoke onClick + TextField keyboard + HStack).
+//! GUI callback GA gate (invoke onClick + TextField keyboard + HStack).
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 use syx_runtime_core::Value;
@@ -9,14 +9,14 @@ use syx_vm::{
     gui_ime_preedit_digest, gui_ime_preedit_supported, gui_sample_center_pixel, gui_shaped,
     gui_ttf_subset_digest, host_gui_button_create, host_gui_click_inject, host_gui_key_inject,
     host_gui_label_create, host_gui_layout_create, host_gui_on_click, host_gui_text_field_create,
-    host_gui_widget_get_text, host_gui_winit_event_pump_phase97,
-    host_gui_winit_run_loop_once_phase97, host_gui_winit_window_create, reset_phase98_state,
+    host_gui_widget_get_text, host_gui_winit_event_pump_hosted,
+    host_gui_winit_run_loop_once_hosted, host_gui_winit_window_create, reset_host_fixture_state,
     visible_window_count,
 };
 
 #[test]
-fn p100_visible_headless_widgets_label_text() {
-    reset_phase98_state();
+fn visible_headless_widgets_label_text() {
+    reset_host_fixture_state();
     std::env::remove_var("SYX_GUI_VISIBLE");
     std::env::set_var("SYX_GUI_HOLD", "0");
     ensure_gui_loaded();
@@ -30,7 +30,7 @@ fn p100_visible_headless_widgets_label_text() {
     let win = stack.pop().unwrap().as_str();
     stack.push(Value::Str(win.clone()));
     stack.push(Value::Str("blue".into()));
-    syx_vm::host_gui_winit_canvas_draw_phase97(&mut stack).unwrap();
+    syx_vm::host_gui_winit_canvas_draw_hosted(&mut stack).unwrap();
     stack.push(Value::Str(win.clone()));
     stack.push(Value::Str("Hello".into()));
     host_gui_label_create(&mut stack).unwrap();
@@ -46,10 +46,10 @@ fn p100_visible_headless_widgets_label_text() {
     );
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p102_click_invoke_handler_side_effect() {
-    reset_phase98_state();
+fn click_invoke_handler_side_effect() {
+    reset_host_fixture_state();
     std::env::remove_var("SYX_GUI_VISIBLE");
     std::env::set_var("SYX_GUI_HOLD", "0");
     ensure_gui_loaded();
@@ -87,10 +87,10 @@ func main() {
     );
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p102_textfield_key_inject_gettext_exact() {
-    reset_phase98_state();
+fn textfield_key_inject_gettext_exact() {
+    reset_host_fixture_state();
     std::env::remove_var("SYX_GUI_VISIBLE");
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
@@ -118,8 +118,8 @@ func main() {
 }
 
 #[test]
-fn p102_hstack_layout_id() {
-    reset_phase98_state();
+fn hstack_layout_id() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         eprintln!("skip p102_hstack: libsyx_gui not built");
@@ -141,8 +141,8 @@ fn p102_hstack_layout_id() {
 }
 
 #[test]
-fn p102_click_inject_pump_invokes_not_click_string() {
-    reset_phase98_state();
+fn click_inject_pump_invokes_not_click_string() {
+    reset_host_fixture_state();
     std::env::remove_var("SYX_GUI_VISIBLE");
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
@@ -174,7 +174,7 @@ fn p102_click_inject_pump_invokes_not_click_string() {
     assert!(stack.pop().unwrap().as_bool());
 
     stack.push(Value::Str(win.clone()));
-    host_gui_winit_run_loop_once_phase97(&mut stack).unwrap();
+    host_gui_winit_run_loop_once_hosted(&mut stack).unwrap();
     let tick = stack.pop().unwrap().as_str();
     assert!(
         !tick.contains("click:myHandler"),
@@ -185,7 +185,7 @@ fn p102_click_inject_pump_invokes_not_click_string() {
     stack.push(Value::Str(btn.clone()));
     host_gui_click_inject(&mut stack).unwrap();
     stack.push(Value::Str(win.clone()));
-    host_gui_winit_event_pump_phase97(&mut stack).unwrap();
+    host_gui_winit_event_pump_hosted(&mut stack).unwrap();
     let pump = stack.pop().unwrap().as_str();
     assert!(
         !pump.contains("click:myHandler"),
@@ -194,8 +194,8 @@ fn p102_click_inject_pump_invokes_not_click_string() {
 }
 
 #[test]
-fn p102_textfield_host_gettext_after_inject() {
-    reset_phase98_state();
+fn textfield_host_gettext_after_inject() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         return;
@@ -222,8 +222,8 @@ fn p102_textfield_host_gettext_after_inject() {
 }
 
 #[test]
-fn p100_gui_headless_red_pixel_numeric() {
-    reset_phase98_state();
+fn gui_headless_red_pixel_numeric() {
+    reset_host_fixture_state();
     std::env::remove_var("SYX_GUI_VISIBLE");
     ensure_gui_loaded();
     let mut stack = vec![Value::Str("px-test".into())];
@@ -231,7 +231,7 @@ fn p100_gui_headless_red_pixel_numeric() {
     let win = stack.pop().unwrap().as_str();
     stack.push(Value::Str(win.clone()));
     stack.push(Value::Str("red".into()));
-    syx_vm::host_gui_winit_canvas_draw_phase97(&mut stack).unwrap();
+    syx_vm::host_gui_winit_canvas_draw_hosted(&mut stack).unwrap();
     let px = gui_sample_center_pixel(&win);
     assert!(
         (px as u32).abs_diff(4278190335) <= 1,
@@ -239,10 +239,10 @@ fn p100_gui_headless_red_pixel_numeric() {
     );
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p103_textfield_tab_cycle_embedded() {
-    reset_phase98_state();
+fn textfield_tab_cycle_embedded() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         eprintln!("skip p103_tab: libsyx_gui not built");
@@ -271,10 +271,10 @@ func main() {
     assert!(printed.iter().any(|l| l == "b"), "f2 text: {printed:?}");
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p103_textfield_caret_edit_embedded() {
-    reset_phase98_state();
+fn textfield_caret_edit_embedded() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         return;
@@ -300,10 +300,10 @@ func main() {
     );
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p103_onclick_invoke_error_visible() {
-    reset_phase98_state();
+fn onclick_invoke_error_visible() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         return;
@@ -331,8 +331,8 @@ func main() {
 }
 
 #[test]
-fn p103_hstack_spacing_layout_host() {
-    reset_phase98_state();
+fn hstack_spacing_layout_host() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         return;
@@ -352,8 +352,8 @@ fn p103_hstack_spacing_layout_host() {
 }
 
 #[test]
-fn p106_gui_doctor_backend_report_subset_chars() {
-    reset_phase98_state();
+fn gui_doctor_backend_report_subset_chars() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         return;
@@ -380,8 +380,8 @@ fn p106_gui_doctor_backend_report_subset_chars() {
 }
 
 #[test]
-fn p105_gui_doctor_backend_report_coverage() {
-    reset_phase98_state();
+fn gui_doctor_backend_report_coverage() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         return;
@@ -404,8 +404,8 @@ fn p105_gui_doctor_backend_report_coverage() {
 }
 
 #[test]
-fn p107_gui_doctor_backend_report_shaped() {
-    reset_phase98_state();
+fn gui_doctor_backend_report_shaped() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         return;
@@ -434,10 +434,10 @@ fn p107_gui_doctor_backend_report_shaped() {
     );
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p104_cjk_textfield_unicode_embedded() {
-    reset_phase98_state();
+fn cjk_textfield_unicode_embedded() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         eprintln!("skip p104_cjk: libsyx_gui not built");

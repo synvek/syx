@@ -12,7 +12,7 @@ use crate::billing_env_lock::billing_env_lock;
 use crate::lease_test_harness::with_lease_auth;
 
 #[test]
-fn p100_build_farm_tcp_e2e_get_put_hit() {
+fn build_farm_tcp_e2e_get_put_hit() {
     let _billing = billing_env_lock();
     with_lease_auth(|| {
         std::env::remove_var("SYX_BUILD_FARM_URL");

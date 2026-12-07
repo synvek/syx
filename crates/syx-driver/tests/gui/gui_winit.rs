@@ -1,10 +1,10 @@
-//! Phase 91: winit headless GUI smoke.
+//! Winit headless GUI smoke.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p98_gui_winit_window_event_stdout() {
+fn gui_winit_window_event_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {
@@ -19,9 +19,9 @@ fn p98_gui_winit_window_event_stdout() {
     assert!(out.iter().any(|l| l.contains("pump")), "{out:?}");
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p98_gui_winit_canvas_draw_stdout() {
+fn gui_winit_canvas_draw_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {
@@ -35,9 +35,9 @@ fn p98_gui_winit_canvas_draw_stdout() {
     assert!(out.iter().any(|l| l.contains("true")), "{out:?}");
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p98_gui_winit_button_onclick_stdout() {
+fn gui_winit_button_onclick_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {

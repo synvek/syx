@@ -89,7 +89,7 @@ p98_strict_fixture!(
 p98_strict_fixture!(p98_strict_fixture_iterator, "protocol_iterator.sy", "10");
 
 #[test]
-fn p98_native_strict_parity_count_gate() {
+fn native_strict_parity_count_gate() {
     let src = fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/native/native_strict_parity.rs"),
     )

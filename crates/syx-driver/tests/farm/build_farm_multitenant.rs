@@ -3,7 +3,7 @@
 use syx_pkg::SyxLockfile;
 
 #[test]
-fn build_farm_multitenant_phase98_worker_pool_field() {
+fn build_farm_multitenant_worker_pool_field() {
     let lock = SyxLockfile {
         farm_worker_pool: vec!["id-a".into(), "id-b".into()],
         tenant_id: Some("acme".into()),
@@ -14,12 +14,12 @@ fn build_farm_multitenant_phase98_worker_pool_field() {
 }
 
 #[test]
-fn build_farm_multitenant_phase98_lease_ttl_default() {
+fn build_farm_multitenant_lease_ttl_default() {
     assert_eq!(SyxLockfile::default().farm_lease_ttl_secs, 300);
 }
 
 #[test]
-fn p98_build_farm_multitenant_lease_ttl_enforce() {
+fn build_farm_multitenant_lease_ttl_enforce() {
     let lock = syx_pkg::SyxLockfile::default();
     assert!(lock.farm_lease_ttl_secs > 0);
 }

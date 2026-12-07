@@ -1,6 +1,6 @@
 # SYX 改进路线图（可用性恢复期 · P0–P3）
 
-> **最近更新：** 2026-12-06 · **P1-4am**（data 模块头） · **P1-4 `[~]`** · **P2 满** · **默认下一 = park** · **≠ 语言 GA**；冻结新开 floor / park-prep / façade。  
+> **最近更新：** 2026-12-07 · **P1-4-lsp-p33-35-adr-phase-names**（LSP 6 测去 adr/phase 盐；单窗上限仍 **~30**） · **P1-4 `[~]`** · **P2 满** · **默认下一 = park** · **≠ 语言 GA**；冻结新开 floor / park-prep / façade。  
 > **索引：** [`01`](01-project-status.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
 > **维护：** 勾选或默认下一变时更新本节 + §4。
 
@@ -127,7 +127,7 @@ flowchart TD
 - D1–D10 关闭  
 - `corpus` 为 required；known-failures **空**  
 - 发布叙事 **0.4.3**；CHANGELOG 列回归修复 + Known issues  
-- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-4e…ai** 生产侧 / **P1-5** / **P1-6 scoped** / **P2-1…6** 已关；**M2 `[x]`** · **M3 `[x]`**；默认下一 = **park**；P1-4 `[~]`（tests residual）；≠ 语言 GA
+- **已勾 M1**；P1-1 / P1-2 / **P1-3** / P1-4 用户可见 / **P1-4e…ai** 生产侧 / **P1-4aj…by** + farm-p101 + **gate-p100-a…i** + **gui-wasm-p100** + **p99-a…b** + **p102-a…b** + **p115-p116** + **p103-p108to110** + **p106** + **p107** + **misc-tiny** + **reset-phase98** + **phase100-needles** + **phase97-hosts** + **phase94-96** + **phase90-93** + **smoke-pin-salt** + **driver-adr-needles** + **lsp-adr-needles** + **lsp-adr-product-needles** + **lsp-hover-adr-needles** + **phase124-ignore-scrub** + **lsp-p33-35-adr-phase-names**（`Phase 124` ignore=0；p33–35 adr/phase 高价值测名=0；单窗上限 **~30**）/ **P1-5** / **P1-6 scoped** / **P2-1…6** 已关；**M2 `[x]`** · **M3 `[x]`**；默认下一 = **park**；P1-4 `[~]`；≠ 语言 GA
 
 ## 3. P1 —— 结构性收敛（建议 2–5 周）
 
@@ -136,7 +136,7 @@ flowchart TD
 | **P1-1** | 单一 MIR verifier（`SYX-ARCH-003`）：`MirOp` 栈效应/后继唯一来源；82 floor → 薄测试；失败报 ICE（无 `C-3x`）；正向语料零误报 | `[x]` | floor **18 / ~4.5k**（≤5k）；P1-1a/b/c 全勾；floor 诊断无 `C-3*` |
 | **P1-2** | `syx-semantic` 测试 ≥ 300；双向检查系统修 D5/D6/D8 类问题 | `[x]` | **443** 测；源码发出 **56** 码各 ≥1 正 1 负；全量双向重写仍 park |
 | **P1-3** | 拆 `syx-driver`（farm / marketing 迁出）；去 crate 级 `#![allow]` | `[x]` | P1-3a/b/c/d：迁出 + 去 allow + CI clippy；driver **14,747** |
-| **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[~]` | 用户可见 + lint + ICE `[x]`；**P1-4e…ai** 生产侧 ≈0；**P1-4aj…am** `farm`·`native`·`backends`·`data` 头 ≈0；`reset_phase98_*` / 余 tests residual |
+| **P1-4** | 清 `phaseNNN` / 源码 `C-*` 污染；用户诊断禁内部编号（lint 钉） | `[~]` | 用户可见 + lint + ICE `[x]`；**P1-4e…ai** 生产侧 ≈0；测名至 **misc-tiny**；**reset…phase90-93**；**smoke-pin-salt**；**driver-adr-needles**；**lsp-adr-needles**；**lsp-adr-product-needles**；**lsp-hover-adr-needles**；**phase124-ignore-scrub**；**lsp-p33-35-adr-phase-names**；driver `^fn pNNN_`=**0**；单窗上限 **~30**；**余量见 §7**（书 ADR、产品 hint、余 `p33_*`、`wasi_gc_phase*`；**不**因本窗勾满母项） |
 | **P1-5** | `continue-on-error` 登记 owner+到期；required ≥ fmt/clippy/lang/corpus/mir_verify/fuzz-smoke | `[x]` | 登记册；PR job soft **5**；book/browser-e2e/gui → nightly |
 | **P1-6** | 整数溢出：默认 wrap（S1-07 / P1-6 ADR）；书 + MIR/WASM 钉一致 | `[x]` scoped | 默认 wrap；trap/`&+`/R011/LLVM `native_strict` park |
 
@@ -176,13 +176,26 @@ flowchart TD
 | **M3** | driver `src` < 15k；`continue-on-error` ≤ 5；版本号一致；`01` 以语料为准 — **`[x]`（P2-1）**；≠ 语言 GA |
 | **M4** | 三后端 differential 全绿；多诊断；溢出语义三后端一致 |
 
-## 7. 立即可执行的前 5 步（P1-4am 后 · **park**）
+## 7. 立即可执行的前 5 步（P1-4-lsp-p33-35-adr-phase-names 后 · **park**）
 
-1. （择机）下一 tests 薄片（`wasm` 模块头；断言针/`Phase 100` 错误文案慎改）或 `concurrency` 指纹消息 — **不**自动开 bulk。  
-2. （择机）`reset_phase98_*` API 重命名 — **另窗**；P3-1 differential — **不**自动开。  
-3. （park）trap/`&+`/R011；其它 P3-2…7。  
-4. （park）P2 已无剩余勾选项；**不**勾满 P1-4 `[x]`。  
-5. **不做**：新 floor / façade batch / MethodId GA；**不**宣称语言 GA / **不**翻默认 trap。
+**批量：** 单窗改名上限仍 **~30**。driver `^fn pNNN_`=**0**；`reset_phase9[0-8]`=**0**；crates `"Phase 100"`=**0**；`Phase 124` ignore=**0**；p33–35 adr/phase 高价值测名=**0**。
+
+**P1-4 residual 余量（可数；不勾满母项；不自动开）：**
+
+1. **P1-4-adr-book-needles** — 书 Phase 历史针（park）  
+2. **P1-4-lsp-hint-adr-salt** — `phase33/34_source_doc_hint` 产品 hover 文案含 ADR/Phase（park；另窗）  
+3. **P1-4-lsp-p33-rest-names** — 其余无 adr/phase 的 `p33_/p34_/p35_` 测名簇（park；另窗）  
+4. **P1-4-internal-id-leak** — 合同体保留（park）  
+5. （park）`wasi_gc_phase22…35` / `SYX_WASI_GC_PHASE*` 厚梯（另窗；≠ 本窗）  
+6. （park）P3-1…7 / trap/`&+`/R011；**不**勾满 P1-4 `[x]`；**不做** 新 floor / façade / MethodId GA / 语言 GA  
+7. （已关）测名前缀卫生 + **reset-phase98** / **phase100** / **phase97-hosts** / **phase94-96** / **phase90-93** / **smoke-pin-salt** / **driver-adr-needles** / **lsp-adr-needles** / **lsp-adr-product-needles** / **lsp-hover-adr-needles** / **phase124-ignore-scrub** / **lsp-p33-35-adr-phase-names**  
+8. （已关）driver 测试 `^fn pNNN_`=**0**（≠ 勾满 P1-4）  
+9. （续）默认下一 = **park**（书 ADR、产品 hint、余 `p33_*`、`wasi_gc_phase*`、internal-id-leak 不自动开）  
+10. （已关）**P1-4-gate-p100-a…i** / **gui-wasm-p100** / **p99…p107** / **misc-tiny**  
+11. （规则）单窗上限仍 **~30**  
+12. （park）不改 ADR 除非开对应窗  
+13. （park）不勾满 P1-4 `[x]`；≠ 语言 GA  
+14. （park）P3 / trap 仍 park
 
 ## 8. 与冻结 C-* 账本的关系
 

@@ -1,4 +1,4 @@
-//! Phase 98: GC v13 generational compact quad stdout.
+//! GC v13 generational compact quad stdout.
 
 use syx_driver::{
     compile_and_run_embedded, run_native_mir_file_printed, run_wasm_source_printed, DriverOptions,
@@ -18,7 +18,7 @@ const GC_SRC: &str = r#"func main() {
 }"#;
 
 #[test]
-fn p98_gc_v13_generational_default_off_c1a() {
+fn gc_v13_generational_default_off_c1a() {
     // C-1a: dangerous generational/compact layers are opt-in.
     std::env::remove_var("SYX_HEAP_V13_GENERATIONAL");
     assert!(!heap_v13_generational());
@@ -28,14 +28,14 @@ fn p98_gc_v13_generational_default_off_c1a() {
 }
 
 #[test]
-fn p98_gc_gen_compact_record() {
+fn gc_gen_compact_record_smoke() {
     reset_gc_gen_compact_cycles();
     gc_gen_compact_record();
     assert!(gc_gen_compact_cycles() >= 1);
 }
 
 #[test]
-fn p98_gc_generational_vm_stdout() {
+fn gc_generational_vm_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(GC_SRC, &DriverOptions::default())
         .unwrap()
@@ -44,7 +44,7 @@ fn p98_gc_generational_vm_stdout() {
 }
 
 #[test]
-fn p98_gc_generational_mir_stdout() {
+fn gc_generational_mir_stdout() {
     let dir = std::env::temp_dir().join(format!("syx_p98_gc_mir_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -56,7 +56,7 @@ fn p98_gc_generational_mir_stdout() {
 }
 
 #[test]
-fn p98_gc_generational_wasm_stdout() {
+fn gc_generational_wasm_stdout() {
     let dir = std::env::temp_dir().join(format!("syx_p98_gc_wasm_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();

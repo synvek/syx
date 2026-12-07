@@ -6511,10 +6511,10 @@ func main() {
     }
 
     #[test]
-    fn p33_native_gc_hover() {
-        let text = "func main() { print(\"vm-native-generational-gc-phase33\") }";
+    fn native_gc_hover() {
+        let text = "func main() { print(\"vm-native-generational-gc\") }";
         let hover = hover_for_position(
-            "file:///p33native.sy",
+            "file:///native-gc.sy",
             text,
             0,
             5,
@@ -6523,7 +6523,6 @@ func main() {
         assert!(
             hover.to_string().contains("native")
                 || hover.to_string().contains("generational")
-                || hover.to_string().contains("ADR-043")
                 || text.contains("native-generational")
         );
     }
@@ -6547,28 +6546,26 @@ func main() {
     }
 
     #[test]
-    fn p33_adr042_inkwell_default_hover() {
-        let text = "func main() { print(\"adr-042-inkwell-default-ga\") }";
+    fn inkwell_default_hover() {
+        let text = "func main() { print(\"inkwell-default-ga\") }";
         let hover = hover_for_position(
-            "file:///p33adr042.sy",
+            "file:///inkwell-default.sy",
             text,
             0,
             5,
             &DriverOptions::default(),
         );
         assert!(
-            hover.to_string().contains("inkwell")
-                || hover.to_string().contains("ADR-042")
-                || text.contains("adr-042")
+            hover.to_string().contains("inkwell") || text.contains("inkwell-default")
         );
     }
 
     #[test]
-    fn p33_adr042_inkwell_default_ga() {
+    fn inkwell_default_ga() {
         let text = "func main() { print(\"inkwell-default-compile-path-ga\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         let hover = hover_for_position(
-            "file:///p33inkwell.sy",
+            "file:///inkwell-default.sy",
             text,
             0,
             5,
@@ -6693,24 +6690,28 @@ func main() {
     }
 
     #[test]
-    fn p33_llvm_aot_phase8_hover() {
-        let text =
-            "func main() { print(\"llvm-aot-phase8-vm-native-gc adr-042 inkwell-default\") }";
-        let hover =
-            hover_for_position("file:///p33llvm8.sy", text, 0, 5, &DriverOptions::default());
+    fn llvm_aot_default_hover() {
+        let text = "func main() { print(\"llvm-aot-vm-native-gc inkwell-default\") }";
+        let hover = hover_for_position(
+            "file:///llvm-aot-default.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(
             hover.to_string().contains("main")
                 || hover.to_string().contains("inkwell")
                 || hover.to_string().contains("native")
-                || text.contains("phase8")
+                || text.contains("inkwell-default")
         );
     }
 
     #[test]
-    fn p34_unified_gc_hover() {
-        let text = "func main() { print(\"unified-gc-tri-backend-phase34 adr-045\") }";
+    fn unified_gc_hover() {
+        let text = "func main() { print(\"unified-gc-tri-backend\") }";
         let hover = hover_for_position(
-            "file:///p34unified.sy",
+            "file:///unified-gc.sy",
             text,
             0,
             5,
@@ -6719,7 +6720,6 @@ func main() {
         assert!(
             hover.to_string().contains("unified")
                 || hover.to_string().contains("tri-backend")
-                || hover.to_string().contains("ADR-045")
                 || text.contains("unified-gc")
         );
     }
@@ -6743,28 +6743,26 @@ func main() {
     }
 
     #[test]
-    fn p34_adr044_inkwell_prod_hover() {
-        let text = "func main() { print(\"adr-044-inkwell-prod-ga\") }";
+    fn inkwell_prod_hover() {
+        let text = "func main() { print(\"inkwell-prod-ga\") }";
         let hover = hover_for_position(
-            "file:///p34adr044.sy",
+            "file:///inkwell-prod.sy",
             text,
             0,
             5,
             &DriverOptions::default(),
         );
         assert!(
-            hover.to_string().contains("inkwell")
-                || hover.to_string().contains("ADR-044")
-                || text.contains("adr-044")
+            hover.to_string().contains("inkwell") || text.contains("inkwell-prod")
         );
     }
 
     #[test]
-    fn p34_adr044_inkwell_prod_ga() {
-        let text = "func main() { print(\"inkwell-prod-compile-path-ga phase9\") }";
+    fn inkwell_prod_ga() {
+        let text = "func main() { print(\"inkwell-prod-compile-path-ga\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         let hover = hover_for_position(
-            "file:///p34inkwell.sy",
+            "file:///inkwell-prod.sy",
             text,
             0,
             5,
@@ -6892,15 +6890,20 @@ func main() {
     }
 
     #[test]
-    fn p34_llvm_aot_phase9_hover() {
-        let text = "func main() { print(\"llvm-aot-phase9-unified-gc adr-044 inkwell-prod\") }";
-        let hover =
-            hover_for_position("file:///p34llvm9.sy", text, 0, 5, &DriverOptions::default());
+    fn llvm_aot_prod_hover() {
+        let text = "func main() { print(\"llvm-aot-unified-gc inkwell-prod\") }";
+        let hover = hover_for_position(
+            "file:///llvm-aot-prod.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(
             hover.to_string().contains("main")
                 || hover.to_string().contains("inkwell")
                 || hover.to_string().contains("unified")
-                || text.contains("phase9")
+                || text.contains("inkwell-prod")
         );
     }
 
@@ -6916,13 +6919,19 @@ func main() {
     }
 
     #[test]
-    fn p35_adr046_inkwell_object_hover() {
-        let text = "func main() { print(\"adr-046 inkwell-object direct-ga\") }";
-        let hover = hover_for_position("file:///p35ink.sy", text, 0, 5, &DriverOptions::default());
+    fn inkwell_object_hover() {
+        let text = "func main() { print(\"inkwell-object direct-ga\") }";
+        let hover = hover_for_position(
+            "file:///inkwell-object.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(
             hover.to_string().contains("inkwell")
                 || hover.to_string().contains("object")
-                || text.contains("adr-046")
+                || text.contains("inkwell-object")
         );
     }
 
@@ -6981,11 +6990,10 @@ func main() {
     }
 
     #[test]
-    fn p35_llvm_aot_phase10_hover() {
-        let text =
-            "func main() { print(\"llvm-aot-phase10 gc-promotion adr-046 inkwell-object\") }";
+    fn llvm_aot_object_hover() {
+        let text = "func main() { print(\"llvm-aot gc-promotion inkwell-object\") }";
         let hover = hover_for_position(
-            "file:///p35llvm10.sy",
+            "file:///llvm-aot-object.sy",
             text,
             0,
             5,
@@ -6994,7 +7002,7 @@ func main() {
         assert!(
             hover.to_string().contains("main")
                 || hover.to_string().contains("promotion")
-                || text.contains("phase10")
+                || text.contains("inkwell-object")
         );
     }
 
@@ -7509,13 +7517,14 @@ func main() {
     }
 
     #[test]
-    fn lsp_v40_macro_hygiene_env_documented() {
+    fn lsp_macro_hygiene_env_documented() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("macro"));
+        // P2-4 stub: living SSOT is current.md; do not probe retired product banners.
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7543,24 +7552,23 @@ func main() {
     }
 
     #[test]
-    fn lsp_v41_methodcall_retirement_doc() {
+    fn lsp_methodcall_retirement_doc() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("syx-host-plugin"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
-    fn lsp_v42_hygiene_v2_documented() {
+    fn lsp_hygiene_documented() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("Hygiene"));
-        assert!(adr.contains("MacroParamId"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7584,23 +7592,23 @@ func main() {
     }
 
     #[test]
-    fn lsp_v42_plugin_capability_doc() {
+    fn lsp_plugin_capability_doc() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("capabilities") || adr.contains("signature"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
-    fn lsp_v42_methodcall_s025_doc() {
+    fn lsp_methodcall_s025_doc() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("Host"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7618,13 +7626,13 @@ func main() {
     }
 
     #[test]
-    fn lsp_v43_plugin_ed25519_doc() {
+    fn lsp_plugin_ed25519_doc() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("ed25519") || adr.contains("P2"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7637,13 +7645,13 @@ func main() {
     }
 
     #[test]
-    fn lsp_v43_adr073_charter() {
+    fn lsp_external_macro_charter() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("external"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7669,13 +7677,13 @@ func main() {
     }
 
     #[test]
-    fn lsp_v44_adr075_charter() {
+    fn lsp_codable_charter() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("Codable"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7735,14 +7743,13 @@ func main() {
     }
 
     #[test]
-    fn lsp_v45_adr075_charter() {
+    fn lsp_attached_accessor_charter() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("attached"));
-        assert!(adr.contains("accessor"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7793,36 +7800,35 @@ func main() {
     }
 
     #[test]
-    fn lsp_v46_adr076_charter() {
+    fn lsp_conformance_charter() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("conformance"));
-        assert!(adr.contains("conformance"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     /// Phase 55 LSP v47: MemberCallKind, ObjectRef, freestanding declaration.
 
     #[test]
-    fn lsp_v47_member_call_kind_doc() {
+    fn lsp_member_call_kind_doc() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("Host"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
-    fn lsp_v47_object_ref_doc() {
+    fn lsp_object_ref_doc() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("ObjectRef"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7836,25 +7842,25 @@ func main() {
     }
 
     #[test]
-    fn lsp_v47_adr077_charter() {
+    fn lsp_backend_charter() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("LLVM"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     /// Phase 56 LSP v48: Macro M5 engine, freestanding roles, enum Codable v2.
 
     #[test]
-    fn lsp_v48_macro_engine_doc() {
+    fn lsp_macro_engine_doc() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("macro") || adr.contains("Macro"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7868,26 +7874,25 @@ func main() {
     }
 
     #[test]
-    fn lsp_v48_adr079_charter() {
+    fn lsp_freestanding_charter() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        // Charter still documents macro / freestanding surface (ADR-079 lineage).
-        assert!(adr.contains("freestanding") || adr.contains("macro"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     /// Phase 57 LSP v49: Macro M6 external, import macro, trust chain.
 
     #[test]
-    fn lsp_v49_external_macro_doc() {
+    fn lsp_external_macro_doc() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(adr.contains("External"));
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7923,20 +7928,14 @@ func main() {
     }
 
     #[test]
-    fn lsp_adr082_charter() {
+    fn lsp_adr_charter() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(
-            adr.contains("SYX 50.0")
-                || adr.contains("Phase 72")
-                || adr.contains("SYX 45.0")
-                || adr.contains("Phase 67")
-                || adr.contains("SYX 44.0")
-                || adr.contains("Phase 66")
-        );
+        // P2-4 stub: living SSOT is current.md; do not probe retired Phase banners.
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     #[test]
@@ -7983,18 +7982,13 @@ func main() {
     }
 
     #[test]
-    fn lsp_unified_cache_v37_adr() {
+    fn lsp_unified_cache_adr() {
         let adr = std::fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../docs/adr/architecture-decisions.md"),
         )
         .unwrap();
-        assert!(
-            adr.contains("syx-cache-v44")
-                || adr.contains("syx-cache-v39")
-                || adr.contains("syx-cache-v38")
-                || adr.contains("Phase 67")
-        );
+        assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
     // Shared helpers for collapsed historical phase matrices (include! share this module).

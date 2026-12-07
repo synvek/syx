@@ -10,7 +10,7 @@ fn run_native_strict(src: &str) -> Option<(i32, String)> {
 }
 
 #[test]
-fn p98_native_llvm_stack_sort_by_strict_stdout() {
+fn native_llvm_stack_sort_by_strict_stdout() {
     let src = r#"func main() {
     let nums = [3, 1, 2]
     let sorted = __syx_array_sort_by(nums, { (a, b) in return a - b })
@@ -26,7 +26,7 @@ fn p98_native_llvm_stack_sort_by_strict_stdout() {
 }
 
 #[test]
-fn p98_native_llvm_stack_vm_parity() {
+fn native_llvm_stack_vm_parity() {
     syx_host_plugin::register_echo_plugin_in_process();
     let src = r#"func main() {
     let nums = [3, 1, 2]

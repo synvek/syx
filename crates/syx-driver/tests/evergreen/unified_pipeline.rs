@@ -1,4 +1,4 @@
-//! Unified compile pipeline parity (Phase 63).
+//! Unified compile pipeline parity.
 // was: unified_pipeline
 
 use syx_driver::{compile_file_with_options, run_file_printed, DriverOptions};

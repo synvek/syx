@@ -1,4 +1,4 @@
-//! Compile smoke for permanent fixtures (Phase 62 gate).
+//! Compile smoke for permanent fixtures.
 // was: fixture_compile
 
 use std::path::PathBuf;

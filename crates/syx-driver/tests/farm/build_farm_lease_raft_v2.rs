@@ -15,7 +15,7 @@ use syx_driver::{
 const RAFT_TOKEN: u32 = 0xF110_7001;
 
 #[test]
-fn p110_farm_raft_v2_log_wal_grant_and_failover() {
+fn farm_raft_v2_log_wal_grant_and_failover() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_raft(96);
     let addrs = cluster.addrs();
@@ -52,7 +52,7 @@ fn p110_farm_raft_v2_log_wal_grant_and_failover() {
 }
 
 #[test]
-fn p110_farm_raft_v2_wal_restart_secondary_validates() {
+fn farm_raft_v2_wal_restart_secondary_validates() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_raft(64);
     let addrs = cluster.addrs();
@@ -84,7 +84,7 @@ fn p110_farm_raft_v2_wal_restart_secondary_validates() {
 }
 
 #[test]
-fn p110_farm_raft_member_remove_quorum_updates() {
+fn farm_raft_member_remove_quorum_updates() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_raft(80);
     let addrs = cluster.addrs();
@@ -118,7 +118,7 @@ fn p110_farm_raft_member_remove_quorum_updates() {
 }
 
 #[test]
-fn p110_farm_raft_member_add_learner() {
+fn farm_raft_member_add_learner() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_raft(72);
     let addrs = cluster.addrs();
@@ -150,7 +150,7 @@ fn p110_farm_raft_member_add_learner() {
 }
 
 #[test]
-fn p110_farm_raft_v2_quorum_loss_rejects_grant() {
+fn farm_raft_v2_quorum_loss_rejects_grant() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_raft(64);
     let addrs = cluster.addrs();
@@ -182,7 +182,7 @@ fn p110_farm_raft_v2_quorum_loss_rejects_grant() {
 }
 
 #[test]
-fn p110_farm_raft_v2_joins_fast() {
+fn farm_raft_v2_joins_fast() {
     let _g = farm_lease_test_lock();
     let cluster = spawn_farm_lease_raft(0);
     let started = Instant::now();

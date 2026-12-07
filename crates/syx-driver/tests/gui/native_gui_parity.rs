@@ -1,4 +1,4 @@
-//! Phase 98: full guidemo import UI VM≡native ≥15-line nil-free parity.
+//! Full guidemo import UI VM≡native ≥15-line nil-free parity.
 
 use std::fs;
 use std::path::PathBuf;
@@ -68,9 +68,9 @@ fn lines_compatible(vm: &str, native: &str) -> bool {
     normalize_pump_digits(vm) == normalize_pump_digits(native)
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p98_guidemo_full_inline_vm_native_stdout_parity() {
+fn guidemo_full_inline_vm_native_stdout_parity() {
     syx_host_plugin::register_echo_plugin_in_process();
     let vm = compile_and_run_embedded(GUIDEMO_FULL_INLINE, &opts())
         .unwrap()
@@ -114,7 +114,7 @@ fn p98_guidemo_full_inline_vm_native_stdout_parity() {
 
 #[test]
 #[ignore = "W173: guidemo.sy retired; covered by driver_gate synui exec"]
-fn p98_guidemo_examples_vm_native_stdout_parity() {
+fn guidemo_examples_vm_native_stdout_parity() {
     syx_host_plugin::register_echo_plugin_in_process();
     let (_, vm) = run_file_printed(&guidemo_path(), &opts()).unwrap();
     assert!(vm.len() >= 15, "vm lines (>=15): {vm:?}");

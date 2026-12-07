@@ -1,4 +1,4 @@
-//! Phase 98: async nested await strict stdout order gate.
+//! Async nested await strict stdout order gate.
 
 use std::fs;
 use std::process::Command;
@@ -47,7 +47,7 @@ fn run_native_strict(src: &str) -> Vec<String> {
 }
 
 #[test]
-fn p98_async_native_vm_nested_stdout_order() {
+fn async_native_vm_nested_stdout_order() {
     let lines = run_vm(ASYNC_NESTED_SRC);
     let start = lines
         .iter()
@@ -69,7 +69,7 @@ fn p98_async_native_vm_nested_stdout_order() {
 }
 
 #[test]
-fn p98_async_native_strict_nested_stdout_order() {
+fn async_native_strict_nested_stdout_order() {
     let lines = run_native_strict(ASYNC_NESTED_SRC);
     let start = lines
         .iter()

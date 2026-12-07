@@ -1,7 +1,7 @@
-//! Phase 91: GUI window/event loop loopback MVP.
+//! GUI window/event loop loopback MVP.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
-use syx_vm::reset_phase98_state;
+use syx_vm::reset_host_fixture_state;
 
 fn run(src: &str) -> String {
     syx_host_plugin::register_echo_plugin_in_process();
@@ -11,10 +11,10 @@ fn run(src: &str) -> String {
         .join("\n")
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p98_gui_mvp_window_event_stdout() {
-    reset_phase98_state();
+fn gui_mvp_window_event_stdout() {
+    reset_host_fixture_state();
     let out = run(r#"func main() {
     let win = __syx_gui_window_create("SYX")
     print(win)
@@ -31,7 +31,7 @@ fn p98_gui_mvp_window_event_stdout() {
 }
 
 #[test]
-fn p98_gui_mvp_package_surface() {
+fn gui_mvp_package_surface() {
     let p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../packages/ui/mod.sy");
     assert!(p.is_file(), "missing packages/ui/mod.sy");
 }

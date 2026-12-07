@@ -73,7 +73,7 @@ fn multi_fn_sync_module() -> MirModule {
 }
 
 #[test]
-fn p98_native_user_fn_ir_zero_mir_call_fn() {
+fn native_user_fn_ir_zero_mir_call_fn() {
     let mir = multi_fn_sync_module();
     let ir = emit_llvm_ir(&mir).unwrap();
     assert!(
@@ -85,7 +85,7 @@ fn p98_native_user_fn_ir_zero_mir_call_fn() {
 }
 
 #[test]
-fn p98_native_user_fn_main_direct() {
+fn native_user_fn_main_direct() {
     let mir = multi_fn_sync_module();
     let mut ir = emit_llvm_ir(&mir).unwrap();
     syx_llvm::append_native_runtime_shim(&mir, &mut ir).unwrap();

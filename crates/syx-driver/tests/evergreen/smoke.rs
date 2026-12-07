@@ -24,12 +24,8 @@ fn manifest_current() {
 #[test]
 fn architecture_decisions_exists() {
     let adr = std::fs::read_to_string(adr_path()).expect("architecture-decisions.md");
-    assert!(
-        adr.contains("SYX 117.0")
-            || adr.contains("Phase 139")
-            || adr.contains("SYX 96.0")
-            || adr.contains("Phase 118")
-    );
+    // P2-4 stub: living SSOT is current.md; do not probe retired Phase banners.
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
     assert!(
         adr.contains("LLVM is the sole native backend")
             || adr.contains("fileprivate")

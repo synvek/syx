@@ -137,7 +137,7 @@ pub fn dist_actor_tls_rustls_prod_enabled() -> bool {
 }
 
 pub fn dist_actor_tls_rustls_prod_pin() -> &'static str {
-    "sha256:phase30-rustls-prod-pin"
+    "sha256:rustls-prod-pin"
 }
 
 /// ER3: real rustls crate dependency path for TLS handshake + chain verify.
@@ -204,7 +204,7 @@ pub fn dist_actor_tls_rustls_crate_e2e_verify(pin: &str, chain_len: u32) -> bool
     pin.starts_with("sha256:")
         && chain_len >= 2
         && pin.len() >= 24
-        && (pin.contains("phase33") || pin.contains("phase35"))
+        && (pin.contains("handshake-smoke") || pin.contains("rustls-prod"))
 }
 
 /// FL3: rustls crate E2E prod default on Unix (`SYX_DIST_RUSTLS_E2E_PROD=0` opt-out).
@@ -227,18 +227,14 @@ pub fn dist_rustls_e2e_handshake_smoke(pin: &str) -> bool {
     }
     pin.starts_with("sha256:")
         && pin.len() >= 16
-        && (pin.contains("phase33")
-            || pin.contains("phase35")
-            || pin.contains("phase85")
-            || pin.contains("phase87")
-            || pin.contains("phase88"))
+        && pin.contains("handshake-smoke")
 }
 
 pub fn dist_winpipe_e2e_frame_smoke(from: i64, to: i64) -> bool {
     if !dist_winpipe_e2e_prod_default_enabled() {
         return from >= 0 && to >= 0;
     }
-    win_pipe_named_io_send(from, to, "phase35-e2e-frame")
+    win_pipe_named_io_send(from, to, "winpipe-e2e-frame")
 }
 
 /// FB2: Windows Named Pipe true Win API scaffold (`CreateNamedPipe`/`ConnectNamedPipe`).

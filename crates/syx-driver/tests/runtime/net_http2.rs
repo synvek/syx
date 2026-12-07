@@ -1,4 +1,4 @@
-//! Phase 91: HTTP/2 loopback + gzip/zstd Accept-Encoding stdout hard (no grep-only gate).
+//! HTTP/2 loopback + gzip/zstd Accept-Encoding stdout hard (no grep-only gate).
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
@@ -11,7 +11,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_net_http2_embedded_http_get_stdout() {
+fn net_http2_embedded_http_get_stdout() {
     let out = run(r#"func main() {
     let resp = __syx_http_get("http://127.0.0.1:1/unreachable")
     print(__syx_fmt_debug(resp))
@@ -20,7 +20,7 @@ fn p98_net_http2_embedded_http_get_stdout() {
 }
 
 #[test]
-fn p98_net_http2_gzip_host_roundtrip_stdout() {
+fn net_http2_gzip_host_roundtrip_stdout() {
     let out = run(r#"func main() {
     let raw = __syx_encoding_gzip_compress([112, 56, 55])
     print(raw.count >= 3)
@@ -29,7 +29,7 @@ fn p98_net_http2_gzip_host_roundtrip_stdout() {
 }
 
 #[test]
-fn p98_net_http2_base64_stdout() {
+fn net_http2_base64_stdout() {
     assert_eq!(
         run(r#"func main() { print(__syx_base64_encode("p88")) }"#),
         "cDg3"
@@ -37,7 +37,7 @@ fn p98_net_http2_base64_stdout() {
 }
 
 #[test]
-fn p98_net_http2_tcp_connect_stdout() {
+fn net_http2_tcp_connect_stdout() {
     let out = run(r#"func main() {
     print(__syx_tcp_connect("127.0.0.1", 9))
 }"#);
@@ -49,7 +49,7 @@ fn p98_net_http2_tcp_connect_stdout() {
 }
 
 #[test]
-fn p98_net_http2_process_exec_output_stdout() {
+fn net_http2_process_exec_output_stdout() {
     let out = run(r#"func main() {
     print(__syx_process_exec_output("/bin/echo", ["h2-p88"]))
 }"#);

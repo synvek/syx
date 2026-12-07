@@ -1,4 +1,4 @@
-//! Phase 98 / C-1d: Host label-echo stress (multi-round print) on VM/MIR/wasm/native.
+//! Host label-echo stress (multi-round print) on VM/MIR/wasm/native.
 //! Asserts returned `gc:churn:{label}` echo lines — **≠ GC health KPI**.
 
 use std::fs;
@@ -30,7 +30,7 @@ fn enable_compact_for_churn_host() {
 }
 
 #[test]
-fn p98_gc_churn_stress_quad_two_plus_lines() {
+fn gc_churn_stress_quad_two_plus_lines() {
     // C-1d: ≥2 Host label-echo prints — not "GC stdout success".
     enable_compact_for_churn_host();
     syx_host_plugin::register_echo_plugin_in_process();

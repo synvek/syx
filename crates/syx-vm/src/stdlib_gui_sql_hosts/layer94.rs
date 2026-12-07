@@ -41,8 +41,8 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
 static GC_CHURN_STDOUT: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 
 /// Reset Phase 94 state between tests.
-pub fn reset_phase94_state() {
-    super::layer93::reset_phase93_state();
+pub(crate) fn reset_layer94_state() {
+    super::layer93::reset_layer93_state();
     #[cfg(all(feature = "sql", not(target_arch = "wasm32")))]
     syx_sql_impl::reset_orm_executed_sql();
     if let Ok(mut g) = GC_CHURN_STDOUT.lock() {
@@ -80,7 +80,7 @@ pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
 }
 
 /// Phase 94: route canvas draw.
-pub fn host_gui_winit_canvas_draw_phase94(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub(super) fn host_gui_winit_canvas_draw_layer94(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-winit")]
     if gui_visible_requested() {
         return crate::gui_winit_real::host_gui_winit_canvas_draw(stack);
@@ -89,7 +89,7 @@ pub fn host_gui_winit_canvas_draw_phase94(stack: &mut Vec<Value>) -> SyxResult<(
 }
 
 /// Phase 94: route event pump.
-pub fn host_gui_winit_event_pump_phase94(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub(super) fn host_gui_winit_event_pump_layer94(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-winit")]
     if gui_visible_requested() {
         return crate::gui_winit_real::host_gui_winit_event_pump(stack);
@@ -98,7 +98,7 @@ pub fn host_gui_winit_event_pump_phase94(stack: &mut Vec<Value>) -> SyxResult<()
 }
 
 /// Phase 94: route run loop once.
-pub fn host_gui_winit_run_loop_once_phase94(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub(super) fn host_gui_winit_run_loop_once_layer94(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-winit")]
     if gui_visible_requested() {
         return crate::gui_winit_real::host_gui_winit_run_loop_once(stack);

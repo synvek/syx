@@ -3,13 +3,13 @@
 use syx_driver::BuildProfile;
 
 #[test]
-fn p98_native_lto_default_off() {
+fn native_lto_default_off() {
     std::env::remove_var("SYX_NATIVE_LTO");
     assert!(!BuildProfile::Release.lto_enabled());
 }
 
 #[test]
-fn p98_native_lto_opt_in_clang_args() {
+fn native_lto_opt_in_clang_args() {
     std::env::set_var("SYX_NATIVE_LTO", "1");
     let args = BuildProfile::Release.clang_ir_args();
     assert!(args.iter().any(|a| a.contains("flto")), "{args:?}");

@@ -7,7 +7,7 @@ use syx_driver::{fetch_cache_remote, push_cache_remote, spawn_farm_tcp_node};
 use crate::lease_test_harness::with_lease_auth;
 
 #[test]
-fn p100_farm_tcp_cache_fetch_hit() {
+fn farm_tcp_cache_fetch_hit() {
     with_lease_auth(|| {
         let mut store = HashMap::new();
         store.insert("tenant/node-a".into(), b"tenant-cache-hit".to_vec());
@@ -21,7 +21,7 @@ fn p100_farm_tcp_cache_fetch_hit() {
 }
 
 #[test]
-fn p100_farm_tcp_cache_push_then_get_hit() {
+fn farm_tcp_cache_push_then_get_hit() {
     with_lease_auth(|| {
         let (addr, handle) = spawn_farm_tcp_node(HashMap::new(), 2);
         thread::sleep(std::time::Duration::from_millis(20));

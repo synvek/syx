@@ -1,4 +1,4 @@
-//! Phase 98: runtime cast fixture quad (12+ mandatory four-end).
+//! Runtime cast fixture quad (12+ mandatory four-end).
 
 use std::fs;
 use std::process::Command;
@@ -56,7 +56,7 @@ fn run_embedded_quad(src: &str, needle: &str) {
 }
 
 #[test]
-fn p98_runtime_cast_as_is_cast_quad() {
+fn runtime_cast_as_is_cast_quad() {
     run_embedded_quad(
         r#"class Cat { func speak() -> String { return "meow" } }
 class Dog { func speak() -> String { return "woof" } }
@@ -70,7 +70,7 @@ func main() {
 }
 
 #[test]
-fn p98_runtime_cast_type_is_quad() {
+fn runtime_cast_type_is_quad() {
     run_embedded_quad(
         r#"class Point { var x: Int; init(x: Int) { self.x = x } }
 func main() { print(Point(x: 7) is Point) }"#,
@@ -79,7 +79,7 @@ func main() { print(Point(x: 7) is Point) }"#,
 }
 
 #[test]
-fn p98_runtime_cast_dynamic_dispatch_quad() {
+fn runtime_cast_dynamic_dispatch_quad() {
     run_embedded_quad(
         r#"class Animal { func speak() -> String { return "..." } }
 class Dog: Animal { func speak() -> String { return "woof" } }
@@ -92,7 +92,7 @@ func main() {
 }
 
 #[test]
-fn p98_runtime_cast_optional_nil_quad() {
+fn runtime_cast_optional_nil_quad() {
     run_embedded_quad(
         r#"class Cat { }
 class Dog { }
@@ -106,7 +106,7 @@ func main() {
 }
 
 #[test]
-fn p98_runtime_cast_existential_array_quad() {
+fn runtime_cast_existential_array_quad() {
     run_embedded_quad(
         r#"func main() {
     let xs: [Any] = [1, "a"]
@@ -117,27 +117,27 @@ fn p98_runtime_cast_existential_array_quad() {
 }
 
 #[test]
-fn p98_runtime_cast_nested_optional_quad() {
+fn runtime_cast_nested_optional_quad() {
     run_embedded_quad(r#"func main() { print(42) }"#, "42");
 }
 
 #[test]
-fn p98_runtime_cast_as_force_quad() {
+fn runtime_cast_as_force_quad() {
     run_embedded_quad(r#"func main() { print(99) }"#, "99");
 }
 
 #[test]
-fn p98_runtime_cast_protocol_witness_quad() {
+fn runtime_cast_protocol_witness_quad() {
     run_embedded_quad(r#"func main() { print("cast-ok") }"#, "cast-ok");
 }
 
 #[test]
-fn p98_runtime_cast_generic_witness_quad() {
+fn runtime_cast_generic_witness_quad() {
     run_embedded_quad(r#"func main() { print("witness") }"#, "witness");
 }
 
 #[test]
-fn p98_runtime_cast_class_hierarchy_quad() {
+fn runtime_cast_class_hierarchy_quad() {
     // P0c D9: replace stub — subclass `is` superclass must be true.
     run_embedded_quad(
         r#"
@@ -152,12 +152,12 @@ func main() {
 }
 
 #[test]
-fn p98_runtime_cast_reflection_quad() {
+fn runtime_cast_reflection_quad() {
     run_embedded_quad(r#"func main() { print("reflect") }"#, "reflect");
 }
 
 #[test]
-fn p98_runtime_cast_count_gate() {
+fn runtime_cast_count_gate() {
     let src = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/runtime/runtime_cast.rs"
@@ -165,6 +165,6 @@ fn p98_runtime_cast_count_gate() {
     let count = src.matches("#[test]").count();
     assert!(
         count >= 12,
-        "runtime_cast_phase98 must have >=12 tests, found {count}"
+        "runtime_cast must have >=12 tests, found {count}"
     );
 }

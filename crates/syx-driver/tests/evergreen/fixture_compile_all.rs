@@ -1,4 +1,4 @@
-//! Phase 64 fixture compile matrix — compile smoke for all permanent fixtures.
+//! Fixture compile matrix — compile smoke for all permanent fixtures.
 // was: fixture_compile_all
 use std::path::PathBuf;
 use syx_driver::{compile_file_with_options, DriverOptions};

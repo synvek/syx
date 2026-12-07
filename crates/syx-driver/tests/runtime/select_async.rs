@@ -1,4 +1,4 @@
-//! Phase 103: select case body with `await` + ordered stdout.
+//! Select case body with `await` + ordered stdout.
 
 use syx_driver::{compile_and_run_embedded, compile_embedded, DriverOptions};
 
@@ -29,7 +29,7 @@ async func main() {
 }"#;
 
 #[test]
-fn p103_sync_select_recv_only_smoke() {
+fn sync_select_recv_only_smoke() {
     let lines = run(r#"func main() {
     let ch = __syx_channel_create(1)
     __syx_channel_send(ch, 88)
@@ -42,7 +42,7 @@ fn p103_sync_select_recv_only_smoke() {
 }
 
 #[test]
-fn p103_async_channel_recv_smoke() {
+fn async_channel_recv_smoke() {
     let lines = run(r#"async func main() {
     let ch = __syx_channel_create(1)
     __syx_channel_send(ch, 88)
@@ -52,14 +52,14 @@ fn p103_async_channel_recv_smoke() {
 }
 
 #[test]
-fn p103_select_await_case_compile() {
+fn select_await_case_compile() {
     syx_host_plugin::register_echo_plugin_in_process();
     compile_embedded(SELECT_AWAIT_CASE_SRC, &DriverOptions::default())
         .expect("select case await must compile");
 }
 
 #[test]
-fn p103_select_await_case_stdout_order() {
+fn select_await_case_stdout_order() {
     let lines = run(SELECT_AWAIT_CASE_SRC);
     let recv = lines.iter().position(|l| l.contains("recv")).expect("recv");
     let val = lines.iter().position(|l| l.contains("88")).expect("88");
@@ -75,7 +75,7 @@ fn p103_select_await_case_stdout_order() {
 }
 
 #[test]
-fn p103_select_await_fixture_file() {
+fn select_await_fixture_file() {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/runtime/select_await_case_order.sy");
     let src = std::fs::read_to_string(&path).unwrap();

@@ -1,4 +1,4 @@
-//! Phase 91: generic HOF witness sortBy/flatMap (String comparator) four-end stdout hard.
+//! Generic HOF witness sortBy/flatMap (String comparator) four-end stdout hard.
 
 use std::fs;
 use std::path::PathBuf;
@@ -58,7 +58,7 @@ fn assert_sorted(lines: &[String], backend: &str) {
 }
 
 #[test]
-fn p98_hof_generic_witness_string_sort_vm_stdout() {
+fn hof_generic_witness_string_sort_vm_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let lines = compile_and_run_embedded(STRING_SORT_SRC, &opts())
         .unwrap()
@@ -67,7 +67,7 @@ fn p98_hof_generic_witness_string_sort_vm_stdout() {
 }
 
 #[test]
-fn p98_hof_generic_witness_string_sort_mir_stdout() {
+fn hof_generic_witness_string_sort_mir_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let dir = temp_dir(STRING_SORT_SRC, "mir");
     let (_, lines) = run_native_mir_file_printed(&dir.join("main.sy"), &opts()).unwrap();
@@ -76,7 +76,7 @@ fn p98_hof_generic_witness_string_sort_mir_stdout() {
 }
 
 #[test]
-fn p98_hof_generic_witness_string_sort_wasm_stdout() {
+fn hof_generic_witness_string_sort_wasm_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let dir = temp_dir(STRING_SORT_SRC, "wasm");
     let (_, lines) = run_wasm_source_printed(&dir.join("main.sy"), "main", &opts()).unwrap();
@@ -85,7 +85,7 @@ fn p98_hof_generic_witness_string_sort_wasm_stdout() {
 }
 
 #[test]
-fn p98_hof_generic_witness_string_sort_native_stdout() {
+fn hof_generic_witness_string_sort_native_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     std::env::set_var("SYX_NATIVE_STRICT", "1");
     std::env::remove_var("SYX_NATIVE_C_STUB");
@@ -102,7 +102,7 @@ fn p98_hof_generic_witness_string_sort_native_stdout() {
 }
 
 #[test]
-fn p98_hof_generic_witness_inline_closure_vm_stdout() {
+fn hof_generic_witness_inline_closure_vm_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let lines = compile_and_run_embedded(STRING_SORT_INLINE_SRC, &opts())
         .unwrap()

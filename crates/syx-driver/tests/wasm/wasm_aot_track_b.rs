@@ -1,4 +1,4 @@
-//! Phase 118 Track B: simd128 guest-v11 zero-scratch + SIMD16 i8x16 + SIMD8 mul pilots.
+//! SIMD128 guest-v11 zero-scratch + SIMD16 i8x16 + SIMD8 mul pilots.
 
 use std::fs;
 
@@ -24,7 +24,7 @@ fn assert_i32_stdout(lines: &[String], expected: &str, label: &str) {
 }
 
 #[test]
-fn p118_wasm_simd128_simd8_mul_stdout_hard() {
+fn wasm_simd128_simd8_mul_stdout_hard() {
     syx_host_plugin::register_echo_plugin_in_process();
     // R-25-02: SIMD8/16 live behind the SIMD4 facade import (not builtins).
     const SRC: &str = r#"import SIMD4
@@ -58,7 +58,7 @@ func main() {
 }
 
 #[test]
-fn p118_wasm_simd128_simd16_add_sub_stdout_hard() {
+fn wasm_simd128_simd16_add_sub_stdout_hard() {
     syx_host_plugin::register_echo_plugin_in_process();
     const SRC: &str = r#"import SIMD4
 func main() {

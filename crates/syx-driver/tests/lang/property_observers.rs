@@ -1,6 +1,6 @@
 //! Property observer oldValue/newValue + S056 tests .
 // was: property_observers
-//! Phase 134: inherited observers + init suppress.
+//! Inherited observers + init suppress.
 
 use syx_driver::{compile_and_run_embedded, run_file_printed, DriverOptions};
 use syx_parser::Parser;
@@ -34,7 +34,7 @@ fn has_error(src: &str, code: &str) -> bool {
 }
 
 #[test]
-fn p134_computed_get_only_stdout() {
+fn computed_get_only_stdout() {
     let src = r#"
 class Box {
     var base: Int
@@ -52,7 +52,7 @@ func main() {
 }
 
 #[test]
-fn p134_static_var_mvp_stdout() {
+fn static_var_mvp_stdout() {
     let src = r#"
 class Counter {
     static var n: Int = 0
@@ -67,7 +67,7 @@ func main() {
 }
 
 #[test]
-fn p134_lazy_var_mvp_stdout() {
+fn lazy_var_mvp_stdout() {
     let src = r#"
 class Box {
     lazy var label: String = "lazy-ok"
@@ -87,7 +87,7 @@ func main() {
 }
 
 #[test]
-fn p134_inherited_observers_kvo_chain() {
+fn inherited_observers_kvo_chain() {
     syx_host_plugin::register_echo_plugin_in_process();
     let path = parity_fixture("kvo_inheritance_chain.sy");
     let (_, lines) = run_file_printed(&path, &opts()).unwrap();
@@ -117,7 +117,7 @@ fn p134_inherited_observers_kvo_chain() {
 }
 
 #[test]
-fn p135_super_init_field_readback_embedded() {
+fn super_init_field_readback_embedded() {
     let src = r#"
 class Animal {
     var name: String
@@ -143,7 +143,7 @@ func main() {
 }
 
 #[test]
-fn p134_inherited_observers_embedded_chain() {
+fn inherited_observers_embedded_chain() {
     let src = r#"
 class Animal {
     var name: String
@@ -186,8 +186,8 @@ func main() {
 }
 
 #[test]
-fn p134_init_suppress_observers_method_assign_prints() {
-    // External assign after init (same path as Phase 65 fixtures): init must not
+fn init_suppress_observers_method_assign_prints() {
+    // External assign after init (same path as inherited-observer fixtures): init must not
     // fire observers; post-init assign fires exactly once.
     let src = r#"
 class Box {
@@ -276,7 +276,7 @@ func main() {
 }
 
 #[test]
-fn p135_main_mir_calls_computed_setter() {
+fn main_mir_calls_computed_setter() {
     use syx_mir::{format_mir_module, MirOp};
     let src = r#"
 class Box {
@@ -321,7 +321,7 @@ func main() {
 }
 
 #[test]
-fn p135_direct_backing_assign_works() {
+fn direct_backing_assign_works() {
     let src = r#"
 class Box {
     var backing: Int
@@ -341,7 +341,7 @@ func main() {
 }
 
 #[test]
-fn p135_computed_get_set_stdout() {
+fn computed_get_set_stdout() {
     let src = r#"
 class Box {
     var backing: Int
@@ -361,7 +361,7 @@ func main() {
 }
 
 #[test]
-fn p135_property_override_base_ref() {
+fn property_override_base_ref() {
     let src = r#"
 class Animal {
     var tag: String {

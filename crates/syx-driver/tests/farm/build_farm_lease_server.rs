@@ -20,7 +20,7 @@ fn with_lease_auth<F: FnOnce()>(f: F) {
 }
 
 #[test]
-fn p106_farm_tcp_raw_get_no_grant_err() {
+fn farm_tcp_raw_get_no_grant_err() {
     with_lease_auth(|| {
         let mut store = HashMap::new();
         store.insert("k".into(), b"v".to_vec());
@@ -42,7 +42,7 @@ fn p106_farm_tcp_raw_get_no_grant_err() {
 }
 
 #[test]
-fn p106_farm_tcp_raw_put_expired_lease_err() {
+fn farm_tcp_raw_put_expired_lease_err() {
     with_lease_auth(|| {
         farm_lease_acquire(0).unwrap();
         let (addr, handle) = spawn_farm_tcp_node(HashMap::new(), 2);
@@ -68,7 +68,7 @@ fn p106_farm_tcp_raw_put_expired_lease_err() {
 }
 
 #[test]
-fn p106_farm_tcp_raw_get_hit_when_lease_active() {
+fn farm_tcp_raw_get_hit_when_lease_active() {
     with_lease_auth(|| {
         farm_lease_acquire(120).unwrap();
         let mut store = HashMap::new();
@@ -87,7 +87,7 @@ fn p106_farm_tcp_raw_get_hit_when_lease_active() {
 }
 
 #[test]
-fn p106_spawn_farm_tcp_node_zero_conns_joins_fast() {
+fn spawn_farm_tcp_node_zero_conns_joins_fast() {
     with_lease_auth(|| {
         let (addr, handle) = spawn_farm_tcp_node(HashMap::new(), 0);
         let _ = addr;

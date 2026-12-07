@@ -16,14 +16,14 @@ use syx_driver::{
 static P135_FARM_LABEL_BUILD: Mutex<()> = Mutex::new(());
 
 #[test]
-fn p135_farm_hsm_key_label_doctor_export() {
+fn farm_hsm_key_label_doctor_export() {
     // Doctor export is always available; mvp_ready needs multi-slot + loaded label
     // (covered by p135_farm_pkcs11_mock_key_label_persist_check_bind).
     assert_eq!(farm_lease_hsm_key_label_doctor_export(), "hsm-key-label");
 }
 
 #[test]
-fn p135_farm_pkcs11_mock_key_label_persist_check_bind() {
+fn farm_pkcs11_mock_key_label_persist_check_bind() {
     let _g = farm_lease_test_lock();
     std::env::set_var("SYX_FARM_PKCS11_BRIDGE", "mock");
 
@@ -72,7 +72,7 @@ fn p135_farm_pkcs11_mock_key_label_persist_check_bind() {
 }
 
 #[test]
-fn p135_farm_pkcs11_key_label_file_reload() {
+fn farm_pkcs11_key_label_file_reload() {
     let _build_guard = P135_FARM_LABEL_BUILD.lock().unwrap();
     let _g = farm_lease_test_lock();
     std::env::set_var("SYX_FARM_PKCS11_BRIDGE", "mock");

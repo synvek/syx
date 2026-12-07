@@ -234,13 +234,12 @@ fn witness_large_int_sort_edges() {
 }
 
 #[test]
-fn witness_phase66_charter_adr() {
+fn witness_charter_adr() {
     let adr = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../docs/adr/architecture-decisions.md"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/current.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 66") || adr.contains("44.0"));
+    assert!(adr.contains("0.4.3") && adr.contains("Living decisions"));
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! build.syb Phase 64 executor tests.
+//! build.syb executor tests.
 // was: build_syx_executor
 
 use std::fs;

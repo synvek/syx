@@ -1,4 +1,4 @@
-//! Phase 91: gRPC unary loopback stdout hard.
+//! gRPC unary loopback stdout hard.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
@@ -11,7 +11,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_net_grpc_tcp_connect_stack() {
+fn net_grpc_tcp_connect_stack() {
     let out = run(r#"func main() {
     print(__syx_tcp_connect("127.0.0.1", 9))
 }"#);
@@ -23,7 +23,7 @@ fn p98_net_grpc_tcp_connect_stack() {
 }
 
 #[test]
-fn p98_net_grpc_unary_loopback_smoke() {
+fn net_grpc_unary_loopback_smoke() {
     let out = run(r#"func main() {
     let resp = __syx_http_post("http://127.0.0.1:1/grpc-unary", "{\"msg\":\"p88\"}")
     print(__syx_fmt_debug(resp))
@@ -32,7 +32,7 @@ fn p98_net_grpc_unary_loopback_smoke() {
 }
 
 #[test]
-fn p98_net_grpc_process_exec_echo() {
+fn net_grpc_process_exec_echo() {
     let out = run(r#"func main() {
     print(__syx_process_exec_output("/bin/echo", ["grpc-p88"]))
 }"#);

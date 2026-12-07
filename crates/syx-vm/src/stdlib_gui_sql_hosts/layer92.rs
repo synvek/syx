@@ -11,9 +11,9 @@ pub use super::layer91::{
     host_gui_pixel_read, host_gui_run_loop_once, host_gui_text_field_create,
     host_gui_winit_canvas_draw, host_gui_winit_event_pump, host_gui_winit_window_create,
     host_orm_delete_where, host_orm_update_where, host_sql_begin_transaction, host_sql_bind_step,
-    host_sql_commit_transaction, host_sql_migrate, host_xml_xpath, reset_phase91_state,
-    winit_window_count,
+    host_sql_commit_transaction, host_sql_migrate, host_xml_xpath, winit_window_count,
 };
+use super::layer91::reset_layer91_state;
 
 #[cfg(not(all(feature = "sql", not(target_arch = "wasm32"))))]
 pub use crate::sql_stubs::{
@@ -31,8 +31,8 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
 }
 
 /// Reset Phase 92 SQL/GUI/Codable state between tests.
-pub fn reset_phase92_state() {
-    reset_phase91_state();
+pub(crate) fn reset_layer92_state() {
+    reset_layer91_state();
     if let Ok(mut g) = MOBILE_TOUCH_EVENTS.lock() {
         g.clear();
     }

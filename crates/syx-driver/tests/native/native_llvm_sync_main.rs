@@ -74,7 +74,7 @@ fn async_main_module() -> MirModule {
 }
 
 #[test]
-fn p98_sync_main_ir_zero_mir_entry() {
+fn sync_main_ir_zero_mir_entry() {
     let mir = sync_main_module();
     let main_fn = mir.functions.first().unwrap();
     assert!(!mir_function_needs_mir_entry(main_fn));
@@ -87,7 +87,7 @@ fn p98_sync_main_ir_zero_mir_entry() {
 }
 
 #[test]
-fn p98_async_main_allows_mir_entry() {
+fn async_main_allows_mir_entry() {
     let mir = async_main_module();
     let main_fn = mir.functions.first().unwrap();
     assert!(mir_function_needs_mir_entry(main_fn));
@@ -97,7 +97,7 @@ fn p98_async_main_allows_mir_entry() {
 }
 
 #[test]
-fn p98_sync_main_compile_embedded_stdout() {
+fn sync_main_compile_embedded_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = syx_driver::compile_and_run_embedded(
         r#"func main() { print(90) }"#,

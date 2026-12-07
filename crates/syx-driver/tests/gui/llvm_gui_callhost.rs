@@ -1,4 +1,4 @@
-//! Phase 98: GUI CallHost MIR → LLVM IR → clang link + run exit 0 (hello.sy pivot).
+//! GUI CallHost MIR → LLVM IR → clang link + run exit 0 (hello.sy pivot).
 
 use std::fs;
 use std::path::PathBuf;
@@ -15,7 +15,7 @@ fn hello_path() -> PathBuf {
 }
 
 #[test]
-fn p98_llvm_gui_callhost_hello_ir_clang() {
+fn llvm_gui_callhost_hello_ir_clang() {
     syx_host_plugin::register_echo_plugin_in_process();
     let path = hello_path();
     let ir = emit_llvm_text(&path, &opts()).unwrap();
@@ -41,7 +41,7 @@ fn p98_llvm_gui_callhost_hello_ir_clang() {
 }
 
 #[test]
-fn p98_llvm_gui_callhost_hello_link_run_exit_zero() {
+fn llvm_gui_callhost_hello_link_run_exit_zero() {
     syx_host_plugin::register_echo_plugin_in_process();
     let path = hello_path();
     let dir = std::env::temp_dir().join(format!("syx_p98_gui_run_{}", std::process::id()));

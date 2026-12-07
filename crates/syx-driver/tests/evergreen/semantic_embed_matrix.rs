@@ -1,4 +1,4 @@
-//! Phase 64 semantic embed matrix — one minimal repro per language rule.
+//! Semantic embed matrix — one minimal repro per language rule.
 // was: semantic_embed_matrix
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 #[test]

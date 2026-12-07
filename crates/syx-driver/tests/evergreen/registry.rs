@@ -1,4 +1,4 @@
-//! Registry v8 E2E driver tests (Phase 69).
+//! Registry v8 E2E driver tests.
 // was: registry
 
 use std::fs;

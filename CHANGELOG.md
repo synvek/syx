@@ -12,6 +12,76 @@
 - **P1-4 residual**：driver/pkg **tests** 内 Phase/`C-*` 注释盐仍在；用户可见诊断已清（**≠** P1-4 `[x]`）
 - **已缓解（勿再当 open）**：PR job soft `continue-on-error` = **5**（P1-5）；D1–D10 已关（见 `plan/01` §4）
 
+- chore (P1-4-lsp-p33-35-adr-phase-names): rename 6 LSP tests dropping `p33_/p34_/p35_`+`adr0NN`/`phaseN` salts (`inkwell_*_ga`/`llvm_aot_*_hover`); scrub fixture/assert; batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-phase124-ignore-scrub): drop `Phase 124:` prefix from 16 GUI `#[ignore]` reasons (keep SynUI retirement wording); batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-lsp-hover-adr-needles): drop 4 LSP hover soft-OR `ADR-04x` branches (rename `native_gc_hover`/`inkwell_*_hover`/`unified_gc_hover`; scrub fixture adr salt); batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-lsp-adr-product-needles): retarget remaining LSP stub product ADR probes to `P2-4`/`current.md` (drop `vNN`/`adr0NN` names; harden false-positive capabilities/P2); batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-lsp-adr-needles): drop LSP ADR `"Phase NNN"` OR probes (`tests_semantic_misc`/`lib` → stub/`current.md`; rename `adr_phase*`/`lsp_adr082`); batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-driver-adr-needles): drop driver ADR `"Phase NNN"` OR probes (evergreen/lang/wasm → stub/`current.md` product needles; `witness_charter_adr`); batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-smoke-pin-salt): scrub dist TLS/winpipe smoke/prod pins (`phase30/33/35/85…`→`handshake-smoke`/`rustls-prod`/`winpipe-e2e-frame`); batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-phase90-93): internalize `reset_phase90…93_state`→`reset_layerNN_state`; stop crate-root export; batch cap stays ~30; **P1-4 `[~]`**; next **park** (smoke-pin-salt); ≠ language GA
+- chore (P1-4-phase94-96): internalize `*_phase94/95/96`→`*_layerNN` / `reset_layerNN_state`; stop crate-root export; batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-phase97-hosts): rename 4 GUI `*_phase97`→`*_hosted`; internalize `reset_layer97_state`; scrub tests `phase98` pins/tags; smoke gate accepts `handshake-smoke`; batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-phase100-needles): drop 3 stale `"Phase 100"` assert strings in `wasm_full_program_aot` (retarget W001/MIR_EXEC_ONLY); crates `"Phase 100"`=0; batch cap stays ~30; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-reset-phase98): rename `reset_phase98_state`→`reset_host_fixture_state` (13 files / 1 API); `reset_phase98_state`=0; batch cap stays ~30; **P1-4 `[~]`**; next **park** (P1-4-phase100-needles); ≠ language GA
+- chore (P1-4-misc-tiny): strip remaining 20 sparse `^fn pNNN_` (`p104`/`p105`/`p117`/`p118`/`p135`/`p139`); driver tests `^fn pNNN_`=0; batch cap stays ~30; **P1-4 `[~]`**; next **park** (P1-4-reset-phase98); ≠ language GA
+- chore (P1-4-p107): strip 27 `p107_*` test names (7 fn + 20 `driver_cr_arith_b!` args; collide → `while_sum_var_n` / `array_count_two`); residual `^fn pNNN_` ≈20; batch cap stays ~30; **P1-4 `[~]`**; next **park** (P1-4-misc-tiny); ≠ language GA
+- chore (P1-4-p106): strip 26 `p106_*` test names (7 fn + 19 `driver_cr_arith!` args; macro renamed); residual `^fn pNNN_` ≈27; batch cap stays ~30; **P1-4 `[~]`**; next **park** (P1-4-p107); ≠ language GA
+- chore (P1-4-p103-p108to110): strip 29 test fn prefixes (`p103`×11, `p108`×4, `p109`×8, `p110`×6); residual `pNNN_` ≈34; batch cap stays ~30; **P1-4 `[~]`**; next **park** (P1-4-p106); ≠ language GA
+- chore (P1-4-p115-p116): raise hygiene batch cap to ~30; strip 13 `p115_*` and rename 13 `p116_*` to `driver_cr_*_alt` in `driver_gate.rs`; `^fn p115_`/`p116_`=0; residual `pNNN_` ≈63; **P1-4 `[~]`**; next **park** (P1-4-p103+); ≠ language GA
+- chore (P1-4-p102-b): strip remaining 6 `p102_*` in `resultbuilder_ga.rs`; driver tests `^fn p102_`=0; **P1-4 `[~]`**; next **park** (P1-4-p115); ≠ language GA
+- chore (P1-4-p102-a): rename 8 colliding gate `p102_*` to unique names and strip 5 gui `p102_*`; leave resultbuilder 6; **P1-4 `[~]`**; next **park** (P1-4-p102-b); ≠ language GA
+- chore (P1-4-p99-b): strip remaining 7 `p99_*` (gate 5 + wasm 2); driver tests `^fn p99_`=0; **P1-4 `[~]`**; next **park** (P1-4-p102-cluster); ≠ language GA
+- chore (P1-4-p99-a): strip first 15 gate `p99_*` in `driver_gate.rs` (`locals_roundtrip`…`shadow_local`; collide → `print_string_literal` / `class_box_field_get`); leave remaining 7; **P1-4 `[~]`**; next **park** (P1-4-p99-b); ≠ language GA
+- chore (P1-4-gui-wasm-p100): strip 4 non-gate `p100_*` (gui×2 + wasm×2); driver tests `^fn p100_`=0; **P1-4 `[~]`**; next **park** (P1-4-p99-cluster); ≠ language GA
+- chore (P1-4-gate-p100-i): strip gate tail 2 `p100_*` in `driver_gate.rs` (`const_150`…`const_151`); gate `^fn p100_`=0; **P1-4 `[~]`**; next **park** (P1-4-gui-wasm-p100); ≠ language GA
+- chore (P1-4-gate-p100-h): strip next 15 `p100_*` in `driver_gate.rs` (`const_135`…`const_149`); leave remaining ~2; **P1-4 `[~]`**; next **park** (P1-4-gate-p100-i); ≠ language GA
+- chore (P1-4-gate-p100-g): strip next 15 `p100_*` in `driver_gate.rs` (`const_120`…`const_134`); leave remaining ~17; **P1-4 `[~]`**; next **park** (P1-4-gate-p100-h); ≠ language GA
+- chore (P1-4-gate-p100-f): strip next 15 `p100_*` in `driver_gate.rs` (`const_105`…`const_119`); leave remaining ~32; **P1-4 `[~]`**; next **park** (P1-4-gate-p100-g); ≠ language GA
+- chore (P1-4-gate-p100-e): strip next 15 `p100_*` in `driver_gate.rs` (`const_90`…`const_104`); leave remaining ~47; **P1-4 `[~]`**; next **park** (P1-4-gate-p100-f); ≠ language GA
+- chore (P1-4-gate-p100-d): strip next 15 `p100_*` in `driver_gate.rs` (`const_75`…`const_89`); leave remaining ~62; **P1-4 `[~]`**; next **park** (P1-4-gate-p100-e); ≠ language GA
+- chore (P1-4-gate-p100-c): strip next 15 `p100_*` in `driver_gate.rs` (`const_60`…`const_74`); leave remaining ~77; **P1-4 `[~]`**; next **park** (P1-4-gate-p100-d); ≠ language GA
+- chore (P1-4-gate-p100-b): strip next 15 `p100_*` in `driver_gate.rs` (`const_45`…`const_59`); leave remaining ~92; **P1-4 `[~]`**; next **park** (P1-4-gate-p100-c); ≠ language GA
+- chore (P1-4-gate-p100-a): strip first 15 `p100_*` in `driver_gate.rs` (`const_30`…`const_44`); leave remaining ~107; **P1-4 `[~]`**; next **park** (P1-4-gate-p100-b); ≠ language GA
+- chore (P1-4-farm-p101): strip last `p101_*` in `build_farm_lease_enforce.rs`; workspace `^fn p101_` → **0**; **P1-4 `[~]`**; next **park** (P1-4-gate-p100-a); ≠ language GA
+- chore (P1-4by): strip tail 9 `p101_*` in `driver_gate.rs` (`extra_1741`…`extra_1749`); gate `^fn p101_` → **0**; leave farm 1×`p101_*`; **P1-4 `[~]`**; next **park** (P1-4-farm-p101); ≠ language GA
+- chore (P1-4bx): strip next 15 `p101_*` in `driver_gate.rs` (`extra_1726`…`extra_1740`); leave remaining ~9; **P1-4 `[~]`**; next **park** (P1-4by); ≠ language GA
+- chore (P1-4bw): strip next 15 `p101_*` in `driver_gate.rs` (`extra_1711`…`extra_1725`); leave remaining ~24; **P1-4 `[~]`**; next **park** (P1-4bx); ≠ language GA
+- chore (P1-4bv): strip next 15 `p101_*` in `driver_gate.rs` (`extra_1696`…`extra_1710`); leave remaining ~39; **P1-4 `[~]`**; next **park** (P1-4bw); ≠ language GA
+- chore (P1-4bu): strip next 15 `p101_*` in `driver_gate.rs` (`extra_1681`…`extra_1695`); leave remaining ~54; **P1-4 `[~]`**; next **park** (P1-4bv); ≠ language GA
+- chore (P1-4bt): strip next 15 `p101_*` in `driver_gate.rs` (`extra_1666`…`extra_1680`); leave remaining ~69; **P1-4 `[~]`**; next **park** (P1-4bu); ≠ language GA
+- chore (P1-4bs): strip next 15 `p101_*` in `driver_gate.rs` (`extra_1651`…`extra_1665`); leave remaining ~84; **P1-4 `[~]`**; next **park** (P1-4bt); ≠ language GA
+- chore (P1-4br): strip next 15 `p101_*` in `driver_gate.rs` (`extra_1636`…`extra_1650`); leave remaining ~99; expand §7 residual task list to 18 items; **P1-4 `[~]`**; next **park** (P1-4bs); ≠ language GA
+- chore (P1-4bq): strip next 15 `p101_*` in `driver_gate.rs` (`extra_1621`…`extra_1635`); leave remaining ~114; **P1-4 `[~]`**; next **park** (P1-4br); ≠ language GA
+- chore (P1-4bp): strip next 15 `p101_*` in `driver_gate.rs` (`extra_1606`…`extra_1620`); leave remaining ~129; expand §7 residual task list to 12 items; **P1-4 `[~]`**; next **park** (P1-4bq); ≠ language GA
+- chore (P1-4bo): strip top 15 `p101_*` in `driver_gate.rs` (`string_concat`…`extra_1605`); leave remaining ~144 gate `p101_*`; **P1-4 `[~]`**; next **park** (P1-4bp); ≠ language GA
+- chore (P1-4bn): strip all 9 farm `p100_*` test fn names; leave `p101_*` / remaining `pNNN_` / `reset_phase98` / Phase-100; **P1-4 `[~]`**; next **park** (P1-4bo); ≠ language GA
+- chore (P1-4bm): strip 11 `p134_`/`p135_` test fn names in `property_observers`; leave remaining `pNNN_` / `reset_phase98` / Phase-100; **P1-4 `[~]`**; next **park** (farm `p100_*` thin); ≠ language GA
+- chore (P1-4bl): neutralize lang `property_observers` Phase header + comment salt; leave `internal_id_leak` / ADR·book needles; **P1-4 `[~]`**; next **park** (`reset_phase98` / Phase-100); ≠ language GA
+- chore (P1-4bk): neutralize 8 evergreen `//! Phase NNN` file headers; leave smoke ADR Phase needles + `internal_id_leak`; **P1-4 `[~]`**; next **park** (lang headers); ≠ language GA
+- chore (P1-4bj): strip final 13 `p98_*` in `driver_gate.rs`; tests `^fn p98_`=0; leave `reset_phase98_state`; **P1-4 `[~]`**; next **park** (evergreen headers); ≠ language GA
+- chore (P1-4bi): strip next 15 `p98_*` in `driver_gate.rs` (`guidemo_import`…`print_mul_smoke`); leave remaining ~13 + `reset_phase98_state`; **P1-4 `[~]`**; next **park** (P1-4bj); ≠ language GA
+- chore (P1-4bh): strip next 15 `p98_*` in `driver_gate.rs` (`parity_udp_echo`…`ensure_gui_loaded`); leave remaining ~28 + `reset_phase98_state`; **P1-4 `[~]`**; next **park** (P1-4bi); ≠ language GA
+- chore (P1-4bg): strip next 15 `p98_*` in `driver_gate.rs` (`compile_embedded`…`parity_process_env`); leave remaining ~43 + `reset_phase98_state`; **P1-4 `[~]`**; next **park** (P1-4bh); ≠ language GA
+- chore (P1-4bf): strip next 15 `p98_*` in `driver_gate.rs` (`process_exec_output`…`dist_winpipe`); leave remaining ~58 + `reset_phase98_state`; **P1-4 `[~]`**; next **park** (P1-4bg); ≠ language GA
+- chore (P1-4be): strip top 15 `p98_*` in `driver_gate.rs` (thru `process_exec_host`); leave remaining ~73 + `reset_phase98_state`; **P1-4 `[~]`**; next **park** (P1-4bf); ≠ language GA
+- chore (P1-4bd): strip `p98_*` in platform satellites (12: borrow/marketplace/file_watch/cdn); leave `driver_gate` ~88 + `phase98` assert literals; expand P1-4 residual task list in `02` §7; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4bc): strip `p98_*` in `stdlib_parity_hard` (10) + call sites + 3× `*_phase98` asserts; runtime `p98_*`=0; leave `driver_gate`; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4bb): strip `p98_*` test fn names in `runtime_cast` (12) + neutralize count_gate `phase98` assert; leave parity; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4ba): strip `p98_*` test fn names in `syx-driver/tests/runtime` reflect/kvo/async (8); leave cast/parity assert phase98 strings; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4az): strip `p98_*` test fn names in `syx-driver/tests/runtime` hof_* (14); leave cast/parity/kvo; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4ay): strip `p98_*` test fn names in `syx-driver/tests/runtime` net_* (14); leave hof/cast/parity / TLS pin; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4ax): strip `p98_*` test fn names in `syx-driver/tests/runtime` gc_* (11); leave net/hof/cast/parity / `reset_phase98_state`; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4aw): strip `p98_*` test fn names in `syx-driver/tests/native` (29); leave `driver_gate` / Phase-100 needles; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4av): strip `p98_*` test fn names in `syx-driver/tests/gui` (13); leave `reset_phase98_state`; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4au): strip `p98_*` test fn names in `syx-driver/tests/wasm` (15); leave Phase-100 assert needles; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4at): strip `p98_*` test fn names in `syx-driver/tests/farm` (7); leave `driver_gate` / `reset_phase98_state`; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4as): scrub concurrency RR assert Phase salt + farm billing/browser `//! Phase` headers + farm multitenant `phase98` test names; leave evergreen/lang; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4ar): neutralize `syx-driver/tests/platform` 6× `//! Phase` module docs (plugin/borrow/file_watch/resultbuilder); leave `driver_gate` / `p98_*`; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4aq): neutralize `syx-driver/tests/gui` `//! Phase` module docs; leave `reset_phase98_state` / platform headers; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4ap): neutralize `syx-driver/tests/runtime` `//! Phase` module docs; leave `reset_phase98_state` / `p98_*` fn names; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4ao): strip `p98_*` test fn names in `syx-driver/tests/data` (xml/orm/sql); leave `reset_phase98_state`; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4an): neutralize `syx-driver/tests/wasm` `//! Phase` module docs; leave Phase-100 assert needles; **P1-4 `[~]`**; next **park**; ≠ language GA
 - chore (P1-4am): neutralize `syx-driver/tests/data` `//! Phase` module docs; leave `reset_phase98_state`; **P1-4 `[~]`**; next **park**; ≠ language GA
 - chore (P1-4al): neutralize `syx-driver/tests/backends` C-2b comments → Full-native gate; backends census ≈ **0**; **P1-4 `[~]`** (other tests residual); next **park**; ≠ language GA
 - chore (P1-4ak): neutralize `syx-driver/tests/native` Phase module docs + strict-parity message; native census ≈ **0**; **P1-4 `[~]`** (other tests residual); next **park**; ≠ language GA

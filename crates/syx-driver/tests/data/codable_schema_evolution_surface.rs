@@ -37,7 +37,7 @@ fn codable_schema_evolution_surface_roundtrip_embedded() {
         Some(b'4' as i64),
         "{out}"
     );
-    syx_vm::reset_phase98_state();
+    syx_vm::reset_host_fixture_state();
     let mut reg = vec![
         syx_runtime_core::Value::Str("name".into()),
         syx_runtime_core::Value::Str("User".into()),

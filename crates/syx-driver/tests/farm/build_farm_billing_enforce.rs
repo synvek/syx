@@ -1,11 +1,11 @@
-//! Phase 91: farm billing settlement enforce exit non-zero on stale ack.
+//! Farm billing settlement enforce exit non-zero on stale ack.
 
 use syx_pkg::{enforce_billing_settlement, SyxLockfile};
 
 use crate::billing_env_lock::{billing_env_lock, ClearBillingEnv};
 
 #[test]
-fn p98_farm_billing_enforce_stale_settlement_err() {
+fn farm_billing_enforce_stale_settlement_err() {
     let _g = billing_env_lock();
     let _clear = ClearBillingEnv;
     let mut lock = SyxLockfile::default();
@@ -16,7 +16,7 @@ fn p98_farm_billing_enforce_stale_settlement_err() {
 }
 
 #[test]
-fn p98_farm_billing_enforce_matching_ack_ok() {
+fn farm_billing_enforce_matching_ack_ok() {
     let _g = billing_env_lock();
     let _clear = ClearBillingEnv;
     let mut lock = SyxLockfile::default();

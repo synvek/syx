@@ -1,14 +1,14 @@
-//! Phase 117 Track A — all-widgets ink + OS-only FontMgr + font COLR Sweep + OT calt + doctor v5.
+//! SynUI Track A: all-widgets ink + OS-only FontMgr + font COLR Sweep + OT calt + doctor v5.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 use syx_vm::{
     ensure_gui_loaded, gui_dlopen_loaded, gui_doctor_coverage_digest, gui_emoji_digest,
-    reset_phase98_state,
+    reset_host_fixture_state,
 };
 
 #[test]
-fn p117_gui_doctor_backend_report_engine() {
-    reset_phase98_state();
+fn gui_doctor_backend_report_engine() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if gui_dlopen_loaded() {
         assert_eq!(
@@ -19,10 +19,10 @@ fn p117_gui_doctor_backend_report_engine() {
     }
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p117_gui_all_widgets_ink_no_double_paint() {
-    reset_phase98_state();
+fn gui_all_widgets_ink_no_double_paint() {
+    reset_host_fixture_state();
     ensure_gui_loaded();
     if !gui_dlopen_loaded() {
         eprintln!("skip p117 all-widgets-ink: libsyx_gui not built");

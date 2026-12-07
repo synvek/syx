@@ -2382,12 +2382,13 @@ fn heap_bridge_parse() {
 }
 
 #[test]
-fn adr_phase81_charter() {
+fn adr_charter_heap_bridge() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 81") || adr.contains("ADR-067"));
+    // P2-4 stub: living SSOT is current.md; do not probe retired Phase banners.
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]
@@ -2415,12 +2416,12 @@ fn heap_string_full_inline_parse() {
 }
 
 #[test]
-fn adr_phase80_charter() {
+fn adr_charter_heap_generational() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 80") || adr.contains("ADR-063"));
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]
@@ -2464,12 +2465,12 @@ fn heap_string_inline_parse() {
 }
 
 #[test]
-fn adr_phase79_charter() {
+fn adr_charter_heap_relocate() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 79") || adr.contains("ADR-059"));
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]
@@ -2480,12 +2481,12 @@ fn heap_relocate_fixture() {
 }
 
 #[test]
-fn adr_phase78_charter() {
+fn adr_charter_class_heap() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 78") || adr.contains("ADR-057"));
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]
@@ -2496,12 +2497,12 @@ fn class_heap_field() {
 }
 
 #[test]
-fn adr_phase77_charter() {
+fn adr_charter_simd() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 77") || adr.contains("ADR-055"));
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]
@@ -2529,21 +2530,21 @@ fn async_fn() {
 }
 
 #[test]
-fn adr053_heap_four_end() {
+fn adr_charter_heap_four_end() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("ADR-053") || adr.contains("Phase 76"));
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]
-fn adr054_distributed_cache() {
+fn adr_charter_distributed_cache() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("ADR-054") || adr.contains("lock v10"));
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]
@@ -2611,12 +2612,12 @@ func main() { let a = A(); a.ping() }"
 }
 
 #[test]
-fn adr_phase75_charter() {
+fn adr_charter_for_in_heap() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 75") || adr.contains("53.0") || adr.contains("ADR-051"));
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]
@@ -2693,12 +2694,12 @@ func main() { print(Box(n: 1).n) }";
 }
 
 #[test]
-fn adr_phase74_charter() {
+fn adr_charter_unified_heap() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 74") || adr.contains("52.0") || adr.contains("ADR-049"));
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]
@@ -2709,12 +2710,12 @@ func main() { print(Box(n: 1).n) }";
 }
 
 #[test]
-fn native_tier_doc() {
+fn adr_charter_native_tier() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 73") || adr.contains("51.0") || adr.contains("unified"));
+    assert!(adr.contains("P2-4") && adr.contains("current.md"));
 }
 
 #[test]

@@ -33,49 +33,49 @@ fn first_count(out: &str) -> i64 {
 }
 
 #[test]
-fn p98_xml_xpath_double_slash() {
+fn xml_xpath_double_slash() {
     let out = run_xpath("//item");
     assert!(first_count(&out) >= 2, "{out}");
 }
 
 #[test]
-fn p98_xml_xpath_attr() {
+fn xml_xpath_attr() {
     let out = run_xpath("@id");
     assert!(!out.is_empty(), "{out}");
 }
 
 #[test]
-fn p98_xml_xpath_text_fn() {
+fn xml_xpath_text_fn() {
     let out = run_xpath("text()");
     assert!(out.contains("alpha") || first_count(&out) >= 1, "{out}");
 }
 
 #[test]
-fn p98_xml_xpath_ancestor() {
+fn xml_xpath_ancestor() {
     let out = run_xpath("ancestor::root");
     assert!(!out.is_empty(), "{out}");
 }
 
 #[test]
-fn p98_xml_xpath_descendant() {
+fn xml_xpath_descendant() {
     let out = run_xpath("descendant::item");
     assert!(first_count(&out) >= 1, "{out}");
 }
 
 #[test]
-fn p98_xml_xpath_predicate_index() {
+fn xml_xpath_predicate_index() {
     let out = run_xpath("//item[1]");
     assert!(first_count(&out) >= 1, "{out}");
 }
 
 #[test]
-fn p98_xml_xpath_compound_path() {
+fn xml_xpath_compound_path() {
     let out = run_xpath("/root/child/item");
     assert!(out.contains("gamma") || first_count(&out) >= 1, "{out}");
 }
 
 #[test]
-fn p98_xml_xpath_single_tag() {
+fn xml_xpath_single_tag() {
     let out = run_xpath("item");
     assert!(first_count(&out) >= 1, "{out}");
 }

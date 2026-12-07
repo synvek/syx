@@ -1,4 +1,4 @@
-//! Phase 99–100: mir_exec/run_op hard zero + guest control thinning.
+//! Mir_exec/run_op hard zero + guest control thinning.
 //! Probe pivot (Wave A W163 / ADR-507): examples/main.sy + guidemo.sy absent from tree;
 //! use hello.sy (guidemo role) + hot_loop.sy (main role) — aligned with W159 driver_gate.
 
@@ -100,25 +100,25 @@ fn assert_guest_control_no_mir_exec_control_ops(path: &PathBuf) {
 }
 
 #[test]
-fn p99_wasm_runtime_main_hard_zero() {
+fn wasm_runtime_main_hard_zero() {
     // Probe pivot: main.sy absent → hot_loop.sy (aot_matrix fixture)
     assert_wasm_hard_zero(&fixture("../../examples/hot_loop.sy"));
 }
 
 #[test]
-fn p99_wasm_runtime_guidemo_hard_zero() {
+fn wasm_runtime_guidemo_hard_zero() {
     // Probe pivot: guidemo.sy absent → hello.sy (aot_matrix fixture)
     assert_wasm_hard_zero(&fixture("../../examples/hello.sy"));
 }
 
 #[test]
-fn p100_wasm_guest_control_main() {
+fn wasm_guest_control_main() {
     // Probe pivot: main.sy absent → hot_loop.sy (aot_matrix fixture)
     assert_guest_control_no_mir_exec_control_ops(&fixture("../../examples/hot_loop.sy"));
 }
 
 #[test]
-fn p100_wasm_guest_control_guidemo() {
+fn wasm_guest_control_guidemo() {
     // Probe pivot: guidemo.sy absent → hello.sy (aot_matrix fixture)
     assert_guest_control_no_mir_exec_control_ops(&fixture("../../examples/hello.sy"));
 }

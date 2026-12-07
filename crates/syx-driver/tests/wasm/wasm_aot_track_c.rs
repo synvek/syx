@@ -1,4 +1,4 @@
-//! Phase 139 Track C: simd16 guest-v22 all_true / any_true MVP (+ inherited guest-v21 bitmask).
+//! SIMD16 guest-v22 all_true / any_true MVP (+ inherited guest-v21 bitmask).
 
 use std::fs;
 
@@ -20,7 +20,7 @@ fn assert_bool_stdout(lines: &[String], expected: &str, label: &str) {
 }
 
 #[test]
-fn p139_wasm_simd128_simd16_all_any_true_stdout_hard() {
+fn wasm_simd128_simd16_all_any_true_stdout_hard() {
     syx_host_plugin::register_echo_plugin_in_process();
     // R-25-02: SIMD16 behind SIMD4 facade import.
     const SRC: &str = r#"import SIMD4

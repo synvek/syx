@@ -38,7 +38,7 @@ fn async_main_module() -> MirModule {
 }
 
 #[test]
-fn p98_native_llvm_async_main_keeps_mir_entry() {
+fn native_llvm_async_main_keeps_mir_entry() {
     let mir = async_main_module();
     assert!(mir_function_needs_mir_entry(&mir.functions[0]));
     let ir = emit_llvm_ir(&mir).unwrap();

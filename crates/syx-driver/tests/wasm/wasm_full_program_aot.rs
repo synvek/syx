@@ -1,4 +1,4 @@
-//! Phase 66 WASM full-program AOT ratio + emit smoke (multi-fixture matrix).
+//! WASM full-program AOT ratio + emit smoke (multi-fixture matrix).
 // was: wasm_full_program_aot
 
 use std::path::PathBuf;
@@ -87,7 +87,7 @@ fn aot_wasm_runs_via_wasmtime() {
 
 #[test]
 fn aot_mir_exec_only_incompatible_with_guest_control() {
-    // R-25-04: Phase 100 outlawed mir_exec-only + guest control (ConstStr/Pop/…).
+    // R-25-04: mir_exec-only + guest control (ConstStr/Pop/…) is outlawed (W001).
     // hello.sy uses ConstStr — emit must hard-fail W001, then config must restore.
     let path = fixture("hello.sy");
     let err = with_runtime_config(
@@ -100,13 +100,12 @@ fn aot_mir_exec_only_incompatible_with_guest_control() {
         },
         || emit_wasm_bytes(&path, &DriverOptions::default()),
     )
-    .expect_err("mir_exec_only + ConstStr must fail Phase 100");
+    .expect_err("mir_exec_only + ConstStr must fail W001 (MIR_EXEC_ONLY)");
     assert_eq!(err.code.as_deref(), Some("W001"));
     assert!(
-        err.message.contains("Phase 100")
-            || err.message.contains("MIR_EXEC_ONLY")
+        err.message.contains("MIR_EXEC_ONLY")
             || err.message.contains("guest control"),
-        "expected Phase 100 incompatibility, got: {}",
+        "expected MIR_EXEC_ONLY / guest-control incompatibility, got: {}",
         err.message
     );
     // Guard dropped: a sibling AOT emit must still succeed (no leaked mir_exec_only).
@@ -196,11 +195,11 @@ fn aot_embed_arithmetic_prints() {
 }
 
 #[test]
-fn aot_phase66_charter_mentions_matrix() {
+fn aot_charter_points_to_living_ssot() {
     let adr = std::fs::read_to_string(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../docs/adr/architecture-decisions.md"),
     )
     .unwrap();
-    assert!(adr.contains("Phase 67") || adr.contains("Phase 66") || adr.contains("wasm_aot"));
+    assert!(adr.contains("current.md") && adr.contains("historical-ledger"));
 }

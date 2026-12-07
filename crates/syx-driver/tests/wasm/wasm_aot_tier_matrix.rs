@@ -1,19 +1,19 @@
-//! Phase 91: TIER3_NAMES matrix coverage.
+//! TIER3_NAMES matrix coverage.
 
 use syx_wasm_emit::{tier_for_import, TIER3_NAMES};
 
 #[test]
-fn p98_tier3_matrix_has_entries() {
+fn tier3_matrix_has_entries() {
     assert!(TIER3_NAMES.len() >= 20);
 }
 
 #[test]
-fn p98_tier3_matrix_no_exec_op() {
+fn tier3_matrix_no_exec_op() {
     assert!(!TIER3_NAMES.contains(&"__syx_aot_exec_op"));
 }
 
 #[test]
-fn p98_tier3_matrix_tier_for_import() {
+fn tier3_matrix_tier_for_import() {
     let closure = tier_for_import("__syx_aot_call_closure");
     assert!(
         matches!(closure, Some("tier1") | Some("tier2b") | Some("tier3")),

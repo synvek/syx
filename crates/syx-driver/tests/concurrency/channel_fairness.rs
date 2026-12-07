@@ -15,7 +15,7 @@ fn m3_a04_fairness_select_rr_even_split() {
     assert_eq!(
         select_fair_digest(),
         "select-fair-v1:round-robin",
-        "Phase 107 RR fingerprint must remain"
+        "RR fingerprint must remain"
     );
     reset_select_fair_cursor(0);
     let lines = run(r#"

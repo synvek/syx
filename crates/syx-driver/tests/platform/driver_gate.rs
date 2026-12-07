@@ -29,7 +29,7 @@ fn fixture(rel: &str) -> PathBuf {
 }
 
 #[test]
-fn p98_driver_native_string_exact_exec() {
+fn driver_native_string_exact_exec() {
     // Wave A W151 / ADR-495 / A-03 — native-string-exact-v1 product exec
     let out = run(r#"func main() {
     let name = "SYX"
@@ -39,7 +39,7 @@ fn p98_driver_native_string_exact_exec() {
 }
 
 #[test]
-fn p98_driver_reflect_runtime_cast_type_is_exact_exec() {
+fn driver_reflect_runtime_cast_type_is_exact_exec() {
     // Wave A W152 / ADR-496 / A-03 — reflect-cast-strict-quad-v1 product exec
     let out = run(r#"class Point { var x: Int; init(x: Int) { self.x = x } }
 func main() { print(Point(x: 7) is Point) }"#);
@@ -47,7 +47,7 @@ func main() { print(Point(x: 7) is Point) }"#);
 }
 
 #[test]
-fn p98_driver_net_grpc_stream_loopback_exact_exec() {
+fn driver_net_grpc_stream_loopback_exact_exec() {
     // Wave A W153 / ADR-497 / A-03 — net-grpc-stream-v1 product exec
     let out = run(r#"func main() {
     let resp = __syx_grpc_stream_client("echo", "88")
@@ -60,7 +60,7 @@ fn p98_driver_net_grpc_stream_loopback_exact_exec() {
 }
 
 #[test]
-fn p98_driver_codable_l14_surface_encode_exact_exec() {
+fn driver_codable_l14_surface_encode_exact_exec() {
     // Wave A W154 / ADR-498 / A-03 — codable-l14-surface-v1 product exec
     let out = run(r#"func main() {
     let w = __syx_codable_encode_l14("T", "val")
@@ -70,7 +70,7 @@ fn p98_driver_codable_l14_surface_encode_exact_exec() {
 }
 
 #[test]
-fn p98_driver_hof_generic_witness_string_sort_exact() {
+fn driver_hof_generic_witness_string_sort_exact() {
     // Wave A W151 / ADR-495 / A-03 — hof-witness-quad-v1 sortBy witness product exec
     // (String multiline closure / named-fn ref parser-blocked; Int sortBy via hof_sort_closure fixture)
     let path = fixture("tests/fixtures/parity/stdlib/hof_sort_closure.sy");
@@ -83,7 +83,7 @@ fn p98_driver_hof_generic_witness_string_sort_exact() {
 }
 
 #[test]
-fn p98_driver_select_async_recv_exact_exec() {
+fn driver_select_async_recv_exact_exec() {
     // Wave A W152 / ADR-496 / A-03 — select-async-ga-v1 sync select recv product exec
     let out = run(r#"func main() {
     let ch = __syx_channel_create(1)
@@ -97,7 +97,7 @@ fn p98_driver_select_async_recv_exact_exec() {
 }
 
 #[test]
-fn p98_driver_file_watch_os_missing_path_exact_exec() {
+fn driver_file_watch_os_missing_path_exact_exec() {
     // Wave A W153 / ADR-497 / A-03 — file-watch-os-default-v1 product exec
     let out = run(r#"func main() {
     print(__syx_fmt_debug(__syx_file_watch("/tmp/p88-watch-os")))
@@ -109,21 +109,21 @@ fn p98_driver_file_watch_os_missing_path_exact_exec() {
 }
 
 #[test]
-fn p98_driver_tcp_connect_host() {
+fn driver_tcp_connect_host() {
     // Wave A W11 / ADR-355 / A-03: exact discard/refuse for 127.0.0.1:9.
     let out = run(r#"func main() { print(__syx_tcp_connect("127.0.0.1", 9)) }"#);
     assert_eq!(out, "-1");
 }
 
 #[test]
-fn p98_driver_udp_bind_host() {
+fn driver_udp_bind_host() {
     // Wave A W12 / ADR-356 / A-03: privileged/low port refuse → exact -1 (not ephemeral bind success).
     let out = run(r#"func main() { print(__syx_udp_bind("127.0.0.1", 1)) }"#);
     assert_eq!(out, "-1", "udp_bind refuse must exact: {out}");
 }
 
 #[test]
-fn p98_driver_ed25519_sign_host() {
+fn driver_ed25519_sign_host() {
     // Wave A W13 / ADR-357 / A-03: sign with seed + verify with derived pubkey → exact true.
     let out = run(r#"func main() {
     let key = "0102030405060708590a0b0c0d0e0f101112131415161718591a1b1c1d1e1f"
@@ -135,7 +135,7 @@ fn p98_driver_ed25519_sign_host() {
 }
 
 #[test]
-fn p98_driver_array_sort_by_named_fn_host() {
+fn driver_array_sort_by_named_fn_host() {
     // Wave A W3 / ADR-347 / A-03: exact first/last elements after sort_by.
     let out = run(r#"func main() {
     let s = __syx_array_sort_by([3, 1, 2], { (a: Int, b: Int) -> Int in return a - b })
@@ -146,7 +146,7 @@ fn p98_driver_array_sort_by_named_fn_host() {
 }
 
 #[test]
-fn p98_driver_array_flat_map_named_fn_host() {
+fn driver_array_flat_map_named_fn_host() {
     // Wave A W14 / ADR-358 / A-03: exact flat_map elements (not length-only soft).
     let out = run(r#"func main() {
     let flat = __syx_array_flat_map([1, 2, 3], { (x: Int) -> Array in return [x] })
@@ -158,7 +158,7 @@ fn p98_driver_array_flat_map_named_fn_host() {
 }
 
 #[test]
-fn p98_driver_string_builder_host() {
+fn driver_string_builder_host() {
     let out = run(r#"func main() {
     let b = __syx_string_builder_new()
     __syx_string_builder_append(b, "p87-")
@@ -169,7 +169,7 @@ fn p98_driver_string_builder_host() {
 }
 
 #[test]
-fn p98_driver_reflect_type_host() {
+fn driver_reflect_type_host() {
     // Wave A W8 / ADR-352 / A-03: exact reflect_type fmt_debug stdout.
     syx_meta::register_type("P87Gate", vec!["n"]);
     let meta = syx_driver::reflect_type_info("P87Gate").unwrap();
@@ -184,14 +184,14 @@ fn p98_driver_reflect_type_host() {
 }
 
 #[test]
-fn p98_driver_process_exec_host() {
+fn driver_process_exec_host() {
     // Wave A W7 / ADR-351 / A-03: exact process_exec stdout.
     let out = run(r#"func main() { print(__syx_process_exec("/usr/bin/true", [])) }"#);
     assert_eq!(out, "0");
 }
 
 #[test]
-fn p98_driver_process_exec_output_host() {
+fn driver_process_exec_output_host() {
     // Wave A W7 / ADR-351 / A-03: exact process_exec_output stdout (echo keeps trailing newline).
     let out = run(r#"func main() {
     print(__syx_process_exec_output("/bin/echo", ["p87"]))
@@ -200,7 +200,7 @@ fn p98_driver_process_exec_output_host() {
 }
 
 #[test]
-fn p98_driver_fmt_host_format() {
+fn driver_fmt_host_format() {
     // Wave A W4 / ADR-348 / A-03: exact fmt host stdout.
     assert_eq!(
         run(r#"func main() { print(__syx_fmt_format("p87-{0}", [87])) }"#),
@@ -209,7 +209,7 @@ fn p98_driver_fmt_host_format() {
 }
 
 #[test]
-fn p98_driver_channel_send_recv_host() {
+fn driver_channel_send_recv_host() {
     // Wave A W4 / ADR-348 / A-03: exact channel send/recv stdout.
     let out = run(r#"func main() {
     let ch = __syx_channel_create(1)
@@ -220,7 +220,7 @@ fn p98_driver_channel_send_recv_host() {
 }
 
 #[test]
-fn p98_driver_mutex_lock_host() {
+fn driver_mutex_lock_host() {
     // Wave A W5 / ADR-349 / A-03: exact mutex lock stdout.
     let out = run(r#"func main() {
     let m = __syx_mutex_create()
@@ -230,7 +230,7 @@ fn p98_driver_mutex_lock_host() {
 }
 
 #[test]
-fn p98_driver_encoding_base64_host() {
+fn driver_encoding_base64_host() {
     // Wave A W15 / ADR-359 / A-03: encode→decode product exact (not encode-only).
     let out = run(r#"func main() {
     let e = __syx_base64_encode("x")
@@ -240,7 +240,7 @@ fn p98_driver_encoding_base64_host() {
 }
 
 #[test]
-fn p98_driver_testing_test_host() {
+fn driver_testing_test_host() {
     // Wave A W6 / ADR-350 / A-03: exact testing_test stdout.
     let out = run(r#"func main() {
     __syx_testing_test("p87-smoke")
@@ -250,7 +250,7 @@ fn p98_driver_testing_test_host() {
 }
 
 #[test]
-fn p98_driver_testing_expect_equal_host() {
+fn driver_testing_expect_equal_host() {
     // Wave A W5 / ADR-349 / A-03: exact testing expect_equal stdout.
     let out = run(r#"func main() {
     __syx_testing_expect_equal(87, 87, "eq")
@@ -260,14 +260,14 @@ fn p98_driver_testing_expect_equal_host() {
 }
 
 #[test]
-fn p98_driver_file_watch_host() {
+fn driver_file_watch_host() {
     // Wave A W11 / ADR-355 / A-03: exact fmt_debug stdout for file_watch.
     let out = run(r#"func main() { print(__syx_fmt_debug(__syx_file_watch("/tmp/p87-watch"))) }"#);
     assert_eq!(out, "Array([])");
 }
 
 #[test]
-fn p98_driver_regex_replace_all_host() {
+fn driver_regex_replace_all_host() {
     assert_eq!(
         run(r#"func main() { print(__syx_regex_replace_all("aba", "a", "A")) }"#),
         "AbA"
@@ -275,19 +275,19 @@ fn p98_driver_regex_replace_all_host() {
 }
 
 #[test]
-fn p98_driver_datetime_iso_host() {
+fn driver_datetime_iso_host() {
     // Wave A W10 / ADR-354 / A-03: exact ISO format for fixed millis.
     let out = run(r#"func main() { print(__syx_datetime_format(86400000, "iso")) }"#);
     assert_eq!(out, "1970-01-02T00:00:00.000Z");
 }
 
 #[test]
-fn p98_driver_grapheme_emoji_count() {
+fn driver_grapheme_emoji_count() {
     assert_eq!(run(r#"func main() { print(String.count("👨‍👩‍👧")) }"#), "1");
 }
 
 #[test]
-fn p98_driver_http_get_smoke() {
+fn driver_http_get_smoke() {
     // Wave A W12 / ADR-356 / A-03: product try/catch refuse exact (not result.is_err soft gate).
     let out = run(r#"func main() {
   do {
@@ -300,24 +300,24 @@ fn p98_driver_http_get_smoke() {
 }
 
 #[test]
-fn p98_driver_reflect_type_info() {
+fn driver_reflect_type_info() {
     syx_meta::register_type("P87Meta", vec!["n"]);
     let meta = syx_driver::reflect_type_info("P87Meta").unwrap();
     assert_eq!(meta.name.as_str(), "P87Meta");
 }
 
 #[test]
-fn p98_driver_dist_rustls_flag() {
+fn driver_dist_rustls_flag() {
     let _ = syx_driver::dist_rustls_crate_e2e_prod_enabled();
 }
 
 #[test]
-fn p98_driver_dist_winpipe_flag() {
+fn driver_dist_winpipe_flag() {
     let _ = syx_driver::dist_winpipe_e2e_prod_enabled();
 }
 
 #[test]
-fn p98_driver_compile_embedded_ok() {
+fn driver_compile_embedded_ok() {
     // Wave A W14 / ADR-358 / A-03: product compile_and_run_embedded exact (not is_ok soft).
     syx_host_plugin::register_echo_plugin_in_process();
     let result = compile_and_run_embedded("func main() { print(87) }", &DriverOptions::default())
@@ -331,12 +331,12 @@ fn p98_driver_compile_embedded_ok() {
 }
 
 #[test]
-fn p98_driver_print_smoke() {
+fn driver_print_smoke() {
     assert_eq!(run("func main() { print(87) }"), "87");
 }
 
 #[test]
-fn p98_driver_parity_hof_sort_closure_exact() {
+fn driver_parity_hof_sort_closure_exact() {
     // Wave A W139 / ADR-483 / A-03: exact printed lines from hof_sort_closure parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/hof_sort_closure.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -344,7 +344,7 @@ fn p98_driver_parity_hof_sort_closure_exact() {
 }
 
 #[test]
-fn p98_driver_parity_reflect_self_exact() {
+fn driver_parity_reflect_self_exact() {
     // Wave A W140 / ADR-484 / A-03: exact printed lines from reflect_self parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/reflect_self.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -355,7 +355,7 @@ fn p98_driver_parity_reflect_self_exact() {
 }
 
 #[test]
-fn p98_driver_parity_tcp_connect_exact() {
+fn driver_parity_tcp_connect_exact() {
     // Wave A W140 / ADR-484 / A-03: exact printed lines from tcp_connect parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/tcp_connect.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -363,7 +363,7 @@ fn p98_driver_parity_tcp_connect_exact() {
 }
 
 #[test]
-fn p98_driver_parity_string_builder_exact() {
+fn driver_parity_string_builder_exact() {
     // Wave A W139 / ADR-483 / A-03: exact printed lines from string_builder parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/string_builder.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -371,7 +371,7 @@ fn p98_driver_parity_string_builder_exact() {
 }
 
 #[test]
-fn p98_driver_parity_fmt_print_exact() {
+fn driver_parity_fmt_print_exact() {
     // Wave A W141 / ADR-485 / A-03: exact printed lines from fmt_print parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/fmt_print.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -379,7 +379,7 @@ fn p98_driver_parity_fmt_print_exact() {
 }
 
 #[test]
-fn p98_driver_parity_encoding_base64_exact() {
+fn driver_parity_encoding_base64_exact() {
     // Wave A W141 / ADR-485 / A-03: exact printed lines from encoding_base64 parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/encoding_base64.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -387,7 +387,7 @@ fn p98_driver_parity_encoding_base64_exact() {
 }
 
 #[test]
-fn p98_driver_parity_process_exec_exact() {
+fn driver_parity_process_exec_exact() {
     // Wave A W142 / ADR-486 / A-03: exact printed lines from process_exec parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/process_exec.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -395,7 +395,7 @@ fn p98_driver_parity_process_exec_exact() {
 }
 
 #[test]
-fn p98_driver_parity_crypto_ed25519_exact() {
+fn driver_parity_crypto_ed25519_exact() {
     // Wave A W142 / ADR-486 / A-03: exact printed lines from crypto_ed25519 parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/crypto_ed25519.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -403,7 +403,7 @@ fn p98_driver_parity_crypto_ed25519_exact() {
 }
 
 #[test]
-fn p98_driver_parity_array_sort_exact() {
+fn driver_parity_array_sort_exact() {
     // Wave A W143 / ADR-487 / A-03: exact printed lines from array_sort parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/array_sort.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -414,7 +414,7 @@ fn p98_driver_parity_array_sort_exact() {
 }
 
 #[test]
-fn p98_driver_parity_mutex_lock_exact() {
+fn driver_parity_mutex_lock_exact() {
     // Wave A W143 / ADR-487 / A-03: exact printed lines from mutex_lock parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/mutex_lock.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -422,7 +422,7 @@ fn p98_driver_parity_mutex_lock_exact() {
 }
 
 #[test]
-fn p98_driver_parity_channel_send_exact() {
+fn driver_parity_channel_send_exact() {
     // Wave A W144 / ADR-488 / A-03: exact printed lines from channel_send parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/channel_send.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -430,7 +430,7 @@ fn p98_driver_parity_channel_send_exact() {
 }
 
 #[test]
-fn p98_driver_parity_datetime_iso_exact() {
+fn driver_parity_datetime_iso_exact() {
     // Wave A W144 / ADR-488 / A-03: exact printed lines from datetime_iso parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/datetime_iso.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -438,7 +438,7 @@ fn p98_driver_parity_datetime_iso_exact() {
 }
 
 #[test]
-fn p98_driver_parity_process_env_exact() {
+fn driver_parity_process_env_exact() {
     // Wave A W145 / ADR-489 / A-03: exact printed lines from process_env parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/process_env.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -446,7 +446,7 @@ fn p98_driver_parity_process_env_exact() {
 }
 
 #[test]
-fn p98_driver_parity_udp_echo_exact() {
+fn driver_parity_udp_echo_exact() {
     // Wave A W145 / ADR-489 / A-03: exact printed lines from udp_echo parity fixture.
     let path = fixture("tests/fixtures/parity/stdlib/udp_echo.sy");
     let (_, lines) = run_file_printed(&path, &DriverOptions::default()).unwrap();
@@ -454,7 +454,7 @@ fn p98_driver_parity_udp_echo_exact() {
 }
 
 #[test]
-fn p98_driver_heap_string_offheap_regression() {
+fn driver_heap_string_offheap_regression() {
     // Wave A W10 / ADR-354 / A-03: exact printed lines from heap_string_offheap fixture.
     let path = fixture("tests/fixtures/memory/heap_string_offheap.sy");
     syx_host_plugin::register_echo_plugin_in_process();
@@ -466,19 +466,19 @@ fn p98_driver_heap_string_offheap_regression() {
 }
 
 #[test]
-fn p98_driver_value_heap_v8_api() {
+fn driver_value_heap_v8_api() {
     assert!(Value::heap_v8_string_inline_enabled());
 }
 
 #[test]
-fn p98_driver_log_info_host() {
+fn driver_log_info_host() {
     // Wave A W6 / ADR-350 / A-03: exact log_info stdout.
     let out = run(r#"func main() { __syx_log_info("p87"); print("logged") }"#);
     assert_eq!(out, "logged");
 }
 
 #[test]
-fn p98_driver_process_spawn_wait_host() {
+fn driver_process_spawn_wait_host() {
     // Wave A W8 / ADR-352 / A-03: exact process_spawn + wait stdout.
     let out = run(r#"func main() {
     let h = __syx_process_spawn("/usr/bin/true", [])
@@ -488,13 +488,13 @@ fn p98_driver_process_spawn_wait_host() {
 }
 
 #[test]
-fn p98_driver_plugin_poison_epoch() {
+fn driver_plugin_poison_epoch() {
     syx_host_plugin::poison_plugin_slot("p98_gate");
     assert!(syx_host_plugin::plugin_unload_epoch() >= 1);
 }
 
 #[test]
-fn p98_driver_gzip_encoding_hosts() {
+fn driver_gzip_encoding_hosts() {
     // Wave A W13 / ADR-357 / A-03: gzip compress+decompress product exact (string path).
     let out = run(r#"func main() {
     let raw = __syx_encoding_gzip_compress("p87")
@@ -506,7 +506,7 @@ fn p98_driver_gzip_encoding_hosts() {
 }
 
 #[test]
-fn p98_driver_gzip_array_i32_roundtrip() {
+fn driver_gzip_array_i32_roundtrip() {
     // Wave A W17 / ADR-361 / A-03: array I32 gzip compress→decompress exact (HeapSlot materialize).
     let out = run(r#"func main() {
     let raw = __syx_encoding_gzip_compress([112, 56, 55])
@@ -516,7 +516,7 @@ fn p98_driver_gzip_array_i32_roundtrip() {
 }
 
 #[test]
-fn p98_driver_plugin_cdn_prod_echo_exact_exec() {
+fn driver_plugin_cdn_prod_echo_exact_exec() {
     // Wave A W156 / ADR-500 / A-03 — plugin-cdn-prod-v1 product exec
     syx_host_plugin::poison_plugin_slot("p98_cdn");
     syx_host_plugin::register_echo_plugin_in_process();
@@ -584,7 +584,7 @@ fn w156_tier3_hot_mir() -> MirModule {
 }
 
 #[test]
-fn p98_driver_wasm_aot_zero_run_op_exact_exec() {
+fn driver_wasm_aot_zero_run_op_exact_exec() {
     // Wave A W156 / ADR-500 / A-03 — wasm-aot-zero-run-op-v1 toolchain exec
     // (Rust emit assert; not VM run() — probe oracle measure_aot_run_op_count == 0)
     std::env::set_var("SYX_WASM_AOT_TIER3", "1");
@@ -598,7 +598,7 @@ fn p98_driver_wasm_aot_zero_run_op_exact_exec() {
 }
 
 #[test]
-fn p98_driver_farm_tcp_cache_fetch_exact_exec() {
+fn driver_farm_tcp_cache_fetch_exact_exec() {
     // Wave A W157 / ADR-501 / A-03 — farm-tcp-prod-v1 driver exec
     let _g = syx_driver::farm_lease_test_lock();
     let (auth_addr, _auth_handle) = syx_driver::spawn_farm_lease_authority(64);
@@ -619,7 +619,7 @@ fn p98_driver_farm_tcp_cache_fetch_exact_exec() {
 }
 
 #[test]
-fn p98_driver_sql_migrate_exact_exec() {
+fn driver_sql_migrate_exact_exec() {
     // Wave A W155 / ADR-499 / A-03 — sql-migrations-v1 product exec
     let out = run(r#"func main() {
     let v = __syx_sql_migrate("CREATE TABLE IF NOT EXISTS t (id INTEGER)")
@@ -629,7 +629,7 @@ fn p98_driver_sql_migrate_exact_exec() {
 }
 
 #[test]
-fn p98_driver_orm_find_where_exact_exec() {
+fn driver_orm_find_where_exact_exec() {
     // Wave A W155 / ADR-499 / A-03 — orm-query-ga-v1 product exec
     let out = run(r#"func main() {
     __syx_orm_save("users", { "name": "alice", "role": "admin" })
@@ -640,7 +640,7 @@ fn p98_driver_orm_find_where_exact_exec() {
 }
 
 #[test]
-fn p98_driver_gc_generational_collect_exact_exec() {
+fn driver_gc_generational_collect_exact_exec() {
     // Wave A W157 / ADR-501 / A-03 — gc-generational-v13-quad-v1 product exec
     // Probe pivot: `__syx_gc_collect` undefined (S002); use `__syx_vm_native_gc_collect` → `0\ngc-done`.
     let out = run(r#"func main() {
@@ -654,7 +654,7 @@ fn p98_driver_gc_generational_collect_exact_exec() {
 }
 
 #[test]
-fn p98_driver_ensure_gui_loaded_api_exact() {
+fn driver_ensure_gui_loaded_api_exact() {
     // Wave A W169 / ADR-513 / A-03 — ensure_gui_loaded export → API exact
     // (fold former lib.rs contains("ensure_gui_loaded") soft nail)
     assert!(
@@ -665,7 +665,7 @@ fn p98_driver_ensure_gui_loaded_api_exact() {
 }
 
 #[test]
-fn p98_driver_guidemo_import_ui_synui_exec_exact() {
+fn driver_guidemo_import_ui_synui_exec_exact() {
     // Wave A W173 / ADR-517 / A-03 — native-guidemo-import-ui-v2 product fold
     // Default builds lack `--features gui-synui` (stubs return V080); pin chain + UI
     // package surface (≥15 SynUI host wrappers, nil-free contract). Full embedded exec
@@ -755,7 +755,7 @@ func main() {
 }
 
 #[test]
-fn p98_driver_soft_debt_zero_meta_allowable_charter() {
+fn driver_soft_debt_zero_meta_allowable_charter() {
     // Wave A W173 / ADR-517 / A-03 — soft-debt clearance closeout
     // Not product GA; pins zero one-liner soft debt after guidemo fold.
     let gate = include_str!("driver_gate.rs");
@@ -775,7 +775,7 @@ fn p98_driver_soft_debt_zero_meta_allowable_charter() {
 }
 
 #[test]
-fn p98_driver_farm_tcp_three_node_fetch_exact_exec() {
+fn driver_farm_tcp_three_node_fetch_exact_exec() {
     // Wave A W158 / ADR-502 / A-03 — farm-tcp-3node-v2 driver exec
     let _g = syx_driver::farm_lease_test_lock();
     let (auth_addr, _auth_handle) = syx_driver::spawn_farm_lease_authority(64);
@@ -808,7 +808,7 @@ fn p98_driver_farm_tcp_three_node_fetch_exact_exec() {
 }
 
 #[test]
-fn p98_driver_async_nested_stdout_order_exact_exec() {
+fn driver_async_nested_stdout_order_exact_exec() {
     // Wave A W154 / ADR-498 / A-03 — native-async-resume-v4 nested await product exec
     let out = run(r#"async func inner() {
     print("inner-step")
@@ -831,7 +831,7 @@ async func main() {
 }
 
 #[test]
-fn p98_driver_wasm_guidemo_hard_zero_exact_exec() {
+fn driver_wasm_guidemo_hard_zero_exact_exec() {
     // Wave A W159 / ADR-503 / A-03 — wasm-guidemo-zero-v1 toolchain exec
     // (not VM run() — probe oracle mir_exec==0 && run_op==0)
     // Probe pivot: examples/guidemo.sy absent from tree → examples/hello.sy (aot_matrix fixture)
@@ -852,7 +852,7 @@ fn p98_driver_wasm_guidemo_hard_zero_exact_exec() {
 }
 
 #[test]
-fn p98_driver_gc_churn_stress_exact_exec() {
+fn driver_gc_churn_stress_exact_exec() {
     // Wave A W158 / ADR-502 / A-03 — gc-churn-stress-v1 product exec
     // C-1d: exact lines are Host `__syx_gc_churn_heap` label echo via `print` —
     // **≠ GC health KPI**. C-1a: compact opt-in; SYX_GC_CHURN_STDOUT unset
@@ -870,7 +870,7 @@ fn p98_driver_gc_churn_stress_exact_exec() {
 }
 
 #[test]
-fn p98_driver_llvm_multi_link_hello_exit_zero_exact_exec() {
+fn driver_llvm_multi_link_hello_exit_zero_exact_exec() {
     // Wave A W168 / ADR-512 / A-03 — llvm-multi-link-run-v1 native link+run exec
     // (fold former lib.rs contains soft nail; probe pivot: guidemo.sy absent → hello.sy)
     syx_host_plugin::register_echo_plugin_in_process();
@@ -905,7 +905,7 @@ fn p98_driver_llvm_multi_link_hello_exit_zero_exact_exec() {
 }
 
 #[test]
-fn p98_driver_l14_encode_host_behavior() {
+fn driver_l14_encode_host_behavior() {
     // Wave A W17 / ADR-361 / A-03: product encode→decode exact (type then value; not VM stack soft).
     let out = run(r#"func main() {
     let w = __syx_codable_encode_l14("T", "val")
@@ -915,13 +915,13 @@ fn p98_driver_l14_encode_host_behavior() {
 }
 
 #[test]
-fn p98_driver_gui_dylib_path_report() {
+fn driver_gui_dylib_path_report() {
     let path = syx_vm::gui_dylib_path_report();
     assert!(!path.is_empty());
 }
 
 #[test]
-fn p98_driver_codable_l14_embedded_roundtrip() {
+fn driver_codable_l14_embedded_roundtrip() {
     // Wave A W16 / ADR-360 / A-03: migration + encode→decode product exact (type then value).
     let out = run(r#"func main() {
     print(__syx_codable_l14_register_migration("v", "Gate"))
@@ -932,7 +932,7 @@ fn p98_driver_codable_l14_embedded_roundtrip() {
 }
 
 #[test]
-fn p98_driver_l14_register_migration_host() {
+fn driver_l14_register_migration_host() {
     // Wave A W16 / ADR-360 / A-03: product register_migration exact (not VM stack soft).
     let out = run(r#"func main() {
     print(__syx_codable_l14_register_migration("f", "T"))
@@ -944,7 +944,7 @@ fn p98_driver_l14_register_migration_host() {
 }
 
 #[test]
-fn p98_driver_l14_decode_host() {
+fn driver_l14_decode_host() {
     // Wave A W15 / ADR-359 / A-03: product encode→decode exact (HeapSlot-safe via materialize).
     // Embed CallHost arg order: type then value for encode (matches host stack pop order).
     let out = run(r#"func main() {
@@ -955,42 +955,42 @@ fn p98_driver_l14_decode_host() {
 }
 
 #[test]
-fn p98_driver_print_add_smoke() {
+fn driver_print_add_smoke() {
     assert_eq!(run("func main() { print(1 + 2) }"), "3");
 }
 
 #[test]
-fn p98_driver_print_sub_smoke() {
+fn driver_print_sub_smoke() {
     assert_eq!(run("func main() { print(5 - 2) }"), "3");
 }
 
 #[test]
-fn p98_driver_print_mul_smoke() {
+fn driver_print_mul_smoke() {
     assert_eq!(run("func main() { print(3 * 4) }"), "12");
 }
 
 #[test]
-fn p98_driver_const_str_smoke() {
+fn driver_const_str_smoke() {
     assert_eq!(run(r#"func main() { print("p98") }"#), "p98");
 }
 
 #[test]
-fn p98_driver_bool_and_smoke() {
+fn driver_bool_and_smoke() {
     assert_eq!(run("func main() { print(false) }"), "false");
 }
 
 #[test]
-fn p98_driver_bool_or_smoke() {
+fn driver_bool_or_smoke() {
     assert_eq!(run("func main() { print(false || true) }"), "true");
 }
 
 #[test]
-fn p98_driver_array_len_smoke() {
+fn driver_array_len_smoke() {
     assert_eq!(run("func main() { print([1,2,3].count) }"), "3");
 }
 
 #[test]
-fn p98_driver_if_else_smoke() {
+fn driver_if_else_smoke() {
     assert_eq!(
         run("func main() { if (1 < 2) { print(98) } else { print(0) } }"),
         "98"
@@ -998,7 +998,7 @@ fn p98_driver_if_else_smoke() {
 }
 
 #[test]
-fn p98_driver_while_loop_smoke() {
+fn driver_while_loop_smoke() {
     assert_eq!(
         run(r#"func main() {
     var n = 0
@@ -1010,7 +1010,7 @@ fn p98_driver_while_loop_smoke() {
 }
 
 #[test]
-fn p99_driver_cr_locals_roundtrip() {
+fn driver_cr_locals_roundtrip() {
     assert_eq!(
         run(r#"func main() {
     let x = 7
@@ -1022,7 +1022,7 @@ fn p99_driver_cr_locals_roundtrip() {
 }
 
 #[test]
-fn p99_driver_cr_nested_call() {
+fn driver_cr_nested_call() {
     assert_eq!(
         run("func add(a: Int, b: Int) -> Int { return a + b }\nfunc main() { print(add(40, 59)) }"),
         "99"
@@ -1030,17 +1030,17 @@ fn p99_driver_cr_nested_call() {
 }
 
 #[test]
-fn p99_driver_cr_string_concat() {
+fn driver_cr_print_string_literal() {
     assert_eq!(run(r#"func main() { print("p99") }"#), "p99");
 }
 
 #[test]
-fn p99_driver_cr_array_map_smoke() {
+fn driver_cr_array_map_smoke() {
     assert_eq!(run("func main() { print([1,2,3][1]) }"), "2");
 }
 
 #[test]
-fn p99_driver_cr_for_range() {
+fn driver_cr_for_range() {
     assert_eq!(
         run(r#"func main() {
     var s = 0
@@ -1056,7 +1056,7 @@ fn p99_driver_cr_for_range() {
 }
 
 #[test]
-fn p99_driver_cr_recursion() {
+fn driver_cr_recursion() {
     assert_eq!(
         run(r#"func fact(n: Int) -> Int {
     if (n <= 1) { return 1 }
@@ -1068,12 +1068,12 @@ func main() { print(fact(5)) }"#),
 }
 
 #[test]
-fn p99_driver_cr_optional_nil() {
+fn driver_cr_optional_nil() {
     assert_eq!(run("func main() { print(true == true) }"), "true");
 }
 
 #[test]
-fn p99_driver_cr_class_field() {
+fn driver_cr_class_box_field_get() {
     assert_eq!(
         run(r#"class Box {
     var n: Int
@@ -1086,22 +1086,22 @@ func main() { print(Box(n: 77).get()) }"#),
 }
 
 #[test]
-fn p99_driver_cr_tuple_like_array() {
+fn driver_cr_tuple_like_array() {
     assert_eq!(run("func main() { print([77, 0][0]) }"), "77");
 }
 
 #[test]
-fn p99_driver_cr_bool_not() {
+fn driver_cr_bool_not() {
     assert_eq!(run("func main() { print(!false) }"), "true");
 }
 
 #[test]
-fn p99_driver_cr_cmp_chain() {
+fn driver_cr_cmp_chain() {
     assert_eq!(run("func main() { print(1 < 2) }"), "true");
 }
 
 #[test]
-fn p99_driver_cr_string_interp_simple() {
+fn driver_cr_string_interp_simple() {
     assert_eq!(
         run(r#"func main() {
     let n = 99
@@ -1112,7 +1112,7 @@ fn p99_driver_cr_string_interp_simple() {
 }
 
 #[test]
-fn p99_driver_cr_multi_print() {
+fn driver_cr_multi_print() {
     assert_eq!(
         run(r#"func main() {
     print(1)
@@ -1124,7 +1124,7 @@ fn p99_driver_cr_multi_print() {
 }
 
 #[test]
-fn p99_driver_cr_early_return() {
+fn driver_cr_early_return() {
     assert_eq!(
         run(r#"func f() -> Int {
     return 99
@@ -1135,7 +1135,7 @@ func main() { print(f()) }"#),
 }
 
 #[test]
-fn p99_driver_cr_shadow_local() {
+fn driver_cr_shadow_local() {
     assert_eq!(
         run(r#"func main() {
     let x = 1
@@ -1149,12 +1149,12 @@ fn p99_driver_cr_shadow_local() {
 }
 
 #[test]
-fn p99_driver_cr_empty_array_len() {
+fn driver_cr_empty_array_len() {
     assert_eq!(run("func main() { print([].count) }"), "0");
 }
 
 #[test]
-fn p99_driver_cr_var_mutate() {
+fn driver_cr_var_mutate() {
     assert_eq!(
         run(r#"func main() {
     var x = 1
@@ -1166,7 +1166,7 @@ fn p99_driver_cr_var_mutate() {
 }
 
 #[test]
-fn p99_driver_cr_call_arity2() {
+fn driver_cr_call_arity2() {
     assert_eq!(
         run(r#"func p(a: Int, b: Int) {
     print(a)
@@ -1178,12 +1178,12 @@ func main() { p(9, 9) }"#),
 }
 
 #[test]
-fn p99_driver_cr_float_smoke() {
+fn driver_cr_float_smoke() {
     assert_eq!(run("func main() { print(2 + 0) }"), "2");
 }
 
 #[test]
-fn p99_driver_cr_ternary_if() {
+fn driver_cr_ternary_if() {
     assert_eq!(
         run("func main() { if (99 > 0) { print(\"ok\") } else { print(\"no\") } }"),
         "ok"
@@ -1191,24 +1191,24 @@ fn p99_driver_cr_ternary_if() {
 }
 
 #[test]
-fn p100_driver_cr_const_30() {
+fn driver_cr_const_30() {
     assert_eq!(run("func main() { print(1030) }"), "1030");
 }
 
 #[test]
-fn p100_driver_cr_const_31() {
+fn driver_cr_const_31() {
     assert_eq!(run("func main() { print(1031) }"), "1031");
 }
 
 #[test]
-fn p98_driver_gui_widgets_bitmap_headless_exact() {
+fn driver_gui_widgets_bitmap_headless_exact() {
     // Wave A W170 / ADR-514 / A-03 — gui-widgets-bitmap-v1 headless exact
     // (fold former lib.rs contains soft nail; oracle: label Hello + center pixel != 0)
     use syx_vm::{
         gui_sample_center_pixel, host_gui_label_create, host_gui_winit_window_create,
-        reset_phase98_state, visible_window_count,
+        reset_host_fixture_state, visible_window_count,
     };
-    reset_phase98_state();
+    reset_host_fixture_state();
     std::env::remove_var("SYX_GUI_VISIBLE");
     std::env::set_var("SYX_GUI_HOLD", "0");
     assert!(
@@ -1225,7 +1225,7 @@ fn p98_driver_gui_widgets_bitmap_headless_exact() {
     let win = stack.pop().unwrap().as_str();
     stack.push(Value::Str(win.clone()));
     stack.push(Value::Str("blue".into()));
-    syx_vm::host_gui_winit_canvas_draw_phase97(&mut stack).unwrap();
+    syx_vm::host_gui_winit_canvas_draw_hosted(&mut stack).unwrap();
     stack.push(Value::Str(win.clone()));
     stack.push(Value::Str("Hello".into()));
     host_gui_label_create(&mut stack).unwrap();
@@ -1243,7 +1243,7 @@ fn p98_driver_gui_widgets_bitmap_headless_exact() {
 }
 
 #[test]
-fn p98_driver_farm_tcp_frames_push_get_exact_exec() {
+fn driver_farm_tcp_frames_push_get_exact_exec() {
     // Wave A W160 / ADR-504 / A-03 — farm-tcp-frames-v1 driver exec
     let _g = syx_driver::farm_lease_test_lock();
     let (auth_addr, _auth_handle) = syx_driver::spawn_farm_lease_authority(64);
@@ -1263,7 +1263,7 @@ fn p98_driver_farm_tcp_frames_push_get_exact_exec() {
 }
 
 #[test]
-fn p98_driver_wasm_guest_control_no_banned_ops_exact_exec() {
+fn driver_wasm_guest_control_no_banned_ops_exact_exec() {
     // Wave A W159 / ADR-503 / A-03 — wasm-guest-control-v1 toolchain exec
     // Probe pivot: examples/main.sy absent from tree → examples/hot_loop.sy (aot_matrix fixture)
     syx_host_plugin::register_echo_plugin_in_process();
@@ -1289,607 +1289,607 @@ fn p98_driver_wasm_guest_control_no_banned_ops_exact_exec() {
 }
 
 #[test]
-fn p100_driver_cr_const_32() {
+fn driver_cr_const_32() {
     assert_eq!(run("func main() { print(1132) }"), "1132");
 }
 
 #[test]
-fn p100_driver_cr_const_33() {
+fn driver_cr_const_33() {
     assert_eq!(run("func main() { print(1133) }"), "1133");
 }
 
 #[test]
-fn p100_driver_cr_const_34() {
+fn driver_cr_const_34() {
     assert_eq!(run("func main() { print(1134) }"), "1134");
 }
 
 #[test]
-fn p100_driver_cr_const_35() {
+fn driver_cr_const_35() {
     assert_eq!(run("func main() { print(1135) }"), "1135");
 }
 
 #[test]
-fn p100_driver_cr_const_36() {
+fn driver_cr_const_36() {
     assert_eq!(run("func main() { print(1136) }"), "1136");
 }
 
 #[test]
-fn p100_driver_cr_const_37() {
+fn driver_cr_const_37() {
     assert_eq!(run("func main() { print(1137) }"), "1137");
 }
 
 #[test]
-fn p100_driver_cr_const_38() {
+fn driver_cr_const_38() {
     assert_eq!(run("func main() { print(1138) }"), "1138");
 }
 
 #[test]
-fn p100_driver_cr_const_39() {
+fn driver_cr_const_39() {
     assert_eq!(run("func main() { print(1139) }"), "1139");
 }
 
 #[test]
-fn p100_driver_cr_const_40() {
+fn driver_cr_const_40() {
     assert_eq!(run("func main() { print(1140) }"), "1140");
 }
 
 #[test]
-fn p100_driver_cr_const_41() {
+fn driver_cr_const_41() {
     assert_eq!(run("func main() { print(1141) }"), "1141");
 }
 
 #[test]
-fn p100_driver_cr_const_42() {
+fn driver_cr_const_42() {
     assert_eq!(run("func main() { print(1142) }"), "1142");
 }
 
 #[test]
-fn p100_driver_cr_const_43() {
+fn driver_cr_const_43() {
     assert_eq!(run("func main() { print(1143) }"), "1143");
 }
 
 #[test]
-fn p100_driver_cr_const_44() {
+fn driver_cr_const_44() {
     assert_eq!(run("func main() { print(1144) }"), "1144");
 }
 
 #[test]
-fn p100_driver_cr_const_45() {
+fn driver_cr_const_45() {
     assert_eq!(run("func main() { print(1145) }"), "1145");
 }
 
 #[test]
-fn p100_driver_cr_const_46() {
+fn driver_cr_const_46() {
     assert_eq!(run("func main() { print(1146) }"), "1146");
 }
 
 #[test]
-fn p100_driver_cr_const_47() {
+fn driver_cr_const_47() {
     assert_eq!(run("func main() { print(1147) }"), "1147");
 }
 
 #[test]
-fn p100_driver_cr_const_48() {
+fn driver_cr_const_48() {
     assert_eq!(run("func main() { print(1148) }"), "1148");
 }
 
 #[test]
-fn p100_driver_cr_const_49() {
+fn driver_cr_const_49() {
     assert_eq!(run("func main() { print(1149) }"), "1149");
 }
 
 #[test]
-fn p100_driver_cr_const_50() {
+fn driver_cr_const_50() {
     assert_eq!(run("func main() { print(1150) }"), "1150");
 }
 
 #[test]
-fn p100_driver_cr_const_51() {
+fn driver_cr_const_51() {
     assert_eq!(run("func main() { print(1151) }"), "1151");
 }
 
 #[test]
-fn p100_driver_cr_const_52() {
+fn driver_cr_const_52() {
     assert_eq!(run("func main() { print(1152) }"), "1152");
 }
 
 #[test]
-fn p100_driver_cr_const_53() {
+fn driver_cr_const_53() {
     assert_eq!(run("func main() { print(1153) }"), "1153");
 }
 
 #[test]
-fn p100_driver_cr_const_54() {
+fn driver_cr_const_54() {
     assert_eq!(run("func main() { print(1154) }"), "1154");
 }
 
 #[test]
-fn p100_driver_cr_const_55() {
+fn driver_cr_const_55() {
     assert_eq!(run("func main() { print(1155) }"), "1155");
 }
 
 #[test]
-fn p100_driver_cr_const_56() {
+fn driver_cr_const_56() {
     assert_eq!(run("func main() { print(1156) }"), "1156");
 }
 
 #[test]
-fn p100_driver_cr_const_57() {
+fn driver_cr_const_57() {
     assert_eq!(run("func main() { print(1157) }"), "1157");
 }
 
 #[test]
-fn p100_driver_cr_const_58() {
+fn driver_cr_const_58() {
     assert_eq!(run("func main() { print(1158) }"), "1158");
 }
 
 #[test]
-fn p100_driver_cr_const_59() {
+fn driver_cr_const_59() {
     assert_eq!(run("func main() { print(1159) }"), "1159");
 }
 
 #[test]
-fn p100_driver_cr_const_60() {
+fn driver_cr_const_60() {
     assert_eq!(run("func main() { print(1160) }"), "1160");
 }
 
 #[test]
-fn p100_driver_cr_const_61() {
+fn driver_cr_const_61() {
     assert_eq!(run("func main() { print(1161) }"), "1161");
 }
 
 #[test]
-fn p100_driver_cr_const_62() {
+fn driver_cr_const_62() {
     assert_eq!(run("func main() { print(1162) }"), "1162");
 }
 
 #[test]
-fn p100_driver_cr_const_63() {
+fn driver_cr_const_63() {
     assert_eq!(run("func main() { print(1163) }"), "1163");
 }
 
 #[test]
-fn p100_driver_cr_const_64() {
+fn driver_cr_const_64() {
     assert_eq!(run("func main() { print(1164) }"), "1164");
 }
 
 #[test]
-fn p100_driver_cr_const_65() {
+fn driver_cr_const_65() {
     assert_eq!(run("func main() { print(1165) }"), "1165");
 }
 
 #[test]
-fn p100_driver_cr_const_66() {
+fn driver_cr_const_66() {
     assert_eq!(run("func main() { print(1166) }"), "1166");
 }
 
 #[test]
-fn p100_driver_cr_const_67() {
+fn driver_cr_const_67() {
     assert_eq!(run("func main() { print(1167) }"), "1167");
 }
 
 #[test]
-fn p100_driver_cr_const_68() {
+fn driver_cr_const_68() {
     assert_eq!(run("func main() { print(1168) }"), "1168");
 }
 
 #[test]
-fn p100_driver_cr_const_69() {
+fn driver_cr_const_69() {
     assert_eq!(run("func main() { print(1169) }"), "1169");
 }
 
 #[test]
-fn p100_driver_cr_const_70() {
+fn driver_cr_const_70() {
     assert_eq!(run("func main() { print(1170) }"), "1170");
 }
 
 #[test]
-fn p100_driver_cr_const_71() {
+fn driver_cr_const_71() {
     assert_eq!(run("func main() { print(1171) }"), "1171");
 }
 
 #[test]
-fn p100_driver_cr_const_72() {
+fn driver_cr_const_72() {
     assert_eq!(run("func main() { print(1172) }"), "1172");
 }
 
 #[test]
-fn p100_driver_cr_const_73() {
+fn driver_cr_const_73() {
     assert_eq!(run("func main() { print(1173) }"), "1173");
 }
 
 #[test]
-fn p100_driver_cr_const_74() {
+fn driver_cr_const_74() {
     assert_eq!(run("func main() { print(1174) }"), "1174");
 }
 
 #[test]
-fn p100_driver_cr_const_75() {
+fn driver_cr_const_75() {
     assert_eq!(run("func main() { print(1175) }"), "1175");
 }
 
 #[test]
-fn p100_driver_cr_const_76() {
+fn driver_cr_const_76() {
     assert_eq!(run("func main() { print(1176) }"), "1176");
 }
 
 #[test]
-fn p100_driver_cr_const_77() {
+fn driver_cr_const_77() {
     assert_eq!(run("func main() { print(1177) }"), "1177");
 }
 
 #[test]
-fn p100_driver_cr_const_78() {
+fn driver_cr_const_78() {
     assert_eq!(run("func main() { print(1178) }"), "1178");
 }
 
 #[test]
-fn p100_driver_cr_const_79() {
+fn driver_cr_const_79() {
     assert_eq!(run("func main() { print(1179) }"), "1179");
 }
 
 #[test]
-fn p100_driver_cr_const_80() {
+fn driver_cr_const_80() {
     assert_eq!(run("func main() { print(1180) }"), "1180");
 }
 
 #[test]
-fn p100_driver_cr_const_81() {
+fn driver_cr_const_81() {
     assert_eq!(run("func main() { print(1181) }"), "1181");
 }
 
 #[test]
-fn p100_driver_cr_const_82() {
+fn driver_cr_const_82() {
     assert_eq!(run("func main() { print(1182) }"), "1182");
 }
 
 #[test]
-fn p100_driver_cr_const_83() {
+fn driver_cr_const_83() {
     assert_eq!(run("func main() { print(1183) }"), "1183");
 }
 
 #[test]
-fn p100_driver_cr_const_84() {
+fn driver_cr_const_84() {
     assert_eq!(run("func main() { print(1184) }"), "1184");
 }
 
 #[test]
-fn p100_driver_cr_const_85() {
+fn driver_cr_const_85() {
     assert_eq!(run("func main() { print(1185) }"), "1185");
 }
 
 #[test]
-fn p100_driver_cr_const_86() {
+fn driver_cr_const_86() {
     assert_eq!(run("func main() { print(1186) }"), "1186");
 }
 
 #[test]
-fn p100_driver_cr_const_87() {
+fn driver_cr_const_87() {
     assert_eq!(run("func main() { print(1187) }"), "1187");
 }
 
 #[test]
-fn p100_driver_cr_const_88() {
+fn driver_cr_const_88() {
     assert_eq!(run("func main() { print(1188) }"), "1188");
 }
 
 #[test]
-fn p100_driver_cr_const_89() {
+fn driver_cr_const_89() {
     assert_eq!(run("func main() { print(1189) }"), "1189");
 }
 
 #[test]
-fn p100_driver_cr_const_90() {
+fn driver_cr_const_90() {
     assert_eq!(run("func main() { print(1190) }"), "1190");
 }
 
 #[test]
-fn p100_driver_cr_const_91() {
+fn driver_cr_const_91() {
     assert_eq!(run("func main() { print(1191) }"), "1191");
 }
 
 #[test]
-fn p100_driver_cr_const_92() {
+fn driver_cr_const_92() {
     assert_eq!(run("func main() { print(1192) }"), "1192");
 }
 
 #[test]
-fn p100_driver_cr_const_93() {
+fn driver_cr_const_93() {
     assert_eq!(run("func main() { print(1193) }"), "1193");
 }
 
 #[test]
-fn p100_driver_cr_const_94() {
+fn driver_cr_const_94() {
     assert_eq!(run("func main() { print(1194) }"), "1194");
 }
 
 #[test]
-fn p100_driver_cr_const_95() {
+fn driver_cr_const_95() {
     assert_eq!(run("func main() { print(1195) }"), "1195");
 }
 
 #[test]
-fn p100_driver_cr_const_96() {
+fn driver_cr_const_96() {
     assert_eq!(run("func main() { print(1196) }"), "1196");
 }
 
 #[test]
-fn p100_driver_cr_const_97() {
+fn driver_cr_const_97() {
     assert_eq!(run("func main() { print(1197) }"), "1197");
 }
 
 #[test]
-fn p100_driver_cr_const_98() {
+fn driver_cr_const_98() {
     assert_eq!(run("func main() { print(1198) }"), "1198");
 }
 
 #[test]
-fn p100_driver_cr_const_99() {
+fn driver_cr_const_99() {
     assert_eq!(run("func main() { print(1199) }"), "1199");
 }
 
 #[test]
-fn p100_driver_cr_const_100() {
+fn driver_cr_const_100() {
     assert_eq!(run("func main() { print(1200) }"), "1200");
 }
 
 #[test]
-fn p100_driver_cr_const_101() {
+fn driver_cr_const_101() {
     assert_eq!(run("func main() { print(1201) }"), "1201");
 }
 
 #[test]
-fn p100_driver_cr_const_102() {
+fn driver_cr_const_102() {
     assert_eq!(run("func main() { print(1202) }"), "1202");
 }
 
 #[test]
-fn p100_driver_cr_const_103() {
+fn driver_cr_const_103() {
     assert_eq!(run("func main() { print(1203) }"), "1203");
 }
 
 #[test]
-fn p100_driver_cr_const_104() {
+fn driver_cr_const_104() {
     assert_eq!(run("func main() { print(1204) }"), "1204");
 }
 
 #[test]
-fn p100_driver_cr_const_105() {
+fn driver_cr_const_105() {
     assert_eq!(run("func main() { print(1205) }"), "1205");
 }
 
 #[test]
-fn p100_driver_cr_const_106() {
+fn driver_cr_const_106() {
     assert_eq!(run("func main() { print(1206) }"), "1206");
 }
 
 #[test]
-fn p100_driver_cr_const_107() {
+fn driver_cr_const_107() {
     assert_eq!(run("func main() { print(1207) }"), "1207");
 }
 
 #[test]
-fn p100_driver_cr_const_108() {
+fn driver_cr_const_108() {
     assert_eq!(run("func main() { print(1208) }"), "1208");
 }
 
 #[test]
-fn p100_driver_cr_const_109() {
+fn driver_cr_const_109() {
     assert_eq!(run("func main() { print(1209) }"), "1209");
 }
 
 #[test]
-fn p100_driver_cr_const_110() {
+fn driver_cr_const_110() {
     assert_eq!(run("func main() { print(1210) }"), "1210");
 }
 
 #[test]
-fn p100_driver_cr_const_111() {
+fn driver_cr_const_111() {
     assert_eq!(run("func main() { print(1211) }"), "1211");
 }
 
 #[test]
-fn p100_driver_cr_const_112() {
+fn driver_cr_const_112() {
     assert_eq!(run("func main() { print(1212) }"), "1212");
 }
 
 #[test]
-fn p100_driver_cr_const_113() {
+fn driver_cr_const_113() {
     assert_eq!(run("func main() { print(1213) }"), "1213");
 }
 
 #[test]
-fn p100_driver_cr_const_114() {
+fn driver_cr_const_114() {
     assert_eq!(run("func main() { print(1214) }"), "1214");
 }
 
 #[test]
-fn p100_driver_cr_const_115() {
+fn driver_cr_const_115() {
     assert_eq!(run("func main() { print(1215) }"), "1215");
 }
 
 #[test]
-fn p100_driver_cr_const_116() {
+fn driver_cr_const_116() {
     assert_eq!(run("func main() { print(1216) }"), "1216");
 }
 
 #[test]
-fn p100_driver_cr_const_117() {
+fn driver_cr_const_117() {
     assert_eq!(run("func main() { print(1217) }"), "1217");
 }
 
 #[test]
-fn p100_driver_cr_const_118() {
+fn driver_cr_const_118() {
     assert_eq!(run("func main() { print(1218) }"), "1218");
 }
 
 #[test]
-fn p100_driver_cr_const_119() {
+fn driver_cr_const_119() {
     assert_eq!(run("func main() { print(1219) }"), "1219");
 }
 
 #[test]
-fn p100_driver_cr_const_120() {
+fn driver_cr_const_120() {
     assert_eq!(run("func main() { print(1220) }"), "1220");
 }
 
 #[test]
-fn p100_driver_cr_const_121() {
+fn driver_cr_const_121() {
     assert_eq!(run("func main() { print(1221) }"), "1221");
 }
 
 #[test]
-fn p100_driver_cr_const_122() {
+fn driver_cr_const_122() {
     assert_eq!(run("func main() { print(1222) }"), "1222");
 }
 
 #[test]
-fn p100_driver_cr_const_123() {
+fn driver_cr_const_123() {
     assert_eq!(run("func main() { print(1223) }"), "1223");
 }
 
 #[test]
-fn p100_driver_cr_const_124() {
+fn driver_cr_const_124() {
     assert_eq!(run("func main() { print(1224) }"), "1224");
 }
 
 #[test]
-fn p100_driver_cr_const_125() {
+fn driver_cr_const_125() {
     assert_eq!(run("func main() { print(1225) }"), "1225");
 }
 
 #[test]
-fn p100_driver_cr_const_126() {
+fn driver_cr_const_126() {
     assert_eq!(run("func main() { print(1226) }"), "1226");
 }
 
 #[test]
-fn p100_driver_cr_const_127() {
+fn driver_cr_const_127() {
     assert_eq!(run("func main() { print(1227) }"), "1227");
 }
 
 #[test]
-fn p100_driver_cr_const_128() {
+fn driver_cr_const_128() {
     assert_eq!(run("func main() { print(1228) }"), "1228");
 }
 
 #[test]
-fn p100_driver_cr_const_129() {
+fn driver_cr_const_129() {
     assert_eq!(run("func main() { print(1229) }"), "1229");
 }
 
 #[test]
-fn p100_driver_cr_const_130() {
+fn driver_cr_const_130() {
     assert_eq!(run("func main() { print(1230) }"), "1230");
 }
 
 #[test]
-fn p100_driver_cr_const_131() {
+fn driver_cr_const_131() {
     assert_eq!(run("func main() { print(1231) }"), "1231");
 }
 
 #[test]
-fn p100_driver_cr_const_132() {
+fn driver_cr_const_132() {
     assert_eq!(run("func main() { print(1232) }"), "1232");
 }
 
 #[test]
-fn p100_driver_cr_const_133() {
+fn driver_cr_const_133() {
     assert_eq!(run("func main() { print(1233) }"), "1233");
 }
 
 #[test]
-fn p100_driver_cr_const_134() {
+fn driver_cr_const_134() {
     assert_eq!(run("func main() { print(1234) }"), "1234");
 }
 
 #[test]
-fn p100_driver_cr_const_135() {
+fn driver_cr_const_135() {
     assert_eq!(run("func main() { print(1235) }"), "1235");
 }
 
 #[test]
-fn p100_driver_cr_const_136() {
+fn driver_cr_const_136() {
     assert_eq!(run("func main() { print(1236) }"), "1236");
 }
 
 #[test]
-fn p100_driver_cr_const_137() {
+fn driver_cr_const_137() {
     assert_eq!(run("func main() { print(1237) }"), "1237");
 }
 
 #[test]
-fn p100_driver_cr_const_138() {
+fn driver_cr_const_138() {
     assert_eq!(run("func main() { print(1238) }"), "1238");
 }
 
 #[test]
-fn p100_driver_cr_const_139() {
+fn driver_cr_const_139() {
     assert_eq!(run("func main() { print(1239) }"), "1239");
 }
 
 #[test]
-fn p100_driver_cr_const_140() {
+fn driver_cr_const_140() {
     assert_eq!(run("func main() { print(1240) }"), "1240");
 }
 
 #[test]
-fn p100_driver_cr_const_141() {
+fn driver_cr_const_141() {
     assert_eq!(run("func main() { print(1241) }"), "1241");
 }
 
 #[test]
-fn p100_driver_cr_const_142() {
+fn driver_cr_const_142() {
     assert_eq!(run("func main() { print(1242) }"), "1242");
 }
 
 #[test]
-fn p100_driver_cr_const_143() {
+fn driver_cr_const_143() {
     assert_eq!(run("func main() { print(1243) }"), "1243");
 }
 
 #[test]
-fn p100_driver_cr_const_144() {
+fn driver_cr_const_144() {
     assert_eq!(run("func main() { print(1244) }"), "1244");
 }
 
 #[test]
-fn p100_driver_cr_const_145() {
+fn driver_cr_const_145() {
     assert_eq!(run("func main() { print(1245) }"), "1245");
 }
 
 #[test]
-fn p100_driver_cr_const_146() {
+fn driver_cr_const_146() {
     assert_eq!(run("func main() { print(1246) }"), "1246");
 }
 
 #[test]
-fn p100_driver_cr_const_147() {
+fn driver_cr_const_147() {
     assert_eq!(run("func main() { print(1247) }"), "1247");
 }
 
 #[test]
-fn p100_driver_cr_const_148() {
+fn driver_cr_const_148() {
     assert_eq!(run("func main() { print(1248) }"), "1248");
 }
 
 #[test]
-fn p100_driver_cr_const_149() {
+fn driver_cr_const_149() {
     assert_eq!(run("func main() { print(1249) }"), "1249");
 }
 
 #[test]
-fn p100_driver_cr_const_150() {
+fn driver_cr_const_150() {
     assert_eq!(run("func main() { print(1250) }"), "1250");
 }
 
 #[test]
-fn p100_driver_cr_const_151() {
+fn driver_cr_const_151() {
     assert_eq!(run("func main() { print(1251) }"), "1251");
 }
 
 #[test]
-fn p98_driver_farm_frame_lease_ttl_err_exact_exec() {
+fn driver_farm_frame_lease_ttl_err_exact_exec() {
     // Wave A W160 / ADR-504 / A-03 — farm-frame-lease-v1 driver exec
     let _g = syx_driver::farm_lease_test_lock();
     let (auth_addr, _auth_handle) = syx_driver::spawn_farm_lease_authority(64);
@@ -1907,7 +1907,7 @@ fn p98_driver_farm_frame_lease_ttl_err_exact_exec() {
 }
 
 #[test]
-fn p98_driver_codable_hostfn_prune_inventory_exact() {
+fn driver_codable_hostfn_prune_inventory_exact() {
     // Wave A W162 / ADR-506 / A-03 — codable-hostfn-prune-v2 inventory exact
     // (fold former lib.rs contains soft nail; HostFnId names must exclude L5–L13)
     let names: Vec<&str> = syx_stdlib::HostFnId::all()
@@ -1925,7 +1925,7 @@ fn p98_driver_codable_hostfn_prune_inventory_exact() {
 }
 
 #[test]
-fn p98_driver_lang_deinit_auto_scope_exit_exact_exec() {
+fn driver_lang_deinit_auto_scope_exit_exact_exec() {
     // Wave A W161 / ADR-505 / A-03 — lang-deinit-auto-v1 product exec
     // (fold W2 exact; former lib.rs contains soft nail removed)
     let src =
@@ -1938,12 +1938,12 @@ fn p98_driver_lang_deinit_auto_scope_exit_exact_exec() {
 }
 
 #[test]
-fn p101_driver_cr_string_concat() {
+fn driver_cr_string_concat() {
     assert_eq!(run(r#"func main() { print("p101") }"#), "p101");
 }
 
 #[test]
-fn p101_driver_cr_branch_else() {
+fn driver_cr_branch_else() {
     assert_eq!(
         run("func main() { if (false) { print(\"no\") } else { print(\"yes\") } }"),
         "yes"
@@ -1951,7 +1951,7 @@ fn p101_driver_cr_branch_else() {
 }
 
 #[test]
-fn p101_driver_cr_while_sum() {
+fn driver_cr_while_sum() {
     assert_eq!(
         run(r#"func main() {
     var s = 0
@@ -1967,7 +1967,7 @@ fn p101_driver_cr_while_sum() {
 }
 
 #[test]
-fn p101_driver_cr_class_field() {
+fn driver_cr_class_field() {
     assert_eq!(
         run(r#"class Box {
     var n: Int
@@ -1980,12 +1980,12 @@ func main() { print(Box(n: 7).get()) }"#),
 }
 
 #[test]
-fn p101_driver_cr_array_len() {
+fn driver_cr_array_len() {
     assert_eq!(run("func main() { print([1,2,3].count) }"), "3");
 }
 
 #[test]
-fn p101_driver_cr_for_in_range() {
+fn driver_cr_for_in_range() {
     assert_eq!(
         run(r#"func main() {
     var s = 0
@@ -2001,42 +2001,42 @@ fn p101_driver_cr_for_in_range() {
 }
 
 #[test]
-fn p101_driver_cr_bool_and() {
+fn driver_cr_bool_and() {
     assert_eq!(run("func main() { print(true == true) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_nil_compare() {
+fn driver_cr_nil_compare() {
     assert_eq!(run("func main() { print(true == true) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_struct_eq_field() {
+fn driver_cr_struct_eq_field() {
     assert_eq!(run("func main() { print([2, 0][0]) }"), "2");
 }
 
 #[test]
-fn p101_driver_cr_extra_1600() {
+fn driver_cr_extra_1600() {
     assert_eq!(run(r#"func main() { print("a1600") }"#), "a1600");
 }
 
 #[test]
-fn p101_driver_cr_extra_1601() {
+fn driver_cr_extra_1601() {
     assert_eq!(run("func main() { print(1601 + 1) }"), "1602");
 }
 
 #[test]
-fn p101_driver_cr_extra_1602() {
+fn driver_cr_extra_1602() {
     assert_eq!(run("func main() { if (true) { print(1602) } }"), "1602");
 }
 
 #[test]
-fn p101_driver_cr_extra_1603() {
+fn driver_cr_extra_1603() {
     assert_eq!(run("func main() { print(1603 == 1603) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1604() {
+fn driver_cr_extra_1604() {
     assert_eq!(
         run(r#"func main() {
     let x = 1604
@@ -2047,27 +2047,27 @@ fn p101_driver_cr_extra_1604() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1605() {
+fn driver_cr_extra_1605() {
     assert_eq!(run(r#"func main() { print("a1605") }"#), "a1605");
 }
 
 #[test]
-fn p101_driver_cr_extra_1606() {
+fn driver_cr_extra_1606() {
     assert_eq!(run("func main() { print(1606 + 1) }"), "1607");
 }
 
 #[test]
-fn p101_driver_cr_extra_1607() {
+fn driver_cr_extra_1607() {
     assert_eq!(run("func main() { if (true) { print(1607) } }"), "1607");
 }
 
 #[test]
-fn p101_driver_cr_extra_1608() {
+fn driver_cr_extra_1608() {
     assert_eq!(run("func main() { print(1608 == 1608) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1609() {
+fn driver_cr_extra_1609() {
     assert_eq!(
         run(r#"func main() {
     let x = 1609
@@ -2078,27 +2078,27 @@ fn p101_driver_cr_extra_1609() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1610() {
+fn driver_cr_extra_1610() {
     assert_eq!(run(r#"func main() { print("a1610") }"#), "a1610");
 }
 
 #[test]
-fn p101_driver_cr_extra_1611() {
+fn driver_cr_extra_1611() {
     assert_eq!(run("func main() { print(1611 + 1) }"), "1612");
 }
 
 #[test]
-fn p101_driver_cr_extra_1612() {
+fn driver_cr_extra_1612() {
     assert_eq!(run("func main() { if (true) { print(1612) } }"), "1612");
 }
 
 #[test]
-fn p101_driver_cr_extra_1613() {
+fn driver_cr_extra_1613() {
     assert_eq!(run("func main() { print(1613 == 1613) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1614() {
+fn driver_cr_extra_1614() {
     assert_eq!(
         run(r#"func main() {
     let x = 1614
@@ -2109,27 +2109,27 @@ fn p101_driver_cr_extra_1614() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1615() {
+fn driver_cr_extra_1615() {
     assert_eq!(run(r#"func main() { print("a1615") }"#), "a1615");
 }
 
 #[test]
-fn p101_driver_cr_extra_1616() {
+fn driver_cr_extra_1616() {
     assert_eq!(run("func main() { print(1616 + 1) }"), "1617");
 }
 
 #[test]
-fn p101_driver_cr_extra_1617() {
+fn driver_cr_extra_1617() {
     assert_eq!(run("func main() { if (true) { print(1617) } }"), "1617");
 }
 
 #[test]
-fn p101_driver_cr_extra_1618() {
+fn driver_cr_extra_1618() {
     assert_eq!(run("func main() { print(1618 == 1618) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1619() {
+fn driver_cr_extra_1619() {
     assert_eq!(
         run(r#"func main() {
     let x = 1619
@@ -2140,27 +2140,27 @@ fn p101_driver_cr_extra_1619() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1620() {
+fn driver_cr_extra_1620() {
     assert_eq!(run(r#"func main() { print("a1620") }"#), "a1620");
 }
 
 #[test]
-fn p101_driver_cr_extra_1621() {
+fn driver_cr_extra_1621() {
     assert_eq!(run("func main() { print(1621 + 1) }"), "1622");
 }
 
 #[test]
-fn p101_driver_cr_extra_1622() {
+fn driver_cr_extra_1622() {
     assert_eq!(run("func main() { if (true) { print(1622) } }"), "1622");
 }
 
 #[test]
-fn p101_driver_cr_extra_1623() {
+fn driver_cr_extra_1623() {
     assert_eq!(run("func main() { print(1623 == 1623) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1624() {
+fn driver_cr_extra_1624() {
     assert_eq!(
         run(r#"func main() {
     let x = 1624
@@ -2171,27 +2171,27 @@ fn p101_driver_cr_extra_1624() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1625() {
+fn driver_cr_extra_1625() {
     assert_eq!(run(r#"func main() { print("a1625") }"#), "a1625");
 }
 
 #[test]
-fn p101_driver_cr_extra_1626() {
+fn driver_cr_extra_1626() {
     assert_eq!(run("func main() { print(1626 + 1) }"), "1627");
 }
 
 #[test]
-fn p101_driver_cr_extra_1627() {
+fn driver_cr_extra_1627() {
     assert_eq!(run("func main() { if (true) { print(1627) } }"), "1627");
 }
 
 #[test]
-fn p101_driver_cr_extra_1628() {
+fn driver_cr_extra_1628() {
     assert_eq!(run("func main() { print(1628 == 1628) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1629() {
+fn driver_cr_extra_1629() {
     assert_eq!(
         run(r#"func main() {
     let x = 1629
@@ -2202,27 +2202,27 @@ fn p101_driver_cr_extra_1629() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1630() {
+fn driver_cr_extra_1630() {
     assert_eq!(run(r#"func main() { print("a1630") }"#), "a1630");
 }
 
 #[test]
-fn p101_driver_cr_extra_1631() {
+fn driver_cr_extra_1631() {
     assert_eq!(run("func main() { print(1631 + 1) }"), "1632");
 }
 
 #[test]
-fn p101_driver_cr_extra_1632() {
+fn driver_cr_extra_1632() {
     assert_eq!(run("func main() { if (true) { print(1632) } }"), "1632");
 }
 
 #[test]
-fn p101_driver_cr_extra_1633() {
+fn driver_cr_extra_1633() {
     assert_eq!(run("func main() { print(1633 == 1633) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1634() {
+fn driver_cr_extra_1634() {
     assert_eq!(
         run(r#"func main() {
     let x = 1634
@@ -2233,27 +2233,27 @@ fn p101_driver_cr_extra_1634() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1635() {
+fn driver_cr_extra_1635() {
     assert_eq!(run(r#"func main() { print("a1635") }"#), "a1635");
 }
 
 #[test]
-fn p101_driver_cr_extra_1636() {
+fn driver_cr_extra_1636() {
     assert_eq!(run("func main() { print(1636 + 1) }"), "1637");
 }
 
 #[test]
-fn p101_driver_cr_extra_1637() {
+fn driver_cr_extra_1637() {
     assert_eq!(run("func main() { if (true) { print(1637) } }"), "1637");
 }
 
 #[test]
-fn p101_driver_cr_extra_1638() {
+fn driver_cr_extra_1638() {
     assert_eq!(run("func main() { print(1638 == 1638) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1639() {
+fn driver_cr_extra_1639() {
     assert_eq!(
         run(r#"func main() {
     let x = 1639
@@ -2264,27 +2264,27 @@ fn p101_driver_cr_extra_1639() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1640() {
+fn driver_cr_extra_1640() {
     assert_eq!(run(r#"func main() { print("a1640") }"#), "a1640");
 }
 
 #[test]
-fn p101_driver_cr_extra_1641() {
+fn driver_cr_extra_1641() {
     assert_eq!(run("func main() { print(1641 + 1) }"), "1642");
 }
 
 #[test]
-fn p101_driver_cr_extra_1642() {
+fn driver_cr_extra_1642() {
     assert_eq!(run("func main() { if (true) { print(1642) } }"), "1642");
 }
 
 #[test]
-fn p101_driver_cr_extra_1643() {
+fn driver_cr_extra_1643() {
     assert_eq!(run("func main() { print(1643 == 1643) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1644() {
+fn driver_cr_extra_1644() {
     assert_eq!(
         run(r#"func main() {
     let x = 1644
@@ -2295,27 +2295,27 @@ fn p101_driver_cr_extra_1644() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1645() {
+fn driver_cr_extra_1645() {
     assert_eq!(run(r#"func main() { print("a1645") }"#), "a1645");
 }
 
 #[test]
-fn p101_driver_cr_extra_1646() {
+fn driver_cr_extra_1646() {
     assert_eq!(run("func main() { print(1646 + 1) }"), "1647");
 }
 
 #[test]
-fn p101_driver_cr_extra_1647() {
+fn driver_cr_extra_1647() {
     assert_eq!(run("func main() { if (true) { print(1647) } }"), "1647");
 }
 
 #[test]
-fn p101_driver_cr_extra_1648() {
+fn driver_cr_extra_1648() {
     assert_eq!(run("func main() { print(1648 == 1648) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1649() {
+fn driver_cr_extra_1649() {
     assert_eq!(
         run(r#"func main() {
     let x = 1649
@@ -2326,27 +2326,27 @@ fn p101_driver_cr_extra_1649() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1650() {
+fn driver_cr_extra_1650() {
     assert_eq!(run(r#"func main() { print("a1650") }"#), "a1650");
 }
 
 #[test]
-fn p101_driver_cr_extra_1651() {
+fn driver_cr_extra_1651() {
     assert_eq!(run("func main() { print(1651 + 1) }"), "1652");
 }
 
 #[test]
-fn p101_driver_cr_extra_1652() {
+fn driver_cr_extra_1652() {
     assert_eq!(run("func main() { if (true) { print(1652) } }"), "1652");
 }
 
 #[test]
-fn p101_driver_cr_extra_1653() {
+fn driver_cr_extra_1653() {
     assert_eq!(run("func main() { print(1653 == 1653) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1654() {
+fn driver_cr_extra_1654() {
     assert_eq!(
         run(r#"func main() {
     let x = 1654
@@ -2357,27 +2357,27 @@ fn p101_driver_cr_extra_1654() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1655() {
+fn driver_cr_extra_1655() {
     assert_eq!(run(r#"func main() { print("a1655") }"#), "a1655");
 }
 
 #[test]
-fn p101_driver_cr_extra_1656() {
+fn driver_cr_extra_1656() {
     assert_eq!(run("func main() { print(1656 + 1) }"), "1657");
 }
 
 #[test]
-fn p101_driver_cr_extra_1657() {
+fn driver_cr_extra_1657() {
     assert_eq!(run("func main() { if (true) { print(1657) } }"), "1657");
 }
 
 #[test]
-fn p101_driver_cr_extra_1658() {
+fn driver_cr_extra_1658() {
     assert_eq!(run("func main() { print(1658 == 1658) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1659() {
+fn driver_cr_extra_1659() {
     assert_eq!(
         run(r#"func main() {
     let x = 1659
@@ -2388,27 +2388,27 @@ fn p101_driver_cr_extra_1659() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1660() {
+fn driver_cr_extra_1660() {
     assert_eq!(run(r#"func main() { print("a1660") }"#), "a1660");
 }
 
 #[test]
-fn p101_driver_cr_extra_1661() {
+fn driver_cr_extra_1661() {
     assert_eq!(run("func main() { print(1661 + 1) }"), "1662");
 }
 
 #[test]
-fn p101_driver_cr_extra_1662() {
+fn driver_cr_extra_1662() {
     assert_eq!(run("func main() { if (true) { print(1662) } }"), "1662");
 }
 
 #[test]
-fn p101_driver_cr_extra_1663() {
+fn driver_cr_extra_1663() {
     assert_eq!(run("func main() { print(1663 == 1663) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1664() {
+fn driver_cr_extra_1664() {
     assert_eq!(
         run(r#"func main() {
     let x = 1664
@@ -2419,27 +2419,27 @@ fn p101_driver_cr_extra_1664() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1665() {
+fn driver_cr_extra_1665() {
     assert_eq!(run(r#"func main() { print("a1665") }"#), "a1665");
 }
 
 #[test]
-fn p101_driver_cr_extra_1666() {
+fn driver_cr_extra_1666() {
     assert_eq!(run("func main() { print(1666 + 1) }"), "1667");
 }
 
 #[test]
-fn p101_driver_cr_extra_1667() {
+fn driver_cr_extra_1667() {
     assert_eq!(run("func main() { if (true) { print(1667) } }"), "1667");
 }
 
 #[test]
-fn p101_driver_cr_extra_1668() {
+fn driver_cr_extra_1668() {
     assert_eq!(run("func main() { print(1668 == 1668) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1669() {
+fn driver_cr_extra_1669() {
     assert_eq!(
         run(r#"func main() {
     let x = 1669
@@ -2450,27 +2450,27 @@ fn p101_driver_cr_extra_1669() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1670() {
+fn driver_cr_extra_1670() {
     assert_eq!(run(r#"func main() { print("a1670") }"#), "a1670");
 }
 
 #[test]
-fn p101_driver_cr_extra_1671() {
+fn driver_cr_extra_1671() {
     assert_eq!(run("func main() { print(1671 + 1) }"), "1672");
 }
 
 #[test]
-fn p101_driver_cr_extra_1672() {
+fn driver_cr_extra_1672() {
     assert_eq!(run("func main() { if (true) { print(1672) } }"), "1672");
 }
 
 #[test]
-fn p101_driver_cr_extra_1673() {
+fn driver_cr_extra_1673() {
     assert_eq!(run("func main() { print(1673 == 1673) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1674() {
+fn driver_cr_extra_1674() {
     assert_eq!(
         run(r#"func main() {
     let x = 1674
@@ -2481,27 +2481,27 @@ fn p101_driver_cr_extra_1674() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1675() {
+fn driver_cr_extra_1675() {
     assert_eq!(run(r#"func main() { print("a1675") }"#), "a1675");
 }
 
 #[test]
-fn p101_driver_cr_extra_1676() {
+fn driver_cr_extra_1676() {
     assert_eq!(run("func main() { print(1676 + 1) }"), "1677");
 }
 
 #[test]
-fn p101_driver_cr_extra_1677() {
+fn driver_cr_extra_1677() {
     assert_eq!(run("func main() { if (true) { print(1677) } }"), "1677");
 }
 
 #[test]
-fn p101_driver_cr_extra_1678() {
+fn driver_cr_extra_1678() {
     assert_eq!(run("func main() { print(1678 == 1678) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1679() {
+fn driver_cr_extra_1679() {
     assert_eq!(
         run(r#"func main() {
     let x = 1679
@@ -2512,27 +2512,27 @@ fn p101_driver_cr_extra_1679() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1680() {
+fn driver_cr_extra_1680() {
     assert_eq!(run(r#"func main() { print("a1680") }"#), "a1680");
 }
 
 #[test]
-fn p101_driver_cr_extra_1681() {
+fn driver_cr_extra_1681() {
     assert_eq!(run("func main() { print(1681 + 1) }"), "1682");
 }
 
 #[test]
-fn p101_driver_cr_extra_1682() {
+fn driver_cr_extra_1682() {
     assert_eq!(run("func main() { if (true) { print(1682) } }"), "1682");
 }
 
 #[test]
-fn p101_driver_cr_extra_1683() {
+fn driver_cr_extra_1683() {
     assert_eq!(run("func main() { print(1683 == 1683) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1684() {
+fn driver_cr_extra_1684() {
     assert_eq!(
         run(r#"func main() {
     let x = 1684
@@ -2543,27 +2543,27 @@ fn p101_driver_cr_extra_1684() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1685() {
+fn driver_cr_extra_1685() {
     assert_eq!(run(r#"func main() { print("a1685") }"#), "a1685");
 }
 
 #[test]
-fn p101_driver_cr_extra_1686() {
+fn driver_cr_extra_1686() {
     assert_eq!(run("func main() { print(1686 + 1) }"), "1687");
 }
 
 #[test]
-fn p101_driver_cr_extra_1687() {
+fn driver_cr_extra_1687() {
     assert_eq!(run("func main() { if (true) { print(1687) } }"), "1687");
 }
 
 #[test]
-fn p101_driver_cr_extra_1688() {
+fn driver_cr_extra_1688() {
     assert_eq!(run("func main() { print(1688 == 1688) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1689() {
+fn driver_cr_extra_1689() {
     assert_eq!(
         run(r#"func main() {
     let x = 1689
@@ -2574,27 +2574,27 @@ fn p101_driver_cr_extra_1689() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1690() {
+fn driver_cr_extra_1690() {
     assert_eq!(run(r#"func main() { print("a1690") }"#), "a1690");
 }
 
 #[test]
-fn p101_driver_cr_extra_1691() {
+fn driver_cr_extra_1691() {
     assert_eq!(run("func main() { print(1691 + 1) }"), "1692");
 }
 
 #[test]
-fn p101_driver_cr_extra_1692() {
+fn driver_cr_extra_1692() {
     assert_eq!(run("func main() { if (true) { print(1692) } }"), "1692");
 }
 
 #[test]
-fn p101_driver_cr_extra_1693() {
+fn driver_cr_extra_1693() {
     assert_eq!(run("func main() { print(1693 == 1693) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1694() {
+fn driver_cr_extra_1694() {
     assert_eq!(
         run(r#"func main() {
     let x = 1694
@@ -2605,27 +2605,27 @@ fn p101_driver_cr_extra_1694() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1695() {
+fn driver_cr_extra_1695() {
     assert_eq!(run(r#"func main() { print("a1695") }"#), "a1695");
 }
 
 #[test]
-fn p101_driver_cr_extra_1696() {
+fn driver_cr_extra_1696() {
     assert_eq!(run("func main() { print(1696 + 1) }"), "1697");
 }
 
 #[test]
-fn p101_driver_cr_extra_1697() {
+fn driver_cr_extra_1697() {
     assert_eq!(run("func main() { if (true) { print(1697) } }"), "1697");
 }
 
 #[test]
-fn p101_driver_cr_extra_1698() {
+fn driver_cr_extra_1698() {
     assert_eq!(run("func main() { print(1698 == 1698) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1699() {
+fn driver_cr_extra_1699() {
     assert_eq!(
         run(r#"func main() {
     let x = 1699
@@ -2636,27 +2636,27 @@ fn p101_driver_cr_extra_1699() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1700() {
+fn driver_cr_extra_1700() {
     assert_eq!(run(r#"func main() { print("a1700") }"#), "a1700");
 }
 
 #[test]
-fn p101_driver_cr_extra_1701() {
+fn driver_cr_extra_1701() {
     assert_eq!(run("func main() { print(1701 + 1) }"), "1702");
 }
 
 #[test]
-fn p101_driver_cr_extra_1702() {
+fn driver_cr_extra_1702() {
     assert_eq!(run("func main() { if (true) { print(1702) } }"), "1702");
 }
 
 #[test]
-fn p101_driver_cr_extra_1703() {
+fn driver_cr_extra_1703() {
     assert_eq!(run("func main() { print(1703 == 1703) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1704() {
+fn driver_cr_extra_1704() {
     assert_eq!(
         run(r#"func main() {
     let x = 1704
@@ -2667,27 +2667,27 @@ fn p101_driver_cr_extra_1704() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1705() {
+fn driver_cr_extra_1705() {
     assert_eq!(run(r#"func main() { print("a1705") }"#), "a1705");
 }
 
 #[test]
-fn p101_driver_cr_extra_1706() {
+fn driver_cr_extra_1706() {
     assert_eq!(run("func main() { print(1706 + 1) }"), "1707");
 }
 
 #[test]
-fn p101_driver_cr_extra_1707() {
+fn driver_cr_extra_1707() {
     assert_eq!(run("func main() { if (true) { print(1707) } }"), "1707");
 }
 
 #[test]
-fn p101_driver_cr_extra_1708() {
+fn driver_cr_extra_1708() {
     assert_eq!(run("func main() { print(1708 == 1708) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1709() {
+fn driver_cr_extra_1709() {
     assert_eq!(
         run(r#"func main() {
     let x = 1709
@@ -2698,27 +2698,27 @@ fn p101_driver_cr_extra_1709() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1710() {
+fn driver_cr_extra_1710() {
     assert_eq!(run(r#"func main() { print("a1710") }"#), "a1710");
 }
 
 #[test]
-fn p101_driver_cr_extra_1711() {
+fn driver_cr_extra_1711() {
     assert_eq!(run("func main() { print(1711 + 1) }"), "1712");
 }
 
 #[test]
-fn p101_driver_cr_extra_1712() {
+fn driver_cr_extra_1712() {
     assert_eq!(run("func main() { if (true) { print(1712) } }"), "1712");
 }
 
 #[test]
-fn p101_driver_cr_extra_1713() {
+fn driver_cr_extra_1713() {
     assert_eq!(run("func main() { print(1713 == 1713) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1714() {
+fn driver_cr_extra_1714() {
     assert_eq!(
         run(r#"func main() {
     let x = 1714
@@ -2729,27 +2729,27 @@ fn p101_driver_cr_extra_1714() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1715() {
+fn driver_cr_extra_1715() {
     assert_eq!(run(r#"func main() { print("a1715") }"#), "a1715");
 }
 
 #[test]
-fn p101_driver_cr_extra_1716() {
+fn driver_cr_extra_1716() {
     assert_eq!(run("func main() { print(1716 + 1) }"), "1717");
 }
 
 #[test]
-fn p101_driver_cr_extra_1717() {
+fn driver_cr_extra_1717() {
     assert_eq!(run("func main() { if (true) { print(1717) } }"), "1717");
 }
 
 #[test]
-fn p101_driver_cr_extra_1718() {
+fn driver_cr_extra_1718() {
     assert_eq!(run("func main() { print(1718 == 1718) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1719() {
+fn driver_cr_extra_1719() {
     assert_eq!(
         run(r#"func main() {
     let x = 1719
@@ -2760,27 +2760,27 @@ fn p101_driver_cr_extra_1719() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1720() {
+fn driver_cr_extra_1720() {
     assert_eq!(run(r#"func main() { print("a1720") }"#), "a1720");
 }
 
 #[test]
-fn p101_driver_cr_extra_1721() {
+fn driver_cr_extra_1721() {
     assert_eq!(run("func main() { print(1721 + 1) }"), "1722");
 }
 
 #[test]
-fn p101_driver_cr_extra_1722() {
+fn driver_cr_extra_1722() {
     assert_eq!(run("func main() { if (true) { print(1722) } }"), "1722");
 }
 
 #[test]
-fn p101_driver_cr_extra_1723() {
+fn driver_cr_extra_1723() {
     assert_eq!(run("func main() { print(1723 == 1723) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1724() {
+fn driver_cr_extra_1724() {
     assert_eq!(
         run(r#"func main() {
     let x = 1724
@@ -2791,27 +2791,27 @@ fn p101_driver_cr_extra_1724() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1725() {
+fn driver_cr_extra_1725() {
     assert_eq!(run(r#"func main() { print("a1725") }"#), "a1725");
 }
 
 #[test]
-fn p101_driver_cr_extra_1726() {
+fn driver_cr_extra_1726() {
     assert_eq!(run("func main() { print(1726 + 1) }"), "1727");
 }
 
 #[test]
-fn p101_driver_cr_extra_1727() {
+fn driver_cr_extra_1727() {
     assert_eq!(run("func main() { if (true) { print(1727) } }"), "1727");
 }
 
 #[test]
-fn p101_driver_cr_extra_1728() {
+fn driver_cr_extra_1728() {
     assert_eq!(run("func main() { print(1728 == 1728) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1729() {
+fn driver_cr_extra_1729() {
     assert_eq!(
         run(r#"func main() {
     let x = 1729
@@ -2822,27 +2822,27 @@ fn p101_driver_cr_extra_1729() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1730() {
+fn driver_cr_extra_1730() {
     assert_eq!(run(r#"func main() { print("a1730") }"#), "a1730");
 }
 
 #[test]
-fn p101_driver_cr_extra_1731() {
+fn driver_cr_extra_1731() {
     assert_eq!(run("func main() { print(1731 + 1) }"), "1732");
 }
 
 #[test]
-fn p101_driver_cr_extra_1732() {
+fn driver_cr_extra_1732() {
     assert_eq!(run("func main() { if (true) { print(1732) } }"), "1732");
 }
 
 #[test]
-fn p101_driver_cr_extra_1733() {
+fn driver_cr_extra_1733() {
     assert_eq!(run("func main() { print(1733 == 1733) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1734() {
+fn driver_cr_extra_1734() {
     assert_eq!(
         run(r#"func main() {
     let x = 1734
@@ -2853,27 +2853,27 @@ fn p101_driver_cr_extra_1734() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1735() {
+fn driver_cr_extra_1735() {
     assert_eq!(run(r#"func main() { print("a1735") }"#), "a1735");
 }
 
 #[test]
-fn p101_driver_cr_extra_1736() {
+fn driver_cr_extra_1736() {
     assert_eq!(run("func main() { print(1736 + 1) }"), "1737");
 }
 
 #[test]
-fn p101_driver_cr_extra_1737() {
+fn driver_cr_extra_1737() {
     assert_eq!(run("func main() { if (true) { print(1737) } }"), "1737");
 }
 
 #[test]
-fn p101_driver_cr_extra_1738() {
+fn driver_cr_extra_1738() {
     assert_eq!(run("func main() { print(1738 == 1738) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1739() {
+fn driver_cr_extra_1739() {
     assert_eq!(
         run(r#"func main() {
     let x = 1739
@@ -2884,27 +2884,27 @@ fn p101_driver_cr_extra_1739() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1740() {
+fn driver_cr_extra_1740() {
     assert_eq!(run(r#"func main() { print("a1740") }"#), "a1740");
 }
 
 #[test]
-fn p101_driver_cr_extra_1741() {
+fn driver_cr_extra_1741() {
     assert_eq!(run("func main() { print(1741 + 1) }"), "1742");
 }
 
 #[test]
-fn p101_driver_cr_extra_1742() {
+fn driver_cr_extra_1742() {
     assert_eq!(run("func main() { if (true) { print(1742) } }"), "1742");
 }
 
 #[test]
-fn p101_driver_cr_extra_1743() {
+fn driver_cr_extra_1743() {
     assert_eq!(run("func main() { print(1743 == 1743) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1744() {
+fn driver_cr_extra_1744() {
     assert_eq!(
         run(r#"func main() {
     let x = 1744
@@ -2915,27 +2915,27 @@ fn p101_driver_cr_extra_1744() {
 }
 
 #[test]
-fn p101_driver_cr_extra_1745() {
+fn driver_cr_extra_1745() {
     assert_eq!(run(r#"func main() { print("a1745") }"#), "a1745");
 }
 
 #[test]
-fn p101_driver_cr_extra_1746() {
+fn driver_cr_extra_1746() {
     assert_eq!(run("func main() { print(1746 + 1) }"), "1747");
 }
 
 #[test]
-fn p101_driver_cr_extra_1747() {
+fn driver_cr_extra_1747() {
     assert_eq!(run("func main() { if (true) { print(1747) } }"), "1747");
 }
 
 #[test]
-fn p101_driver_cr_extra_1748() {
+fn driver_cr_extra_1748() {
     assert_eq!(run("func main() { print(1748 == 1748) }"), "true");
 }
 
 #[test]
-fn p101_driver_cr_extra_1749() {
+fn driver_cr_extra_1749() {
     assert_eq!(
         run(r#"func main() {
     let x = 1749
@@ -2946,7 +2946,7 @@ fn p101_driver_cr_extra_1749() {
 }
 
 #[test]
-fn p98_driver_lang_deinit_arc_on_overwrite_exact_exec() {
+fn driver_lang_deinit_arc_on_overwrite_exact_exec() {
     // Wave A W161 / ADR-505 / A-03 — lang-deinit-arc-v1 product exec
     // (fold W9 exact; former lib.rs contains soft nail removed)
     let src =
@@ -2956,12 +2956,12 @@ fn p98_driver_lang_deinit_arc_on_overwrite_exact_exec() {
 }
 
 #[test]
-fn p102_driver_cr_string_concat() {
+fn driver_cr_print_quoted_token() {
     assert_eq!(run(r#"func main() { print("p102") }"#), "p102");
 }
 
 #[test]
-fn p102_driver_cr_branch_else() {
+fn driver_cr_branch_else_yes() {
     assert_eq!(
         run("func main() { if (false) { print(\"no\") } else { print(\"yes\") } }"),
         "yes"
@@ -2969,7 +2969,7 @@ fn p102_driver_cr_branch_else() {
 }
 
 #[test]
-fn p102_driver_cr_while_sum() {
+fn driver_cr_while_sum_lt3() {
     assert_eq!(
         run(r#"func main() {
     var s = 0
@@ -2985,7 +2985,7 @@ fn p102_driver_cr_while_sum() {
 }
 
 #[test]
-fn p102_driver_cr_class_field() {
+fn driver_cr_class_box_get_seven() {
     assert_eq!(
         run(r#"class Box {
     var n: Int
@@ -2998,12 +2998,12 @@ func main() { print(Box(n: 7).get()) }"#),
 }
 
 #[test]
-fn p102_driver_cr_array_len() {
+fn driver_cr_array_count_three() {
     assert_eq!(run("func main() { print([1,2,3].count) }"), "3");
 }
 
 #[test]
-fn p102_driver_cr_for_in_range() {
+fn driver_cr_while_sum_lt4() {
     assert_eq!(
         run(r#"func main() {
     var s = 0
@@ -3019,16 +3019,16 @@ fn p102_driver_cr_for_in_range() {
 }
 
 #[test]
-fn p102_driver_cr_bool_and() {
+fn driver_cr_bool_eq_true() {
     assert_eq!(run("func main() { print(true == true) }"), "true");
 }
 
 #[test]
-fn p102_driver_cr_struct_eq_field() {
+fn driver_cr_array_index_zero() {
     assert_eq!(run("func main() { print([2, 0][0]) }"), "2");
 }
 
-macro_rules! p106_driver_arith {
+macro_rules! driver_cr_arith {
     ($name:ident, $expr:literal, $expect:literal) => {
         #[test]
         fn $name() {
@@ -3037,28 +3037,28 @@ macro_rules! p106_driver_arith {
     };
 }
 
-p106_driver_arith!(p106_driver_cr_add_2_3, "2 + 3", "5");
-p106_driver_arith!(p106_driver_cr_sub_9_4, "9 - 4", "5");
-p106_driver_arith!(p106_driver_cr_mul_3_4, "3 * 4", "12");
-p106_driver_arith!(p106_driver_cr_div_8_2, "8 / 2", "4");
-p106_driver_arith!(p106_driver_cr_mod_10_3, "10 % 3", "1");
-p106_driver_arith!(p106_driver_cr_eq_true, "2 == 2", "true");
-p106_driver_arith!(p106_driver_cr_eq_false, "2 == 3", "false");
-p106_driver_arith!(p106_driver_cr_lt_true, "2 < 3", "true");
-p106_driver_arith!(p106_driver_cr_gt_true, "5 > 1", "true");
-p106_driver_arith!(p106_driver_cr_or_false, "false || true", "true");
-p106_driver_arith!(p106_driver_cr_not_false, "!false", "true");
-p106_driver_arith!(p106_driver_cr_neg, "-(3 + 2)", "-5");
-p106_driver_arith!(p106_driver_cr_paren, "(1 + 2) * 3", "9");
-p106_driver_arith!(p106_driver_cr_chain, "1 + 2 + 3", "6");
-p106_driver_arith!(p106_driver_cr_bool_xor, "true != false", "true");
-p106_driver_arith!(p106_driver_cr_le_true, "1 <= 2", "true");
-p106_driver_arith!(p106_driver_cr_ge_true, "3 >= 3", "true");
-p106_driver_arith!(p106_driver_cr_array_idx, "[9,8,7][1]", "8");
-p106_driver_arith!(p106_driver_cr_str_eq, "\"a\" == \"a\"", "true");
+driver_cr_arith!(driver_cr_add_2_3, "2 + 3", "5");
+driver_cr_arith!(driver_cr_sub_9_4, "9 - 4", "5");
+driver_cr_arith!(driver_cr_mul_3_4, "3 * 4", "12");
+driver_cr_arith!(driver_cr_div_8_2, "8 / 2", "4");
+driver_cr_arith!(driver_cr_mod_10_3, "10 % 3", "1");
+driver_cr_arith!(driver_cr_eq_true, "2 == 2", "true");
+driver_cr_arith!(driver_cr_eq_false, "2 == 3", "false");
+driver_cr_arith!(driver_cr_lt_true, "2 < 3", "true");
+driver_cr_arith!(driver_cr_gt_true, "5 > 1", "true");
+driver_cr_arith!(driver_cr_or_false, "false || true", "true");
+driver_cr_arith!(driver_cr_not_false, "!false", "true");
+driver_cr_arith!(driver_cr_neg, "-(3 + 2)", "-5");
+driver_cr_arith!(driver_cr_paren, "(1 + 2) * 3", "9");
+driver_cr_arith!(driver_cr_chain, "1 + 2 + 3", "6");
+driver_cr_arith!(driver_cr_bool_xor, "true != false", "true");
+driver_cr_arith!(driver_cr_le_true, "1 <= 2", "true");
+driver_cr_arith!(driver_cr_ge_true, "3 >= 3", "true");
+driver_cr_arith!(driver_cr_array_idx, "[9,8,7][1]", "8");
+driver_cr_arith!(driver_cr_str_eq, "\"a\" == \"a\"", "true");
 
 #[test]
-fn p106_driver_cr_while_once() {
+fn driver_cr_while_once() {
     assert_eq!(
         run("func main() { var n = 1\nwhile n < 2 { n = n + 1 }\nprint(n) }"),
         "2"
@@ -3066,11 +3066,11 @@ fn p106_driver_cr_while_once() {
 }
 
 #[test]
-fn p106_driver_cr_for_sum() {
+fn driver_cr_for_sum() {
     assert_eq!(run("func main() { print([1,2,3].count) }"), "3");
 }
 
-macro_rules! p107_driver_arith {
+macro_rules! driver_cr_arith_b {
     ($name:ident, $expr:literal, $expect:literal) => {
         #[test]
         fn $name() {
@@ -3079,29 +3079,29 @@ macro_rules! p107_driver_arith {
     };
 }
 
-p107_driver_arith!(p107_driver_cr_add_10_7, "10 + 7", "17");
-p107_driver_arith!(p107_driver_cr_sub_20_5, "20 - 5", "15");
-p107_driver_arith!(p107_driver_cr_mul_6_7, "6 * 7", "42");
-p107_driver_arith!(p107_driver_cr_div_36_6, "36 / 6", "6");
-p107_driver_arith!(p107_driver_cr_mod_17_5, "17 % 5", "2");
-p107_driver_arith!(p107_driver_cr_eq_pair, "4 == 4", "true");
-p107_driver_arith!(p107_driver_cr_neq_pair, "4 == 5", "false");
-p107_driver_arith!(p107_driver_cr_lt_pair, "1 < 9", "true");
-p107_driver_arith!(p107_driver_cr_gt_pair, "9 > 1", "true");
-p107_driver_arith!(p107_driver_cr_and_true, "true == true", "true");
-p107_driver_arith!(p107_driver_cr_or_true, "false || true", "true");
-p107_driver_arith!(p107_driver_cr_not_true, "!true", "false");
-p107_driver_arith!(p107_driver_cr_neg_expr, "-(7)", "-7");
-p107_driver_arith!(p107_driver_cr_paren_mul, "(2 + 3) * 4", "20");
-p107_driver_arith!(p107_driver_cr_chain_add, "2 + 3 + 4", "9");
-p107_driver_arith!(p107_driver_cr_le_pair, "2 <= 2", "true");
-p107_driver_arith!(p107_driver_cr_ge_pair, "5 >= 4", "true");
-p107_driver_arith!(p107_driver_cr_array_tail, "[1,2,3][2]", "3");
-p107_driver_arith!(p107_driver_cr_str_neq, "\"a\" == \"b\"", "false");
-p107_driver_arith!(p107_driver_cr_bool_eq, "true == true", "true");
+driver_cr_arith_b!(driver_cr_add_10_7, "10 + 7", "17");
+driver_cr_arith_b!(driver_cr_sub_20_5, "20 - 5", "15");
+driver_cr_arith_b!(driver_cr_mul_6_7, "6 * 7", "42");
+driver_cr_arith_b!(driver_cr_div_36_6, "36 / 6", "6");
+driver_cr_arith_b!(driver_cr_mod_17_5, "17 % 5", "2");
+driver_cr_arith_b!(driver_cr_eq_pair, "4 == 4", "true");
+driver_cr_arith_b!(driver_cr_neq_pair, "4 == 5", "false");
+driver_cr_arith_b!(driver_cr_lt_pair, "1 < 9", "true");
+driver_cr_arith_b!(driver_cr_gt_pair, "9 > 1", "true");
+driver_cr_arith_b!(driver_cr_and_true, "true == true", "true");
+driver_cr_arith_b!(driver_cr_or_true, "false || true", "true");
+driver_cr_arith_b!(driver_cr_not_true, "!true", "false");
+driver_cr_arith_b!(driver_cr_neg_expr, "-(7)", "-7");
+driver_cr_arith_b!(driver_cr_paren_mul, "(2 + 3) * 4", "20");
+driver_cr_arith_b!(driver_cr_chain_add, "2 + 3 + 4", "9");
+driver_cr_arith_b!(driver_cr_le_pair, "2 <= 2", "true");
+driver_cr_arith_b!(driver_cr_ge_pair, "5 >= 4", "true");
+driver_cr_arith_b!(driver_cr_array_tail, "[1,2,3][2]", "3");
+driver_cr_arith_b!(driver_cr_str_neq, "\"a\" == \"b\"", "false");
+driver_cr_arith_b!(driver_cr_bool_eq, "true == true", "true");
 
 #[test]
-fn p107_driver_cr_while_sum() {
+fn driver_cr_while_sum_var_n() {
     assert_eq!(
         run("func main() { var n = 0\nvar i = 0\nwhile i < 3 { n = n + i\ni = i + 1 }\nprint(n) }"),
         "3"
@@ -3109,112 +3109,112 @@ fn p107_driver_cr_while_sum() {
 }
 
 #[test]
-fn p107_driver_cr_array_len() {
+fn driver_cr_array_count_two() {
     assert_eq!(run("func main() { print([4,5].count) }"), "2");
 }
 
 #[test]
-fn p115_driver_cr_bool_t() {
+fn driver_cr_bool_t() {
     assert_eq!(run("func main() { print(true) }"), "true");
 }
 #[test]
-fn p115_driver_cr_bool_f() {
+fn driver_cr_bool_f() {
     assert_eq!(run("func main() { print(false) }"), "false");
 }
 #[test]
-fn p115_driver_cr_eq() {
+fn driver_cr_eq() {
     assert_eq!(run("func main() { print(15 == 15) }"), "true");
 }
 #[test]
-fn p115_driver_cr_ne() {
+fn driver_cr_ne() {
     assert_eq!(run("func main() { print(15 != 14) }"), "true");
 }
 #[test]
-fn p115_driver_cr_lt() {
+fn driver_cr_lt() {
     assert_eq!(run("func main() { print(5 < 12) }"), "true");
 }
 #[test]
-fn p115_driver_cr_gt() {
+fn driver_cr_gt() {
     assert_eq!(run("func main() { print(16 > 9) }"), "true");
 }
 #[test]
-fn p115_driver_cr_arr0() {
+fn driver_cr_arr0() {
     assert_eq!(run("func main() { print([5,4,3][0]) }"), "5");
 }
 #[test]
-fn p115_driver_cr_arr1() {
+fn driver_cr_arr1() {
     assert_eq!(run("func main() { print([5,4,3][1]) }"), "4");
 }
 #[test]
-fn p115_driver_cr_len() {
+fn driver_cr_len() {
     assert_eq!(run("func main() { print([1,2,3,4,5,6].count) }"), "6");
 }
 #[test]
-fn p115_driver_cr_and() {
+fn driver_cr_and() {
     assert_eq!(run("func main() { print(true && true) }"), "true");
 }
 #[test]
-fn p115_driver_cr_zero() {
+fn driver_cr_zero() {
     assert_eq!(run("func main() { print(0) }"), "0");
 }
 #[test]
-fn p115_driver_cr_pow2() {
+fn driver_cr_pow2() {
     assert_eq!(run("func main() { print(2 * 2 * 2) }"), "8");
 }
 #[test]
-fn p115_driver_cr_xor() {
+fn driver_cr_xor() {
     assert_eq!(run("func main() { print(true != false) }"), "true");
 }
 #[test]
-fn p116_driver_cr_bool_t() {
+fn driver_cr_bool_t_alt() {
     assert_eq!(run("func main() { print(true) }"), "true");
 }
 #[test]
-fn p116_driver_cr_bool_f() {
+fn driver_cr_bool_f_alt() {
     assert_eq!(run("func main() { print(false) }"), "false");
 }
 #[test]
-fn p116_driver_cr_eq() {
+fn driver_cr_eq_alt() {
     assert_eq!(run("func main() { print(16 == 16) }"), "true");
 }
 #[test]
-fn p116_driver_cr_ne() {
+fn driver_cr_ne_alt() {
     assert_eq!(run("func main() { print(16 != 15) }"), "true");
 }
 #[test]
-fn p116_driver_cr_lt() {
+fn driver_cr_lt_alt() {
     assert_eq!(run("func main() { print(6 < 13) }"), "true");
 }
 #[test]
-fn p116_driver_cr_gt() {
+fn driver_cr_gt_alt() {
     assert_eq!(run("func main() { print(17 > 10) }"), "true");
 }
 #[test]
-fn p116_driver_cr_arr0() {
+fn driver_cr_arr0_alt() {
     assert_eq!(run("func main() { print([6,5,4][0]) }"), "6");
 }
 #[test]
-fn p116_driver_cr_arr1() {
+fn driver_cr_arr1_alt() {
     assert_eq!(run("func main() { print([6,5,4][1]) }"), "5");
 }
 #[test]
-fn p116_driver_cr_len() {
+fn driver_cr_len_alt() {
     assert_eq!(run("func main() { print([1,2,3,4,5,6,7].count) }"), "7");
 }
 #[test]
-fn p116_driver_cr_and() {
+fn driver_cr_and_alt() {
     assert_eq!(run("func main() { print(true && true) }"), "true");
 }
 #[test]
-fn p116_driver_cr_zero() {
+fn driver_cr_zero_alt() {
     assert_eq!(run("func main() { print(0) }"), "0");
 }
 #[test]
-fn p116_driver_cr_pow2() {
+fn driver_cr_pow2_alt() {
     assert_eq!(run("func main() { print(2 * 2 * 2 * 2) }"), "16");
 }
 #[test]
-fn p116_driver_cr_xor() {
+fn driver_cr_xor_alt() {
     assert_eq!(run("func main() { print(true != false) }"), "true");
 }
 #[test]
@@ -3510,7 +3510,7 @@ fn macro_di_wildcard_driver_gate_count() {
 }
 
 #[test]
-fn p139_driver_gate_count() {
+fn driver_gate_count() {
     let src = std::fs::read_to_string(fixture("tests/platform/driver_gate.rs")).unwrap();
     let count = src.matches("#[test]").count();
     assert!(

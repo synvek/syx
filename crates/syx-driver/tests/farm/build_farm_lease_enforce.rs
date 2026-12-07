@@ -20,7 +20,7 @@ fn with_lease_auth<F: FnOnce()>(f: F) {
 }
 
 #[test]
-fn p100_farm_lease_ttl_hard_reject_tcp() {
+fn farm_lease_ttl_hard_reject_tcp() {
     with_lease_auth(|| {
         farm_lease_acquire(0).unwrap();
         assert!(farm_lease_expired());
@@ -30,7 +30,7 @@ fn p100_farm_lease_ttl_hard_reject_tcp() {
 }
 
 #[test]
-fn p101_farm_lease_ttl_tcp_get_put_err_not_echo() {
+fn farm_lease_ttl_tcp_get_put_err_not_echo() {
     with_lease_auth(|| {
         farm_lease_acquire(0).unwrap();
         assert!(farm_lease_expired());
@@ -52,7 +52,7 @@ fn p101_farm_lease_ttl_tcp_get_put_err_not_echo() {
 }
 
 #[test]
-fn p100_farm_tcp_tenant_cache_smoke() {
+fn farm_tcp_tenant_cache_smoke() {
     with_lease_auth(|| {
         farm_lease_acquire(300).unwrap();
         let mut store = HashMap::new();
@@ -67,6 +67,6 @@ fn p100_farm_tcp_tenant_cache_smoke() {
 }
 
 #[test]
-fn p98_farm_lockfile_lease_ttl_field() {
+fn farm_lockfile_lease_ttl_field() {
     assert!(SyxLockfile::default().farm_lease_ttl_secs > 0);
 }

@@ -1,8 +1,8 @@
-//! Phase 91: grep gate banning soft parity assertions in P89 files.
+//! Grep gate banning soft parity assertions in P89 files.
 
 use std::path::PathBuf;
 
-fn p98_parity_sources() -> Vec<PathBuf> {
+fn parity_sources() -> Vec<PathBuf> {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests");
     [
         "runtime/hof_closure.rs",
@@ -21,8 +21,8 @@ fn p98_parity_sources() -> Vec<PathBuf> {
 }
 
 #[test]
-fn p98_parity_hard_no_let_wasm() {
-    for path in p98_parity_sources() {
+fn parity_hard_no_let_wasm() {
+    for path in parity_sources() {
         let src = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("p98 source {} must exist: {e}", path.display()));
         assert!(
@@ -34,8 +34,8 @@ fn p98_parity_hard_no_let_wasm() {
 }
 
 #[test]
-fn p98_parity_hard_no_if_let_ok_wasm_run() {
-    for path in p98_parity_sources() {
+fn parity_hard_no_if_let_ok_wasm_run() {
+    for path in parity_sources() {
         let src = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("p98 source {} must exist: {e}", path.display()));
         assert!(
@@ -47,8 +47,8 @@ fn p98_parity_hard_no_if_let_ok_wasm_run() {
 }
 
 #[test]
-fn p98_parity_hard_no_compile_is_ok_fallback() {
-    for path in p98_parity_sources() {
+fn parity_hard_no_compile_is_ok_fallback() {
+    for path in parity_sources() {
         let src = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("p98 source {} must exist: {e}", path.display()));
         assert!(
@@ -60,42 +60,42 @@ fn p98_parity_hard_no_compile_is_ok_fallback() {
 }
 
 #[test]
-fn p98_parity_hard_hof_not_placeholder_zero() {
+fn parity_hard_hof_not_placeholder_zero() {
     let src = std::fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/runtime/hof_closure.rs"),
     )
     .unwrap();
     assert!(
         !src.contains("__syx_array_sort_by([3, 1, 2], 0)"),
-        "hof_closure_phase98 must not use , 0 placeholder comparator"
+        "hof_closure must not use , 0 placeholder comparator"
     );
 }
 
 #[test]
-fn p98_parity_hard_net_no_scaffold_name() {
+fn parity_hard_net_no_scaffold_name() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/runtime/net_http2.rs");
     assert!(path.exists());
     let src = std::fs::read_to_string(&path).unwrap();
     assert!(
         !src.contains("scaffold"),
-        "net_http2_phase98 test fn names must not contain scaffold"
+        "net_http2 test fn names must not contain scaffold"
     );
 }
 
 #[test]
-fn p98_parity_hard_borrow_no_coq_or_grep_fallback() {
+fn parity_hard_borrow_no_coq_or_grep_fallback() {
     let src = std::fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/platform/borrow_prover_mandatory.rs"),
     )
     .unwrap();
     assert!(
         !src.contains("coq || lean || src.contains"),
-        "borrow_prover_mandatory_phase98 must not use coq||lean||grep fallback"
+        "borrow_prover_mandatory must not use coq||lean||grep fallback"
     );
 }
 
 #[test]
-fn p98_parity_hard_hof_closure_native_strict() {
+fn parity_hard_hof_closure_native_strict() {
     let src = std::fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/runtime/hof_closure.rs"),
     )
@@ -104,7 +104,7 @@ fn p98_parity_hard_hof_closure_native_strict() {
 }
 
 #[test]
-fn p98_parity_hard_runtime_cast_four_end() {
+fn parity_hard_runtime_cast_four_end() {
     let src = std::fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/runtime/runtime_cast.rs"),
     )
@@ -114,7 +114,7 @@ fn p98_parity_hard_runtime_cast_four_end() {
 }
 
 #[test]
-fn p98_parity_hard_net_http2_stdout_not_grep_only() {
+fn parity_hard_net_http2_stdout_not_grep_only() {
     let src = std::fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/runtime/net_http2.rs"),
     )

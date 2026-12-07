@@ -12,7 +12,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_sql_mvp_create_insert_select_stdout() {
+fn sql_mvp_create_insert_select_stdout() {
     reset_rusqlite_store();
     let out = run(r#"func main() {
     __syx_sql_exec("CREATE TABLE IF NOT EXISTS t (id INT, name TEXT)")
@@ -24,7 +24,7 @@ fn p98_sql_mvp_create_insert_select_stdout() {
 }
 
 #[test]
-fn p98_sql_mvp_fixture_exists() {
+fn sql_mvp_fixture_exists() {
     let p =
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/data/sql_mvp.sy");
     assert!(p.is_file());

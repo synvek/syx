@@ -25,17 +25,17 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
 
 /// Reset Phase 90 SQL/GUI state between tests.
 #[cfg(target_arch = "wasm32")]
-pub fn reset_phase90_state() {}
+pub(crate) fn reset_layer90_state() {}
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "sql"))]
-pub fn reset_phase90_state() {
+pub(crate) fn reset_layer90_state() {
     syx_sql_impl::reset_rusqlite_store();
     syx_sql_impl::reset_migration_version();
     reset_winit_gui_state();
 }
 
 #[cfg(all(not(target_arch = "wasm32"), not(feature = "sql")))]
-pub fn reset_phase90_state() {
+pub(crate) fn reset_layer90_state() {
     reset_winit_gui_state();
 }
 

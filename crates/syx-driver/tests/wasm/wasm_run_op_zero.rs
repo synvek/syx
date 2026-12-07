@@ -1,4 +1,4 @@
-//! Phase 98: sync WASM AOT programs must have zero `__syx_aot_run_op` import calls.
+//! Sync WASM AOT programs must have zero `__syx_aot_run_op` import calls.
 
 use syx_config::wasm_aot_zero_run_op_enabled;
 use syx_driver::aot_matrix;
@@ -45,13 +45,13 @@ fn sort_by_mir() -> MirModule {
 }
 
 #[test]
-fn p98_wasm_zero_run_op_default_on() {
+fn wasm_zero_run_op_default_on() {
     std::env::remove_var("SYX_WASM_ZERO_RUN_OP");
     assert!(wasm_aot_zero_run_op_enabled());
 }
 
 #[test]
-fn p98_wasm_run_op_zero_sync_fixture() {
+fn wasm_run_op_zero_sync_fixture() {
     std::env::set_var("SYX_WASM_ZERO_MIR_EXEC", "1");
     std::env::set_var("SYX_WASM_AOT_TIER3", "1");
     let wasm = emit_wasm_with_options(&sort_by_mir(), true).unwrap();
@@ -62,7 +62,7 @@ fn p98_wasm_run_op_zero_sync_fixture() {
 }
 
 #[test]
-fn p98_wasm_run_op_zero_aot_matrix() {
+fn wasm_run_op_zero_aot_matrix() {
     std::env::set_var("SYX_WASM_ZERO_MIR_EXEC", "1");
     std::env::set_var("SYX_WASM_AOT_TIER3", "1");
     let report = aot_matrix::run_aot_matrix(false);

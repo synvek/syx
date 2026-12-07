@@ -21,7 +21,7 @@ fn with_lease_auth<F: FnOnce()>(f: F) {
 }
 
 #[test]
-fn p105_farm_tcp_no_auth_get_put_err() {
+fn farm_tcp_no_auth_get_put_err() {
     without_lease_auth(|| {
         // Client fail-closed runs before TCP connect — no farm node needed.
         let url = "tcp://127.0.0.1:9/tenant/key";
@@ -39,7 +39,7 @@ fn p105_farm_tcp_no_auth_get_put_err() {
 }
 
 #[test]
-fn p105_farm_lease_query_fail_is_expired() {
+fn farm_lease_query_fail_is_expired() {
     without_lease_auth(|| {
         assert!(
             farm_lease_expired(),
@@ -49,7 +49,7 @@ fn p105_farm_lease_query_fail_is_expired() {
 }
 
 #[test]
-fn p104_farm_dual_node_expired_get_put_err() {
+fn farm_dual_node_expired_get_put_err() {
     with_lease_auth(|| {
         farm_lease_acquire(60).unwrap();
         assert!(!farm_lease_expired());
@@ -100,7 +100,7 @@ fn p104_farm_dual_node_expired_get_put_err() {
 }
 
 #[test]
-fn p105_farm_tcp_multi_accept_smoke() {
+fn farm_tcp_multi_accept_smoke() {
     with_lease_auth(|| {
         farm_lease_acquire(60).unwrap();
         let mut store = HashMap::new();

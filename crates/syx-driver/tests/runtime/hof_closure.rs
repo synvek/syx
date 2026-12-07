@@ -1,4 +1,4 @@
-//! Phase 91: Array.sortBy / flatMap SYX closure comparator stdout (VM / MIR / WASM / native exe).
+//! Array.sortBy / flatMap SYX closure comparator stdout (VM / MIR / WASM / native argv).
 
 use std::fs;
 use std::path::PathBuf;
@@ -95,61 +95,61 @@ fn assert_lines_contain(lines: &[String], needle: &str, backend: &str) {
 }
 
 #[test]
-fn p98_hof_sort_by_named_fn_vm_stdout() {
+fn hof_sort_by_named_fn_vm_stdout() {
     let lines = run_embedded(SORT_BY_CLOSURE_SRC);
     assert_lines_contain(&lines, "1", "vm");
     assert_lines_contain(&lines, "3", "vm");
 }
 
 #[test]
-fn p98_hof_sort_by_named_fn_mir_stdout() {
+fn hof_sort_by_named_fn_mir_stdout() {
     let lines = run_mir_src(SORT_BY_CLOSURE_SRC);
     assert_lines_contain(&lines, "1", "mir");
     assert_lines_contain(&lines, "3", "mir");
 }
 
 #[test]
-fn p98_hof_sort_by_named_fn_wasm_stdout() {
+fn hof_sort_by_named_fn_wasm_stdout() {
     let lines = run_wasm_src(SORT_BY_CLOSURE_SRC);
     assert_lines_contain(&lines, "1", "wasm");
     assert_lines_contain(&lines, "3", "wasm");
 }
 
 #[test]
-fn p98_hof_sort_by_named_fn_native_stdout() {
+fn hof_sort_by_named_fn_native_stdout() {
     let lines = run_native_src(SORT_BY_CLOSURE_SRC);
     assert_lines_contain(&lines, "1", "native");
     assert_lines_contain(&lines, "3", "native");
 }
 
 #[test]
-fn p98_hof_sort_by_inline_closure_vm_stdout() {
+fn hof_sort_by_inline_closure_vm_stdout() {
     let lines = run_embedded(SORT_BY_INLINE_SRC);
     assert_lines_contain(&lines, "1", "vm");
     assert_lines_contain(&lines, "3", "vm");
 }
 
 #[test]
-fn p98_hof_flat_map_named_fn_vm_stdout() {
+fn hof_flat_map_named_fn_vm_stdout() {
     let lines = run_embedded(FLAT_MAP_CLOSURE_SRC);
     assert_lines_contain(&lines, "6", "vm");
     assert_lines_contain(&lines, "1", "vm");
 }
 
 #[test]
-fn p98_hof_flat_map_named_fn_mir_stdout() {
+fn hof_flat_map_named_fn_mir_stdout() {
     let lines = run_mir_src(FLAT_MAP_CLOSURE_SRC);
     assert_lines_contain(&lines, "6", "mir");
 }
 
 #[test]
-fn p98_hof_flat_map_named_fn_wasm_stdout() {
+fn hof_flat_map_named_fn_wasm_stdout() {
     let lines = run_wasm_src(FLAT_MAP_CLOSURE_SRC);
     assert_lines_contain(&lines, "6", "wasm");
 }
 
 #[test]
-fn p98_hof_flat_map_named_fn_native_stdout() {
+fn hof_flat_map_named_fn_native_stdout() {
     let lines = run_native_src(FLAT_MAP_CLOSURE_SRC);
     assert_lines_contain(&lines, "6", "native");
 }

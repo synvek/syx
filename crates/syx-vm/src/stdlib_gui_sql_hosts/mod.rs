@@ -16,24 +16,19 @@ pub use layer92::{
     host_xml_xpath,
 };
 
-// lib.rs re-exports formerly from phase93
+// lib.rs re-exports from layer93 (reset stays internal)
 pub use layer93::{
     gc_churn_event_count, host_gc_churn_event, host_gui_touch_inject,
-    host_orm_find_where_dict_bound, orm_bound_value_count, reset_phase93_state,
+    host_orm_find_where_dict_bound, orm_bound_value_count,
 };
 
-// lib.rs re-exports formerly from phase94
+// lib.rs re-exports from layer94 (GUI layerNN hosts/resets stay internal)
 pub use layer94::{
-    gc_churn_stdout_lines, host_gc_churn_stdout, host_gui_winit_canvas_draw_phase94,
-    host_gui_winit_event_pump_phase94, host_gui_winit_run_loop_once_phase94,
-    host_orm_find_where_dict_rusqlite, orm_executed_sql_count, orm_last_executed_sql,
-    reset_phase94_state,
+    gc_churn_stdout_lines, host_gc_churn_stdout, host_orm_find_where_dict_rusqlite,
+    orm_executed_sql_count, orm_last_executed_sql,
 };
 
-pub use layer95::reset_phase95_state;
-pub use layer96::reset_phase96_state;
-
-// lib.rs + hosts.rs re-exports formerly from phase97
+// lib.rs + hosts.rs re-exports for hosted GUI/SQL hosts
 pub use layer97::{
     ensure_gui_loaded, gui_backend_name, gui_caret_metric_px, gui_caret_supported,
     gui_cjk_subset_char_count, gui_colr_grad_used, gui_colr_radial_or_sweep_used,
@@ -52,18 +47,17 @@ pub use layer97::{
     host_codable_encode_l14, host_codable_l14_register_migration, host_codable_l14_register_rename,
     host_gc_churn_heap, host_gui_button_create, host_gui_button_take_clicked,
     host_gui_click_inject, host_gui_key_inject, host_gui_label_create, host_gui_layout_configure,
-    host_gui_layout_create, host_gui_on_click, host_gui_pixel_read_phase97,
+    host_gui_layout_create, host_gui_on_click, host_gui_pixel_read_hosted,
     host_gui_text_field_create, host_gui_widget_get_text, host_gui_widget_set_text,
-    host_gui_winit_canvas_draw_phase97, host_gui_winit_event_pump_phase97,
-    host_gui_winit_run_loop_once_phase97, host_gui_winit_window_create,
+    host_gui_winit_canvas_draw_hosted, host_gui_winit_event_pump_hosted,
+    host_gui_winit_run_loop_once_hosted, host_gui_winit_window_create,
     host_orm_find_where_dict_prepare, host_result_builder_build_array,
     host_result_builder_build_block, host_result_builder_build_either,
     host_result_builder_build_optional, host_weak_alive, host_weak_from, host_weak_load,
-    orm_prepared_row_count, orm_prepared_rows, require_gui_dylib_if_visible, reset_phase97_state,
-    visible_window_count,
+    orm_prepared_row_count, orm_prepared_rows, require_gui_dylib_if_visible, visible_window_count,
 };
 
-/// Compatibility wrapper formerly in `stdlib_phase98_hosts`.
-pub fn reset_phase98_state() {
-    layer97::reset_phase97_state();
+/// Reset host/GUI/SQL/ORM fixture state used by driver tests.
+pub fn reset_host_fixture_state() {
+    layer97::reset_layer97_state();
 }

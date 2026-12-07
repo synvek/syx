@@ -22,7 +22,7 @@ const SRC: &str = r#"func main() {
 const EXACT: &str = "Hello, SYX!";
 
 #[test]
-fn p98_string_interp_vm_exact_stdout() {
+fn string_interp_vm_exact_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(SRC, &opts())
         .unwrap()
@@ -32,7 +32,7 @@ fn p98_string_interp_vm_exact_stdout() {
 }
 
 #[test]
-fn p98_string_interp_native_exact_stdout() {
+fn string_interp_native_exact_stdout() {
     let Some((code, stdout)) = native_aot::try_run_native_strict(SRC, "string_interp") else {
         return;
     };
@@ -41,7 +41,7 @@ fn p98_string_interp_native_exact_stdout() {
 }
 
 #[test]
-fn p98_string_interp_mir_wasm_quad() {
+fn string_interp_mir_wasm_quad() {
     syx_host_plugin::register_echo_plugin_in_process();
     let dir = std::env::temp_dir().join(format!("syx_p98_str_q_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);

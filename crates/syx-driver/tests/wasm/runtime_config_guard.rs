@@ -2,7 +2,7 @@
 //!
 //! Without a snapshot/restore guard, `install_runtime_config(mir_exec_only: true)`
 //! (or simd128 toggles) leaks across parallel tests and poisons siblings
-//! (`aot_dict_hashable` → Phase 100 W001).
+//! (`aot_dict_hashable` → W001 guest-control / mir_exec-only gate).
 //!
 //! Re-entrant on the same thread: `with_aot(|| emit_fixture(..))` nests another
 //! `with_aot` — a plain `Mutex` would deadlock.

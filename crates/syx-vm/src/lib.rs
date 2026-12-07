@@ -68,9 +68,7 @@ mod synui_hosts;
 #[cfg(not(feature = "gui-synui"))]
 #[path = "synui_hosts_stub.rs"]
 mod synui_hosts;
-pub use stdlib_gui_sql_hosts::reset_phase95_state;
-pub use stdlib_gui_sql_hosts::reset_phase96_state;
-pub use stdlib_gui_sql_hosts::reset_phase98_state;
+pub use stdlib_gui_sql_hosts::reset_host_fixture_state;
 pub use stdlib_gui_sql_hosts::{
     ensure_gui_loaded, gui_backend_name, gui_caret_metric_px, gui_caret_supported,
     gui_cjk_subset_char_count, gui_colr_grad_used, gui_colr_radial_or_sweep_used,
@@ -89,18 +87,16 @@ pub use stdlib_gui_sql_hosts::{
     host_codable_encode_l14, host_codable_l14_register_migration, host_codable_l14_register_rename,
     host_gc_churn_heap, host_gui_button_create, host_gui_button_take_clicked,
     host_gui_click_inject, host_gui_key_inject, host_gui_label_create, host_gui_layout_configure,
-    host_gui_layout_create, host_gui_on_click, host_gui_pixel_read_phase97,
+    host_gui_layout_create, host_gui_on_click, host_gui_pixel_read_hosted,
     host_gui_text_field_create, host_gui_widget_get_text, host_gui_widget_set_text,
-    host_gui_winit_canvas_draw_phase97, host_gui_winit_event_pump_phase97,
-    host_gui_winit_run_loop_once_phase97, host_gui_winit_window_create,
+    host_gui_winit_canvas_draw_hosted, host_gui_winit_event_pump_hosted,
+    host_gui_winit_run_loop_once_hosted, host_gui_winit_window_create,
     host_orm_find_where_dict_prepare, orm_prepared_row_count, orm_prepared_rows,
-    require_gui_dylib_if_visible, reset_phase97_state, visible_window_count,
+    require_gui_dylib_if_visible, visible_window_count,
 };
 pub use stdlib_gui_sql_hosts::{
-    gc_churn_stdout_lines, host_gc_churn_stdout, host_gui_winit_canvas_draw_phase94,
-    host_gui_winit_event_pump_phase94, host_gui_winit_run_loop_once_phase94,
-    host_orm_find_where_dict_rusqlite, orm_executed_sql_count, orm_last_executed_sql,
-    reset_phase94_state,
+    gc_churn_stdout_lines, host_gc_churn_stdout, host_orm_find_where_dict_rusqlite,
+    orm_executed_sql_count, orm_last_executed_sql,
 };
 #[cfg(not(all(feature = "sql", not(target_arch = "wasm32"))))]
 pub use stdlib_orm_gui_hosts::{reset_rusqlite_store, sql_conn_force_close, sql_conn_live_count};
@@ -135,7 +131,7 @@ pub use syx_sql_impl::{reset_rusqlite_store, sql_conn_force_close, sql_conn_live
 mod gui_winit_real;
 pub use stdlib_gui_sql_hosts::{
     gc_churn_event_count, host_gc_churn_event, host_gui_touch_inject,
-    host_orm_find_where_dict_bound, orm_bound_value_count, reset_phase93_state,
+    host_orm_find_where_dict_bound, orm_bound_value_count,
 };
 mod task_hosts;
 pub use blocking_execute::{execute_on_blocking_pool, register_blocking_execute};

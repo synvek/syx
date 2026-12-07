@@ -1,4 +1,4 @@
-//! Browser compiler E2E (Phase 65 d65-browser).
+//! Browser compiler E2E (d65-browser).
 //!
 //! R-28: AOT wasm `main` exit is product-contract **0** (Wave A W18). Assert via
 //! `print(N)` + `run_wasm_capture` (exit∨printed), not `exit == N` alone.

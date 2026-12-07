@@ -8,7 +8,7 @@ use crate::billing_env_lock::billing_env_lock;
 use crate::lease_test_harness::with_lease_auth;
 
 #[test]
-fn p100_farm_tcp_prod_worker_tcp_queue_put_hit() {
+fn farm_tcp_prod_worker_tcp_queue_put_hit() {
     let _billing = billing_env_lock();
     with_lease_auth(|| {
         std::env::remove_var("SYX_FARM_BILLING_PATH");
@@ -31,7 +31,7 @@ fn p100_farm_tcp_prod_worker_tcp_queue_put_hit() {
 }
 
 #[test]
-fn p100_farm_tcp_prod_three_node_fetch() {
+fn farm_tcp_prod_three_node_fetch() {
     with_lease_auth(|| {
         let nodes: Vec<_> = (0..3)
             .map(|i| {

@@ -1,4 +1,4 @@
-//! Phase 91: coq/lean compile mandatory exit 0 + proof artifact replay hard (no grep fallback).
+//! Coq/lean compile mandatory exit 0 + proof artifact replay hard (no grep fallback).
 
 use syx_semantic::{
     borrow_prover_docker_exec, borrow_regions_export_external_proof_files,
@@ -6,7 +6,7 @@ use syx_semantic::{
 };
 
 #[test]
-fn p98_borrow_mandatory_coq_lean_compile_hook() {
+fn borrow_mandatory_coq_lean_compile_hook() {
     std::env::set_var("SYX_BORROW_COQ_LEAN", "1");
     let coq = borrow_prover_docker_exec(&[(
         "p98_smoke.v".into(),
@@ -23,7 +23,7 @@ fn p98_borrow_mandatory_coq_lean_compile_hook() {
 }
 
 #[test]
-fn p98_borrow_mandatory_external_obligations() {
+fn borrow_mandatory_external_obligations() {
     let obs = borrow_regions_export_graph_obligations(&[
         "hof_closure",
         "runtime_cast",
@@ -34,7 +34,7 @@ fn p98_borrow_mandatory_external_obligations() {
 }
 
 #[test]
-fn p98_borrow_mandatory_proof_files_export() {
+fn borrow_mandatory_proof_files_export() {
     let files = borrow_regions_export_external_proof_files(&[
         "stdlib_parity",
         "browser_tier2k",
@@ -47,12 +47,12 @@ fn p98_borrow_mandatory_proof_files_export() {
 }
 
 #[test]
-fn p98_borrow_mandatory_empty_files_false() {
+fn borrow_mandatory_empty_files_false() {
     assert!(!borrow_prover_docker_exec(&[]));
 }
 
 #[test]
-fn p98_borrow_mandatory_graph_phase98_tags() {
-    let obs = borrow_regions_export_graph_obligations(&["phase98", "cache_v60"]);
+fn borrow_mandatory_graph_fixture_tags() {
+    let obs = borrow_regions_export_graph_obligations(&["fixture_tags", "cache_v60"]);
     assert!(obs.iter().any(|o| o.contains("borrow_graph")));
 }

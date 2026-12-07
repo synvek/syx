@@ -1,4 +1,4 @@
-//! Phase 98: winit + softbuffer pixel readback headless gate.
+//! Winit + softbuffer pixel readback headless gate.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
@@ -9,9 +9,9 @@ fn run(src: &str) -> Vec<String> {
         .printed
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p98_gui_winit_softbuffer_pixel_readback() {
+fn gui_winit_softbuffer_pixel_readback() {
     syx_vm::ensure_gui_loaded();
     let out = run(r#"func main() {
     let win = __syx_gui_winit_window_create("p97")
@@ -22,9 +22,9 @@ fn p98_gui_winit_softbuffer_pixel_readback() {
     assert_eq!(px as u32, 4278190335, "red pixel ARGB: {out:?}");
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p98_gui_winit_softbuffer_blue_pixel_dlopen() {
+fn gui_winit_softbuffer_blue_pixel_dlopen() {
     syx_vm::ensure_gui_loaded();
     let out = run(r#"func main() {
     let win = __syx_gui_winit_window_create("p97-blue")
@@ -35,9 +35,9 @@ fn p98_gui_winit_softbuffer_blue_pixel_dlopen() {
     assert_eq!(px as u32, 4294901760, "blue pixel ARGB: {out:?}");
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p98_gui_winit_softbuffer_window_create() {
+fn gui_winit_softbuffer_window_create() {
     let out = run(r#"func main() {
     let win = __syx_gui_winit_window_create("headless")
     print(win)

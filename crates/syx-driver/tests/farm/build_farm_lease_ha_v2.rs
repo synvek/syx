@@ -10,7 +10,7 @@ use syx_driver::{
 };
 
 #[test]
-fn p108_farm_ha_secondary_validates_after_primary_stop() {
+fn farm_ha_secondary_validates_after_primary_stop() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_ha(48);
     farm_lease_auth_configure_ha(
@@ -32,7 +32,7 @@ fn p108_farm_ha_secondary_validates_after_primary_stop() {
 }
 
 #[test]
-fn p108_farm_ha_no_lease_still_err() {
+fn farm_ha_no_lease_still_err() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_ha(24);
     farm_lease_auth_configure_ha(
@@ -59,7 +59,7 @@ fn p108_farm_ha_no_lease_still_err() {
 }
 
 #[test]
-fn p108_farm_ha_grant_on_secondary_after_failover() {
+fn farm_ha_grant_on_secondary_after_failover() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_ha(24);
     farm_lease_auth_configure_ha(
@@ -78,7 +78,7 @@ fn p108_farm_ha_grant_on_secondary_after_failover() {
 }
 
 #[test]
-fn p108_farm_ha_zero_conns_joins_fast() {
+fn farm_ha_zero_conns_joins_fast() {
     let _g = farm_lease_test_lock();
     let cluster = spawn_farm_lease_ha(0);
     let started = std::time::Instant::now();

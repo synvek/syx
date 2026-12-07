@@ -15,7 +15,7 @@ fn opts(profile: BuildProfile) -> DriverOptions {
 }
 
 #[test]
-fn p98_native_build_debug_path() {
+fn native_build_debug_path() {
     let hello =
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello.sy");
     if !hello.is_file() {
@@ -34,7 +34,7 @@ fn p98_native_build_debug_path() {
 }
 
 #[test]
-fn p98_native_build_release_path() {
+fn native_build_release_path() {
     let hello =
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello.sy");
     if !hello.is_file() {
@@ -53,7 +53,7 @@ fn p98_native_build_release_path() {
 }
 
 #[test]
-fn p98_native_build_profile_stdout_parity() {
+fn native_build_profile_stdout_parity() {
     let src = r#"func main() { print(93) }
 "#;
     let dir = std::env::temp_dir().join(format!(

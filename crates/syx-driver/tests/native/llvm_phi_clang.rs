@@ -37,14 +37,14 @@ fn ir_for_path(path: &PathBuf, tag: &str) -> String {
 }
 
 #[test]
-fn p98_llvm_phi_clang_main_example() {
+fn llvm_phi_clang_main_example() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello.sy");
     let ir = ir_for_path(&path, "hello");
     clang_compile_ir(&ir, "hello");
 }
 
 #[test]
-fn p98_llvm_phi_clang_parity_as_is_cast() {
+fn llvm_phi_clang_parity_as_is_cast() {
     let path =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/parity/as_is_cast.sy");
     let ir = ir_for_path(&path, "as_is_cast");
@@ -52,7 +52,7 @@ fn p98_llvm_phi_clang_parity_as_is_cast() {
 }
 
 #[test]
-fn p98_llvm_phi_clang_parity_hof_sort() {
+fn llvm_phi_clang_parity_hof_sort() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/parity/stdlib/hof_sort_closure.sy");
     let ir = ir_for_path(&path, "hof_sort");
@@ -60,7 +60,7 @@ fn p98_llvm_phi_clang_parity_hof_sort() {
 }
 
 #[test]
-fn p98_llvm_phi_clang_mir_main_declare_not_matched() {
+fn llvm_phi_clang_mir_main_declare_not_matched() {
     let ir = "declare i32 @syx_rt_run_main_fn()\n";
     assert!(!syx_llvm::llvm_ir_uses_mir_main_entry(ir));
     let ir_call = "call i32 @syx_rt_run_main_fn()\n";

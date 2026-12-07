@@ -3,12 +3,12 @@
 use syx_runtime_core::Value;
 use syx_vm::{
     host_codable_decode_l14, host_codable_encode_l14, host_codable_l14_register_migration,
-    host_codable_l14_register_rename, reset_phase98_state,
+    host_codable_l14_register_rename, reset_host_fixture_state,
 };
 
 #[test]
 fn codable_schema_evolution_roundtrip_with_rename() {
-    reset_phase98_state();
+    reset_host_fixture_state();
     let mut reg = vec![Value::Str("name".into()), Value::Str("User".into())];
     host_codable_l14_register_migration(&mut reg).unwrap();
     let mut ren = vec![
@@ -32,7 +32,7 @@ fn codable_schema_evolution_roundtrip_with_rename() {
 
 #[test]
 fn codable_schema_evolution_wire_prefix() {
-    reset_phase98_state();
+    reset_host_fixture_state();
     let mut enc = vec![Value::Str("T".into()), Value::Str("x".into())];
     host_codable_encode_l14(&mut enc).unwrap();
     let wire = match enc.pop().unwrap() {

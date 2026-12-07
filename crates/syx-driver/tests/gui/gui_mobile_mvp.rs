@@ -1,4 +1,4 @@
-//! Phase 98: mobile touch GUI MVP smoke.
+//! Mobile touch GUI MVP smoke.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
@@ -9,9 +9,9 @@ fn run(src: &str) -> Vec<String> {
         .printed
 }
 
-#[ignore = "Phase 124: syx-gui string-id API retired; use SynUI"]
+#[ignore = "syx-gui string-id API retired; use SynUI"]
 #[test]
-fn p98_gui_mobile_touch_event_smoke() {
+fn gui_mobile_touch_event_smoke() {
     let out = run(r#"func main() {
     let win = __syx_gui_mobile_window_create("mobile")
     let evt = __syx_gui_touch_event(win, 10, 20)

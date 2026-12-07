@@ -1,4 +1,4 @@
-//! Phase 91: KVO full chain observe/willSet/didSet/didChange stdout hard.
+//! KVO full chain observe/willSet/didSet/didChange stdout hard.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
@@ -11,7 +11,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_kvo_chain_observe_stdout() {
+fn kvo_chain_observe_stdout() {
     let out = run(r#"class Dog {
     var name: String
     init(name: String) { self.name = name }
@@ -25,7 +25,7 @@ func main() {
 }
 
 #[test]
-fn p98_kvo_chain_fixture_exists() {
+fn kvo_chain_fixture_exists() {
     let p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/parity/kvo_inheritance_chain.sy");
     assert!(p.is_file());

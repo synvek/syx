@@ -3,7 +3,7 @@
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
 #[test]
-fn p98_sql_migrate_stdout() {
+fn sql_migrate_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {
@@ -22,7 +22,7 @@ fn p98_sql_migrate_stdout() {
 }
 
 #[test]
-fn p98_sql_bind_step_stdout() {
+fn sql_bind_step_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {

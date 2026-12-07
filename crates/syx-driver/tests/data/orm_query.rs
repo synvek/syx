@@ -3,7 +3,7 @@
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
 #[test]
-fn p98_orm_find_where_stdout() {
+fn orm_find_where_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {
@@ -19,7 +19,7 @@ fn p98_orm_find_where_stdout() {
 }
 
 #[test]
-fn p98_orm_update_where_stdout() {
+fn orm_update_where_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {
@@ -35,7 +35,7 @@ fn p98_orm_update_where_stdout() {
 }
 
 #[test]
-fn p98_orm_delete_where_stdout() {
+fn orm_delete_where_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {

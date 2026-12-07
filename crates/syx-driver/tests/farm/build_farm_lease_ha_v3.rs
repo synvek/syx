@@ -15,14 +15,14 @@ const RAFT_TOKEN: u32 = 0xF109_7001;
 
 /// OS-child re-entry for `std::process::Command` HA v3 / Raft nodes.
 #[test]
-fn p109_farm_os_child_entry() {
+fn farm_os_child_entry() {
     if farm_lease_os_child_try_serve() {
         return;
     }
 }
 
 #[test]
-fn p109_farm_ha_v3_process_isolation_failover() {
+fn farm_ha_v3_process_isolation_failover() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_ha_v3(48);
     farm_lease_auth_configure_ha(
@@ -44,7 +44,7 @@ fn p109_farm_ha_v3_process_isolation_failover() {
 }
 
 #[test]
-fn p109_farm_ha_v3_no_lease_still_err() {
+fn farm_ha_v3_no_lease_still_err() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_ha_v3(24);
     farm_lease_auth_configure_ha(
@@ -71,7 +71,7 @@ fn p109_farm_ha_v3_no_lease_still_err() {
 }
 
 #[test]
-fn p109_farm_ha_v3_zero_conns_joins_fast() {
+fn farm_ha_v3_zero_conns_joins_fast() {
     let _g = farm_lease_test_lock();
     let cluster = spawn_farm_lease_ha_v3(0);
     let started = Instant::now();
@@ -83,7 +83,7 @@ fn p109_farm_ha_v3_zero_conns_joins_fast() {
 }
 
 #[test]
-fn p109_farm_raft_quorum_grant_and_failover() {
+fn farm_raft_quorum_grant_and_failover() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_raft(96);
     let addrs = cluster.addrs();
@@ -113,7 +113,7 @@ fn p109_farm_raft_quorum_grant_and_failover() {
 }
 
 #[test]
-fn p109_farm_raft_no_lease_still_err() {
+fn farm_raft_no_lease_still_err() {
     let _g = farm_lease_test_lock();
     let cluster = spawn_farm_lease_raft(64);
     let addrs = cluster.addrs();
@@ -133,7 +133,7 @@ fn p109_farm_raft_no_lease_still_err() {
 }
 
 #[test]
-fn p109_farm_raft_quorum_loss_rejects_grant() {
+fn farm_raft_quorum_loss_rejects_grant() {
     let _g = farm_lease_test_lock();
     let mut cluster = spawn_farm_lease_raft(64);
     let addrs = cluster.addrs();
@@ -166,7 +166,7 @@ fn p109_farm_raft_quorum_loss_rejects_grant() {
 }
 
 #[test]
-fn p109_farm_raft_joins_fast() {
+fn farm_raft_joins_fast() {
     let _g = farm_lease_test_lock();
     let cluster = spawn_farm_lease_raft(0);
     let started = Instant::now();

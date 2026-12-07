@@ -1,11 +1,11 @@
-//! Phase 98: farm billing farm path settlement excess exit non-zero.
+//! Farm billing farm path settlement excess exit non-zero.
 
 use syx_pkg::{enforce_billing_settlement, SyxLockfile};
 
 use crate::billing_env_lock::{billing_env_lock, ClearBillingEnv};
 
 #[test]
-fn p98_farm_billing_farm_path_stale_settlement_err() {
+fn farm_billing_farm_path_stale_settlement_err() {
     let _g = billing_env_lock();
     let _clear = ClearBillingEnv;
     std::env::set_var("SYX_FARM_BILLING_PATH", "1");
@@ -17,7 +17,7 @@ fn p98_farm_billing_farm_path_stale_settlement_err() {
 }
 
 #[test]
-fn p98_farm_billing_farm_path_matching_ack_ok() {
+fn farm_billing_farm_path_matching_ack_ok() {
     let _g = billing_env_lock();
     let _clear = ClearBillingEnv;
     std::env::set_var("SYX_FARM_BILLING_PATH", "1");
@@ -28,7 +28,7 @@ fn p98_farm_billing_farm_path_matching_ack_ok() {
 }
 
 #[test]
-fn p100_farm_billing_path_exit_nonzero_tcp_queue() {
+fn farm_billing_path_exit_nonzero_tcp_queue() {
     let _g = billing_env_lock();
     let _clear = ClearBillingEnv;
     std::env::set_var("SYX_FARM_BILLING_PATH", "1");

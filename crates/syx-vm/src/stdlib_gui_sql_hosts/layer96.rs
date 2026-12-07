@@ -21,8 +21,8 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
 }
 
 /// Reset Phase 96 state between tests.
-pub fn reset_phase96_state() {
-    super::layer95::reset_phase95_state();
+pub(crate) fn reset_layer96_state() {
+    super::layer95::reset_layer95_state();
     #[cfg(feature = "gui-dlopen")]
     crate::gui_dlopen::reset_dlopen_state();
 }
@@ -51,7 +51,7 @@ pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     hashmap_window_create(stack)
 }
 
-pub fn host_gui_winit_canvas_draw_phase96(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub(super) fn host_gui_winit_canvas_draw_layer96(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-dlopen")]
     if use_dlopen_path() {
         return crate::gui_dlopen::host_canvas_draw(stack);
@@ -59,7 +59,7 @@ pub fn host_gui_winit_canvas_draw_phase96(stack: &mut Vec<Value>) -> SyxResult<(
     hashmap_canvas_draw(stack)
 }
 
-pub fn host_gui_winit_event_pump_phase96(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub(super) fn host_gui_winit_event_pump_layer96(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-dlopen")]
     if use_dlopen_path() {
         return crate::gui_dlopen::host_event_pump(stack);
@@ -67,7 +67,7 @@ pub fn host_gui_winit_event_pump_phase96(stack: &mut Vec<Value>) -> SyxResult<()
     hashmap_event_pump(stack)
 }
 
-pub fn host_gui_winit_run_loop_once_phase96(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub(super) fn host_gui_winit_run_loop_once_layer96(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-dlopen")]
     if use_dlopen_path() {
         return crate::gui_dlopen::host_run_loop_once(stack);
@@ -75,7 +75,7 @@ pub fn host_gui_winit_run_loop_once_phase96(stack: &mut Vec<Value>) -> SyxResult
     hashmap_run_loop_once(stack)
 }
 
-pub fn host_gui_pixel_read_phase96(stack: &mut Vec<Value>) -> SyxResult<()> {
+pub(super) fn host_gui_pixel_read_layer96(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-dlopen")]
     if use_dlopen_path() {
         return crate::gui_dlopen::host_pixel_read(stack);

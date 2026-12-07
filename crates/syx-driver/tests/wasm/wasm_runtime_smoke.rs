@@ -18,7 +18,7 @@ fn opts() -> DriverOptions {
 }
 
 #[test]
-fn p98_wasm_runtime_main_smoke() {
+fn wasm_runtime_main_smoke() {
     syx_host_plugin::register_echo_plugin_in_process();
     std::env::remove_var("SYX_WASM_ZERO_MIR_EXEC");
     std::env::remove_var("SYX_WASM_AOT_STATS");
@@ -38,7 +38,7 @@ fn p98_wasm_runtime_main_smoke() {
 }
 
 #[test]
-fn p98_wasm_runtime_guidemo_smoke() {
+fn wasm_runtime_guidemo_smoke() {
     syx_host_plugin::register_echo_plugin_in_process();
     std::env::remove_var("SYX_WASM_ZERO_MIR_EXEC");
     std::env::remove_var("SYX_WASM_AOT_STATS");

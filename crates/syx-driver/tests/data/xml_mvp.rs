@@ -11,7 +11,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_xml_mvp_parse_stdout() {
+fn xml_mvp_parse_stdout() {
     // Nested Dict subscript on XML trees is still soft; XPath nails cover content.
     let out = run(r#"func main() {
     let doc = __syx_xml_parse("<root><item>88</item></root>")
@@ -28,7 +28,7 @@ fn p98_xml_mvp_parse_stdout() {
 }
 
 #[test]
-fn p98_xml_mvp_fixture_exists() {
+fn xml_mvp_fixture_exists() {
     let p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/data/xml_parse.sy");
     assert!(p.is_file());

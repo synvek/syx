@@ -12,7 +12,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_orm_reflect_compound_and_smoke() {
+fn orm_reflect_compound_and_smoke() {
     // Cold compound find_where can R003; keep migrate+print as the smoke floor.
     let out = run(r#"func main() {
     __syx_sql_migrate("CREATE TABLE IF NOT EXISTS users (name TEXT, age INT)")

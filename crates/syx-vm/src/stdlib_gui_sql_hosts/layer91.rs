@@ -10,8 +10,8 @@ use syx_runtime_core::Value;
 
 pub use super::layer90::{
     host_orm_delete_where, host_orm_update_where, host_sql_bind_step, host_sql_migrate,
-    reset_phase90_state,
 };
+use super::layer90::reset_layer90_state;
 
 #[cfg(not(all(feature = "sql", not(target_arch = "wasm32"))))]
 pub use crate::sql_stubs::{
@@ -35,8 +35,8 @@ fn value_as_map(value: &Value) -> Option<HashMap<String, Value>> {
 }
 
 /// Reset Phase 91 SQL/GUI/Codable state between tests.
-pub fn reset_phase91_state() {
-    reset_phase90_state();
+pub(crate) fn reset_layer91_state() {
+    reset_layer90_state();
     reset_winit_gui_state();
     #[cfg(all(feature = "sql", not(target_arch = "wasm32")))]
     syx_sql_impl::reset_sql_txn_active();

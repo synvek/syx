@@ -1,4 +1,4 @@
-//! Phase 91: WASM AOT tier-3 — zero `__syx_aot_exec_op` in emitted module.
+//! WASM AOT tier-3 — zero `__syx_aot_exec_op` in emitted module.
 
 use syx_config::{wasm_aot_tier3_enabled, SyxRuntimeConfig};
 use syx_mir::{MirBlock, MirFunction, MirInstr, MirModule, MirOp};
@@ -46,13 +46,13 @@ fn sort_by_mir() -> MirModule {
 }
 
 #[test]
-fn p98_wasm_aot_tier3_default_on() {
+fn wasm_aot_tier3_default_on() {
     std::env::remove_var("SYX_WASM_AOT_TIER3");
     assert!(wasm_aot_tier3_enabled());
 }
 
 #[test]
-fn p98_wasm_aot_exec_op_zero_wat() {
+fn wasm_aot_exec_op_zero_wat() {
     // R-25-03: test name is AOT — install AOT config (tier-3 alone does not set plan.aot).
     let wat = with_runtime_config(
         SyxRuntimeConfig {

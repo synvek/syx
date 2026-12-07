@@ -1,4 +1,4 @@
-//! Phase 66 browser compiler E2E (wasm32 cdylib + wasmtime run).
+//! Browser compiler E2E (wasm32 cdylib + wasmtime run).
 // was: browser_e2e
 
 use std::path::PathBuf;

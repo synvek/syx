@@ -1,13 +1,13 @@
 # SYX 项目整体状态
 
-> **最近更新：** 2026-12-06 · **P1-4am**（data 模块头 Phase 盐） · **P1-4 `[~]`** · **P2 满** · **默认下一 = park** · **≠ 语言 GA**。  
+> **最近更新：** 2026-12-07 · **P1-4-lsp-p33-35-adr-phase-names**（LSP 6 测去 adr/phase 盐；单窗上限仍 **~30**） · **P1-4 `[~]`** · **P2 满** · **默认下一 = park** · **≠ 语言 GA**。  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
 > **维护：** 语料/成熟度变 → 改 §3 并附 `verify_corpus.sh` 摘要。
 
 ## 1. 一句话现状
 
 **SYX 0.4.3 已达 M1 + M2 + M3：** tutorial **33/33** · examples 闸门内 **45/45** · corpus `passed=78` / `corpus_gate_ok=1`；driver `src` **14,747**；soft≤5；版本 SSOT **0.4.3**。  
-综合成熟度约 **3.1/5**（以 §3 语料/硬 KPI 为据）。**不**宣称语言 GA。**P2 全勾**；**P1-4aj…am** 已清 `farm`·`native`·`backends`·`data` 头；**P1-4 `[~]`**（`reset_phase98_*` / 余 tests）；默认下一 = **park**。
+综合成熟度约 **3.1/5**（以 §3 语料/硬 KPI 为据）。**不**宣称语言 GA。**P2 全勾**；**P1-4aj…by** + farm-p101 + **gate-p100-a…i** + **gui-wasm-p100** + **p99-a…b** + **p102-a…b** + **p115-p116** + **p103-p108to110** + **p106** + **p107** + **misc-tiny** + **reset-phase98** + **phase100-needles** + **phase97-hosts** + **phase94-96** + **phase90-93** + **smoke-pin-salt** + **driver-adr-needles** + **lsp-adr-needles** + **lsp-adr-product-needles** + **lsp-hover-adr-needles** + **phase124-ignore-scrub** + **lsp-p33-35-adr-phase-names**；driver `^fn pNNN_`=**0**；`Phase 124` ignore=**0**；**P1-4 `[~]`**（余书 ADR、产品 hint、余 `p33_*`、`wasi_gc_phase*`；单窗上限 **~30**）；默认下一 = **park**。
 
 对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
 
@@ -88,7 +88,7 @@
 | CI / docs / release | **3.2** | soft **5** · LOC **14,747** · 版本 **0.4.3** · 语料 `passed=78`；**M3 `[x]`** |
 | LSP / DX | 3.5 | 编辑器面仍强；非语料闸门指标 |
 
-**综合：约 3.1/5 — 研究型 beta；M1 + M2 + M3 已达（以 §3 语料为准）；P2 全勾；P1-4aj…am 薄片续清；默认下一 park；P1-4 其余 tests residual 仍 `[~]`。**  
+**综合：约 3.1/5 — 研究型 beta；M1 + M2 + M3 已达（以 §3 语料为准）；P2 全勾；P1-4aj…by + farm-p101 + gate-p100… + misc-tiny + reset… + phase97/94-96/90-93 + smoke-pin-salt + driver-adr-needles + lsp-adr-needles + lsp-adr-product-needles + lsp-hover-adr-needles + phase124-ignore-scrub + lsp-p33-35-adr-phase-names；默认下一 park；P1-4 其余 residual（书 ADR、产品 hint、余 `p33_*`、`wasi_gc_phase*`）仍 `[~]`。**  
 不宣称语言 GA。
 
 ## 6. 开放债（对接 `02`）
@@ -107,7 +107,7 @@
 
 1. **P1-1** 单一 MIR verifier — **`[x]`（P1-1c）**  
 2. **P1-2** `syx-semantic` 测 ≥ 300 — **`[x]`（443；每发出码正负成对）**  
-3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；**P1-4e…ai** 生产侧 ≈0；**P1-4aj…am** `farm`·`native`·`backends`·`data` 头 ≈0；`reset_phase98_*` / 余 tests residual）  
+3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；**P1-4e…ai** 生产侧 ≈0；测名至 **misc-tiny**；**reset…phase90-93**；**smoke-pin-salt**；**driver-adr-needles**；**lsp-adr-needles**；**lsp-adr-product-needles**；**lsp-hover-adr-needles**；**phase124-ignore-scrub**；**lsp-p33-35-adr-phase-names**；driver `^fn pNNN_`=**0**；单窗上限 **~30**；余量见 `02` §7：书 ADR、产品 hint、余 `p33_*`、`wasi_gc_phase*`）  
 4. **P1-5** CI soft 治理 — **`[x]`**（登记册；PR job soft **5**）  
 5. **P1-3** 拆 `syx-driver` — **`[x]`**（P1-3a/b/c/d；driver **14,747**）  
 6. **P1-6** 整数溢出 — **`[x]` scoped**（默认 wrap / S1-07；≠ trap/`&+`/R011）

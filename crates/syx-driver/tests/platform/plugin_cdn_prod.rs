@@ -1,4 +1,4 @@
-//! Phase 91: Plugin CDN production routing + poison reinstall hard.
+//! Plugin CDN production routing + poison reinstall hard.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 use syx_host_plugin::{load_from_env, poison_plugin_slot};
@@ -12,7 +12,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_plugin_cdn_prod_reinstall_after_poison() {
+fn plugin_cdn_prod_reinstall_after_poison() {
     poison_plugin_slot("p98_cdn");
     syx_host_plugin::register_echo_plugin_in_process();
     assert!(load_from_env().is_ok());

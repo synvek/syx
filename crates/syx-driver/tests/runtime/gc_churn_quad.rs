@@ -1,4 +1,4 @@
-//! Phase 98 / C-1d: Host `__syx_gc_churn_heap` label-echo contract (four ends).
+//! Host `__syx_gc_churn_heap` label-echo contract (four ends).
 //! Nails `print` of the returned `gc:churn:{label}` string — **≠ GC health KPI**.
 //! OS user-stdout telemetry stays gated (`SYX_GC_CHURN_STDOUT`; C-1a).
 
@@ -26,7 +26,7 @@ fn enable_compact_for_churn_host() {
 }
 
 #[test]
-fn p98_gc_churn_quad_vm_mir_wasm_native() {
+fn gc_churn_quad_vm_mir_wasm_native() {
     // C-1d: assert Host label echo via program print — not "GC stdout mandatory".
     enable_compact_for_churn_host();
     syx_host_plugin::register_echo_plugin_in_process();
@@ -79,10 +79,10 @@ fn p98_gc_churn_quad_vm_mir_wasm_native() {
 }
 
 #[test]
-fn p98_gc_churn_host_stdout_line() {
+fn gc_churn_host_stdout_line() {
     // C-1d: in-memory telemetry buffer only — ≠ user OS stdout (C-1a gated).
     enable_compact_for_churn_host();
-    syx_vm::reset_phase98_state();
+    syx_vm::reset_host_fixture_state();
     syx_runtime_core::reset_gc_churn_stdout();
     let mut stack = vec![syx_runtime_core::Value::Str("compact".into())];
     syx_vm::host_gc_churn_heap(&mut stack).unwrap();

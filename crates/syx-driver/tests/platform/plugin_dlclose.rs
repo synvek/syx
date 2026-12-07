@@ -1,4 +1,4 @@
-//! Phase 103: plugin unload must dlclose and allow reload.
+//! Plugin unload must dlclose and allow reload.
 
 use std::path::PathBuf;
 
@@ -37,7 +37,7 @@ fn load_echo_plugin() -> Result<(), String> {
 }
 
 #[test]
-fn p105_plugin_unload_fixture_required() {
+fn plugin_unload_fixture_required() {
     let dir = echo_fixture_dir();
     let lib = dir.join(platform_library_name());
     assert!(
@@ -48,7 +48,7 @@ fn p105_plugin_unload_fixture_required() {
 }
 
 #[test]
-fn p103_plugin_load_unload_reload_epoch() {
+fn plugin_load_unload_reload_epoch() {
     let dir = echo_fixture_dir();
     assert!(
         dir.join(platform_library_name()).is_file(),

@@ -1,4 +1,4 @@
-//! SYX 96.0 / Phase 118 — runtime integration gates.
+//! Runtime integration gates.
 
 mod async_native;
 mod gc_churn;

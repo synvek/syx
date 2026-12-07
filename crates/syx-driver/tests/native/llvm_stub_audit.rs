@@ -6,7 +6,7 @@
 use syx_rt::{classify_llvm_stub_block, llvm_stub_audit_report, LlvmStubKind};
 
 #[test]
-fn p98_llvm_stub_audit_counts_symbols() {
+fn llvm_stub_audit_counts_symbols() {
     let r = llvm_stub_audit_report();
     assert!(
         r.total >= 80,
@@ -37,7 +37,7 @@ fn p98_llvm_stub_audit_counts_symbols() {
 }
 
 #[test]
-fn p98_llvm_stub_audit_tracks_noop_ratio() {
+fn llvm_stub_audit_tracks_noop_ratio() {
     let r = llvm_stub_audit_report();
     let noop_ratio = (r.noop + r.wired_noop) as f64 / r.total as f64;
     eprintln!(

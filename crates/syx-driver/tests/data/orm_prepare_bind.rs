@@ -3,11 +3,11 @@
 use std::collections::HashMap;
 
 use syx_runtime_core::Value;
-use syx_vm::{host_orm_find_where_dict_prepare, orm_prepared_rows, reset_phase98_state};
+use syx_vm::{host_orm_find_where_dict_prepare, orm_prepared_rows, reset_host_fixture_state};
 
 #[test]
-fn p98_orm_prepare_bind_alice_row() {
-    reset_phase98_state();
+fn orm_prepare_bind_alice_row() {
+    reset_host_fixture_state();
     std::env::set_var("SYX_ORM_BIND", "1");
     let mut map = HashMap::new();
     map.insert("name".into(), Value::Str("alice".into()));

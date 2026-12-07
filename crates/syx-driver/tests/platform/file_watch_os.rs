@@ -1,4 +1,4 @@
-//! Phase 91: File.watch OS backend (inotify/kqueue/WinAPI) stdout hard.
+//! File.watch OS backend (inotify/kqueue/WinAPI) stdout hard.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
@@ -11,7 +11,7 @@ fn run(src: &str) -> String {
 }
 
 #[test]
-fn p98_file_watch_os_stdout() {
+fn file_watch_os_stdout() {
     // Wave A W20 / ADR-364 / A-03: missing-path watch product exact (not contains soft).
     let out = run(r#"func main() {
     print(__syx_fmt_debug(__syx_file_watch("/tmp/p88-watch-os")))
@@ -23,7 +23,7 @@ fn p98_file_watch_os_stdout() {
 }
 
 #[test]
-fn p98_file_watch_os_import_module_stdout() {
+fn file_watch_os_import_module_stdout() {
     // Wave A W21 / ADR-365 / A-03: File.watch product exact (IO facade surface; host arg labels
     // required under embed — bare `import System` / full mod.sy host calls are not embed-resolved).
     let out = run(r#"

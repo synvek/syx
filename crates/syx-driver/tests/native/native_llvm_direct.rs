@@ -5,7 +5,7 @@ use syx_llvm::{append_native_runtime_shim, emit_llvm_ir, llvm_ir_uses_mir_main_e
 use syx_mir::{MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 
 #[test]
-fn p98_native_llvm_direct_sync_main_shim() {
+fn native_llvm_direct_sync_main_shim() {
     let mir = MirModule {
         functions: vec![MirFunction {
             name: "main".into(),
@@ -37,7 +37,7 @@ fn p98_native_llvm_direct_sync_main_shim() {
 }
 
 #[test]
-fn p98_native_llvm_direct_sort_by_vm() {
+fn native_llvm_direct_sort_by_vm() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {
@@ -52,7 +52,7 @@ fn p98_native_llvm_direct_sort_by_vm() {
 }
 
 #[test]
-fn p98_native_llvm_direct_c_stub_default_off() {
+fn native_llvm_direct_c_stub_default_off() {
     std::env::remove_var("SYX_NATIVE_C_STUB");
     assert!(std::env::var("SYX_NATIVE_C_STUB").is_err());
 }

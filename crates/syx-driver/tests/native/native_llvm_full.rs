@@ -7,7 +7,7 @@ use syx_driver::{compile_and_run_embedded, DriverOptions};
 mod native_aot;
 
 #[test]
-fn p98_native_llvm_full_sort_by_vm_stdout() {
+fn native_llvm_full_sort_by_vm_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let out = compile_and_run_embedded(
         r#"func main() {
@@ -23,7 +23,7 @@ fn p98_native_llvm_full_sort_by_vm_stdout() {
 }
 
 #[test]
-fn p98_native_llvm_full_sort_by_mir_stdout() {
+fn native_llvm_full_sort_by_mir_stdout() {
     syx_host_plugin::register_echo_plugin_in_process();
     let dir = std::env::temp_dir().join(format!("syx_p98_native_mir_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -45,7 +45,7 @@ fn p98_native_llvm_full_sort_by_mir_stdout() {
 }
 
 #[test]
-fn p98_native_llvm_full_strict_native_sort() {
+fn native_llvm_full_strict_native_sort() {
     let src = r#"func main() {
     let s = __syx_array_sort_by([3, 1, 2], { (a: Int, b: Int) -> Int in return a - b })
     print(s[0])
