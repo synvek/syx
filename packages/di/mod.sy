@@ -1,4 +1,4 @@
-/// Phase 127 / Service DI v8 surface; Phase 128 adds `@Lazy` + cycle-break proxies (v9).
+/// Ladder 127 / Service DI v8 surface; Ladder 128 adds `@Lazy` + cycle-break proxies (v9).
 /// Prefer `import DI`. Dynamic resolve uses `SyxHost.service_resolve_dynamic`.
 
 public class Di {

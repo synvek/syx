@@ -164,7 +164,7 @@ Counter()
 print(Counter.totalInstances)                // 2
 ```
 
-> **Status:** `static var` is **Implemented** (Phase 134+); `willSet`/`didSet` on a `static var` is **Phase 138 GA** (class only; see [Chapter 11](11-properties.md)).
+> **Status:** `static var` is **Implemented**; `willSet`/`didSet` on a `static var` is **GA** (class only; see [Chapter 11](11-properties.md)).
 
 ## Methods and Actor Isolation
 

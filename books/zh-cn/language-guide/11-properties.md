@@ -1,6 +1,6 @@
 # 属性
 
-**实现状态：** **部分 GA**（Phase 138 Class Properties v6 MVP）
+**实现状态：** **部分 GA**（Class Properties v6 MVP）
 
 属性是与类型或实例关联的存储值。
 
@@ -33,8 +33,8 @@ class Config {
 }
 ```
 
-**部分 GA** — Phase 134 起 class 内 `static var` / `static let` MVP（类型级存储槽）。
-**Phase 138 GA** — class `static var` 上的 `willSet` / `didSet` MVP（`lang-props-v6:static-observers-mvp`；`oldValue` / `newValue` 绑定；**非** struct / 全局观察器全集）。
+**部分 GA** — class 内 `static var` / `static let` MVP（类型级存储槽）。
+**GA** — class `static var` 上的 `willSet` / `didSet` MVP（`lang-props-v6:static-observers-mvp`；`oldValue` / `newValue` 绑定；**非** struct / 全局观察器全集）。
 
 ```syx
 class Counter {
@@ -73,29 +73,29 @@ extension Box {
 
 | 能力 | 状态 |
 |------|------|
-| class `var x: T { get { … } }` get-only | **Phase 134 GA** |
-| class `var x: T { get set }`（`newValue`） | **Phase 135 GA** |
-| 子类 `override var` computed（多态读/写） | **Phase 135 GA** |
-| extension `var x: T { get }` / `{ get set }` | **Phase 136 GA**（`lang-props-v4:extension-computed-mvp`） |
-| `@Published` on class stored `var` | **Phase 137 GA**（`lang-props-v5:published-mvp`；赋值前 `willSet` 窄通知 `print("published:<name>")`；非完整 Combine） |
-| class `static var` + `willSet` / `didSet` | **Phase 138 GA**（`lang-props-v6:static-observers-mvp`） |
+| class `var x: T { get { … } }` get-only | **GA** |
+| class `var x: T { get set }`（`newValue`） | **GA** |
+| 子类 `override var` computed（多态读/写） | **GA** |
+| extension `var x: T { get }` / `{ get set }` | **GA**（`lang-props-v4:extension-computed-mvp`） |
+| `@Published` on class stored `var` | **GA**（`lang-props-v5:published-mvp`；赋值前 `willSet` 窄通知 `print("published:<name>")`；非完整 Combine） |
+| class `static var` + `willSet` / `didSet` | **GA**（`lang-props-v6:static-observers-mvp`） |
 | lazy thread-safety / struct `@Published` / 全局观察器全集 | **139+** |
 
 指纹：`lang-props-v6:docs-honesty` — 完整 Swift 属性模型 → **139+**。
 
 ## 属性观察器
 
-`willSet` / `didSet`：**部分 GA**（Phase 65 起存储属性直接赋值可触发；Phase 134 加深）：
+`willSet` / `didSet`：**部分 GA**（存储属性直接赋值可触发；后续加深）：
 
 | 能力 | 状态 |
 |------|------|
 | 存储属性 `willSet` / `didSet` | **部分 GA** |
 | `oldValue` / `newValue` 绑定 | **GA** |
-| **继承**：子类实例写父类字段触发父类观察器 | **Phase 134 GA** |
-| **`init` 内抑制**：`self.field = …` 不触发观察器 | **Phase 134 GA**（对齐 Swift） |
-| class **`static var`** `willSet` / `didSet` | **Phase 138 GA** |
+| **继承**：子类实例写父类字段触发父类观察器 | **GA** |
+| **`init` 内抑制**：`self.field = …` 不触发观察器 | **GA**（对齐 Swift） |
+| class **`static var`** `willSet` / `didSet` | **GA** |
 | 计算属性观察器 | **拒绝**（S056） |
-| `@Published`、全局观察器运行时 | **部分 GA**（`@Published` → Phase 137；全局观察器全集 → **139+**） |
+| `@Published`、全局观察器运行时 | **部分 GA**（`@Published` MVP；全局观察器全集 → **139+**） |
 
 ```syx
 class Animal {
@@ -128,7 +128,7 @@ class Derived: Base {
 
 ## 惰性属性
 
-`lazy var`：**Phase 134 GA**（class only；首次读触发初始化；**非**线程安全 MVP → **139+** 完整语义）。
+`lazy var`：**GA**（class only；首次读触发初始化；**非**线程安全 MVP → **139+** 完整语义）。
 
 ```syx
 class Box {
@@ -143,8 +143,8 @@ class Box {
 |-------|-----|
 | 计算属性 + 观察器全集 | 存储为主；computed get/set + override + extension computed + static observers MVP GA |
 | `lazy var` 线程安全 | MVP 非线程安全 |
-| `@Published` 等 | **Phase 137 MVP**（class stored；完整 Combine → **139+**） |
-| static observers | **Phase 138 MVP**（class `static var` only；完整 Swift static/lazy/global → **139+**） |
+| `@Published` 等 | **MVP**（class stored；完整 Combine → **139+**） |
+| static observers | **MVP**（class `static var` only；完整 Swift static/lazy/global → **139+**） |
 | struct 属性语法统一 / wrapper+observer 排序全集 | **139+** |
 
 ---

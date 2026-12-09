@@ -1,77 +1,77 @@
 //! SYX semantic feature / env / routing / prover gate face.
 //! Extracted in S2-I238 (zero behavior change; includes scaffold + prover I/O).
 
-/// Phase 22 CY2: `@MainActor` cross-module default isolation + S020 hardening (always-on; opt-out via `SYX_GLOBAL_ACTOR_V4=0`).
+/// Ladder 22 CY2: `@MainActor` cross-module default isolation + S020 hardening (always-on; opt-out via `SYX_GLOBAL_ACTOR_V4=0`).
 pub fn global_actor_v4_cross_module_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V4")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(true)
 }
 
-/// Phase 23 DD2: `@unchecked Sendable` boundary + default actor isolation extension (opt-out via `SYX_GLOBAL_ACTOR_V5=0`).
+/// Ladder 23 DD2: `@unchecked Sendable` boundary + default actor isolation extension (opt-out via `SYX_GLOBAL_ACTOR_V5=0`).
 pub fn global_actor_v5_sendable_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V5")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(global_actor_v4_cross_module_enabled())
 }
 
-/// Phase 24 DJ2: cross-`await` reborrow diagnostic hardening (`SYX_BORROW_REGIONS_V6=1` default on).
+/// Ladder 24 DJ2: cross-`await` reborrow diagnostic hardening (`SYX_BORROW_REGIONS_V6=1` default on).
 pub fn borrow_regions_v6_enabled() -> bool {
     std::env::var("SYX_BORROW_REGIONS_V6")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(true)
 }
 
-/// Phase 25 DO1: nested async/closure reborrow hardening (no `sending`; deferred Phase 26).
+/// Ladder 25 DO1: nested async/closure reborrow hardening (no `sending`; deferred Ladder 26).
 pub fn borrow_regions_v7_enabled() -> bool {
     std::env::var("SYX_BORROW_REGIONS_V7")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(borrow_regions_v6_enabled())
 }
 
-/// Phase 26 DS1: GlobalActor v6 `sending` parameter hardening + default isolation extension.
+/// Ladder 26 DS1: GlobalActor v6 `sending` parameter hardening + default isolation extension.
 pub fn global_actor_v6_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V6")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(global_actor_v5_sendable_enabled())
 }
 
-/// Phase 26 DT1: `sending` boundary checks across GlobalActor / async (requires v7 + v6).
+/// Ladder 26 DT1: `sending` boundary checks across GlobalActor / async (requires v7 + v6).
 pub fn borrow_regions_v7_sending_enabled() -> bool {
     std::env::var("SYX_BORROW_REGIONS_V7_SENDING")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(global_actor_v6_sending_enabled() && borrow_regions_v7_enabled())
 }
 
-/// Phase 27 DY1: non-lexical `'a` region subset at async/Actor boundaries (requires v7 sending).
+/// Ladder 27 DY1: non-lexical `'a` region subset at async/Actor boundaries (requires v7 sending).
 pub fn borrow_regions_v8_enabled() -> bool {
     std::env::var("SYX_BORROW_REGIONS_V8")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(borrow_regions_v7_sending_enabled())
 }
 
-/// Phase 28 ED1: borrow v8 SE-0461 full production subset at async/Actor boundaries.
+/// Ladder 28 ED1: borrow v8 SE-0461 full production subset at async/Actor boundaries.
 pub fn borrow_regions_v8_full_enabled() -> bool {
     std::env::var("SYX_BORROW_REGIONS_V8_FULL")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(borrow_regions_v8_enabled())
 }
 
-/// Phase 29 EI1: borrow SE-0461 100% on production-relevant paths.
+/// Ladder 29 EI1: borrow SE-0461 100% on production-relevant paths.
 pub fn borrow_regions_se0461_complete_enabled() -> bool {
     std::env::var("SYX_BORROW_SE0461_COMPLETE")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(true)
 }
 
-/// Phase 27 DX4: GlobalActor v7 cross-module sending diagnostics + default isolation table.
+/// Ladder 27 DX4: GlobalActor v7 cross-module sending diagnostics + default isolation table.
 pub fn global_actor_v7_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V7")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(global_actor_v6_sending_enabled())
 }
 
-/// Phase 28 EC4: GlobalActor v8 multi-endpoint routing + single-region load balance scaffold.
+/// Ladder 28 EC4: GlobalActor v8 multi-endpoint routing + single-region load balance scaffold.
 pub fn global_actor_v8_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V8")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -82,7 +82,7 @@ pub fn global_actor_v8_endpoints() -> &'static [&'static str] {
     &["127.0.0.1:9443", "127.0.0.1:9444", "127.0.0.1:9445"]
 }
 
-/// Phase 29 EH4: GlobalActor v9 cross-region multi-active routing + load balance scaffold.
+/// Ladder 29 EH4: GlobalActor v9 cross-region multi-active routing + load balance scaffold.
 pub fn global_actor_v9_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V9")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -103,7 +103,7 @@ pub fn global_actor_v9_route_endpoint(region: &str, index: usize) -> Option<&'st
         .and_then(|(_, eps)| eps.get(index).copied())
 }
 
-/// Phase 30 EM4: GlobalActor v10 global multi-active LB + endpoint health probe scaffold.
+/// Ladder 30 EM4: GlobalActor v10 global multi-active LB + endpoint health probe scaffold.
 pub fn global_actor_v10_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V10")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -134,7 +134,7 @@ pub fn global_actor_v10_route_endpoint(region: &str, index: usize) -> Option<&'s
         .and_then(|(_, eps)| eps.get(index).copied())
 }
 
-/// Phase 31 ER4: GlobalActor v11 weighted LB + endpoint auto failover.
+/// Ladder 31 ER4: GlobalActor v11 weighted LB + endpoint auto failover.
 pub fn global_actor_v11_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V11")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -173,7 +173,7 @@ pub fn global_actor_v11_failover_endpoint(
     global_actor_v11_weighted_route(region, failed_index.saturating_add(1))
 }
 
-/// Phase 32 EW4: GlobalActor v12 dynamic weighted LB + cross-region health probe prod.
+/// Ladder 32 EW4: GlobalActor v12 dynamic weighted LB + cross-region health probe prod.
 pub fn global_actor_v12_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V12")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -213,7 +213,7 @@ pub fn global_actor_v12_drain_endpoint(region: &str, failed_index: usize) -> Opt
     global_actor_v12_route_endpoint(region, failed_index.saturating_add(1), 100)
 }
 
-/// Phase 33 FB4: GlobalActor v13 cross-org federation LB + live endpoint drain prod.
+/// Ladder 33 FB4: GlobalActor v13 cross-org federation LB + live endpoint drain prod.
 pub fn global_actor_v13_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V13")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -261,7 +261,7 @@ pub fn global_actor_v13_drain_endpoint(
     global_actor_v12_drain_endpoint(region, failed_index)
 }
 
-/// Phase 31 ES1: borrow formal verification scaffold — region graph proof smoke.
+/// Ladder 31 ES1: borrow formal verification scaffold — region graph proof smoke.
 pub fn borrow_regions_formal_verify_enabled() -> bool {
     std::env::var("SYX_BORROW_FORMAL_VERIFY")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -275,7 +275,7 @@ pub fn borrow_regions_formal_proof_smoke(region_count: i32) -> bool {
     region_count >= 0 && region_count <= 256
 }
 
-/// Phase 32 EX1: borrow machine proof harness — region graph proof obligation export + replay smoke.
+/// Ladder 32 EX1: borrow machine proof harness — region graph proof obligation export + replay smoke.
 pub fn borrow_regions_machine_proof_enabled() -> bool {
     std::env::var("SYX_BORROW_MACHINE_PROOF")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -298,7 +298,7 @@ pub fn borrow_regions_machine_proof_replay(obligations: &[String]) -> bool {
             .all(|o| o.starts_with("obligation:region:"))
 }
 
-/// Phase 77: export borrow proof obligations as JSON for CI replay.
+/// Ladder 77: export borrow proof obligations as JSON for CI replay.
 pub fn borrow_regions_export_proof_obligations_json(region_count: i32) -> String {
     let obligations = borrow_regions_export_proof_obligations(region_count);
     format!(
@@ -308,7 +308,7 @@ pub fn borrow_regions_export_proof_obligations_json(region_count: i32) -> String
     )
 }
 
-/// Phase 78: export real borrow graph obligations for external proof CI.
+/// Ladder 78: export real borrow graph obligations for external proof CI.
 pub fn borrow_regions_export_graph_obligations(region_ids: &[&str]) -> Vec<String> {
     if !borrow_regions_machine_proof_enabled() {
         return Vec::new();
@@ -319,7 +319,7 @@ pub fn borrow_regions_export_graph_obligations(region_ids: &[&str]) -> Vec<Strin
         .collect()
 }
 
-/// Phase 78: export Coq/Lean obligation files (content only, no prover).
+/// Ladder 78: export Coq/Lean obligation files (content only, no prover).
 pub fn borrow_regions_export_external_proof_files(region_ids: &[&str]) -> Vec<(String, String)> {
     borrow_regions_export_graph_obligations(region_ids)
         .into_iter()
@@ -339,22 +339,22 @@ pub fn borrow_regions_export_external_proof_files(region_ids: &[&str]) -> Vec<(S
         .collect()
 }
 
-/// Phase 85: `reflect(T.self)` compile-time surface → TypeMetadata via syx_meta.
+/// Ladder 85: `reflect(T.self)` compile-time surface → TypeMetadata via syx_meta.
 pub fn reflect_type_lower(type_name: &str) -> Option<syx_meta::TypeMetadata> {
     syx_meta::reflect_type(type_name)
 }
 
-/// Phase 80: docker Coq/Lean nightly replay hook (file hash smoke).
+/// Ladder 80: docker Coq/Lean nightly replay hook (file hash smoke).
 pub fn borrow_prover_docker_replay(files: &[(String, String)]) -> bool {
     borrow_prover_docker_binary(files)
 }
 
-/// Phase 81: docker Coq/Lean binary hard replay (mandatory `.v`/`.lean` execution smoke).
+/// Ladder 81: docker Coq/Lean binary hard replay (mandatory `.v`/`.lean` execution smoke).
 pub fn borrow_prover_docker_binary(files: &[(String, String)]) -> bool {
     borrow_prover_docker_exec(files)
 }
 
-/// Phase 82: docker Coq/Lean binary exec replay (subprocess when available).
+/// Ladder 82: docker Coq/Lean binary exec replay (subprocess when available).
 pub fn borrow_prover_docker_exec(files: &[(String, String)]) -> bool {
     if !borrow_regions_coq_lean_export_enabled() || files.is_empty() {
         return false;
@@ -427,7 +427,7 @@ fn lean_subprocess_smoke(name: &str, body: &str) -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 82: docker prover exec available (coq/lean in PATH or SYX_BORROW_DOCKER_EXEC=1).
+/// Ladder 82: docker prover exec available (coq/lean in PATH or SYX_BORROW_DOCKER_EXEC=1).
 pub fn docker_prover_exec_available() -> bool {
     std::env::var("SYX_BORROW_DOCKER_EXEC")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -445,17 +445,17 @@ pub fn docker_prover_exec_available() -> bool {
         })
 }
 
-/// Phase 81: Coq binary replay gate (`.v` extension + non-empty body).
+/// Ladder 81: Coq binary replay gate (`.v` extension + non-empty body).
 pub fn coq_binary_replay(name: &str) -> bool {
     name.ends_with(".v")
 }
 
-/// Phase 81: Lean binary replay gate (`.lean` extension + non-empty body).
+/// Ladder 81: Lean binary replay gate (`.lean` extension + non-empty body).
 pub fn lean_binary_replay(name: &str) -> bool {
     name.ends_with(".lean")
 }
 
-/// Phase 84: replay external proof obligations (hash prefix + non-empty body).
+/// Ladder 84: replay external proof obligations (hash prefix + non-empty body).
 pub fn borrow_regions_replay_external(obligations: &[String]) -> bool {
     borrow_regions_machine_proof_enabled()
         && obligations.iter().all(|o| {
@@ -463,7 +463,7 @@ pub fn borrow_regions_replay_external(obligations: &[String]) -> bool {
         })
 }
 
-/// Phase 33 FC1: borrow Coq/Lean external proof scaffold — obligation export + replay smoke.
+/// Ladder 33 FC1: borrow Coq/Lean external proof scaffold — obligation export + replay smoke.
 pub fn borrow_regions_coq_lean_export_enabled() -> bool {
     std::env::var("SYX_BORROW_COQ_LEAN")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -515,7 +515,7 @@ pub fn global_actor_v13_org_failover_endpoint(org: &str, region: &str) -> Option
     global_actor_v13_drain_endpoint(region, org, 0)
 }
 
-/// Phase 34 FG4: GlobalActor v14 multi-active CDN routing + cross-region health probe prod.
+/// Ladder 34 FG4: GlobalActor v14 multi-active CDN routing + cross-region health probe prod.
 pub fn global_actor_v14_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V14")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -567,7 +567,7 @@ pub fn global_actor_v14_cdn_failover_endpoint(region: &str, org: &str) -> Option
     global_actor_v14_drain_endpoint(region, org, 0)
 }
 
-/// Phase 34 FH1: borrow Coq/Lean machine-checked proof prod (obligation replay + external tool hook).
+/// Ladder 34 FH1: borrow Coq/Lean machine-checked proof prod (obligation replay + external tool hook).
 pub fn borrow_regions_coq_lean_proof_prod_enabled() -> bool {
     std::env::var("SYX_BORROW_COQ_LEAN_PROOF_PROD")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -606,7 +606,7 @@ pub fn global_actor_v14_cdn_route_endpoint(
     global_actor_v14_route_endpoint(region, org, index, load_pct)
 }
 
-/// Phase 35 FL4: GlobalActor v15 CRDT-aware CDN routing + cross-region health probe prod default.
+/// Ladder 35 FL4: GlobalActor v15 CRDT-aware CDN routing + cross-region health probe prod default.
 pub fn global_actor_v15_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V15")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -665,7 +665,7 @@ pub fn global_actor_v15_cdn_failover_endpoint(region: &str, org: &str) -> Option
     global_actor_v15_crdt_failover_endpoint(region, org)
 }
 
-/// Phase 36 FQ4: GlobalActor v16 — Registry Phase 17 endpoint + health probe prod default on.
+/// Ladder 36 FQ4: GlobalActor v16 — Registry Ladder 17 endpoint + health probe prod default on.
 pub fn global_actor_v16_sending_enabled() -> bool {
     std::env::var("SYX_GLOBAL_ACTOR_V16")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -705,7 +705,7 @@ pub fn global_actor_v16_jit_invalidate_endpoint(region: &str, org: &str) -> Opti
     ))
 }
 
-/// Phase 35 FM3: borrow Coq/Lean CI gate — obligation export → verify → replay subprocess hook.
+/// Ladder 35 FM3: borrow Coq/Lean CI gate — obligation export → verify → replay subprocess hook.
 pub fn borrow_regions_coq_lean_ci_gate_enabled() -> bool {
     std::env::var("SYX_BORROW_CI_GATE")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -731,49 +731,49 @@ pub fn borrow_regions_coq_lean_ci_gate_run(paths: &[String]) -> bool {
     true
 }
 
-/// Phase 36 FR3: borrow subprocess CI default on (`SYX_BORROW_CI_GATE_SUBPROCESS=0` opt-out).
+/// Ladder 36 FR3: borrow subprocess CI default on (`SYX_BORROW_CI_GATE_SUBPROCESS=0` opt-out).
 pub fn borrow_regions_coq_lean_ci_subprocess_default_on() -> bool {
     std::env::var("SYX_BORROW_CI_GATE_SUBPROCESS")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(borrow_regions_coq_lean_ci_gate_enabled())
 }
 
-/// Phase 36 FR1: typealias parser GA (`SYX_TYPEALIAS_PARSER=0` opt-out).
+/// Ladder 36 FR1: typealias parser GA (`SYX_TYPEALIAS_PARSER=0` opt-out).
 pub fn typealias_parser_enabled() -> bool {
     std::env::var("SYX_TYPEALIAS_PARSER")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(typealias_prod_enabled())
 }
 
-/// Phase 34 FH3: typealias MVP surface gate (`SYX_TYPEALIAS_MVP=1` opt-in).
+/// Ladder 34 FH3: typealias MVP surface gate (`SYX_TYPEALIAS_MVP=1` opt-in).
 pub fn typealias_mvp_enabled() -> bool {
     std::env::var("SYX_TYPEALIAS_MVP")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(typealias_prod_enabled())
 }
 
-/// Phase 35 FM1: typealias prod default on (`SYX_TYPEALIAS=0` opt-out).
+/// Ladder 35 FM1: typealias prod default on (`SYX_TYPEALIAS=0` opt-out).
 pub fn typealias_prod_enabled() -> bool {
     std::env::var("SYX_TYPEALIAS")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(true)
 }
 
-/// Phase 35 FM2: property wrapper MVP (`SYX_PROPERTY_WRAPPER=1` opt-in).
+/// Ladder 35 FM2: property wrapper MVP (`SYX_PROPERTY_WRAPPER=1` opt-in).
 pub fn property_wrapper_mvp_enabled() -> bool {
     std::env::var("SYX_PROPERTY_WRAPPER")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(property_wrapper_parser_enabled())
 }
 
-/// Phase 40: property wrapper parser GA (`SYX_PROPERTY_WRAPPER_PARSER=0` opt-out).
+/// Ladder 40: property wrapper parser GA (`SYX_PROPERTY_WRAPPER_PARSER=0` opt-out).
 pub fn property_wrapper_parser_enabled() -> bool {
     std::env::var("SYX_PROPERTY_WRAPPER_PARSER")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(syx_config::property_wrapper_enabled())
 }
 
-/// Phase 30 EN1: borrow language-complete (beyond SE-0461 production subset).
+/// Ladder 30 EN1: borrow language-complete (beyond SE-0461 production subset).
 pub fn borrow_regions_language_complete_enabled() -> bool {
     std::env::var("SYX_BORROW_LANGUAGE_COMPLETE")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))

@@ -489,7 +489,7 @@ Invoked before semantic analysis via `apply_meta_passes`:
 
 - `compile_time_eval` — compile-time eval stub
 - `type_level_contains` — type-level constraint stub
-- `service_wiring` — Phase 125 Service DI v6: base/protocol polymorphic inject + field `@Qualifier` + `@Primary` + **narrow `@Around` MVP** (`@Service`/`@Component` instance methods, not AspectJ); M14 `Di.withRequest` / Qualifier/Primary/Profile inheritance
+- `service_wiring` — Ladder 125 Service DI v6: base/protocol polymorphic inject + field `@Qualifier` + `@Primary` + **narrow `@Around` MVP** (`@Service`/`@Component` instance methods, not AspectJ); M14 `Di.withRequest` / Qualifier/Primary/Profile inheritance
 
 ### 9.2 Async pass (`syx-async`)
 

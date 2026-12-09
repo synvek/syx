@@ -125,7 +125,7 @@ for j in 1...5 { print(j) }    // Closed [1, 5] (integer literal endpoints)
 | Form | Meaning | Status |
 |------|------|------|
 | `a..<b` | Half-open `[a, b)` | **Implemented** |
-| `a...b` | Closed `[a, b]` (**integer literal endpoints**) | **MVP GA** (Phase 139) |
+| `a...b` | Closed `[a, b]` (**integer literal endpoints**) | **MVP GA** |
 | `a..<` | Unbounded on the right | **Not implemented** |
 | `..<b` | Unbounded on the left | **Not implemented** |
 

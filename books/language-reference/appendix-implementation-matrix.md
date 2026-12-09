@@ -8,7 +8,7 @@ That table lists the **Implemented** / **Partially implemented** / **Planned** /
 
 Update policy: `shared/implementation-status.md` is revised with the current Phase; the appendices of both books keep only a link, to avoid duplicated maintenance.
 
-> **Key changes in the current Phase 139:**
+> **Key changes in the current Ladder 139:**
 > - Language surface: multiline / tuple / nested path / closed range / Character / call labels
 > - SIMD16 i8x16 all_true/any_true (guest-v22) plus the existing guest surface
 > - SynUI deferred; Farm/Dist freeze v19

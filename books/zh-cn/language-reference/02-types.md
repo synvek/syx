@@ -1,6 +1,6 @@
 # 类型
 
-**实现状态：** 核心类型 **已实现**；`Int128` / `UInt128` Phase 38；`SIMD2/4/8/16<T>` Phase 38+；`Result<T, E>` 泛型代数 **Phase 21–23**；`BigInt` **Phase 46 MVP**；`some` / `any` Phase 11–12；引用 `&T` / `&mut T` **部分实现**（SE-0461 默认 on Phase 72）
+**实现状态：** 核心类型 **已实现**；`Int128` / `UInt128` Ladder 38；`SIMD2/4/8/16<T>` Ladder 38+；`Result<T, E>` 泛型代数 **Ladder 21–23**；`BigInt` **Ladder 46 MVP**；`some` / `any` Ladder 11–12；引用 `&T` / `&mut T` **部分实现**（SE-0461 默认 on Ladder 72）
 
 SYX 类型在源码中以 **类型表达式（TypeExpr）** 书写，语义层映射为 **TypeId**。
 
@@ -51,11 +51,11 @@ metatype        ::= 'Self' | 'SelfType' | 'Type'
 | `Int16` | 16 位有符号 | -32 768 … 32 767 | **已实现** |
 | `Int32` | 32 位有符号 | -2³¹ … 2³¹-1 | **已实现** |
 | `Int64` | 64 位有符号 | -2⁶³ … 2⁶³-1 | **已实现** |
-| `Int128` | 128 位有符号 | -2¹²⁷ … 2¹²⁷-1 | **Phase 38 GA** |
+| `Int128` | 128 位有符号 | -2¹²⁷ … 2¹²⁷-1 | **Ladder 38 GA** |
 | **`Int`** | 平台字长 | 64 位 host → `Int64`；32 位 → `Int32` | **已实现** |
 | `UInt8` | 8 位无符号 | 0 … 255 | **已实现** |
 | `UInt16` / `UInt32` / `UInt64` | 固定宽度无符号 | | **已实现** |
-| `UInt128` | 128 位无符号 | 0 … 2¹²⁸-1 | **Phase 38 GA** |
+| `UInt128` | 128 位无符号 | 0 … 2¹²⁸-1 | **Ladder 38 GA** |
 | **`UInt`** | 平台字长无符号 | 64 位 host → `UInt64` | **已实现** |
 | `Float32` / `Float` | 32 位 IEEE 754 | ~1.4e-45 … ~3.4e38 | **已实现** |
 | `Float64` / `Double` | 64 位 IEEE 754 | ~4.9e-324 … ~1.8e308 | **已实现** |
@@ -67,7 +67,7 @@ metatype        ::= 'Self' | 'SelfType' | 'Type'
 | 类型 | 说明 | 字面量 |
 |------|------|--------|
 | `Bool` | 布尔 | `true` / `false` |
-| `String` | UTF-8 字符串；字素簇语义（Phase 84） | `"…"` |
+| `String` | UTF-8 字符串；字素簇语义（Ladder 84） | `"…"` |
 | `Void` | 无值返回 | — |
 | `Character` | 单标量 `String` 类型名 | 单 `Character` 字面量 = `String` |
 | `Any` | 任意类型 | — |
@@ -81,7 +81,7 @@ metatype        ::= 'Self' | 'SelfType' | 'Type'
 | `[K: V]` / `Dictionary<K, V>` | `["a": 1]` | 静态键值类型，键须 `Hashable` |
 | `Object` | `{ "k": "v" }` | 动态键值对象 |
 
-> **强类型 Phase 60：** 裸 `Array` 已删除；必须 `Array<T>`。`Array<UInt8>` 是二进制流。
+> **强类型 Ladder 60：** 裸 `Array` 已删除；必须 `Array<T>`。`Array<UInt8>` 是二进制流。
 
 ## 可选类型
 
@@ -112,7 +112,7 @@ Result<T, E> ::= ok(T) | err(E)
 - `throws` 函数与 `try` / `?` 链关联
 - `Result<T, E>` 是 final class，提供 `static ok` / `static err` / `isOk` 等
 
-**实现状态：** **Phase 21–23 builtin wire**（GA）；Phase 46+ 提供类方法；详见 [语言指南：枚举](../language-guide/09-enumerations.md)。
+**实现状态：** **Ladder 21–23 builtin wire**（GA）；Ladder 46+ 提供类方法；详见 [语言指南：枚举](../language-guide/09-enumerations.md)。
 
 ## BigInt
 
@@ -120,7 +120,7 @@ Result<T, E> ::= ok(T) | err(E)
 BigInt ::= <arbitrary precision integer>
 ```
 
-- **Phase 46 MVP**（`__syx_bigint_*` + Core）
+- **Ladder 46 MVP**（`__syx_bigint_*` + Core）
 - `BigInt.fromString(s)` / `b.toString()` / `BigInt.add(a, b)`
 
 ## 引用类型
@@ -138,7 +138,7 @@ BigInt ::= <arbitrary precision integer>
 | 状态 | 说明 |
 |------|------|
 | 借用检查 | **已实现**（borrow regions v8） |
-| SE-0461 | **默认 on**（Phase 72） |
+| SE-0461 | **默认 on**（Ladder 72） |
 | 生命周期 | **部分实现**（S017） |
 | 跨 `await` 借用 | **部分实现** |
 
@@ -185,7 +185,7 @@ SIMD2<T> | SIMD4<T> | SIMD8<T> | SIMD16<T>
 | `SIMD2<T>` | **已实现** | 通用 |
 | `SIMD4<T>` | **已实现** | SSE / NEON |
 | `SIMD8<T>` | **已实现** | AVX2 |
-| `SIMD16<T>` | **Phase 38+ partial GA** | AVX-512 / WASM SIMD128 |
+| `SIMD16<T>` | **Ladder 38+ partial GA** | AVX-512 / WASM SIMD128 |
 
 元素 `T` 必须是固定宽度数值（`Int8/16/32/64` / `UInt8/16/32/64` / `Float32/64`）。
 
@@ -201,8 +201,8 @@ user-type ::= struct | class | data class | enum | actor | protocol
 |------|--------|------|
 | `struct` | 值/字段聚合 MVP | **已实现** |
 | `class` | 引用对象（ARC） | **已实现** |
-| `data class` | 数据载体 + 证明宏 | **Phase 50–52** |
-| `final class` | 禁止子类化 | **Phase 60 GA** |
+| `data class` | 数据载体 + 证明宏 | **Ladder 50–52** |
+| `final class` | 禁止子类化 | **Ladder 60 GA** |
 | `enum` | 枚举与关联值（ADT） | **已实现** |
 | `actor` | 隔离并发对象 | **已实现** |
 | `protocol` | 协议类型（witness） | **已实现** |
@@ -280,7 +280,7 @@ typealias Handler = (Int) -> String
 
 - `typealias` **不创建**新类型（仅同义词）
 - 不支持 `where` 子句
-- **Phase 40 GA**
+- **Ladder 40 GA**
 
 ## 内部类型（prelude）
 
@@ -297,10 +297,10 @@ typealias Handler = (Int) -> String
 | `Object` | 动态对象 |
 | `String` / `Bool` / `Int` / `Double` | 基础类型 |
 | `Int8` … `Int64` / `UInt8` … `UInt64` | 固定宽度 |
-| `Int128` / `UInt128` | 128 位（Phase 38） |
+| `Int128` / `UInt128` | 128 位（Ladder 38） |
 | `Float32` / `Float64` | 浮点 |
 | `SIMD2/4/8/16<T>` | SIMD |
-| `BigInt` | 任意精度（Phase 46） |
+| `BigInt` | 任意精度（Ladder 46） |
 | `Character` | 单标量 |
 | `Void` | 无值 |
 | `Any` / `AnyObject` | 任意类型 |

@@ -1,6 +1,6 @@
 # Memory Management and Garbage Collection
 
-**Implementation status:** **ARC** for class (Phase 73 · class `ObjectRef` retain/release · VM + WASM tier-2D + Native LLVM direct emit); **ManagedHeap v4 generational tracing GC** unified across VM / WASM / Native (Phase 75); Inkwell LLVM default on (Phase 77); `syx-rt` direct emit tier-3 (Phase 77); Borrow checking (Phase 74 · SE-0461 + async/actor subset)
+**Implementation status:** **ARC** for class (class `ObjectRef` retain/release · VM + WASM tier-2D + Native LLVM direct emit); **ManagedHeap v4 generational tracing GC** unified across VM / WASM / Native; Inkwell LLVM default on; `syx-rt` direct emit tier-3; Borrow checking (SE-0461 + async/actor subset)
 
 The SYX memory model is a dual track of **ARC + ManagedHeap generational tracing GC**: classes go through ARC reference counting (semantics similar to Swift, but managed underneath by the host bridge layer), while the remaining heap objects (Array / String / Dictionary / closures, …) go through a **unified generational tracing GC**. This chapter explains the memory cooperation of the three back ends (VM / WASM / Native), the relationship between `gc` and `deinit`, borrow checking, and lifetime annotations.
 
@@ -9,10 +9,10 @@ The SYX memory model is a dual track of **ARC + ManagedHeap generational tracing
 | Back end | class references | Heap objects (Array/String/Dict/closures) | Reclamation model |
 |------|------------|-----------------------------------|----------|
 | **VM** | ARC (class `ObjectRef` retain/release) | ManagedHeap v4 generational GC | Strong refcount zero → `deinit`; heap objects → GC |
-| **WASM** | ARC (tier-2D) | ManagedHeap v4 generational GC (**unified in Phase 75**) | Same as above |
+| **WASM** | ARC (tier-2D) | ManagedHeap v4 generational GC (**unified across backends**) | Same as above |
 | **Native (LLVM)** | ARC (tier-3 direct emit) | ManagedHeap v4 generational GC (unified barriers) | Same as above |
 
-> **Unified GC LTS (Phase 75):** the VM, WASM and Native back ends share ManagedHeap v4 compact + the unified HeapSlot Array/String implementation; mark-sweep + slide compact.
+> **Unified GC LTS:** the VM, WASM and Native back ends share ManagedHeap v4 compact + the unified HeapSlot Array/String implementation; mark-sweep + slide compact.
 
 ## ARC (class Reference Semantics)
 
@@ -38,9 +38,9 @@ func main() {
 
 | Feature | Status |
 |------|------|
-| class `ObjectRef` | **Implemented** (Phase 73) |
+| class `ObjectRef` | **Implemented** |
 | retain / release | **Implemented** |
-| ARC zeroing → deinit | **Implemented** (Phase 102/103 MVP) |
+| ARC zeroing → deinit | **Implemented** (MVP) |
 | Complete `weak var` | **Partially implemented** (lexically reserved; zeroing judgment still evolving) |
 | `unowned var` | **Partially implemented** |
 
@@ -50,15 +50,15 @@ Non-class heap objects (`Array<T>` / `String` / `Dictionary<K,V>` / closures) go
 
 | Mechanism | Status |
 |------|------|
-| Mark-sweep | **Implemented** (Phase 73) |
-| Generational young/old | **Implemented** (unified in Phase 75) |
+| Mark-sweep | **Implemented** |
+| Generational young/old | **Implemented** (unified across backends) |
 | Promotion | **Implemented** |
 | Remembered set / card table | **Implemented** (three-back-end linkage) |
-| Slide compact | **Implemented** (Phase 75 v4) |
-| Relocating GC | **Implemented** (Phase 37 ADR-037) |
+| Slide compact | **Implemented** (ManagedHeap v4) |
+| Relocating GC | **Implemented** |
 | Write barrier | **Implemented** (a cross-generation write triggers a remember update) |
 
-> **Three-back-end linkage:** ADR-045 (Phase 34) unified the GC barriers of VM / WASM / Native; MIR v23 LICM unified barrier placement across the three back ends.
+> **Three-back-end linkage:** unified GC barriers of VM / WASM / Native; MIR LICM unified barrier placement across the three back ends.
 
 ```syx
 func makeLargeArray() -> Array<Int> {
@@ -74,8 +74,8 @@ func makeLargeArray() -> Array<Int> {
 |------|------|
 | `SYX_UNIFIED_GC_LTS=1` | Enables Unified GC LTS (prod by default) |
 | `SYX_UNIFIED_GC_LTS_PROD=1` | Forces prod mode |
-| `SYX_WASI_GC_PHASE33=1` | Enables WASI generational GC (Phase 33) |
-| `SYX_VM_NATIVE_GC_PHASE33=1` | Enables VM/native generational GC (Phase 33) |
+| `SYX_WASI_GC_PHASE33=1` | Enables WASI generational GC |
+| `SYX_VM_NATIVE_GC_PHASE33=1` | Enables VM/native generational GC |
 | `SYX_GC_NURSERY=1048576` | Nursery size (bytes, default 1 MB) |
 
 ### When GC Triggers
@@ -164,13 +164,13 @@ Tests: `p15_lifetime_a_*.sy` · `p17_lifetime_await_*.sy`
 
 ## Native / LLVM Back End
 
-Since Phase 75, **Inkwell Prod GA** ([ADR-044](../../docs/adr/architecture-decisions.md)) has made the real inkwell crate IR builder the default native compilation path:
+In production, **Inkwell Prod GA** ([architecture decisions](../../docs/adr/architecture-decisions.md)) has made the real inkwell crate IR builder the default native compilation path:
 
 - Unified generational GC barriers emitted directly to native
 - ARC class retain/release goes through `__syx_object_*` direct emit
 - The `syx-rt` static library provides the host bridge layer
 
-**Phase 77 enhancements:**
+**Native LLVM path enhancements:**
 
 - `materialize_array` / `materialize_dict` go through HeapSlot
 - `rt_direct_exec` stack operations emitted directly
@@ -230,7 +230,7 @@ func main() {
 - [Chapter 16, Deinitialization](16-deinitialization.md) — deinit triggering
 - [Chapter 18, Concurrency](18-concurrency.md) — actor isolation / Sendable
 - [docs/10_BackendParity.md](../../docs/10_BackendParity.md) — VM / MIR / LLVM / WASM memory alignment
-- [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md) — ADR-045 (unified GC LTS) and others
+- [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md) — unified GC LTS and others
 
 ---
 

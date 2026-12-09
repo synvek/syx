@@ -1,6 +1,6 @@
 # 运算符 vs Core Host
 
-**实现状态：** Operator Intrinsic（语言面硬编码 + LLVM / VM 直发）**已实现**；数值 static Host（`__syx_i8_min` 等 per-type host + manifest `host_ops`）**已实现**（Phase 45）；集合 HOF Host（`__syx_array_map` 等）**已实现**（Phase 46）；`BigInt` MVP **已实现**（Phase 46）；`Result` 泛型代数（final class）**已实现**（Phase 46+）
+**实现状态：** Operator Intrinsic（语言面硬编码 + LLVM / VM 直发）**已实现**；数值 static Host（`__syx_i8_min` 等 per-type host + manifest `host_ops`）**已实现**；集合 HOF Host（`__syx_array_map` 等）**已实现**；`BigInt` MVP **已实现**；`Result` 泛型代数（final class）**已实现**
 
 SYX 将 **builtin 能力** 分为两层：用户语法在多数情况下不变，但**实现路径**不同。
 
@@ -55,7 +55,7 @@ func main() {
 | `??` | `NilCoalesce` | 空合并 |
 | `?.` | `OptionalChain` | 可选链 |
 
-> **三后端 parity：** 所有 Intrinsic 在 VM / unified MIR / WASM 三后端行为一致；Cranelift 已移除（Phase 77）。
+> **三后端 parity：** 所有 Intrinsic 在 VM / unified MIR / WASM 三后端行为一致；Cranelift 已移除。
 
 ## Host Explicit（Core + Host 函数）
 
@@ -80,7 +80,7 @@ func main() {
 }
 ```
 
-## 命名契约（ADR-066 / ADR-067）
+## 命名契约
 
 | 用户 API | Core / Host |
 |----------|------------|
@@ -124,13 +124,13 @@ func main() {
 
 > **manifest：** `lib/internal/manifest.json` 的 `host_ops` 字段列出所有 host 函数；编译器在 codegen 时查表直接链接。
 
-## Phase 44 → 46 演进
+## Core / Host 演进
 
-- **Phase 44：** builtin 类型迁入 Core（`packages/core/builtins/**`）
-- **Phase 45：** `min` / `max` / `abs` 从编译器硬编码改为 **Core extension + Host**（per-type host + `host_ops` 字段）
-- **Phase 46：** 协议 witness（`hash` / `description` / `debugDescription`）从编译器硬编码改为 Core extension；集合 HOF（`map` / `filter` / `reduce`）Host 化；`BigInt` MVP；`Result` 代数（final class）
+- **Core builtins：** builtin 类型迁入 Core（`packages/core/builtins/**`）
+- **数值 Host：** `min` / `max` / `abs` 从编译器硬编码改为 **Core extension + Host**（per-type host + `host_ops` 字段）
+- **Witness / HOF Host：** 协议 witness（`hash` / `description` / `debugDescription`）从编译器硬编码改为 Core extension；集合 HOF（`map` / `filter` / `reduce`）Host 化；`BigInt` MVP；`Result` 代数（final class）
 
-> **Phase 46 删除：** 编译器 `ToDescription` / bare `HasherCombine` fallback；builtin witness **仅** 走 Core extension → Host。
+> **删除：** 编译器 `ToDescription` / bare `HasherCombine` fallback；builtin witness **仅** 走 Core extension → Host。
 
 ## `__syx_*` vs 用户面
 
@@ -155,7 +155,7 @@ func main() {
 }
 ```
 
-> **Phase 46 状态：** `map` / `filter` / `reduce` 在 `Array` / `Set` / `Dictionary` 上全部 Host 化；三后端 parity。
+> **状态：** `map` / `filter` / `reduce` 在 `Array` / `Set` / `Dictionary` 上全部 Host 化；三后端 parity。
 
 ## BigInt MVP
 
@@ -174,7 +174,7 @@ extension BigInt {
 final class Result<T, E> { … }
 ~~~
 
-> **状态：** `Result<T, E>` 是 final class（**Phase 46 GA**），提供 `static ok` / `static err` / `isOk` 等基础 API；扩展（如 `map` / `flatMap`）见各应用。
+> **状态：** `Result<T, E>` 是 final class（**GA**），提供 `static ok` / `static err` / `isOk` 等基础 API；扩展（如 `map` / `flatMap`）见各应用。
 
 ## 与 Intrinsic 的对照
 
@@ -211,7 +211,7 @@ func main() {
 
 ## 进一步阅读
 
-- [docs/adr/architecture-decisions.md](../../../docs/adr/architecture-decisions.md) — ADR-066 / ADR-067
+- [docs/adr/architecture-decisions.md](../../../docs/adr/architecture-decisions.md) — Host 命名 / Core extension 决策
 - [plan/topics/hostfn-extension.md](../../../plan/topics/hostfn-extension.md) — 静态 Host 注册表
 - [第 33 章 运行时扩展](33-runtime-extensions.md) — 动态 Host 插件
 

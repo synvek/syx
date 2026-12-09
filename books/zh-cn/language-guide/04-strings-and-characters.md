@@ -1,6 +1,6 @@
 # 字符串和字符
 
-**实现状态：** **已实现**（UTF-8 存储、字素簇计数 Phase 84、for-in、`.count`、下标、split/trim/... 全部 stdlib 方法、正则字面量 Phase 50+）；`Character` **Phase 139 MVP GA** 为与 `String` 区分的标量类型（非完整 Unicode Character 属性库）
+**实现状态：** **已实现**（UTF-8 存储、字素簇计数、for-in、`.count`、下标、split/trim/... 全部 stdlib 方法、正则字面量）；`Character` **MVP GA** 为与 `String` 区分的标量类型（非完整 Unicode Character 属性库）
 
 字符串是 SYX 与 Swift 差异最显著的领域之一。本章会讲清「**字素簇 vs 标量**」、「**Character 类型**」、「**插值与转义**」、「**正则字面量**」四个关键点。
 
@@ -22,7 +22,7 @@ let tabbed = "col1\tcol2\tcol3"
 | 形式 | 语法 | 说明 |
 |------|------|------|
 | 单行 | `"…"` | 双引号包裹；支持转义与插值 |
-| 多行 | **MVP GA** | `"""`…`"""` 可含裸换行与 `\(expr)` 插值（Phase 139） |
+| 多行 | **MVP GA** | `"""`…`"""` 可含裸换行与 `\(expr)` 插值 |
 | 转义 | `\n` `\t` `\\` `\"` `\(expr)` | 同 Swift |
 | 插值 | `\(expr)` | 任意表达式（函数调用、算术、字段访问） |
 
@@ -34,7 +34,7 @@ let s2 = "count=\(count + 1)"        // 表达式
 let s3 = "items: \([1,2,3].count)"  // 任意表达式合法
 ```
 
-> **重要：** 单行字符串内不允许裸换行（**L001**）。多行 `"""` 字面量允许裸换行（Phase 139 MVP）。
+> **重要：** 单行字符串内不允许裸换行（**L001**）。多行 `"""` 字面量允许裸换行（MVP）。
 
 ## 转义序列
 
@@ -82,9 +82,9 @@ let zwnj = "\u{200C}"              // ZWNJ（零宽非连接符）
 | `trim()` | `String` | 去首尾 Unicode 空白 |
 | `lowercased()` | `String` | Unicode **simple case mapping**（Rust；**≠** `caseFolded`；**≠** locale） |
 | `uppercased()` | `String` | Unicode **simple case mapping**（Rust；**≠** `caseFolded`；**≠** locale） |
-| `normalizedNFC(text:)` | `String` | Unicode NFC（ADR-228） |
-| `normalizedNFD(text:)` | `String` | Unicode NFD（ADR-228） |
-| `caseFolded(text:)` | `String` | Unicode default/full case folding（如 `ß`→`ss`；ADR-228） |
+| `normalizedNFC(text:)` | `String` | Unicode NFC |
+| `normalizedNFD(text:)` | `String` | Unicode NFD |
+| `caseFolded(text:)` | `String` | Unicode default/full case folding（如 `ß`→`ss`） |
 | `hasPrefix(s)` | `Bool` | 前缀判断 |
 | `hasSuffix(s)` | `Bool` | 后缀判断 |
 | `substring(start, end)` | `String` | 标量子串 [start, end) |
@@ -102,7 +102,7 @@ for c in "abc" {
 }
 ```
 
-循环变量 `c` 的类型为 **`Character`**（Phase 139 起为独立标量类型；运行时非多字符 `String`）。
+循环变量 `c` 的类型为 **`Character`**（独立标量类型；运行时非多字符 `String`）。
 
 > **实现状态：** `for-in` **已实现**；循环变量为 `Character`（MVP GA；`fixtures/lang/character.sy`）。
 
@@ -111,13 +111,13 @@ for c in "abc" {
 | 层面 | SYX |
 |------|-----|
 | 存储 | UTF-8 字节数组（Rust `String` 后端） |
-| `.count` / `substring` / `for-in` | **Unicode 字素簇**（Phase 84 起，`unicode-segmentation` 索引） |
-| `Character` 类型 | **MVP GA**（Phase 139；运行时 `Value::Character` 标量；非完整 Unicode 属性库） |
+| `.count` / `substring` / `for-in` | **Unicode 字素簇**（`unicode-segmentation` 索引） |
+| `Character` 类型 | **MVP GA**（运行时 `Value::Character` 标量；非完整 Unicode 属性库） |
 | `Character.isASCII()` | **MVP GA**（单标量检查；非完整 ASCII 属性判定） |
 
-> **Swift 对齐：** 组合 emoji（如 👨‍👩‍👧‍👦，家庭）在 Swift 中为 1 个「字符」；SYX 在 Phase 84 字素簇索引下也是 1。
+> **Swift 对齐：** 组合 emoji（如 👨‍👩‍👧‍👦，家庭）在 Swift 中为 1 个「字符」；SYX 在字素簇索引下也是 1。
 >
-> **回退标记：** Phase 84 之前 `.count` 按 Unicode 标量计数；老 fixture（`stdlib/string_index_honesty.rs` 等）保留标量行为测试。如发现 `.count` 与早期文档不一致，以当前行为为准。
+> **回退标记：** 更早的 `.count` 按 Unicode 标量计数；老 fixture（`stdlib/string_index_honesty.rs` 等）保留标量行为测试。如发现 `.count` 与早期文档不一致，以当前行为为准。
 
 ## 下标 `s[i]`
 
@@ -131,7 +131,7 @@ let second = s[1]            // "w"
 
 | 行为 | SYX |
 |------|-----|
-| 索引语义 | **Int grapheme offset**（Phase 84；ADR-227） |
+| 索引语义 | **Int grapheme offset** |
 | 复杂度 | **单次随机访问 O(n)**（无 opaque Index / 无 O(1) 缓存） |
 | 返回类型 | `Character`（grapheme 簇） |
 | 越界 | 运行时错误 **R003**（文案含 `out of bounds`；≠ 空 Character；≠ R013） |
@@ -159,7 +159,7 @@ let e = a + b + "!"                 // 与 + 拼接片段相同
 "abc" === "abc"    // false（不同 String 对象；=== 比较引用）
 ```
 
-> **比较语义：** `==` 按字素簇序列比较（Phase 84 起）；`<` 字典序（`Comparable` witness）。`===` 比较 VM/MIR 层的对象身份（不常用）。
+> **比较语义：** `==` 按字素簇序列比较；`<` 字典序（`Comparable` witness）。`===` 比较 VM/MIR 层的对象身份（不常用）。
 
 ## 正则字面量
 
@@ -257,11 +257,11 @@ func main() {
 |-------|-----|
 | `Character` 是独立 struct | `Character` 是 `String` 类型别名（运行时单标量） |
 | opaque `String.Index` | **Int grapheme offset**（O(n) 随机访问；≠ opaque Index） |
-| `s[i]` 返回 `Character` | 返回 grapheme `Character`（ADR-226/227） |
+| `s[i]` 返回 `Character` | 返回 grapheme `Character` |
 | `s[range]` 切片 | `s.substring(start, end)` |
 | `String(format:)` | **未实现**；用插值或 `Int.toString()` |
 | `count` | `.count`（一致） |
-| `String == String` | 字素簇序列相等（Phase 84 起） |
+| `String == String` | 字素簇序列相等 |
 | `String` 字面量插值 | 兼容 Swift `\(expr)` 语法 |
 
 ---

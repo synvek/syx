@@ -1,8 +1,8 @@
 # Nested Types
 
-**Implementation status:** top-level types **Implemented**; `class` / `struct` / `enum` / `final class` nested inside a type **MVP GA** (Phase 139); the `Outer.Inner` qualified path **MVP GA**; nested visibility / inheritance / outer-instance access **incomplete**
+**Implementation status:** top-level types **Implemented**; `class` / `struct` / `enum` / `final class` nested inside a type **MVP GA**; the `Outer.Inner` qualified path **MVP GA**; nested visibility / inheritance / outer-instance access **incomplete**
 
-Swift allows nesting `struct` / `enum` / `class` / `protocol` inside a type. SYX **Phase 139 MVP** supports common nested declarations and `Outer.Inner` path references; this chapter describes the current capabilities, the honest boundaries, and recommended usage.
+Swift allows nesting `struct` / `enum` / `class` / `protocol` inside a type. SYX **MVP** supports common nested declarations and `Outer.Inner` path references; this chapter describes the current capabilities, the honest boundaries, and recommended usage.
 
 ## Current Status
 
@@ -10,7 +10,7 @@ Swift allows nesting `struct` / `enum` / `class` / `protocol` inside a type. SYX
 |------|------|
 | Top-level `class` / `struct` / `enum` / `actor` | **Implemented** |
 | Top-level `protocol` | **Implemented** |
-| `class` / `struct` / `enum` / `final class` inside a type | **MVP GA** (Phase 139) |
+| `class` / `struct` / `enum` / `final class` inside a type | **MVP GA** |
 | Nested `protocol` | **Partially implemented** |
 | `Outer.Inner` reference syntax (type and construction) | **MVP GA** |
 | Referring to a nested type from an outer type (common case) | **MVP GA** |

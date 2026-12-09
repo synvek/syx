@@ -1,6 +1,6 @@
 # 继承
 
-**实现状态：** 单继承 + `override` + vtable 多态 **GA**（Phase 51–55 + Phase 66）；`super.method()` 静态绑定到 direct super vtable 槽；`final class` 禁止子类化（Phase 60）；运行时多态 vtable indirect call **已实现**（Phase 66）
+**实现状态：** 单继承 + `override` + vtable 多态 **GA**；`super.method()` 静态绑定到 direct super vtable 槽；`final class` 禁止子类化；运行时多态 vtable indirect call **已实现**
 
 继承是 class 的核心能力。SYX 单继承 + 必填 `override` 关键字的设计与 Swift 一致；运行时通过 vtable 多态分派。
 
@@ -67,9 +67,9 @@ func main() {
 | 调用形式 | 分派 |
 |----------|------|
 | `Dog().speak()` | 静态已知类型，可 devirtualize（编译器可优化为直接调用） |
-| `let a: Animal = Dog(); a.speak()` | **动态 vtable**（Phase 66 GA） |
+| `let a: Animal = Dog(); a.speak()` | **动态 vtable**（**GA**） |
 
-> **实现：** Phase 66 引入「**单继承、module-local vtable**」；每个 class 持有 `vtable: Array<fn_ptr>`；`override` 替换对应槽位；`super.method()` 静态绑定到 immediate super 的 vtable 槽（**不** 走 receiver 动态类型）。
+> **实现：** 「**单继承、module-local vtable**」；每个 class 持有 `vtable: Array<fn_ptr>`；`override` 替换对应槽位；`super.method()` 静态绑定到 immediate super 的 vtable 槽（**不** 走 receiver 动态类型）。
 
 测试：`inheritance_polymorphic.rs` · `inheritance.rs` · LSP `lsp_phase66_real.rs`
 
@@ -109,7 +109,7 @@ final class Token {
 
 ## 构造链
 
-子类 `init` 必须调用 `super.init`（**Phase 51 GA**）：
+子类 `init` 必须调用 `super.init`（**GA**）：
 
 ```syx
 class Animal {
@@ -313,8 +313,8 @@ func main() {
 | Swift | SYX |
 |-------|-----|
 | 单继承 + `override` | **已实现** |
-| `final class` | **已实现**（Phase 60） |
-| vtable 多态 | **已实现**（Phase 66） |
+| `final class` | **已实现** |
+| vtable 多态 | **已实现** |
 | 多继承 | **未实现**（用 protocol） |
 | `final class` / `final func` | **已实现**（lexer 无 `sealed`） |
 | 协议组合（`protocol<A, B>`） | 部分实现（用 `&` / `where`） |

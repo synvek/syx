@@ -1,6 +1,6 @@
 # 并发
 
-**实现状态：** `async` / `await` / `async let` / `Task` / `Task.detached` / `TaskGroup` / `actor` / `GlobalActor` / `Channel` / `select` / `Sendable` **已实现**；structured concurrency MVP；distributed actor **partial**；Actor mailbox 有界 + shared pool **Phase 138 MVP**
+**实现状态：** `async` / `await` / `async let` / `Task` / `Task.detached` / `TaskGroup` / `actor` / `GlobalActor` / `Channel` / `select` / `Sendable` **已实现**；structured concurrency MVP；distributed actor **partial**；Actor mailbox 有界 + shared pool **MVP**
 
 SYX 并发模型基于 **协程 + actor**，与 Swift Concurrency 风格一致。本章覆盖 `async` / `await` 基础、`Task`、`actor` 隔离、`Channel`、`GlobalActor`、Sendable 与 distributed actor 雏形。
 
@@ -140,7 +140,7 @@ func main() {
 | `@unchecked Sendable` | 抑制检查，自担数据竞争风险（**部分实现**） |
 | 内置 `Sendable` | `Int` / `String` / `Array<T: Sendable>` 等自动 |
 
-> **Phase 60 严格模式：** `Sendable` 检查在 `strict` 模式下为编译错误 **S019** / **C003** E2E。
+> **严格模式：** `Sendable` 检查在 `strict` 模式下为编译错误 **S019** / **C003** E2E。
 
 ## GlobalActor / @MainActor
 
@@ -162,7 +162,7 @@ class ViewModel {
 ```
 
 - 全局 actor 跨平台：UI 线程、GPU 线程等
-- Phase 34 `GlobalActor v14` 支持全球多活 CDN 路由与跨区域健康探针
+- `GlobalActor` 支持全球多活 CDN 路由与跨区域健康探针
 - 跨 GlobalActor 调用须 `await`
 
 ## Channel
@@ -307,7 +307,7 @@ Concurrency.setMaxActors(64)
 Concurrency.setMailboxCapacity(256)
 ```
 
-> **状态：** worker / maxActors / mailbox **Phase 133 partial GA**；queue / reject / core-max-keepAlive **Phase 134–136 partial GA**；Actor shared pool **Phase 138 partial GA**。**非** Java `ThreadPoolExecutor` 全集兼容 → **139+**；**非** EC-M3；A05 叶子 **ADR-271** 已签。
+> **状态：** worker / maxActors / mailbox **partial GA**；queue / reject / core-max-keepAlive **partial GA**；Actor shared pool **partial GA**。**非** Java `ThreadPoolExecutor` 全集兼容 → 后续；**非** EC-M3；A05 叶子已签。
 
 ### Task 池 vs blocking 池（ADR-275 / ADR-276 / M3-B01）
 

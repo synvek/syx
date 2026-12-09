@@ -1,6 +1,6 @@
 # Concurrency
 
-**Implementation status:** `async` / `await` / `async let` / `Task` / `Task.detached` / `TaskGroup` / `actor` / `GlobalActor` / `Channel` / `select` / `Sendable` **Implemented**; structured concurrency MVP; distributed actor **partial**; bounded actor mailbox + shared pool **Phase 138 MVP**
+**Implementation status:** `async` / `await` / `async let` / `Task` / `Task.detached` / `TaskGroup` / `actor` / `GlobalActor` / `Channel` / `select` / `Sendable` **Implemented**; structured concurrency MVP; distributed actor **partial**; bounded actor mailbox + shared pool **MVP**
 
 The SYX concurrency model is based on **coroutines + actors**, consistent with Swift Concurrency. This chapter covers the `async` / `await` basics, `Task`, actor isolation, `Channel`, `GlobalActor`, Sendable, and the beginnings of distributed actors.
 
@@ -140,7 +140,7 @@ func main() {
 | `@unchecked Sendable` | Suppresses checking and accepts the data-race risk (**Partially implemented**) |
 | Built-in `Sendable` | `Int` / `String` / `Array<T: Sendable>` and others are automatic |
 
-> **Phase 60 strict mode:** `Sendable` checking is a compile error **S019** / **C003** E2E in `strict` mode.
+> **Strict mode:** `Sendable` checking is a compile error **S019** / **C003** E2E in `strict` mode.
 
 ## GlobalActor / @MainActor
 
@@ -162,7 +162,7 @@ class ViewModel {
 ```
 
 - Global actors are cross-platform abstractions: the UI thread, the GPU thread, and so on
-- Phase 34 `GlobalActor v14` supports global multi-active CDN routing and cross-region health probes
+- `GlobalActor` supports global multi-active CDN routing and cross-region health probes
 - Calls across GlobalActors require `await`
 
 ## Channel
@@ -308,7 +308,7 @@ Concurrency.setMaxActors(64)
 Concurrency.setMailboxCapacity(256)
 ```
 
-> **Status:** worker / maxActors / mailbox **Phase 133 partial GA**; queue / reject / core-max-keepAlive **Phase 134–136 partial GA**; actor shared pool **Phase 138 partial GA**. **Not** the full Java `ThreadPoolExecutor` compatibility set → **139+**; **not** EC-M3; the A05 leaf **ADR-271** is signed.
+> **Status:** worker / maxActors / mailbox **partial GA**; queue / reject / core-max-keepAlive **partial GA**; actor shared pool **partial GA**. **Not** the full Java `ThreadPoolExecutor` compatibility set → follow-on; **not** EC-M3; the A05 leaf is signed.
 
 ### Task Pool vs. Blocking Pool (ADR-275 / ADR-276 / M3-B01)
 

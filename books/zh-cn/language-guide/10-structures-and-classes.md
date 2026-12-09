@@ -1,12 +1,12 @@
 # 结构体和类
 
-**实现状态：** `struct` / `class` / `data class` / `actor` / `enum` **已实现**（含 `final class` Phase 60、`data class` Phase 50–52 证明宏）；继承与多态 **GA**（Phase 51–55 + Phase 66 vtable）
+**实现状态：** `struct` / `class` / `data class` / `actor` / `enum` **已实现**（含 `final class`、`data class` L1 证明宏）；继承与多态 **GA**（单继承 + vtable 分派）
 
 SYX 提供五种类型声明：`struct`（值）、`class`（引用）、`data class`（不可变记录）、`actor`（并发隔离）、`enum`（ADT，已见 [第 9 章](09-enumerations.md)）。本章讲清「**何时用哪个**」以及**内存语义**。
 
 ## struct
 
-值类型字段聚合。Phase 70+ 起值语义逐步 GA（早期 MVP）：
+值类型字段聚合。值语义已逐步 **GA**（早期为 MVP）：
 
 ```syx
 struct Point {
@@ -25,7 +25,7 @@ func main() {
 |------|------|
 | 字段 `var` / `let` | **已实现** |
 | 构造（按字段顺序） | **已实现**：`Point(1, 2)` |
-| `mutating func` | **部分实现**（Phase 60 起基本可用） |
+| `mutating func` | **部分实现**（基本可用） |
 | 值类型完整拷贝 | **部分实现**（深拷贝边界演进中） |
 | `Codable` 合成 | 通过 `@Codable` 宏（`data class` 优先） |
 
@@ -67,7 +67,7 @@ func main() {
 
 ## class
 
-引用类型对象。SYX class 是 **ARC** 引用计数 + class `ObjectRef`（**Phase 73 起**）：
+引用类型对象。SYX class 是 **ARC** 引用计数 + class `ObjectRef`（**已实现**）：
 
 ```syx
 class Greeter {
@@ -96,8 +96,8 @@ func main() {
 |------|------|
 | 字段 `var` / `let` | **已实现** |
 | `init` | **已实现**（见 [第 15 章](15-initialization.md)） |
-| `deinit` | **部分实现**（class ARC 归零触发，Phase 102/103） |
-| 继承 | **GA**（Phase 51–55 + Phase 66 vtable） |
+| `deinit` | **部分实现**（class ARC 归零触发；MVP） |
+| 继承 | **GA**（单继承 + vtable 分派） |
 | `override` | **GA**（多态分派） |
 | 引用语义 | **已实现** |
 
@@ -105,7 +105,7 @@ func main() {
 
 ### final class
 
-Phase 60 起 `final class` 用于禁止子类化的封闭类型：
+`final class` 用于禁止子类化的封闭类型：
 
 ```syx
 final class Token {
@@ -120,7 +120,7 @@ final class Token {
 
 ## data class
 
-不可变记录的声明式语法。**Phase 50–52 证明宏** 在 stored 属性 `data class` 上自动合成 `==` / `hash` / `encode` / `decode`：
+不可变记录的声明式语法。**证明宏**（`@Equatable` / `@Hashable` / `@Codable`）在 stored 属性 `data class` 上自动合成 `==` / `hash` / `encode` / `decode`：
 
 ```syx
 @Equatable
@@ -176,7 +176,7 @@ enum Result<T, E> {
 }
 ```
 
-> **历史：** Phase 50 之前文档曾描述 `sealed class`；当前 lexer **不接受** `sealed`。ADT 用 `enum`；禁止子类化用 `final class`。
+> **历史：** 较早文档曾描述 `sealed class`；当前 lexer **不接受** `sealed`。ADT 用 `enum`；禁止子类化用 `final class`。
 
 ## actor
 
@@ -268,7 +268,7 @@ func main() {
 | Swift struct | SYX |
 |--------------|-----|
 | 完整值语义拷贝 | **部分实现** |
-| `mutating func` | **部分实现**（Phase 60+ 可用；深拷贝 / mutating 边仍演进） |
+| `mutating func` | **部分实现**（可用；深拷贝 / mutating 边仍演进） |
 | 完整 `class` 单继承 + `final` | **已实现** |
 | `actor` 隔离 | **已实现** |
 | `data class` 自动 `==`/`hash`/`encode` | **GA**（L1 stored） |
@@ -277,7 +277,7 @@ func main() {
 | `inout` 形参 | **未实现**；用 `&mut T` 借用（部分实现） |
 | 嵌套类型 | **部分实现**（见 [第 21 章](21-nested-types.md)） |
 
-> **诚实（C-8d）：** `mutating func` 自 Phase 60+ 可用，但深拷贝 / mutating 边仍演进 — **≠** 全量 **已实现** / GA。与上文功能表同一 verdict。
+> **诚实（C-8d）：** `mutating func` 可用，但深拷贝 / mutating 边仍演进 — **≠** 全量 **已实现** / GA。与上文功能表同一 verdict。
 
 ---
 

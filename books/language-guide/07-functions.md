@@ -217,7 +217,7 @@ func load() -> String requires IO {
 
 | Annotation | Meaning | Compile-time checking |
 |------|------|------------|
-| `requires Pure` | No I/O / global state dependency | **Phase 50+** checks call chains (`syx-meta`) |
+| `requires Pure` | No I/O / global state dependency | Checks call chains (`syx-meta`) |
 | `requires IO` | I/O allowed | Marker only |
 | No annotation | Default (equivalent to IO) | No checking |
 

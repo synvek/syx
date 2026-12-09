@@ -1,6 +1,6 @@
 # Operators vs Core Host
 
-**Implementation status:** Operator Intrinsic (language-surface hard-coded + LLVM / VM direct emit) **Implemented**; numeric static Host (`__syx_i8_min` and other per-type hosts + manifest `host_ops`) **Implemented** (Phase 45); collection HOF Host (`__syx_array_map` and others) **Implemented** (Phase 46); `BigInt` MVP **Implemented** (Phase 46); `Result` generic algebra (final class) **Implemented** (Phase 46+)
+**Implementation status:** Operator Intrinsic (language-surface hard-coded + LLVM / VM direct emit) **Implemented**; numeric static Host (`__syx_i8_min` and other per-type hosts + manifest `host_ops`) **Implemented**; collection HOF Host (`__syx_array_map` and others) **Implemented**; `BigInt` MVP **Implemented**; `Result` generic algebra (final class) **Implemented**
 
 SYX splits **builtin capability** into two layers: user syntax mostly stays the same, but the **implementation path** differs.
 
@@ -55,7 +55,7 @@ These expressions lower to `NumericAdd` / `NumericEq` / `NumericLt` and other MI
 | `??` | `NilCoalesce` | Nil coalescing |
 | `?.` | `OptionalChain` | Optional chaining |
 
-> **Three-back-end parity:** all Intrinsics behave identically on the VM / unified MIR / WASM back ends; Cranelift has been removed (Phase 77).
+> **Three-back-end parity:** all Intrinsics behave identically on the VM / unified MIR / WASM back ends; Cranelift has been removed.
 
 ## Host Explicit (Core + Host Functions)
 
@@ -83,7 +83,7 @@ func main() {
 }
 ```
 
-## Naming Contract (ADR-066 / ADR-067)
+## Naming Contract
 
 | User API | Core / Host |
 |----------|------------|
@@ -127,13 +127,13 @@ func main() {
 
 > **manifest:** the `host_ops` field of `lib/internal/manifest.json` lists all host functions; the compiler looks them up in the table and links directly during codegen.
 
-## Phase 44 → 46 Evolution
+## Core / Host Evolution
 
-- **Phase 44:** builtin types moved into Core (`packages/core/builtins/**`)
-- **Phase 45:** `min` / `max` / `abs` changed from compiler hard-coded to **Core extension + Host** (per-type host + `host_ops` field)
-- **Phase 46:** protocol witnesses (`hash` / `description` / `debugDescription`) changed from compiler hard-coded to Core extensions; collection HOFs (`map` / `filter` / `reduce`) became Host-based; `BigInt` MVP; `Result` algebra (final class)
+- **Core builtins:** builtin types moved into Core (`packages/core/builtins/**`)
+- **Numeric Host:** `min` / `max` / `abs` changed from compiler hard-coded to **Core extension + Host** (per-type host + `host_ops` field)
+- **Witness / HOF Host:** protocol witnesses (`hash` / `description` / `debugDescription`) changed from compiler hard-coded to Core extensions; collection HOFs (`map` / `filter` / `reduce`) became Host-based; `BigInt` MVP; `Result` algebra (final class)
 
-> **Phase 46 removal:** the compiler's `ToDescription` / bare `HasherCombine` fallback; builtin witnesses go **only** through Core extension → Host.
+> **Removal:** the compiler's `ToDescription` / bare `HasherCombine` fallback; builtin witnesses go **only** through Core extension → Host.
 
 ## `__syx_*` vs the User Surface
 
@@ -158,7 +158,7 @@ func main() {
 }
 ```
 
-> **Phase 46 status:** `map` / `filter` / `reduce` are fully Host-based on `Array` / `Set` / `Dictionary`; three-back-end parity.
+> **Status:** `map` / `filter` / `reduce` are fully Host-based on `Array` / `Set` / `Dictionary`; three-back-end parity.
 
 ## BigInt MVP
 
@@ -178,7 +178,7 @@ extension BigInt {
 final class Result<T, E> { … }
 ~~~
 
-> **Status:** `Result<T, E>` is a final class (**Phase 46 GA**) providing `static ok` / `static err` / `isOk` and other basic APIs; extensions (such as `map` / `flatMap`) are left to each application.
+> **Status:** `Result<T, E>` is a final class (**GA**) providing `static ok` / `static err` / `isOk` and other basic APIs; extensions (such as `map` / `flatMap`) are left to each application.
 
 ## Comparison with Intrinsics
 
@@ -213,7 +213,7 @@ func main() {
 
 ## Further Reading
 
-- [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md) — ADR-066 / ADR-067
+- [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md) — Host naming / Core extension decisions
 - [plan/topics/hostfn-extension.md](../../plan/topics/hostfn-extension.md) — static Host registry
 - [Chapter 33, Runtime Extensions](33-runtime-extensions.md) — dynamic Host plugins
 

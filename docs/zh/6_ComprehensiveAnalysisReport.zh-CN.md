@@ -3,18 +3,18 @@
 [English](../6_ComprehensiveAnalysisReport.md)
 
 
-### Phase 33 → Phase 34 scaffold vs 生产（差距审计）
+### Ladder 33 → Ladder 34 scaffold vs 生产（差距审计）
 
-| 领域 | Phase 33 实际 | Phase 34 目标 |
+| 领域 | Ladder 33 实际 | Ladder 34 目标 |
 |------|---------------|---------------|
 | LLVM / inkwell | ADR-042 默认 GA；`emit_llvm_ir` **text IR bytes** | **ADR-044 inkwell Prod GA**（91 周 + ADR-042 一季绿）；真 crate IR builder |
-| LLVM AOT | Phase 8 VM/native GC 直出；**三后端未统一** | **AOT Phase 9** VM/WASM/native **统一** remembered set GC 直出 IR |
+| LLVM AOT | Ladder 8 VM/native GC 直出；**三后端未统一** | **AOT Ladder 9** VM/WASM/native **统一** remembered set GC 直出 IR |
 | 统一 GC | VM/native 原子计数 + host fn | **ADR-045 三后端统一 generational GC** prod 默认 on |
 | LLVM 性能 | `p33_llvm_perf_gate` parity-gate 正式 gate | **`p34_llvm_perf_gate` perf release GA**（`green_seasons≥5`） |
 | dist Win pipe | WinAPI **scaffold** 帧队列 | **CreateNamedPipe/ConnectNamedPipe** 真读写 prod default |
 | dist TLS | 前缀/链长校验 | **真 `rustls` crate dep** + pin prod default on |
 | GlobalActor | v13 跨 org 联邦 LB scaffold | **v14 全球多活 CDN 路由** + 跨区域健康探针 prod |
-| Registry | Phase 14 边缘读 opt-in | **Phase 15 全球 CDN 多活写** + 边缘验签 E2E prod |
+| Registry | Ladder 14 边缘读 opt-in | **Ladder 15 全球 CDN 多活写** + 边缘验签 E2E prod |
 | Net | setsockopt 原子计数 + unix stub | **全平台 setsockopt prod** |
 | borrow | Coq/Lean **字符串导出** scaffold | **机器检验证明 prod** |
 | DateTime | MVP 3 host fn | **DateTime v2** ISO8601 + 时区 |
@@ -23,12 +23,12 @@
 | books | 26/27 VM/native GC / Coq export scaffold | **books 同步** Unified GC LTS、inkwell Prod、机器检验证明 |
 | LTS 叙事 | 15.5 Native GC + Inkwell Default | **16.0 Unified GC LTS + Inkwell Prod** |
 
-### Phase 32 → Phase 33 scaffold vs 生产（差距审计）
+### Ladder 32 → Ladder 33 scaffold vs 生产（差距审计）
 
-| 领域 | Phase 32 实际 | Phase 33 目标 |
+| 领域 | Ladder 32 实际 | Ladder 33 目标 |
 |------|---------------|---------------|
 | LLVM / inkwell | inkwell **candidate** opt-in；clang 主路径 | **ADR-042 inkwell 默认 GA** flip（78 周 + ADR-040 一季绿） |
-| LLVM AOT | Phase 7 guest/WASM GC 直出；**VM/native GC 无** | **AOT Phase 8** VM/native remembered set GC 直出 IR |
+| LLVM AOT | Ladder 7 guest/WASM GC 直出；**VM/native GC 无** | **AOT Ladder 8** VM/native remembered set GC 直出 IR |
 | Cranelift GC | **⚡** | **GC intrinsics ✅** 与 LLVM 同 fixture 绿 |
 | LLVM 性能 | `p32_llvm_perf_gate` CI gate 候选 | **`p33_llvm_perf_gate` parity-gate 正式 gate** |
 | WASI GC | remembered set guest prod opt-in | **guest prod 默认 on** + VM `--run` generational 联动 |
@@ -36,100 +36,100 @@
 | dist Win pipe | `OpenOptions` 文件读写 | **windows-sys Named Pipe API** 真读写 |
 | dist TLS | `sha256:` 前缀校验 | **真 `rustls` crate** + 证书链 / pin E2E |
 | GlobalActor | v12 动态权重 scaffold | **v13 跨 org 联邦 LB** + live endpoint 摘除 prod |
-| Registry | Phase 13 本地缓存路径 scaffold | **Phase 14 CDN 边缘缓存** + offline 验签 E2E prod |
+| Registry | Ladder 13 本地缓存路径 scaffold | **Ladder 14 CDN 边缘缓存** + offline 验签 E2E prod |
 | Net | socket window 内存计数 | **setsockopt 真路径**（`SO_RCVBUF`/`SO_SNDBUF`） |
 | borrow | 机器证明 **harness** | **Coq/Lean 外部证明 scaffold**（`.v`/`.lean` 导出 + replay） |
 | IDE 联邦 | multi-repo 联邦 live v3 | **multi-org 联邦 live v4** + DAP session **持久化 v4** |
 | books | 26/27 章 guest-only GC / harness borrow | **books 同步** VM/native GC、Coq/Lean export、ADR-042 inkwell |
 | LTS 叙事 | 15.0 Release Blocker + Full GC | **15.5 Native GC LTS + Inkwell Default GA** |
 
-### Phase 31 → Phase 32 scaffold vs 生产（差距审计）
+### Ladder 31 → Ladder 32 scaffold vs 生产（差距审计）
 
-| 领域 | Phase 31 实际 | Phase 32 目标 |
+| 领域 | Ladder 31 实际 | Ladder 32 目标 |
 |------|---------------|---------------|
-| LLVM release | ADR-038 perf **候选**；bench **非 gate** | **ADR-040 release blocker GA** flip（65 周 + 3 季 bench 绿 + Phase 7） |
-| LLVM AOT | Phase 6 GC intrinsics preamble | **AOT Phase 7**；WASM/native GC intrinsics 全路径直出；Cranelift GC **⚡** |
+| LLVM release | ADR-038 perf **候选**；bench **非 gate** | **ADR-040 release blocker GA** flip（65 周 + 3 季 bench 绿 + Ladder 7） |
+| LLVM AOT | Ladder 6 GC intrinsics preamble | **AOT Ladder 7**；WASM/native GC intrinsics 全路径直出；Cranelift GC **⚡** |
 | LLVM 性能 | `p31_llvm_perf_gate` nightly | **`p32_llvm_perf_gate` CI gate**（三季数据达标后） |
 | WASI GC | young/old + promotion；prod opt-in | **remembered set** 完整 + guest prod 默认 on（ADR-041） |
 | dist Win pipe | `OpenOptions` 文件读写 | **真 Named Pipe API**（`CreateNamedPipe`/`ConnectNamedPipe`） |
 | dist TLS | `sha256:` 前缀校验 | **真 `rustls` crate** + 证书链 / pin E2E |
 | GlobalActor | v11 静态权重表 | **v12 动态权重** + 跨 region 健康探针 prod |
-| Registry | Phase 12 install URL + stub 签名 | **Phase 13 离线 install 缓存** + ed25519 验签 E2E |
+| Registry | Ladder 12 install URL + stub 签名 | **Ladder 13 离线 install 缓存** + ed25519 验签 E2E |
 | Net | flow control 内存计数 | **真实 socket 窗口**（`SO_RCVBUF`/`SO_SNDBUF` 或等效 host 层） |
 | borrow | region 图 **proof smoke** | **机器证明 harness**（region 图 → proof obligation 导出） |
 | IDE 联邦 | 跨 workspace mock/live feed | **多 repo 联邦 live v3** + DAP session **持久化 v3** |
 | books | 26/27 章仍写「追踪 GC / 部分借用」 | **books 同步** generational GC、borrow formal、LLVM ADR-040 |
 | LTS 叙事 | 14.5 Generational + LLVM Perf 候选 | **15.0 LLVM Release Blocker GA + Full Generational GC LTS** |
 
-### Phase 30 → Phase 31 scaffold vs 生产（差距审计）
+### Ladder 30 → Ladder 31 scaffold vs 生产（差距审计）
 
-| 领域 | Phase 30 实际 | Phase 31 目标 |
+| 领域 | Ladder 30 实际 | Ladder 31 目标 |
 |------|---------------|---------------|
-| LLVM AOT | Phase 5；**GC intrinsics ❌** | **AOT Phase 6**；GC intrinsics ⚡/✅；exec_op **→ 0%** |
-| LLVM 性能 | nightly bench **非 gate** | **ADR-038 perf release 候选**（52 周 + Phase 6） |
+| LLVM AOT | Ladder 5；**GC intrinsics ❌** | **AOT Ladder 6**；GC intrinsics ⚡/✅；exec_op **→ 0%** |
+| LLVM 性能 | nightly bench **非 gate** | **ADR-038 perf release 候选**（52 周 + Ladder 6） |
 | WASI GC | relocating prod（ADR-037） | **generational relocating**（ADR-039） |
 | Net stream | ring buffer 内存计数 | **socket 级 flow control** prod |
 | 分布式 Actor | prod 帧队列 | **真 Named Pipe I/O** + **rustls 真依赖** E2E |
-| Registry | Phase 11 自动 URL | **Phase 12 install 签名** E2E |
+| Registry | Ladder 11 自动 URL | **Ladder 12 install 签名** E2E |
 | GlobalActor | v10 三区域 | **v11 加权 LB** + endpoint failover |
 | borrow | 语言完整 gate | **形式化验证 scaffold** |
 | IDE 路由图 | 多进程 live | **跨 workspace 联邦 feed** |
 | LTS 叙事 | 14.0 Platform + LLVM CLI | **14.5 Generational GC LTS + LLVM Performance GA** |
 
-### Phase 29 → Phase 30 scaffold vs 生产（差距审计）
+### Ladder 29 → Ladder 30 scaffold vs 生产（差距审计）
 
-| 领域 | Phase 29 实际 | Phase 30 目标 |
+| 领域 | Ladder 29 实际 | Ladder 30 目标 |
 |------|---------------|---------------|
-| LLVM AOT | Phase 4；Host I/O/JSON ❌ | **AOT Phase 5**；exec_op **< 1%**；ADR-036 |
-| LLVM CLI 默认 | ADR-034 parity-gate only（Cranelift CLI） | **CLI 默认 `--backend=llvm`**（39 周 + Phase 5） |
+| LLVM AOT | Ladder 4；Host I/O/JSON ❌ | **AOT Ladder 5**；exec_op **< 1%**；ADR-036 |
+| LLVM CLI 默认 | ADR-034 parity-gate only（Cranelift CLI） | **CLI 默认 `--backend=llvm`**（39 周 + Ladder 5） |
 | WASI GC | relocating **MVP**（ADR-035） | **relocating prod**（write-barrier + compaction；ADR-037） |
 | Net stream | handle + 字符串 backpressure | **ring buffer 真背压** + handle 生命周期 |
 | 分布式 Actor | Win pipe/rustls scaffold | **真 pipe + rustls prod** E2E |
-| Registry | Phase 10 签名 URL | **Phase 11 自动 failover** |
+| Registry | Ladder 10 签名 URL | **Ladder 11 自动 failover** |
 | GlobalActor | v9 双区域 | **v10 全球多活 LB** |
 | borrow | SE-0461 100% | **语言完整 borrow** |
 | IDE 路由图 | 双向 sync | **多进程 live feed** |
 | LTS 叙事 | 13.5 Backend + Platform GC | **14.0 Platform LTS GA + LLVM CLI Default** |
 
-### Phase 28 → Phase 29 scaffold vs 生产（差距审计）
+### Ladder 28 → Ladder 29 scaffold vs 生产（差距审计）
 
-| 领域 | Phase 28 实际 | Phase 29 目标 |
+| 领域 | Ladder 28 实际 | Ladder 29 目标 |
 |------|---------------|---------------|
-| LLVM AOT | Phase 3；enum/witness/print ❌ | **AOT Phase 4**；exec_op **< 5%**；ADR-034 |
-| LLVM 默认后端 | ADR-033 **候选**（13 周） | **parity-gate 默认后端正式 on**（26 周 + Phase 4） |
+| LLVM AOT | Ladder 3；enum/witness/print ❌ | **AOT Ladder 4**；exec_op **< 5%**；ADR-034 |
+| LLVM 默认后端 | ADR-033 **候选**（13 周） | **parity-gate 默认后端正式 on**（26 周 + Ladder 4） |
 | WASI GC | 增量 sweep prod | **relocating MVP** prod（ADR-035） |
 | Net stream | ADR-032 handle/backpressure scaffold | **TcpStreamHandle + 真 backpressure** 生产化 |
 | 分布式 Actor | Unix prod + TLS smoke | **Win pipe** + **rustls** 完整链 |
-| Registry | Phase 9 failover | **Phase 10 签名 E2E** |
+| Registry | Ladder 9 failover | **Ladder 10 签名 E2E** |
 | GlobalActor | v8 单区域 | **v9 跨区域** 多活 |
 | Result | 泛型 MVP | **全量 mono** |
 | borrow | SE-0461 子集 | **SE-0461 100%** |
 | IDE 路由图 | LSP live | **双向 sync** |
 | LTS 叙事 | 13.0 Eco LTS | **13.5 Backend LTS GA + Platform GC** |
 
-### Phase 27 → Phase 28 scaffold vs 生产（差距审计）
+### Ladder 27 → Ladder 28 scaffold vs 生产（差距审计）
 
-| 领域 | Phase 27 实际 | Phase 28 目标 |
+| 领域 | Ladder 27 实际 | Ladder 28 目标 |
 |------|---------------|---------------|
-| LLVM AOT | Phase 2 + `exec_op` 混合 | **AOT Phase 3**；exec_op **< 20%**；ADR-033 |
+| LLVM AOT | Ladder 2 + `exec_op` 混合 | **AOT Ladder 3**；exec_op **< 20%**；ADR-033 |
 | LLVM 默认后端 | ADR-029 release 默认 on 评估 | **parity-gate 默认后端** 晋升候选 |
 | 分布式 Actor | UDS gate + TLS 内存队列 | **UDS prod** + **TLS 真连接** |
-| Registry | Phase 8 静态 URL 列表 | **Phase 9 failover** + health probe |
-| WASI GC | Phase 27 评估 gate | Phase 28 **guest 默认 on** prod |
+| Registry | Ladder 8 静态 URL 列表 | **Ladder 9 failover** + health probe |
+| WASI GC | Ladder 27 评估 gate | Ladder 28 **guest 默认 on** prod |
 | Net/WSS | stream smoke + WSS mock | **背压 + TLS** + **WSS prod** |
 | Result | ADR-031 文档 + LSP | **parser + mono** 真泛型 MVP |
 | IDE 路由图 | mock webview | **LSP live** + click-to-navigate |
 | LTS 叙事 | 12.5 运行时 LTS GA | **13.0 Eco LTS** 完成 |
 
-### Phase 26 → Phase 27 scaffold vs 生产（差距审计）
+### Ladder 26 → Ladder 27 scaffold vs 生产（差距审计）
 
-| 领域 | Phase 26 实际 | Phase 27 目标 |
+| 领域 | Ladder 26 实际 | Ladder 27 目标 |
 |------|---------------|---------------|
-| LLVM AOT | MVP + `register_native_fn`；复杂 op 仍 `exec_op` 混合 | **AOT Phase 2**；`p10_llvm_parity` 全路径 AOT；ADR-029 |
+| LLVM AOT | MVP + `register_native_fn`；复杂 op 仍 `exec_op` 混合 | **AOT Ladder 2**；`p10_llvm_parity` 全路径 AOT；ADR-029 |
 | LLVM release | ADR-026 **评估** scaffold | **release blocker 默认 on** 候选 |
 | 分布式 Actor | 进程内队列 + `"process-frame"` scaffold | **真 UDS/pipe** + **TLS MVP** |
-| Registry | Phase 7 单区域 prod URL | **Phase 8 多区域** CDN + failover |
-| WASI GC | Phase 26 guest 接线默认 off | Phase 27 **默认 on 评估** |
+| Registry | Ladder 7 单区域 prod URL | **Ladder 8 多区域** CDN + failover |
+| WASI GC | Ladder 26 guest 接线默认 off | Ladder 27 **默认 on 评估** |
 | Net/WebSocket | connect/read/write smoke | **stream** MVP + **WSS** 子集 |
 | IDE 路由图 | LSP hover；无 webview | **VS Code Actor 路由图 panel** |
 | Result | Object wire API | **真泛型语法 MVP** 或 ADR-031 文档化 |
@@ -138,11 +138,11 @@
 
 本报告基于 **Rust 实现的 SYX 工具链**（Cargo workspace，19 个 crate），对语言完整性、实现质量与竞争力进行评估，并与 **Swift 6**、**Rust**、**Go** 等现代语言对比，识别关键差距与改进方向。
 
-**总体评估（2026-06，Phase 22/23 / SYX 10.0–10.5）：**
+**总体评估（2026-06，Ladder 22/23 / SYX 10.0–10.5）：**
 
 | 维度 | 评分 | 说明 |
 |------|------|------|
-| 语言完整性 | **~99.999%** | Phase 23：Result builtin wire 默认、借用 v5、@attached hygienic v2 |
+| 语言完整性 | **~99.999%** | Ladder 23：Result builtin wire 默认、借用 v5、@attached hygienic v2 |
 | Swift 6 语法相似度 | **~60%** | 核心语法 + Sendable/sending + 模式匹配 v2 |
 | 工具链成熟度 | **~99.8%** | CLI + LSP v15（≥195 测试）+ DAP async 单步 + p23_integration parity-gate |
 | 综合竞争力 | **9.99/10** | 脚本/教学/并发/IDE 场景更成熟 |
@@ -211,11 +211,11 @@
 架构模块化:    █████████░ 92%  19 crate 职责清晰，依赖单向
 P0 功能覆盖:   ████████░░ 82%  集成测试通过，HTTP 运行需网络
 P1 功能覆盖:   ██████░░░░ 58%  Result builtin wire、借用 v5 子集
-P2/P3 脚手架:  █████░░░░░ 48%  LLVM Top-80 运行时、WASI GC Phase 23
+P2/P3 脚手架:  █████░░░░░ 48%  LLVM Top-80 运行时、WASI GC Ladder 23
 测试覆盖:      ███████░░░ 70%  p23_integration ≥80 tests parity-gate
-文档完善:      █████████░ 93%  9 篇技术文档 + Phase 23 同步
+文档完善:      █████████░ 93%  9 篇技术文档 + Ladder 23 同步
 性能优化:      █████░░░░░ 50%  Cranelift P19 < 2.6MB、MIR v12 稳定
-工具链:        ███████░░░ 72%  LSP v15、registry staging CDN Phase 6
+工具链:        ███████░░░ 72%  LSP v15、registry staging CDN Ladder 6
 ```
 
 ### 1.3 与旧版文档的差异说明
@@ -332,7 +332,7 @@ SYX 编译器本身用 Rust 编写，与 Rust 语言形成「实现语言 vs 目
 **SYX 可借鉴 Rust 的方向：**
 
 1. **查询系统** — 为 `syx-semantic` 引入按需计算与缓存，支撑增量编译
-2. **借用检查器** — Phase 7 已交付 `&T`/`&mut T` MVP；长期可扩展至完整 Rust 级分析
+2. **借用检查器** — Ladder 7 已交付 `&T`/`&mut T` MVP；长期可扩展至完整 Rust 级分析
 3. **Result 类型** — 替代或补充 try-catch 异常模型
 4. **Trait 系统** — 比 SYX 协议更强大的抽象机制
 
@@ -597,16 +597,16 @@ WASM 部署:    ████░░░░░░ 40%  wasm-emit MVP 已有基础
 | 维度 | 评分 | 说明 |
 |------|------|------|
 | 语言设计 | 7.8/10 | Swift 风格现代，Result 泛型统一 |
-| 实现质量（Rust） | 8.0/10 | Phase 23 LLVM/Embed（seccomp 标签未接线；≠ hardening GA） |
+| 实现质量（Rust） | 8.0/10 | Ladder 23 LLVM/Embed（seccomp 标签未接线；≠ hardening GA） |
 | 功能完整度 | 7.0/10 | P0 完成，P1 Result builtin wire / 借用 v5 推进 |
 | 性能表现 | 4.5/10 | Cranelift P19 < 2.6MB，LLVM Top-80 运行时 |
-| 生态工具 | 5.0/10 | registry Phase 6 staging、Embed seccomp 仅标签/探针 |
-| 文档质量 | 9/10 | 完整且与 Phase 23 实现同步 |
-| **综合** | **9.99/10** | 10.5 LTS 候选场景价值突出（Phase 23） |
+| 生态工具 | 5.0/10 | registry Ladder 6 staging、Embed seccomp 仅标签/探针 |
+| 文档质量 | 9/10 | 完整且与 Ladder 23 实现同步 |
+| **综合** | **9.99/10** | 10.5 LTS 候选场景价值突出（Ladder 23） |
 
 ---
 
 **报告生成时间：** 2026-06-22  
-**版本：** v3.2（Phase 34 / SYX 16.0 Unified GC LTS + Inkwell Prod GA）  
+**版本：** v3.2（Ladder 34 / SYX 16.0 Unified GC LTS + Inkwell Prod GA）  
 **代码基线：** `crates/*` 19 个 workspace member  
-**下次评审建议：** ADR-044 inkwell Prod GA 后一季（perf release GA / Registry Phase 15 多活写稳定评估）
+**下次评审建议：** ADR-044 inkwell Prod GA 后一季（perf release GA / Registry Ladder 15 多活写稳定评估）

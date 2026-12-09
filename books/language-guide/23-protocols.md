@@ -2,7 +2,7 @@
 
 **Implementation status:** protocol declarations / conformance / witness tables / default implementations / associated types **Implemented**; `Self` constraints / protocol extension where **Partially implemented**; existential types `any P` GA; `class-only protocol` **Not implemented** (use a `class` constraint)
 
-A protocol defines a capability contract (a list of methods / properties / associated types); types satisfy a protocol through conformance. The SYX witness-table dispatch mechanism is similar to Swift's; user `Sequence` / `Iterator` custom `for-in` is supported (Phase 71).
+A protocol defines a capability contract (a list of methods / properties / associated types); types satisfy a protocol through conformance. The SYX witness-table dispatch mechanism is similar to Swift's; user `Sequence` / `Iterator` custom `for-in` is supported.
 
 ## Protocol Declarations
 
@@ -115,7 +115,7 @@ protocol Iterator {
 - It must have `func next()` (missing → **S006**)
 - Returning `nil` means the end
 
-> **Return type (stable subset):** the pinnable subset is `Int?` (`nil` terminates); the generic `Element?` full type surface remains open. A custom `class: Iterator` can be traversed by `for-in` (Phase 71+).
+> **Return type (stable subset):** the pinnable subset is `Int?` (`nil` terminates); the generic `Element?` full type surface remains open. A custom `class: Iterator` can be traversed by `for-in`.
 
 ```syx,output
 // prints: 6
@@ -136,7 +136,7 @@ func main() {
 }
 ```
 
-> **Phase 71 three-back-end strict:** custom `Iterator` `for-in` behaves identically on the VM / unified MIR / WASM back ends. Pinning test: `m2_s1_01_collection_sequence_iterator`. **R-38:** this fence is an opt-in `sy,output` stdout pin (SEM-ITER).
+> **Three-back-end strict:** custom `Iterator` `for-in` behaves identically on the VM / unified MIR / WASM back ends. Pinning test: `m2_s1_01_collection_sequence_iterator`. **R-38:** this fence is an opt-in `sy,output` stdout pin (SEM-ITER).
 
 ## The Sequence Protocol
 

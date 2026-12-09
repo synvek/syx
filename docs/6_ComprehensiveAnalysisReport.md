@@ -2,18 +2,18 @@
 
 [简体中文](./zh/6_ComprehensiveAnalysisReport.zh-CN.md)
 
-### Phase 33 → Phase 34 scaffold vs production (gap audit)
+### Ladder 33 → Ladder 34 scaffold vs production (gap audit)
 
-| Area | Phase 33 actual | Phase 34 target |
+| Area | Ladder 33 actual | Ladder 34 target |
 |------|---------------|---------------|
 | LLVM / inkwell | ADR-042 default GA; `emit_llvm_ir` **text IR bytes** | **ADR-044 inkwell Prod GA** (91 weeks + ADR-042 one green season); real crate IR builder |
-| LLVM AOT | Phase 8 VM/native GC direct emit; **three backends not unified** | **AOT Phase 9** unified VM/WASM/native remembered-set GC direct IR |
+| LLVM AOT | Ladder 8 VM/native GC direct emit; **three backends not unified** | **AOT Ladder 9** unified VM/WASM/native remembered-set GC direct IR |
 | Unified GC | VM/native atomic counting + host fn | **ADR-045 three-backend unified generational GC** prod default on |
 | LLVM performance | `p33_llvm_perf_gate` parity-gate formal gate | **`p34_llvm_perf_gate` perf release GA** (`green_seasons≥5`) |
 | dist Win pipe | WinAPI **scaffold** frame queue | **CreateNamedPipe/ConnectNamedPipe** real I/O prod default |
 | dist TLS | prefix/chain-length validation | **real `rustls` crate dep** + pin prod default on |
 | GlobalActor | v13 cross-org federation LB scaffold | **v14 global multi-active CDN routing** + cross-region health probes prod |
-| Registry | Phase 14 edge read opt-in | **Phase 15 global CDN multi-active write** + edge signature verify E2E prod |
+| Registry | Ladder 14 edge read opt-in | **Ladder 15 global CDN multi-active write** + edge signature verify E2E prod |
 | Net | setsockopt atomic counting + unix stub | **all platforms setsockopt prod** |
 | borrow | Coq/Lean **string export** scaffold | **machine-checked proof prod** |
 | DateTime | MVP 3 host fn | **DateTime v2** ISO8601 + timezones |
@@ -22,12 +22,12 @@
 | books | 26/27 VM/native GC / Coq export scaffold | **books sync** Unified GC LTS, inkwell Prod, machine-checked proof |
 | LTS narrative | 15.5 Native GC + Inkwell Default | **16.0 Unified GC LTS + Inkwell Prod** |
 
-### Phase 32 → Phase 33 scaffold vs production (gap audit)
+### Ladder 32 → Ladder 33 scaffold vs production (gap audit)
 
-| Area | Phase 32 actual | Phase 33 target |
+| Area | Ladder 32 actual | Ladder 33 target |
 |------|---------------|---------------|
 | LLVM / inkwell | inkwell **candidate** opt-in; clang primary path | **ADR-042 inkwell default GA** flip (78 weeks + ADR-040 one green season) |
-| LLVM AOT | Phase 7 guest/WASM GC direct emit; **VM/native GC none** | **AOT Phase 8** VM/native remembered set GC direct emit IR |
+| LLVM AOT | Ladder 7 guest/WASM GC direct emit; **VM/native GC none** | **AOT Ladder 8** VM/native remembered set GC direct emit IR |
 | Cranelift GC | **⚡** | **GC intrinsics ✅** green on same fixtures as LLVM |
 | LLVM performance | `p32_llvm_perf_gate` CI gate candidate | **`p33_llvm_perf_gate` parity-gate formal gate** |
 | WASI GC | remembered set guest prod opt-in | **guest prod default on** + VM `--run` generational linkage |
@@ -35,100 +35,100 @@
 | dist Win pipe | `OpenOptions` file I/O | **windows-sys Named Pipe API** real I/O |
 | dist TLS | `sha256:` prefix validation | **real `rustls` crate** + cert chain / pin E2E |
 | GlobalActor | v12 dynamic weighting scaffold | **v13 cross-org federation LB** + live endpoint removal prod |
-| Registry | Phase 13 local cache path scaffold | **Phase 14 CDN edge cache** + offline signature verify E2E prod |
+| Registry | Ladder 13 local cache path scaffold | **Ladder 14 CDN edge cache** + offline signature verify E2E prod |
 | Net | socket window in-memory counting | **setsockopt real path** (`SO_RCVBUF`/`SO_SNDBUF`) |
 | borrow | machine proof **harness** | **Coq/Lean external proof scaffold** (`.v`/`.lean` export + replay) |
 | IDE federation | multi-repo federation live v3 | **multi-org federation live v4** + DAP session **persistence v4** |
 | books | 26/27 ch. guest-only GC / harness borrow | **books sync** VM/native GC, Coq/Lean export, ADR-042 inkwell |
 | LTS narrative | 15.0 Release Blocker + Full GC | **15.5 Native GC LTS + Inkwell Default GA** |
 
-### Phase 31 → Phase 32 scaffold vs production (gap audit)
+### Ladder 31 → Ladder 32 scaffold vs production (gap audit)
 
-| Area | Phase 31 actual | Phase 32 target |
+| Area | Ladder 31 actual | Ladder 32 target |
 |------|---------------|---------------|
-| LLVM release | ADR-038 perf **candidate**; bench **not a gate** | **ADR-040 release blocker GA** flip (65 weeks + 3 seasons green bench + Phase 7) |
-| LLVM AOT | Phase 6 GC intrinsics preamble | **AOT Phase 7**; WASM/native GC intrinsics full-path direct emit; Cranelift GC **⚡** |
+| LLVM release | ADR-038 perf **candidate**; bench **not a gate** | **ADR-040 release blocker GA** flip (65 weeks + 3 seasons green bench + Ladder 7) |
+| LLVM AOT | Ladder 6 GC intrinsics preamble | **AOT Ladder 7**; WASM/native GC intrinsics full-path direct emit; Cranelift GC **⚡** |
 | LLVM performance | `p31_llvm_perf_gate` nightly | **`p32_llvm_perf_gate` CI gate** (three seasonsafter data targets met) |
 | WASI GC | young/old + promotion; prod opt-in | **remembered set** full + guest prod default on (ADR-041) |
 | dist Win pipe | `OpenOptions` file I/O | **real Named Pipe API** (`CreateNamedPipe`/`ConnectNamedPipe`) |
 | dist TLS | `sha256:` prefix validation | **real `rustls` crate** + cert chain / pin E2E |
 | GlobalActor | v11 static weight table | **v12 dynamic weighting** + cross-region health probes prod |
-| Registry | Phase 12 install URL + stub signature | **Phase 13 offline install cache** + ed25519 signature verify E2E |
+| Registry | Ladder 12 install URL + stub signature | **Ladder 13 offline install cache** + ed25519 signature verify E2E |
 | Net | flow control in-memory counting | **real socket window** (`SO_RCVBUF`/`SO_SNDBUF` or equivalent host layer) |
 | borrow | region graph **proof smoke** | **machine proof harness** (region graph → proof obligation export) |
 | IDE federation | cross-workspace mock/live feed | **multi-repo federation live v3** + DAP session **persistence v3** |
 | books | 26/27 ch.still describe tracing GC / partial borrow | **books sync** generational GC, borrow formal, LLVM ADR-040 |
 | LTS narrative | 14.5 Generational + LLVM Perf candidate | **15.0 LLVM Release Blocker GA + Full Generational GC LTS** |
 
-### Phase 30 → Phase 31 scaffold vs production (gap audit)
+### Ladder 30 → Ladder 31 scaffold vs production (gap audit)
 
-| Area | Phase 30 actual | Phase 31 target |
+| Area | Ladder 30 actual | Ladder 31 target |
 |------|---------------|---------------|
-| LLVM AOT | Phase 5; **GC intrinsics ❌** | **AOT Phase 6**; GC intrinsics ⚡/✅; exec_op **→ 0%** |
-| LLVM performance | nightly bench **not a gate** | **ADR-038 perf release candidate** (52 weeks + Phase 6) |
+| LLVM AOT | Ladder 5; **GC intrinsics ❌** | **AOT Ladder 6**; GC intrinsics ⚡/✅; exec_op **→ 0%** |
+| LLVM performance | nightly bench **not a gate** | **ADR-038 perf release candidate** (52 weeks + Ladder 6) |
 | WASI GC | relocating prod (ADR-037) | **generational relocating** (ADR-039) |
 | Net stream | ring buffer in-memory counting | **socket-level flow control** prod |
 | Distributed Actor | prod frame queue | **real Named Pipe I/O** + **real rustls dependency** E2E |
-| Registry | Phase 11 auto URL | **Phase 12 install signature** E2E |
+| Registry | Ladder 11 auto URL | **Ladder 12 install signature** E2E |
 | GlobalActor | v10 three regions | **v11 weighted LB** + endpoint failover |
 | borrow | language-complete gate | **formal verification scaffold** |
 | IDE routing graph | multi-process live | **cross-workspace federation feed** |
 | LTS narrative | 14.0 Platform + LLVM CLI | **14.5 Generational GC LTS + LLVM Performance GA** |
 
-### Phase 29 → Phase 30 scaffold vs production (gap audit)
+### Ladder 29 → Ladder 30 scaffold vs production (gap audit)
 
-| Area | Phase 29 actual | Phase 30 target |
+| Area | Ladder 29 actual | Ladder 30 target |
 |------|---------------|---------------|
-| LLVM AOT | Phase 4; Host I/O/JSON ❌ | **AOT Phase 5**; exec_op **< 1%**; ADR-036 |
-| LLVM CLI default | ADR-034 parity-gate only (Cranelift CLI) | **CLI default `--backend=llvm`** (39 weeks + Phase 5) |
+| LLVM AOT | Ladder 4; Host I/O/JSON ❌ | **AOT Ladder 5**; exec_op **< 1%**; ADR-036 |
+| LLVM CLI default | ADR-034 parity-gate only (Cranelift CLI) | **CLI default `--backend=llvm`** (39 weeks + Ladder 5) |
 | WASI GC | relocating **MVP** (ADR-035) | **relocating prod** (write-barrier + compaction; ADR-037) |
 | Net stream | handle + string backpressure | **ring buffer real backpressure** + handle lifecycle |
 | Distributed Actor | Win pipe/rustls scaffold | **real pipe + rustls prod** E2E |
-| Registry | Phase 10 signature URL | **Phase 11 auto failover** |
+| Registry | Ladder 10 signature URL | **Ladder 11 auto failover** |
 | GlobalActor | v9 dual-region | **v10 global multi-active LB** |
 | borrow | SE-0461 100% | **language-complete borrow** |
 | IDE routing graph | bidirectional sync | **multi-process live feed** |
 | LTS narrative | 13.5 Backend + Platform GC | **14.0 Platform LTS GA + LLVM CLI Default** |
 
-### Phase 28 → Phase 29 scaffold vs production (gap audit)
+### Ladder 28 → Ladder 29 scaffold vs production (gap audit)
 
-| Area | Phase 28 actual | Phase 29 target |
+| Area | Ladder 28 actual | Ladder 29 target |
 |------|---------------|---------------|
-| LLVM AOT | Phase 3; enum/witness/print ❌ | **AOT Phase 4**; exec_op **< 5%**; ADR-034 |
-| LLVM default backend | ADR-033 **candidate**(13 weeks) | **parity-gate default backend formally on** (26 weeks + Phase 4) |
+| LLVM AOT | Ladder 3; enum/witness/print ❌ | **AOT Ladder 4**; exec_op **< 5%**; ADR-034 |
+| LLVM default backend | ADR-033 **candidate**(13 weeks) | **parity-gate default backend formally on** (26 weeks + Ladder 4) |
 | WASI GC | incremental sweep prod | **relocating MVP** prod (ADR-035) |
 | Net stream | ADR-032 handle/backpressure scaffold | **TcpStreamHandle + real backpressure** productionize |
 | Distributed Actor | Unix prod + TLS smoke | **Win pipe** + **rustls** full chain |
-| Registry | Phase 9 failover | **Phase 10 signature E2E** |
+| Registry | Ladder 9 failover | **Ladder 10 signature E2E** |
 | GlobalActor | v8 single-region | **v9 cross-region** multi-active |
 | Result | generic MVP | **full monomorphization** |
 | borrow | SE-0461 subset | **SE-0461 100%** |
 | IDE routing graph | LSP live | **bidirectional sync** |
 | LTS narrative | 13.0 Eco LTS | **13.5 Backend LTS GA + Platform GC** |
 
-### Phase 27 → Phase 28 scaffold vs production (gap audit)
+### Ladder 27 → Ladder 28 scaffold vs production (gap audit)
 
-| Area | Phase 27 actual | Phase 28 target |
+| Area | Ladder 27 actual | Ladder 28 target |
 |------|---------------|---------------|
-| LLVM AOT | Phase 2 + `exec_op` mixed | **AOT Phase 3**; exec_op **< 20%**; ADR-033 |
+| LLVM AOT | Ladder 2 + `exec_op` mixed | **AOT Ladder 3**; exec_op **< 20%**; ADR-033 |
 | LLVM default backend | ADR-029 release default on evaluation | **parity-gate default backend** promotion candidate |
 | Distributed Actor | UDS gate + TLS in-memory queue | **UDS prod** + **TLS real connections** |
-| Registry | Phase 8 static URL list | **Phase 9 failover** + health probe |
-| WASI GC | Phase 27 evaluation gate | Phase 28 **guest default on** prod |
+| Registry | Ladder 8 static URL list | **Ladder 9 failover** + health probe |
+| WASI GC | Ladder 27 evaluation gate | Ladder 28 **guest default on** prod |
 | Net/WSS | stream smoke + WSS mock | **backpressure + TLS** + **WSS prod** |
 | Result | ADR-031 docs + LSP | **parser + mono** real generic MVP |
 | IDE routing graph | mock webview | **LSP live** + click-to-navigate |
 | LTS narrative | 12.5 runtime LTS GA | **13.0 Eco LTS** complete |
 
-### Phase 26 → Phase 27 scaffold vs production (gap audit)
+### Ladder 26 → Ladder 27 scaffold vs production (gap audit)
 
-| Area | Phase 26 actual | Phase 27 target |
+| Area | Ladder 26 actual | Ladder 27 target |
 |------|---------------|---------------|
-| LLVM AOT | MVP + `register_native_fn`; complex ops still `exec_op` mixed | **AOT Phase 2**; `p10_llvm_parity` full-path AOT; ADR-029 |
+| LLVM AOT | MVP + `register_native_fn`; complex ops still `exec_op` mixed | **AOT Ladder 2**; `p10_llvm_parity` full-path AOT; ADR-029 |
 | LLVM release | ADR-026 **evaluation** scaffold | **release blocker default on** candidate |
 | Distributed Actor | in-process queue + `"process-frame"` scaffold | **real UDS/pipe** + **TLS MVP** |
-| Registry | Phase 7 single-region prod URL | **Phase 8 multi-region** CDN + failover |
-| WASI GC | Phase 26 guest wiring default off | Phase 27 **default on evaluation** |
+| Registry | Ladder 7 single-region prod URL | **Ladder 8 multi-region** CDN + failover |
+| WASI GC | Ladder 26 guest wiring default off | Ladder 27 **default on evaluation** |
 | Net/WebSocket | connect/read/write smoke | **stream** MVP + **WSS** subset |
 | IDE routing graph | LSP hover; none webview | **VS Code Actor routing graph panel** |
 | Result | Object wire API | **real generic syntax MVP** or ADR-031 documented |
@@ -137,11 +137,11 @@
 
 This report evaluates the **Rust-implemented SYX toolchain** (Cargo workspace, 19 crates) for language completeness, implementation quality, and competitiveness, comparing against **Swift 6**, **Rust**, and **Go**, and highlighting gaps and directions.
 
-**Overall assessment (2026-06, Phase 22/23 / SYX 10.0–10.5):**
+**Overall assessment (2026-06, Ladder 22/23 / SYX 10.0–10.5):**
 
 | Dimension | Score | Notes |
 |------|------|------|
-| Language completeness | **~99.999%** | Phase 23: Result builtin wire default, borrow v5, @attached hygienic v2 |
+| Language completeness | **~99.999%** | Ladder 23: Result builtin wire default, borrow v5, @attached hygienic v2 |
 | Swift 6 syntax similarity | **~60%** | Core syntax + Sendable/sending + pattern matching v2 |
 | Toolchain maturity | **~99.8%** | CLI + LSP v15 (≥195 tests) + DAP async stepping + p23_integration parity-gate |
 | Overall competitiveness | **9.99/10** | Stronger in scripting, teaching, concurrency, IDE scenarios |
@@ -210,11 +210,11 @@ This report evaluates the **Rust-implemented SYX toolchain** (Cargo workspace, 1
 Modularity:       █████████░ 92%  19 crates, clear roles, acyclic deps
 P0 coverage:      ████████░░ 82%  Integration tests pass; HTTP needs network
 P1 coverage:      ██████░░░░ 58%  Result builtin wire, borrow v5 subset
-P2/P3 scaffolding: █████░░░░░ 48%  LLVM Top-80 runtime, WASI GC Phase 23
+P2/P3 scaffolding: █████░░░░░ 48%  LLVM Top-80 runtime, WASI GC Ladder 23
 Test coverage:    ███████░░░ 70%  p23_integration ≥80 tests parity-gate
-Documentation:    █████████░ 93%  9 technical docs + Phase 23 sync
+Documentation:    █████████░ 93%  9 technical docs + Ladder 23 sync
 Performance:      █████░░░░░ 50%  LLVM native path, MIR v12 stable
-Toolchain:        ███████░░░ 72%  LSP v15, registry staging CDN Phase 6
+Toolchain:        ███████░░░ 72%  LSP v15, registry staging CDN Ladder 6
 ```
 
 ### 1.3 Difference from older documentation
@@ -331,7 +331,7 @@ The SYX compiler is written in Rust — implementation language vs target langua
 **Borrow from Rust:**
 
 1. **Query system** — on-demand `syx-semantic` caching for incremental compile
-2. **Borrow checker** — Phase 7 `&T`/`&mut T` MVP; long-term Rust-grade analysis
+2. **Borrow checker** — Ladder 7 `&T`/`&mut T` MVP; long-term Rust-grade analysis
 3. **Result type** — complement or replace try-catch
 4. **Trait system** — stronger abstraction than SYX protocols
 
@@ -453,7 +453,7 @@ Limit 5: Native/WASM backend coverage
 
 ### 5.3 Recommended evolution
 
-#### Phase 1: Finish P1 + default MIR (3–6 months)
+#### Ladder 1: Finish P1 + default MIR (3–6 months)
 
 ```
 AST → Semantic → MIR (default) → optimize → CodeGen → VM
@@ -465,7 +465,7 @@ AST → Semantic → MIR (default) → optimize → CodeGen → VM
 - Split `syx-semantic`: TypeChecker / ImportResolver
 - Generate data class runtime methods
 
-#### Phase 2: Async + incremental compile (6–12 months)
+#### Ladder 2: Async + incremental compile (6–12 months)
 
 ```
 Source → Parser → … → MIR → VM (with async scheduler)
@@ -476,7 +476,7 @@ Source → Parser → … → MIR → VM (with async scheduler)
 - Wire `syx-async::Runtime` into `WasmVM` loop
 - Dependency-graph cache invalidation
 
-#### Phase 3: Production backends (12+ months)
+#### Ladder 3: Production backends (12+ months)
 
 ```
 MIR → syx-llvm (full ops) → native binary
@@ -596,16 +596,16 @@ WASM deployment:    ████░░░░░░ 40%  wasm-emit MVP exists
 | Dimension | Score | Notes |
 |------|------|------|
 | Language design | 7.8/10 | Modern Swift flavor; unified Result generics |
-| Implementation (Rust) | 8.0/10 | Phase 23 LLVM/Embed (seccomp label unwired; ≠ hardening GA) |
+| Implementation (Rust) | 8.0/10 | Ladder 23 LLVM/Embed (seccomp label unwired; ≠ hardening GA) |
 | Feature completeness | 7.0/10 | P0 done; P1 Result builtin wire / borrow v5 progressing |
 | Performance | 4.5/10 | LLVM sole native AOT; Top-80 runtime subset |
-| Ecosystem/tools | 5.0/10 | registry Phase 6 staging; Embed seccomp label/probe only |
-| Documentation | 9/10 | Complete and synced with Phase 23 |
-| **Overall** | **9.99/10** | Strong 10.5 LTS candidate scenarios (Phase 23) |
+| Ecosystem/tools | 5.0/10 | registry Ladder 6 staging; Embed seccomp label/probe only |
+| Documentation | 9/10 | Complete and synced with Ladder 23 |
+| **Overall** | **9.99/10** | Strong 10.5 LTS candidate scenarios (Ladder 23) |
 
 ---
 
 **Report date:** 2026-06-22  
-**Version:** v3.2 (Phase 34 / SYX 16.0 Unified GC LTS + Inkwell Prod GA)  
+**Version:** v3.2 (Ladder 34 / SYX 16.0 Unified GC LTS + Inkwell Prod GA)  
 **Code baseline:** `crates/*` — 19 workspace members  
-**Next review:** One season after ADR-044 inkwell Prod GA (perf release GA / Registry Phase 15 multi-active write stability)
+**Next review:** One season after ADR-044 inkwell Prod GA (perf release GA / Registry Ladder 15 multi-active write stability)

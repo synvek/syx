@@ -1,6 +1,6 @@
 # Modules and Packages
 
-**Implementation status:** single-file / multi-file projects / `import` path dependencies / git dependencies / registry dependencies / `[plugins].paths` / `[macros].exports` (Phase 120 schema GA) / `syx install` / `syx add` / `syx update` / `syx lock` — **all Implemented**
+**Implementation status:** single-file / multi-file projects / `import` path dependencies / git dependencies / registry dependencies / `[plugins].paths` / `[macros].exports` (schema **GA**) / `syx install` / `syx add` / `syx update` / `syx lock` — **all Implemented**
 
 The SYX module system has three layers: **single file** (the smallest unit), **multi-file project** (`syx.toml`), and **package management** (`syx install` / `syx.lock`). This chapter covers all paths and the complete `syx.toml` field set.
 
@@ -41,7 +41,7 @@ import utils.helpers as H
 myapp/
 ├── syx.toml
 ├── syx.lock
-├── syx-plugin-lock.json    # Optional: plugin host index lock (Phase 49+)
+├── syx-plugin-lock.json    # Optional: plugin host index lock
 ├── main.sy
 ├── lib/
 │   ├── math.sy
@@ -106,9 +106,9 @@ exports = ["Codable", "Hashable", "Equatable"]
 # === Compilation configuration (optional) ===
 [build]
 target = "native"                           # "vm" | "native" | "wasm"
-backend = "llvm"                            # "llvm" (Phase 77+ GA; Cranelift removed)
+backend = "llvm"                            # "llvm" (**GA**; Cranelift removed)
 opt-level = 2                               # 0 / 1 / 2 / 3
-lto = false                                 # Phase 94 opt-in
+lto = false                                 # LTO opt-in
 strip = true
 
 # === Enable/disable features ===
@@ -232,7 +232,7 @@ syx install examples/deps
 syx run examples/deps                      # 42
 ~~~
 
-## Plugin Manifests (Phase 49+)
+## Plugin Manifests
 
 `syx.toml` may declare plugin manifests:
 
@@ -262,14 +262,14 @@ paths = ["./plugins/mycrypto/plugin.json"]
 
 See [Chapter 33, Runtime Extensions](33-runtime-extensions.md).
 
-## Macro Package Schema (Phase 120 GA)
+## Macro Package Schema (**GA**)
 
 ~~~toml
 [macros]
 exports = ["Codable", "Hashable"]
 ~~~
 
-Since Phase 120, the `[macros].exports` schema is aligned with `SyxManifest`; see `examples/macro_package/`.
+The `[macros].exports` schema is aligned with `SyxManifest`; see `examples/macro_package/`.
 
 ## Incremental Compilation Cache
 

@@ -1,6 +1,6 @@
 # Memory Safety
 
-**Implementation status:** borrow checking (**Implemented** S011); machine-proof harness (**Phase 32**); Coq/Lean external proof scaffold (**Phase 33**); machine-checked proof prod (**Phase 34**); Actor isolation (**Implemented** A002/C001); `@unchecked Sendable` (**Partially implemented**)
+**Implementation status:** borrow checking (**Implemented** S011); machine-proof harness (**Partially implemented**); Coq/Lean external proof scaffold (**Partially implemented**); machine-checked proof prod (**Partially implemented**); Actor isolation (**Implemented** A002/C001); `@unchecked Sendable` (**Partially implemented**)
 
 Memory safety prevents **data races, dangling references, and illegal mutation**. SYX builds a safety net from four layers: **compile-time borrow checking + runtime GC barriers + actor isolation + Sendable constraints**.
 
@@ -46,23 +46,23 @@ Tests: `p6_borrow_*.sy` · `p23_borrow_regions_v5_*.sy`
 
 > **NLL (Non-Lexical Lifetimes):** a borrow's scope ends at its **last use**, **not** at the end of the lexical block. This simplified model makes Rust-style borrowing easier to write.
 
-## Machine-Proof Harness (Phase 32+)
+## Machine-Proof Harness
 
-Phase 32 introduced the **borrow machine-proof harness** (`borrow_regions_machine_proof_enabled()`): the compiler exports the region graph as **proof obligations**, for replay smoke and linking with external proof tools.
+The **borrow machine-proof harness** (`borrow_regions_machine_proof_enabled()`): the compiler exports the region graph as **proof obligations**, for replay smoke and linking with external proof tools.
 
-| Phase | Capability |
+| Tier | Capability |
 |------|------|
-| Phase 31 | Formal verification scaffold (region graph proof smoke) |
-| Phase 32 | **Machine-proof harness** — region graph → proof obligation export + replay |
-| Phase 33 | **Coq/Lean external proof scaffold** — obligation → `.v`/`.lean` export + replay |
-| Phase 34 | **Machine-checked proof prod** — obligation replay + external Coq/Lean tool hook prod |
+| Region-graph proof smoke | Formal verification scaffold (region graph proof smoke) |
+| Machine-proof harness | **Machine-proof harness** — region graph → proof obligation export + replay |
+| Coq/Lean export | **Coq/Lean external proof scaffold** — obligation → `.v`/`.lean` export + replay |
+| Machine-checked prod | **Machine-checked proof prod** — obligation replay + external Coq/Lean tool hook prod |
 
 Enabling:
 
 ~~~bash
 SYX_BORROW_MACHINE_PROOF=1 syx run program.sy
-SYX_BORROW_COQ_LEAN_EXPORT=1 syx run program.sy        # Phase 33 Coq/Lean export
-SYX_BORROW_COQ_LEAN_PROOF_PROD=1 syx run program.sy    # Phase 34 machine-checked prod
+SYX_BORROW_COQ_LEAN_EXPORT=1 syx run program.sy        # Coq/Lean export
+SYX_BORROW_COQ_LEAN_PROOF_PROD=1 syx run program.sy    # machine-checked prod
 ~~~
 
 Test fixtures: `p32_borrow_proof_*` · `p33_borrow_coq_lean_*` · `p34_borrow_coq_lean_proof_*`
@@ -136,7 +136,7 @@ func main() {
 | `@Sendable` | **Implemented** | Marks a type as safe to pass across isolation |
 | `@unchecked Sendable` | **Partially implemented** | Suppresses checking; you accept the risk |
 
-> **Phase 60 strict mode:** `Sendable` checking is a compile error **C003** E2E in `strict` mode (`concurrency.rs`).
+> **`strict` mode:** `Sendable` checking is a compile error **C003** E2E in `strict` mode (`concurrency.rs`).
 
 ```syx
 // A non-Sendable crossing actors → compile error
@@ -161,7 +161,7 @@ class MyLegacy {
 
 ## GC and Memory Safety
 
-**Unified GC LTS** ([ADR-045](../../docs/adr/architecture-decisions.md)) unifies remembered-set generational GC across the three back ends VM/WASM/native, guaranteeing that cross-generation references are not missed during a minor collect; it complements borrow checking — compile-time borrowing + runtime GC barriers.
+**Unified GC LTS** ([architecture decisions](../../docs/adr/architecture-decisions.md)) unifies remembered-set generational GC across the three back ends VM/WASM/native, guaranteeing that cross-generation references are not missed during a minor collect; it complements borrow checking — compile-time borrowing + runtime GC barriers.
 
 | Dimension | Compile time | Runtime |
 |------|--------|--------|
@@ -216,9 +216,9 @@ func main() async {
 | Actor isolation | **Implemented** (A002/C001) |
 | Borrow checking | **Implemented** (S011) |
 | Lifetimes | **Partially implemented** |
-| Machine proofs | **Partially implemented** (Phase 32+ scaffold) |
+| Machine proofs | **Partially implemented** (machine-proof scaffold) |
 | Global actors | **Implemented** (`@MainActor`) |
-| `sending` parameters | **Implemented** (Phase 26) |
+| `sending` parameters | **Implemented** |
 | Static data-race detection | **Partially implemented** |
 
 ## Further Reading

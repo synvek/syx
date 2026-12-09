@@ -1,12 +1,12 @@
-//! Phase 14: C FFI embed surface v2 (`syx_embed_v2_*`) — ADR-005.
-//! Phase 15: optional sandbox via `SYX_EMBED_SANDBOX=1` (ADR-006).
-//! Phase 16: optional timeout via `SYX_EMBED_TIMEOUT_MS` (ADR-006 v2).
-//! Phase 17: optional memory budget via `SYX_EMBED_MEMORY_MB` (ADR-006 v3).
-//! Phase 18: optional RSS budget via `SYX_EMBED_RSS_MB` (ADR-006 v4).
-//! Phase 19: optional WASM subprocess sandbox via `SYX_EMBED_WASM_SANDBOX=1` (ADR-011, Linux stub).
-//! Phase 20: Embed v6 — Linux wasmtime subprocess **real run** with fuel/timeout (ADR-014).
-//! Phase 21: Embed v7 — macOS wasmtime real run + `SYX_EMBED_CAPABILITIES` whitelist MVP (ADR-006 v7).
-//! Phase 22: Embed v8 — Windows wasmtime real run + `SYX_EMBED_DENY_UNKNOWN=1` capability hardening (ADR-006 v8).
+//! Ladder 14: C FFI embed surface v2 (`syx_embed_v2_*`) — ADR-005.
+//! Ladder 15: optional sandbox via `SYX_EMBED_SANDBOX=1` (ADR-006).
+//! Ladder 16: optional timeout via `SYX_EMBED_TIMEOUT_MS` (ADR-006 v2).
+//! Ladder 17: optional memory budget via `SYX_EMBED_MEMORY_MB` (ADR-006 v3).
+//! Ladder 18: optional RSS budget via `SYX_EMBED_RSS_MB` (ADR-006 v4).
+//! Ladder 19: optional WASM subprocess sandbox via `SYX_EMBED_WASM_SANDBOX=1` (ADR-011, Linux stub).
+//! Ladder 20: Embed v6 — Linux wasmtime subprocess **real run** with fuel/timeout (ADR-014).
+//! Ladder 21: Embed v7 — macOS wasmtime real run + `SYX_EMBED_CAPABILITIES` whitelist MVP (ADR-006 v7).
+//! Ladder 22: Embed v8 — Windows wasmtime real run + `SYX_EMBED_DENY_UNKNOWN=1` capability hardening (ADR-006 v8).
 //! When `SYX_EMBED_WASM_SANDBOX=1`, wasm failure/unavailable → null (no silent in-process).
 //! Opt-in timeout hard wall — env∪CLI + wasmtime kill; in-process recv_timeout (≠ OS sandbox).
 //! Opt-in `SYX_EMBED_SECCOMP=1` → Linux net-deny BPF in worker thread; else null.
@@ -55,7 +55,7 @@ fn embed_capabilities_whitelist() -> Vec<String> {
         .collect()
 }
 
-/// Phase 22: when true (default), unknown entries in `SYX_EMBED_CAPABILITIES` are rejected.
+/// Ladder 22: when true (default), unknown entries in `SYX_EMBED_CAPABILITIES` are rejected.
 pub fn embed_capability_deny_unknown() -> bool {
     std::env::var("SYX_EMBED_DENY_UNKNOWN")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -82,7 +82,7 @@ fn embed_capability_allowed(cap: &str) -> bool {
     list.iter().any(|c| c == &cap.to_ascii_lowercase())
 }
 
-/// Phase 22: Windows wasmtime subprocess scaffold (same gate as Linux/macOS).
+/// Ladder 22: Windows wasmtime subprocess scaffold (same gate as Linux/macOS).
 #[cfg(target_os = "windows")]
 pub fn embed_windows_wasmtime_scaffold_enabled() -> bool {
     embed_wasm_sandbox_enabled() && embed_capability_allowed("wasmtime")
@@ -93,7 +93,7 @@ pub fn embed_windows_wasmtime_scaffold_enabled() -> bool {
     false
 }
 
-/// Phase 19–22: true when wasmtime subprocess path may be attempted.
+/// Ladder 19–22: true when wasmtime subprocess path may be attempted.
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn embed_wasm_sandbox_wasmtime_available() -> bool {
     if !embed_wasm_sandbox_enabled() {
@@ -512,7 +512,7 @@ pub extern "C" fn syx_embed_v2_free(ptr: *mut SyxEmbedV2Result) {
     }
 }
 
-/// Phase 23 Embed v9: seccomp / Job Object MVP probe string for platform tests.
+/// Ladder 23 Embed v9: seccomp / Job Object MVP probe string for platform tests.
 pub fn embed_v9_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-mvp"
@@ -525,7 +525,7 @@ pub fn embed_v9_seccomp_probe() -> &'static str {
     }
 }
 
-/// Phase 23: opt-in seccomp/Job Object hardening (`SYX_EMBED_SECCOMP=1`).
+/// Ladder 23: opt-in seccomp/Job Object hardening (`SYX_EMBED_SECCOMP=1`).
 pub fn embed_seccomp_mvp_enabled() -> bool {
     std::env::var("SYX_EMBED_SECCOMP")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -539,7 +539,7 @@ pub fn embed_seccomp_allowlist_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 24 Embed v10: extended seccomp allowlist probe string.
+/// Ladder 24 Embed v10: extended seccomp allowlist probe string.
 pub fn embed_v10_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v10"
@@ -552,19 +552,19 @@ pub fn embed_v10_seccomp_probe() -> &'static str {
     }
 }
 
-/// Phase 24 DI2: opt-in embed worker threads (`SYX_EMBED_THREADS=1`).
+/// Ladder 24 DI2: opt-in embed worker threads (`SYX_EMBED_THREADS=1`).
 pub fn embed_threads_opt_in_enabled() -> bool {
     std::env::var("SYX_EMBED_THREADS")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 24: minimal seccomp allowlist syscall names (read/write/exit subset).
+/// Ladder 24: minimal seccomp allowlist syscall names (read/write/exit subset).
 pub fn embed_v10_seccomp_allowlist() -> &'static [&'static str] {
     &["read", "write", "exit", "exit_group", "rt_sigreturn"]
 }
 
-/// Phase 25 Embed v11: extended seccomp allowlist + RSS/CPU linkage probe.
+/// Ladder 25 Embed v11: extended seccomp allowlist + RSS/CPU linkage probe.
 pub fn embed_v11_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v11"
@@ -577,7 +577,7 @@ pub fn embed_v11_seccomp_probe() -> &'static str {
     }
 }
 
-/// Phase 25 DN4: v11 allowlist extends v10 with mmap/brk for RSS tracking scaffold.
+/// Ladder 25 DN4: v11 allowlist extends v10 with mmap/brk for RSS tracking scaffold.
 /// Base names are wired via `syx_macro::try_install_seccomp_allowlist` (+ runnable supplements).
 pub fn embed_v11_seccomp_allowlist() -> &'static [&'static str] {
     &[
@@ -592,7 +592,7 @@ pub fn embed_v11_seccomp_allowlist() -> &'static [&'static str] {
     ]
 }
 
-/// Phase 25: RSS budget bytes when embed v11 sandbox active.
+/// Ladder 25: RSS budget bytes when embed v11 sandbox active.
 pub fn embed_v11_rss_budget_bytes() -> u64 {
     std::env::var("SYX_EMBED_RSS_BUDGET")
         .ok()
@@ -600,7 +600,7 @@ pub fn embed_v11_rss_budget_bytes() -> u64 {
         .unwrap_or(64 * 1024 * 1024)
 }
 
-/// Phase 26 DS4: Embed v12 seccomp probe + capability tier scaffold.
+/// Ladder 26 DS4: Embed v12 seccomp probe + capability tier scaffold.
 pub fn embed_v12_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v12"
@@ -613,7 +613,7 @@ pub fn embed_v12_seccomp_probe() -> &'static str {
     }
 }
 
-/// Phase 26: v12 allowlist extends v11 with prlimit64 for RSS budget enforcement scaffold.
+/// Ladder 26: v12 allowlist extends v11 with prlimit64 for RSS budget enforcement scaffold.
 pub fn embed_v12_seccomp_allowlist() -> &'static [&'static str] {
     &[
         "read",
@@ -629,7 +629,7 @@ pub fn embed_v12_seccomp_allowlist() -> &'static [&'static str] {
     ]
 }
 
-/// Phase 26: RSS budget bytes when embed v12 sandbox active (default 96MB).
+/// Ladder 26: RSS budget bytes when embed v12 sandbox active (default 96MB).
 pub fn embed_v12_rss_budget_bytes() -> u64 {
     std::env::var("SYX_EMBED_V12_RSS_BUDGET")
         .ok()
@@ -637,7 +637,7 @@ pub fn embed_v12_rss_budget_bytes() -> u64 {
         .unwrap_or(96 * 1024 * 1024)
 }
 
-/// Phase 27 DX3: Embed v13 capability tier + cross-platform RSS alert scaffold.
+/// Ladder 27 DX3: Embed v13 capability tier + cross-platform RSS alert scaffold.
 pub fn embed_v13_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v13"
@@ -684,7 +684,7 @@ pub fn embed_v13_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 28 EC3: Embed v14 RSS hard alert/terminate scaffold + capability tier v14.
+/// Ladder 28 EC3: Embed v14 RSS hard alert/terminate scaffold + capability tier v14.
 pub fn embed_v14_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v14"
@@ -739,7 +739,7 @@ pub fn embed_v14_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 29 EH5: Embed v15 WASM/wasmtime prod gate deepening.
+/// Ladder 29 EH5: Embed v15 WASM/wasmtime prod gate deepening.
 pub fn embed_v15_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v15"
@@ -764,7 +764,7 @@ pub fn embed_v15_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 30 EM5: Embed v16 wasmtime prod default path deepening.
+/// Ladder 30 EM5: Embed v16 wasmtime prod default path deepening.
 pub fn embed_v16_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v16"
@@ -789,7 +789,7 @@ pub fn embed_v16_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 31 ER5: Embed v17 wasmtime prod default + generational GC guest linkage.
+/// Ladder 31 ER5: Embed v17 wasmtime prod default + generational GC guest linkage.
 pub fn embed_v17_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v17"
@@ -820,7 +820,7 @@ pub fn embed_v17_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 32 EW5: Embed v18 wasmtime prod + remembered set GC guest linkage.
+/// Ladder 32 EW5: Embed v18 wasmtime prod + remembered set GC guest linkage.
 pub fn embed_v18_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v18"
@@ -851,7 +851,7 @@ pub fn embed_v18_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 33 FB5: Embed v19 wasmtime prod + VM/native GC linkage.
+/// Ladder 33 FB5: Embed v19 wasmtime prod + VM/native GC linkage.
 pub fn embed_v19_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v19"
@@ -890,7 +890,7 @@ pub fn embed_v19_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 34 FG5: Embed v20 wasmtime prod + unified GC linkage.
+/// Ladder 34 FG5: Embed v20 wasmtime prod + unified GC linkage.
 pub fn embed_v20_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v20"
@@ -929,7 +929,7 @@ pub fn embed_v20_native_gc_default() -> bool {
     embed_v20_unified_gc_default()
 }
 
-/// Phase 35 FL5: Embed v21 wasmtime seccomp probe v2 + unified GC guest linkage.
+/// Ladder 35 FL5: Embed v21 wasmtime seccomp probe v2 + unified GC guest linkage.
 pub fn embed_v21_seccomp_probe() -> &'static str {
     if cfg!(target_os = "linux") {
         "linux-seccomp-v21"
@@ -968,7 +968,7 @@ pub fn embed_v21_native_gc_default() -> bool {
     embed_v21_unified_gc_promotion_default()
 }
 
-/// Phase 36 FQ5: Embed v22 — wasmtime seccomp probe v3 + GC compaction guest linkage.
+/// Ladder 36 FQ5: Embed v22 — wasmtime seccomp probe v3 + GC compaction guest linkage.
 pub fn embed_v22_seccomp_probe() -> &'static str {
     "embed-v22-seccomp-probe-v3-gc-compaction-jit-safe"
 }
@@ -1001,7 +1001,7 @@ pub fn embed_v22_jit_unaffected_default() -> bool {
         .unwrap_or(true)
 }
 
-/// Phase 50 (ADR-071 P3 scaffold): preload host plugin paths for embed consumers.
+/// Ladder 50 (ADR-071 P3 scaffold): preload host plugin paths for embed consumers.
 pub fn set_plugin_paths(paths: &[&str]) {
     for p in paths {
         if !p.is_empty() {
@@ -1010,7 +1010,7 @@ pub fn set_plugin_paths(paths: &[&str]) {
     }
 }
 
-/// Phase 51 C ABI for embed hosts (ADR-071 P3).
+/// Ladder 51 C ABI for embed hosts (ADR-071 P3).
 #[no_mangle]
 pub unsafe extern "C" fn syx_embed_v2_set_plugin_paths(
     paths: *const *const std::ffi::c_char,

@@ -281,8 +281,8 @@ version = "^1.0"
 | `main` | Entry SYX source (`.sy`) | `"main.sy"` |
 | `build` | Build config file path (`.syb`) | When omitted, default `build.syb` (if present) |
 | `dependencies` | Module dependency map | empty |
-| `[plugins].paths` | Host plugin manifest paths (Phase 49+) | empty |
-| `[macros].exports` | Package exported macro names (Phase 51+) | empty |
+| `[plugins].paths` | Host plugin manifest paths (Ladder 49+) | empty |
+| `[macros].exports` | Package exported macro names (Ladder 51+) | empty |
 | `[registry].default` | Default package registry URL | `SYX_REGISTRY` or production default `https://packages.sy.dev` |
 | `[permissions].sandbox` | HostFn permission sandbox (C-5h; default **on** when omitted) | `true` |
 | `[permissions].allow_*` | Domain grants: `allow_net` / `allow_fs` / `allow_env` / `allow_process` / `allow_plugin` | `false` |
@@ -936,11 +936,11 @@ func fetchData() -> String {
 |------|------|
 | Built-in `#assert` / `#for` / `#if` | compile-time expansion |
 | User `#macro` | freestanding; **statement position** token subst MVP (`macro-token-v4:stmt-token-subst-mvp`)+ **declaration position**param subst MVP (`macro-token-v2:decl-param-subst-mvp`)+ **declaration positionhygiene MVP** (`macro-token-v3:decl-hygiene-mvp`)+ expression position token/ident/literal MVP (`macro-token-v1:expr-token-mvp`); hygiene v2 (`SYX_MACRO_HYGIENE=0` may disable); ≠full token-syntax macro → **134+** |
-| `#stringify(expr)` | expression stringify (Phase 50) |
-| `@attached` | member/peer; `body:` real AST (Phase 50) |
+| `#stringify(expr)` | expression stringify (Ladder 50) |
+| `@attached` | member/peer; `body:` real AST (Ladder 50) |
 | `@Equatable` / `@Hashable` / `@Codable` | `data class` L1 synthesis; L2 associated-enum partial GA |
-| `#externalMacro` | external macro JSON protocol (Phase 51+) |
-| `@propertyWrapper` | Phase 40 GA; `--no-property-wrapper` With |
+| `#externalMacro` | external macro JSON protocol (Ladder 51+) |
+| `@propertyWrapper` | Ladder 40 GA; `--no-property-wrapper` With |
 | `#compileTime` | const-eval subset |
 | `reflect(T.self)` | `syx-meta` Rust-side reflection |
 | Service DI v14 | `import DI` → `Di.resolve` / `Di.withRequest` / `Di.setProfile` / …; sugar `resolve(...)`; `@Qualifier`/`@Primary`/`@Profile`; **protocol witness + base-type polymorphic inject**; **`@Around` proceed + `@Before`/`@After` pointcut string binding MVP** (`macro-service-v13:before-after-pointcut-bind-mvp`); **`@Pointcut("Type.method")` method-name MVP** + **`execution(* T.m(..))` name/`*` pattern MVP** + **`@Pointcut("within(Type)")` type-name pattern MVP** (`macro-service-v14:pointcut-within-name-mvp`); **`@Configuration`/`@Bean` MVP** (****only** `@Service`/`@Component` instance method advice, ≠full AspectJ / Spring → **134+**); `__syx_service_*` internal only |
@@ -968,7 +968,7 @@ func main() {
 
 Example: `examples/service_di/` · `examples/stmt_token_macro/`.internal host still as `__syx_service_*` (do not call directly from app code).Token macro / AspectJ AOP / full Spring → **134+**.
 
-### Os Run when Query (Phase 133–136 · partial GA)
+### Os Run when Query (Ladder 133–136 · partial GA)
 
 `import System` provides `Process` (args/env/exec)** **separate** runtime query MVP: `Os.cpuCount()`, `Os.memoryTotal()` / `Os.memoryAvailable()` / `Os.uptimeMs()` / `Os.loadAverage()` (throws OsError), `Os.userName()`, `Os.homeDir()`, `Os.hostname()`, `Os.diskTotal(path)`, `Os.diskAvailable(path)`.APIs that throw have no `-1`/empty-string success sentinel.≠full sysinfo / network / cgroup → **138+**.
 
@@ -1012,9 +1012,9 @@ syx run app.sy
 
 ## Toolchain
 
-### Embed API（Phase 14–15）
+### Embed API（Ladder 14–15）
 
-Phase 14+ Embed API (`syx_embed_v2_*`): optional HTTP deny; **C-5c-1** timeout; **C-5c-2** `SYX_EMBED_SECCOMP=1` Linux net-deny; **C-5g** `SYX_EMBED_SECCOMP_ALLOWLIST=1` Linux default-deny allowlist (mutex with SECCOMP); **C-5d/C-5e** `SYX_EMBED_RSS_MB`; **C-5f** `SYX_EMBED_MACOS_SANDBOX=1`; MEMORY soft. Macro: timeout / SECCOMP / SECCOMP_ALLOWLIST / RSS / MACOS_SANDBOX. **C-5h:** permission sandbox **default on** (HostFn domain S024); opt out `--no-permission-sandbox` / `SYX_PERMISSION_SANDBOX=0`; grants `--allow-*`. **Not** full OS / App Sandbox / full syscall GA / C-5 `[x]`. Threat model: [macro-embed-threat-model](adr/macro-embed-threat-model.md).
+Ladder 14+ Embed API (`syx_embed_v2_*`): optional HTTP deny; **C-5c-1** timeout; **C-5c-2** `SYX_EMBED_SECCOMP=1` Linux net-deny; **C-5g** `SYX_EMBED_SECCOMP_ALLOWLIST=1` Linux default-deny allowlist (mutex with SECCOMP); **C-5d/C-5e** `SYX_EMBED_RSS_MB`; **C-5f** `SYX_EMBED_MACOS_SANDBOX=1`; MEMORY soft. Macro: timeout / SECCOMP / SECCOMP_ALLOWLIST / RSS / MACOS_SANDBOX. **C-5h:** permission sandbox **default on** (HostFn domain S024); opt out `--no-permission-sandbox` / `SYX_PERMISSION_SANDBOX=0`; grants `--allow-*`. **Not** full OS / App Sandbox / full syscall GA / C-5 `[x]`. Threat model: [macro-embed-threat-model](adr/macro-embed-threat-model.md).
 
 ### Formatting — `syx format`
 
@@ -1138,7 +1138,7 @@ Pipeline: `Parser → Semantic → MIR → CodeGen → VmInstance`
 
 ### MIR optimizepath (default, stilluses VM)
 
-Phase 11 user modules **default** MIR; `SYX_USE_MIR=0` may fall back AST direct codegen (Phase 12 removed): 
+Ladder 11 user modules **default** MIR; `SYX_USE_MIR=0` may fall back AST direct codegen (Ladder 12 removed): 
 
 ```bash
 syx run program.sy # default MIR
@@ -1205,7 +1205,7 @@ syx build --native --object .
 - **`--release`**: `syx build --native --release` enables release `syx-rt` + dead-strip / gc-sections; default debug uses `-O0 -g`.
 - Explicit debug: `syx build --native --debug` (with `--release` mutually exclusive)
 - Report: `syx doctor --native-profile-report` and `syx doctor --native-host-shake <file.sy>` print which domains would link
-- **LTO opt-in (Phase 94)**: `SYX_NATIVE_LTO=1 syx build --native --release` enables thin-LTO (`-flto=thin` + link `-flto`); slim RT shake libs default to `async-runtime` (needed for `Task { Http.serve }`); set `SYX_NATIVE_ASYNC=0` when rebuilding shake libs to omit it
+- **LTO opt-in (Ladder 94)**: `SYX_NATIVE_LTO=1 syx build --native --release` enables thin-LTO (`-flto=thin` + link `-flto`); slim RT shake libs default to `async-runtime` (needed for `Task { Http.serve }`); set `SYX_NATIVE_ASYNC=0` when rebuilding shake libs to omit it
 
 #### fullExample
 
@@ -1659,4 +1659,4 @@ SYX has similar syntax but is not a Swift superset. Missing or MVP-only features
 
 **Maintainers:** SYX Core Team  
 **Last updated:** 2026-10-27  
-**Version:** SYX 117.0 / Phase 139
+**Version:** SYX 117.0 / Ladder 139

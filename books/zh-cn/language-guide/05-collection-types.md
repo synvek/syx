@@ -1,6 +1,6 @@
 # 集合类型
 
-**实现状态：** `Array<T>` / `Set<T>` / `Dictionary<K,V>` / `Object` **产品可用**（Dictionary 仍为 String-shell，见下）；HOF `map/filter/reduce` **GA**（三后端 parity）；用户 Sequence/Iterator `for-in` **已实现**（Phase 71）；裸 `Array`（无类型参数）**已删除**（Phase 60）。产品诚实面已与本章方法表对齐（facade 裸签名处 + sema 参数化已旁注）；`OrderedSet` **非产品 GA**（`ordered_set.sy` 存在，host capabilities 全 unsupported）。余：**单态化**、真 `HashMap<Value, Value>` 键外壳。
+**实现状态：** `Array<T>` / `Set<T>` / `Dictionary<K,V>` / `Object` **产品可用**（Dictionary 仍为 String-shell，见下）；HOF `map/filter/reduce` **GA**（三后端 parity）；用户 Sequence/Iterator `for-in` **已实现**；裸 `Array`（无类型参数）**已删除**。产品诚实面已与本章方法表对齐（facade 裸签名处 + sema 参数化已旁注）；`OrderedSet` **非产品 GA**（`ordered_set.sy` 存在，host capabilities 全 unsupported）。余：**单态化**、真 `HashMap<Value, Value>` 键外壳。
 
 SYX 提供四种内置集合：有序 `Array<T>`、去重 `Set<T>`、键值 `Dictionary<K,V>`、动态 `Object`。本章覆盖字面量、方法、迭代、IO 互转与类型约束。
 
@@ -18,7 +18,7 @@ print(nums[0])                              // 1
 nums[1] = 99                                // ✅ 可变
 ```
 
-> **强类型：** Phase 60 起**禁止** 裸 `Array`（必须带类型参数）。需要混合类型用 `Array<Any>` 或 `Object`。
+> **强类型：** 裸 `Array` **禁止**（必须带类型参数）。需要混合类型用 `Array<Any>` 或 `Object`。
 
 ### 值语义：Array 赋值隔离（R-38 · SEM-ARRAY）
 
@@ -215,7 +215,7 @@ if let n = v as? Int {
 
 ## 自定义 Sequence / Iterator
 
-Phase 71 起，用户自定义 `class` 实现 `next()` 即可被 `for-in` 遍历（三端 strict parity）：
+用户自定义 `class` 实现 `next()` 即可被 `for-in` 遍历（三端 strict parity）：
 
 ```syx
 protocol Iterator {
@@ -256,7 +256,7 @@ func main() {
 | `Set<T>` | `T` | 无序 |
 | `Dictionary<K,V>` | `(K, V)` 元组 | |
 | `0..<n` | `Int` | 半开范围 |
-| 自定义 `Iterator` | `String` | Phase 71+ |
+| 自定义 `Iterator` | `String` | 已支持 |
 | `Object` | `(String, Any)` 元组 | 键值对 |
 | `Array<String>`（`File.readLines()`） | `String` | 行 |
 
@@ -270,7 +270,7 @@ for i in 0..<3 { print(i) }                  // 0 1 2
 for line in File.readLines("a.txt") { print(line) }
 ```
 
-## 二进制 IO（Phase 42 / 60）
+## 二进制 IO
 
 `import System` 后整文件读写 `Array` 字节（元素为 `UInt8`）：
 
@@ -286,7 +286,7 @@ let _ = FileHandle.read(h, 4096)
 FileHandle.close(h)
 ```
 
-- **强类型：** Phase 60 后**必须** `Array<UInt8>`；裸 `Array` 报 **S004**。
+- **强类型：** **必须** `Array<UInt8>`；裸 `Array` 报 **S004**。
 - 大文件读 `FileHandle` 流式；`readBytes` 整文件加载到内存。
 
 测试：`stdlib/leak_file_stream.rs` · `stdlib/file_stream_watcher.rs`
@@ -304,8 +304,8 @@ FileHandle.close(h)
 
 ## 性能与内存
 
-- `Array<T>` 是值包装的 `Vec<T>` 引用；`Array<UInt8>` / `Array<String>` 走 `ArrayBuild`（VM HeapSlot，Phase 76）
-- `Dictionary<K, V>` 产品面走哈希语义；运行时仍是 String-shell（`HashMap<String, Value>` + 非 String 键编码槽）；字面量经 `materialize_dict` Host 物化（Phase 77）
+- `Array<T>` 是值包装的 `Vec<T>` 引用；`Array<UInt8>` / `Array<String>` 走 `ArrayBuild`（VM HeapSlot）
+- `Dictionary<K, V>` 产品面走哈希语义；运行时仍是 String-shell（`HashMap<String, Value>` + 非 String 键编码槽）；字面量经 `materialize_dict` Host 物化
 - `Set<T>` 实现位于 `packages/core/builtins/collections/set.sy`
 - 集合元素是 class 时，`arr.append(c)` 共享引用；**不** 深拷贝
 
@@ -316,14 +316,14 @@ FileHandle.close(h)
 | **S004** | `Array` 与 `Dictionary` 元素类型不一致 | 显式标注或修正字面量 |
 | **S010** | Dictionary 键类型不满足 `Hashable` | 改用 String/Int 或实现 `Hashable` |
 | **R003** | `arr[i]` 越界读写（含负下标） | 检查索引；≠ `nil` / 静默 |
-| **S024** | 集合 hosted op 禁止 legacy `MethodCall`（Phase 48）；亦用于权限沙箱 HostFn 拒绝 | 改用 `extension` / `CallHost`；HostFn 授予见 `--allow-*` |
+| **S024** | 集合 hosted op 禁止 legacy `MethodCall`；亦用于权限沙箱 HostFn 拒绝 | 改用 `extension` / `CallHost`；HostFn 授予见 `--allow-*` |
 
 ## 与 Swift 的差异
 
 | 点 | SYX |
 |----|-----|
 | `Array` 写法 | `[T]` 与 `Array<T>` 等价 |
-| 裸 `Array` | **已删除**（Phase 60）；必须带类型参数 |
+| 裸 `Array` | **已删除**；必须带类型参数 |
 | Dictionary 类型 | `[String: Int]` 或 `Dictionary<String, Int>` |
 | Dictionary 字面量 | **`["a": 1]`**（方括号）；Swift 仅 `{ }` |
 | Object | **`let o: Object = { "k": v }`**（须标注；未标注→`Dictionary`） |
@@ -331,7 +331,7 @@ FileHandle.close(h)
 | `Set` 字面量 | `[1, 2, 3]` 显式标注为 `Set<Int>` |
 | `flatMap` | 已实现（`Array<Array<T>>` 扁平化） |
 | `Range`（半开） | `0..<n`（**已实现**）；闭区间 `0...n` 部分实现 |
-| `KeyPath` 数组 | `\Array.[0]`（Phase 48）；详见 [第 13 章](13-subscripts.md) |
+| `KeyPath` 数组 | `\Array.[0]`；详见 [第 13 章](13-subscripts.md) |
 
 ---
 

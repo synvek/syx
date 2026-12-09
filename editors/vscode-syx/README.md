@@ -51,9 +51,9 @@ After building the CLI, dot-completion suggests methods for:
 
 If completion does not appear, verify `target/debug/syx` exists and reload the window.
 
-## Actor routing graph webview spike (Phase 27)
+## Actor routing graph webview spike (Ladder 27)
 
-Phase 26 delivered LSP hover hints for Actor routing; Phase 27 adds a **VS Code webview panel** (DZ3) visualizing process-local and cross-process Actor edges.
+Ladder 26 delivered LSP hover hints for Actor routing; Ladder 27 adds a **VS Code webview panel** (DZ3) visualizing process-local and cross-process Actor edges.
 
 ### Goals
 
@@ -75,36 +75,36 @@ extension.ts
 
 1. Webview uses `localResourceRoots` under `media/`; CSP allows inline script for spike only.
 2. Cross-process edges styled dashed when `dist_actor_uds_enabled()`; TLS edges labeled with endpoint from `dist_actor_tls_endpoint()`.
-3. Phase 27 spike is **read-only**; Phase 28 adds **LSP live** click-to-navigate via `syx/actorRoutes`.
+3. Ladder 27 spike is **read-only**; Ladder 28 adds **LSP live** click-to-navigate via `syx/actorRoutes`.
 4. Package as **2.1.0** with Test Explorer `p28_*` filter alongside routing graph live mode.
 
-### Phase 28 — LSP live routing graph (EE3)
+### Ladder 28 — LSP live routing graph (EE3)
 
-Phase 28 replaces mock JSON with **LSP semantic graph feed**:
+Ladder 28 replaces mock JSON with **LSP semantic graph feed**:
 
 - Custom request **`syx/actorRoutes`** (LSP v20) returns live `{ nodes, edges }` from workspace analysis
 - **Click-to-navigate**: edge click opens source file at Actor send site
-- Fallback: Phase 27 mock graph when LSP unavailable
+- Fallback: Ladder 27 mock graph when LSP unavailable
 - Package as **2.1.0** with Test Explorer `p28_*` filter
 
 ### Related
 
 - Runtime: `crates/syx-async/src/dist_transport.rs`
 - LSP v19 hover/completion for dist Actor/TLS
-- ADR/docs: Phase 27 DZ theme in `docs/README.md` changelog
+- ADR/docs: Ladder 27 DZ theme in `docs/README.md` changelog
 
-## Actor Routing Graph (Phase 27 → Phase 28)
+## Actor Routing Graph (Ladder 27 → Ladder 28)
 
 Command **SYX: Show Actor Routing Graph** (`syx.showActorRoutingGraph`) opens a webview panel beside the editor with distributed actor routes:
 
-- **Phase 27**: mock routing graph (main/worker processes, Counter/Worker actors, UDS/TLS edges)
-- **Phase 28**: **LSP live mode** via `syx/actorRoutes` — click-to-navigate to send sites
+- **Ladder 27**: mock routing graph (main/worker processes, Counter/Worker actors, UDS/TLS edges)
+- **Ladder 28**: **LSP live mode** via `syx/actorRoutes` — click-to-navigate to send sites
 
-Read-only preview in Phase 27; Phase 28 populates routes from LSP semantic analysis with dist-actor telemetry fallback.
+Read-only preview in Ladder 27; Ladder 28 populates routes from LSP semantic analysis with dist-actor telemetry fallback.
 
-## Phase 28 routing LSP live mode
+## Ladder 28 routing LSP live mode
 
-Phase 28 replaces the mock-only webview with **LSP-fed routing graphs** and click-to-navigate on edge rows.
+Ladder 28 replaces the mock-only webview with **LSP-fed routing graphs** and click-to-navigate on edge rows.
 
 ### Data flow
 
@@ -139,15 +139,15 @@ Edge rows in the webview post `navigateEdge` messages; the extension opens the t
 
 ### Test Explorer
 
-Default fixture filter is **`p28_*`** (Phase 28 integration matrix). Override via `syx.testExplorer.include`.
+Default fixture filter is **`p28_*`** (Ladder 28 integration matrix). Override via `syx.testExplorer.include`.
 
 ### Version
 
 Extension **2.2.0** — LSP v21 (≥285 tests), DAP v21 (≥65 tests), SYX 13.5 Backend LTS GA IDE theme EJ.
 
-## Phase 29 — bidirectional routing sync (2.2.0)
+## Ladder 29 — bidirectional routing sync (2.2.0)
 
-Phase 29 adds **bidirectional sync** between DAP breakpoints and the actor routing graph webview.
+Ladder 29 adds **bidirectional sync** between DAP breakpoints and the actor routing graph webview.
 
 ### Bidirectional sync
 
@@ -171,15 +171,15 @@ extension.js
 
 ### Test Explorer
 
-Default fixture filter is **`p29_*`** (Phase 29 integration matrix). Override via `syx.testExplorer.include`.
+Default fixture filter is **`p29_*`** (Ladder 29 integration matrix). Override via `syx.testExplorer.include`.
 
 ### Version
 
 Extension **2.2.0** — LSP v21 (≥285 tests), DAP v21 (≥65 tests), SYX 13.5 Backend LTS GA IDE theme EJ.
 
-## Phase 30 — multiprocess routing live feed (2.3.0)
+## Ladder 30 — multiprocess routing live feed (2.3.0)
 
-Phase 30 adds **multiprocess live feed** for the actor routing graph and **persistent breakpoint↔edge session mapping** for DAP sync.
+Ladder 30 adds **multiprocess live feed** for the actor routing graph and **persistent breakpoint↔edge session mapping** for DAP sync.
 
 ### Multiprocess live feed
 
@@ -209,15 +209,15 @@ extension.js
 
 ### Test Explorer
 
-Default fixture filter is **`p30_*`** (Phase 30 integration matrix). Override via `syx.testExplorer.include`.
+Default fixture filter is **`p30_*`** (Ladder 30 integration matrix). Override via `syx.testExplorer.include`.
 
 ### Version
 
 Extension **2.3.0** — LSP v22 (≥300 tests), DAP v22 (≥72 tests), SYX 14.0 Platform LTS GA IDE theme EO.
 
-## Phase 31 — federated routing live feed (2.4.0)
+## Ladder 31 — federated routing live feed (2.4.0)
 
-Phase 31 adds **cross-workspace federated feed** for the actor routing graph and **DAP session persistence v2** for breakpoint↔edge mapping.
+Ladder 31 adds **cross-workspace federated feed** for the actor routing graph and **DAP session persistence v2** for breakpoint↔edge mapping.
 
 ### Federated cross-workspace feed
 
@@ -237,8 +237,8 @@ Phase 31 adds **cross-workspace federated feed** for the actor routing graph and
 
 ### LSP v23 / DAP v23 highlights
 
-- **LSP v23** (≥315 tests): GC intrinsics AOT hover, generational GC, GlobalActor v11 failover, LLVM Phase 6, borrow formal verify, ADR-038 perf, federated routing cross-workspace.
-- **DAP v23** (≥77 tests): generational GC breakpoints, rustls E2E attach, cross-workspace routing, Phase 6 AOT attach.
+- **LSP v23** (≥315 tests): GC intrinsics AOT hover, generational GC, GlobalActor v11 failover, LLVM Ladder 6, borrow formal verify, ADR-038 perf, federated routing cross-workspace.
+- **DAP v23** (≥77 tests): generational GC breakpoints, rustls E2E attach, cross-workspace routing, Ladder 6 AOT attach.
 
 ### Data flow
 
@@ -253,15 +253,15 @@ extension.js
 
 ### Test Explorer
 
-Default fixture filter is **`p31_*`** (Phase 31 integration matrix). Override via `syx.testExplorer.include`.
+Default fixture filter is **`p31_*`** (Ladder 31 integration matrix). Override via `syx.testExplorer.include`.
 
 ### Version
 
 Extension **2.4.0** — LSP v23 (≥315 tests), DAP v23 (≥77 tests), SYX 14.5 Generational GC LTS + LLVM Performance GA IDE theme ET.
 
-## Phase 32 — federated routing live feed v3 (2.5.0)
+## Ladder 32 — federated routing live feed v3 (2.5.0)
 
-Phase 32 adds **multi-repo federated feed v3** for the actor routing graph and **DAP session persistence v3** for breakpoint↔edge mapping across workspace roots.
+Ladder 32 adds **multi-repo federated feed v3** for the actor routing graph and **DAP session persistence v3** for breakpoint↔edge mapping across workspace roots.
 
 ### Federated multi-repo feed v3
 
@@ -281,8 +281,8 @@ Phase 32 adds **multi-repo federated feed v3** for the actor routing graph and *
 
 ### LSP v24 / DAP v24 highlights
 
-- **LSP v24** (≥330 tests): remembered set GC hover, ADR-040 release blocker GA, GlobalActor v12, LLVM Phase 7, borrow machine proof harness, federated routing v3 multi-repo.
-- **DAP v24** (≥82 tests): remembered set breakpoints, rustls prod crate attach, multi-repo routing, Phase 7 AOT attach.
+- **LSP v24** (≥330 tests): remembered set GC hover, ADR-040 release blocker GA, GlobalActor v12, LLVM Ladder 7, borrow machine proof harness, federated routing v3 multi-repo.
+- **DAP v24** (≥82 tests): remembered set breakpoints, rustls prod crate attach, multi-repo routing, Ladder 7 AOT attach.
 
 ### Data flow
 
@@ -297,7 +297,7 @@ extension.js
 
 ### Test Explorer
 
-Default fixture filter is **`p32_*`** (Phase 32 integration matrix). Override via `syx.testExplorer.include`.
+Default fixture filter is **`p32_*`** (Ladder 32 integration matrix). Override via `syx.testExplorer.include`.
 
 ### Version
 

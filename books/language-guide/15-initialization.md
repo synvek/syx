@@ -1,6 +1,6 @@
 # Initialization
 
-**Implementation status:** `init` / default initialization / `init?` failable initialization **Implemented**; two-phase initialization **Implemented** (Phase 51+ chain checking); `required init` / `convenience init` **Not implemented**; `throws init` **Partially implemented**
+**Implementation status:** `init` / default initialization / `init?` failable initialization **Implemented**; two-phase initialization **Implemented** (chain checking); `required init` / `convenience init` **Not implemented**; `throws init` **Partially implemented**
 
 An initializer initializes all stored properties when an instance is created. SYX has two kinds of initializer: **designated initializers** (initializing all stored fields) and **convenience initializers** (calling another `init`). This chapter covers syntax, chain checking, failable initialization, and inheritance.
 
@@ -74,17 +74,17 @@ class Dog: Animal {
     var breed: String
 
     init(name: String, breed: String) {
-        self.breed = breed                  // Phase 1: this class's own properties
-        super.init(name: name)              // Phase 2: the super chain
+        self.breed = breed                  // Stage 1: this class's own properties
+        super.init(name: name)              // Stage 2: the super chain
     }
 }
 ```
 
-| Phase | Operation |
+| Stage | Operation |
 |------|------|
-| Phase 1 | Initialize the subclass's own stored properties (`self.breed = …`) |
-| Phase 2 | Call `super.init(...)` |
-| Phase 3 | (Optional) Continue modifying inherited properties (observers are suppressed inside `init`, see [Chapter 11](11-properties.md)) |
+| Stage 1 | Initialize the subclass's own stored properties (`self.breed = …`) |
+| Stage 2 | Call `super.init(...)` |
+| Stage 3 | (Optional) Continue modifying inherited properties (observers are suppressed inside `init`, see [Chapter 11](11-properties.md)) |
 
 > **Wrong order** (reading `self` before `super.init`, or reading an uninitialized field) is a language-rule goal; **not yet diagnosed**. Do **not** expect **S020** here — appendix-B reserves **S020** for MainActor-after-await only.
 
@@ -244,7 +244,7 @@ class User {
 }
 ```
 
-> **convenience init:** **Not implemented** (suspended after Phase 49; planned for later Phases). For now, simulate it by "calling another init from a designated init" (without the `convenience` keyword).
+> **convenience init:** **Not implemented** (suspended; planned for later). For now, simulate it by "calling another init from a designated init" (without the `convenience` keyword).
 
 ## enum Initialization
 
@@ -335,7 +335,7 @@ func main() {
 | Swift | SYX |
 |-------|-----|
 | `init` named parameters | **Implemented** (`label: value` required) |
-| Two-phase initialization | **Implemented** (Phase 51 chain checking) |
+| Two-phase initialization | **Implemented** (chain checking) |
 | `convenience init` | **Not implemented** (planned) |
 | `required init` | **Not implemented** |
 | Implicit `super.init` / compiler-inserted `CallSuper` | **Not implemented** (omit path = U-38 field defaults ≠ `CallSuper`) |

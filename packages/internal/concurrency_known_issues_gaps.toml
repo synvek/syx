@@ -41,7 +41,7 @@ note = "W1256 disposition: deferred to backend axis (wasm atomics / shared-memor
 id = "actor_shared_pool_race_census"
 class = "product"
 status = "deepened_ssot"
-note = "W1271 / ADR-1617: D-05 race-census deepen SSOT wired (evidence track + classification beyond Phase 138 MVP). Prior W1256 deferred→D-05. ≠ Actor shared-pool product GA / ≠ D-05 [x] / ≠ soft-close"
+note = "W1271 / ADR-1617: D-05 race-census deepen SSOT wired (evidence track + classification beyond Ladder 138 MVP). Prior W1256 deferred→D-05. ≠ Actor shared-pool product GA / ≠ D-05 [x] / ≠ soft-close"
 
 [[gaps]]
 id = "discard_oldest_policy_deepen"

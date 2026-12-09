@@ -10,7 +10,7 @@
 
 共享资源：[shared/implementation-status.md](../shared/implementation-status.md)——**当前**特性实现状态总表（SYX **117.0** / Phase **139**）。
 
-**版本对齐：** SYX 117.0（Phase 139）· cache `syx-cache-v1` · audit 2600/3050 · 架构决议见 [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md)
+**版本对齐：** SYX 117.0（Ladder 139）· cache `syx-cache-v1` · audit 2600/3050 · 架构决议见 [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md)
 
 ## 阅读建议
 
@@ -83,7 +83,7 @@ pandoc books/zh-cn/language-reference/SUMMARY.md \
 | `docs/1–5_*.md` | 编译器实现技术文档（按 1→2→3→4→5 顺序） |
 | `packages/README.md` | 嵌入标准库（`import DI` / `import System` / `import UI` 等） |
 
-## 当前 Phase 139 能力摘要
+## 当前 Ladder 139 能力摘要
 
 - **Gate0：** audit **2600/3050**；manifest **117.0** / phase **139**；EXCLUDE 历史 behavioral fill
 - **语言面：** multiline / tuple / nested path / closed range / Character / call labels（详见 status）

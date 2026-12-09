@@ -1,8 +1,8 @@
 # Extensions
 
-**Implementation status:** `extension` methods / protocol conformance / computed properties (**Phase 136 GA**) / constrained extensions **Implemented** (Phase 40–42); nested types inside an `extension` **Partially implemented**; cross-module `extension` **Implemented** (Phase 60 module-local witness)
+**Implementation status:** `extension` methods / protocol conformance / computed properties (**GA**) / constrained extensions **Implemented**; nested types inside an `extension` **Partially implemented**; cross-module `extension` **Implemented** (module-local witness)
 
-An `extension` adds capability (methods, computed properties, protocol conformances, initializers) to an existing type without modifying the original declaration. SYX follows the Swift style; multi-constraint `where` clauses have been supported since Phase 42.
+An `extension` adds capability (methods, computed properties, protocol conformances, initializers) to an existing type without modifying the original declaration. SYX follows the Swift style; multi-constraint `where` clauses are **supported**.
 
 ## extension Methods
 
@@ -26,7 +26,7 @@ Source: `crates/syx-driver/tests/fixtures/types/greeter_extension.sy`
 
 ## extension Computed Properties
 
-**Phase 136 GA** (`lang-props-v4:extension-computed-mvp`):
+**GA** (`lang-props-v4:extension-computed-mvp`):
 
 ```syx
 extension Int {
@@ -43,9 +43,9 @@ print(3.squared)                         // 9
 
 | Form | Status |
 |------|------|
-| get-only | **Implemented** (Phase 134) |
-| get / set | **Implemented** (Phase 135) |
-| Cross-module | **Implemented** (Phase 60 module-local) |
+| get-only | **Implemented** |
+| get / set | **Implemented** |
+| Cross-module | **Implemented** (module-local) |
 
 ## Protocol Conformance
 
@@ -107,7 +107,7 @@ print(nums.unique())                      // [1, 2, 3]
 
 ### Multiple Constraints
 
-Supported **since Phase 42**:
+**Supported**:
 
 ```syx
 extension Array where Element: Equatable, Element: Hashable {
@@ -151,7 +151,7 @@ extension String {
 }
 ```
 
-> **Current implementation:** cross-module extensions have been fully supported since Phase 60; integrated with module-local witnesses. Swift's same-module restriction is relaxed (**note**: this is SYX behavior; Swift does not allow cross-module extensions).
+> **Current implementation:** cross-module extensions are fully supported; integrated with module-local witnesses. Swift's same-module restriction is relaxed (**note**: this is SYX behavior; Swift does not allow cross-module extensions).
 
 ## Adding Methods to Basic Types
 
@@ -243,8 +243,8 @@ func main() {
 |-------|-----|
 | `extension` methods / properties | **Implemented** |
 | `extension` protocol conformance | **Implemented** |
-| Cross-module `extension` | **Implemented** (Phase 60; Swift does not allow it) |
-| `extension` where with multiple constraints | **Implemented** (Phase 42) |
+| Cross-module `extension` | **Implemented** (Swift does not allow it) |
+| `extension` where with multiple constraints | **Implemented** |
 | `init` inside an `extension` | **Implemented** (delegating to a designated init) |
 | Nested types inside an `extension` | **Partially implemented** |
 | `subscript` inside an `extension` | **Partially implemented** |

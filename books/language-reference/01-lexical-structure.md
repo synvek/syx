@@ -1,6 +1,6 @@
 # Lexical Structure
 
-**Implementation status:** **Implemented** (`syx-lexer`, complete token set; regex literals Phase 50+; nested block comments; identifiers UAX #31 XID — ADR-229 / `M2-S2-04`)
+**Implementation status:** **Implemented** (`syx-lexer`, complete token set; regex literals Ladder 50+; nested block comments; identifiers UAX #31 XID — ADR-229 / `M2-S2-04`)
 
 SYX source files are UTF-8 text (without a BOM). Lexical analysis splits source into a `Token` stream for the parser.
 
@@ -106,7 +106,7 @@ Reserved words cannot be used as ordinary identifiers. The complete list is grou
 | `actor` | Isolated object |
 | `global` | Global actor modifier |
 | `isolated` | Isolation (partial) |
-| `sending` | Pass parameters across isolation (**Phase 26**) |
+| `sending` | Pass parameters across isolation (**Ladder 26**) |
 | `distributed` | distributed actor (**partial**) |
 
 ### Types
@@ -243,7 +243,7 @@ escape         ::= '\' ('n' | 'r' | 't' | '\\' | '\"' | '\'' | '0' | 'x' hex-dig
 
 > **Raw newlines forbidden:** no bare newline inside a string; an unterminated string reports **L001**.
 > **Storage:** UTF-8 byte array (Rust `String` back end).
-> **Grapheme clusters:** `.length` / `substring` / `for-in` operate on Unicode **grapheme clusters** (since Phase 84, indexed with `unicode-segmentation`).
+> **Grapheme clusters:** `.length` / `substring` / `for-in` operate on Unicode **grapheme clusters** (since Ladder 84, indexed with `unicode-segmentation`).
 
 ### Regex Literals
 

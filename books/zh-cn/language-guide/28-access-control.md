@@ -164,7 +164,7 @@ public enum Status {
 
 ## 跨模块扩展
 
-`extension` 可在模块 B 中扩展模块 A 的类型（**Phase 60+**）：
+`extension` 可在模块 B 中扩展模块 A 的类型：
 
 ```syx
 // 单文件代替：模块 A 类型 + 模块 B extension
@@ -187,7 +187,7 @@ extension User {
 | `private`（类内 / 同 scope） | **已实现** |
 | `open` | **未实现**（用 `public` + `class`） |
 | `package` | **未实现**（规划中） |
-| 跨模块 extension | **已实现**（Phase 60+） |
+| 跨模块 extension | **已实现** |
 | `required` 构造器 | **未实现** |
 
 ## 完整示例

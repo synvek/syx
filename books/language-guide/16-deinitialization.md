@@ -1,6 +1,6 @@
 # Deinitialization
 
-**Implementation status:** explicit `deinit` on `class` / `actor` **Partially implemented** (Phase 102/103 weak ARC deinit MVP); `struct` deinit **not supported**; `isolated deinit` **Not implemented**
+**Implementation status:** explicit `deinit` on `class` / `actor` **Partially implemented** (weak ARC deinit MVP); `struct` deinit **not supported**; `isolated deinit` **Not implemented**
 
 A deinitializer runs cleanup logic before an instance is released. SYX classes use **ARC reference counting** reaching zero → `deinit`; structs / enums have **no** `deinit` (value types are reclaimed automatically on the stack).
 
@@ -30,7 +30,7 @@ func main() {
 
 | Limit | Status | Description |
 |------|------|------|
-| Explicit `deinit` on class | **Implemented** (Phase 102/103 MVP) | Triggered when ARC reaches zero |
+| Explicit `deinit` on class | **Implemented** (MVP) | Triggered when ARC reaches zero |
 | actor `deinit` | **Implemented** | When the actor is released |
 | struct `deinit` | **Not implemented** | Structs are not heap allocated |
 | enum `deinit` | **Not implemented** | Value type |
@@ -40,7 +40,7 @@ func main() {
 
 ## ARC Zero Trigger
 
-A class instance triggers `deinit` when its strong refcount reaches zero (**since Phase 73**):
+A class instance triggers `deinit` when its strong refcount reaches zero:
 
 ```syx
 class Counter {

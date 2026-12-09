@@ -99,7 +99,7 @@ class Loud: Greetable {
 }
 ```
 
-> 默认实现通过 `extension` 或协议内方法体声明（**Phase 50+**）。
+> 默认实现通过 `extension` 或协议内方法体声明（**Ladder 50+**）。
 
 ## 动态分发
 
@@ -171,7 +171,7 @@ extension Collection where Element: Equatable {
 }
 ```
 
-> **状态：** 协议 extension 约束 **部分实现**；多约束 where 子句 Phase 42+。
+> **状态：** 协议 extension 约束 **部分实现**；多约束 where 子句 Ladder 42+。
 
 ## 协议组合
 
@@ -241,7 +241,7 @@ extension MyType: CustomStringConvertible {
 }
 ```
 
-> 协议一致性可在原类型声明处 / 单独 extension 声明。SYX 跨模块 extension 允许（**Phase 60+**）。
+> 协议一致性可在原类型声明处 / 单独 extension 声明。SYX 跨模块 extension 允许（**Ladder 60+**）。
 
 ## conformance 合成
 

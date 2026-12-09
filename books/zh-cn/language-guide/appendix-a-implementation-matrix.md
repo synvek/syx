@@ -6,7 +6,7 @@
 
 **完整矩阵：** [books/shared/implementation-status.md](../../shared/implementation-status.md)
 
-## 快速摘要（SYX 117.0 · Phase 139 · Truth M0）
+## 快速摘要（SYX 117.0 · Truth M0）
 
 | 领域 | 已实现 / GA | 部分实现 | 未实现 / 债务 |
 |------|-------------|----------|---------------|
@@ -25,7 +25,7 @@
 
 > **Truth M0 W2–W4（ADR-133）：** capability manifest + 四后端 differential；生成矩阵见 [capabilities-generated.md](../../shared/capabilities-generated.md)。
 
-> **本 Phase 139 关键变化：** multiline / tuple / nested path / range / Character / call labels / sealed docs；SIMD16 all/any；audit 2600/3050；`syx-cache-v1`。
+> **关键变化：** multiline / tuple / nested path / range / Character / call labels / sealed docs；SIMD16 all/any；audit 2600/3050；`syx-cache-v1`。
 
 
 ## 三后端 parity 总览
@@ -35,7 +35,7 @@
 | **VM**（默认） | 解释执行 + GC | **GA**（默认 `syx run` 路径） |
 | **Native (LLVM)** | MIR → LLVM IR → 静态链接 | **partial** — 需 `--features full-native`；缺省时 `build --native` fail-closed |
 | **WASM** | MIR 直编译 + wasmtime host 跑 SYX VM | **partial** — emit 后须通过 `wasmparser::validate`；hello 冒烟由 CI 跟踪 |
-| Cranelift | MIR → Cranelift IR | **已移除**（Phase 77；JIT tier-2 仍为 opt-in） |
+| Cranelift | MIR → Cranelift IR | **已移除**（JIT tier-2 仍为 opt-in） |
 
 ## 状态档位
 

@@ -489,7 +489,7 @@ compile_linked(path)
 
 - `compile_time_eval` — 编译期求值桩
 - `type_level_contains` — 类型级约束桩
-- `service_wiring` — Phase 125 Service DI v6：基类型/协议型多态 inject + 字段 `@Qualifier` + `@Primary` + **`@Around` 窄 MVP**（`@Service`/`@Component` 实例方法，非 AspectJ）；M14 `Di.withRequest` / Qualifier/Primary/Profile 继承
+- `service_wiring` — Ladder 125 Service DI v6：基类型/协议型多态 inject + 字段 `@Qualifier` + `@Primary` + **`@Around` 窄 MVP**（`@Service`/`@Component` 实例方法，非 AspectJ）；M14 `Di.withRequest` / Qualifier/Primary/Profile 继承
 
 ### 9.2 Async Pass（syx-async）
 

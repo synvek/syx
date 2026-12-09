@@ -1,6 +1,6 @@
 # Strings and Characters
 
-**Implementation status:** **Implemented** (UTF-8 storage, grapheme-cluster counting Phase 84, for-in, `.count`, subscripts, split/trim/... and all other stdlib methods, regex literals Phase 50+); `Character` is a **Phase 139 MVP GA** scalar type distinct from `String` (not a complete Unicode Character property library)
+**Implementation status:** **Implemented** (UTF-8 storage, grapheme-cluster counting, for-in, `.count`, subscripts, split/trim/... and all other stdlib methods, regex literals); `Character` is an **MVP GA** scalar type distinct from `String` (not a complete Unicode Character property library)
 
 Strings are one of the areas where SYX differs most from Swift. This chapter explains the four key points: "**grapheme clusters vs. scalars**", "**the `Character` type**", "**interpolation and escapes**", and "**regex literals**".
 
@@ -22,7 +22,7 @@ Sources: `crates/syx-driver/tests/fixtures/lang/string_multiline.sy` · `example
 | Form | Syntax | Description |
 |------|------|------|
 | Single line | `"…"` | Delimited by double quotes; supports escapes and interpolation |
-| Multiline | **MVP GA** | `"""`…`"""` may contain raw newlines and `\(expr)` interpolation (Phase 139) |
+| Multiline | **MVP GA** | `"""`…`"""` may contain raw newlines and `\(expr)` interpolation |
 | Escapes | `\n` `\t` `\\` `\"` `\(expr)` | Same as Swift |
 | Interpolation | `\(expr)` | Arbitrary expressions (function calls, arithmetic, field access) |
 
@@ -34,7 +34,7 @@ let s2 = "count=\(count + 1)"        // Expression
 let s3 = "items: \([1,2,3].count)"  // Any expression is legal
 ```
 
-> **Important:** raw newlines are not allowed inside a single-line string (**L001**). Multiline `"""` literals allow raw newlines (Phase 139 MVP).
+> **Important:** raw newlines are not allowed inside a single-line string (**L001**). Multiline `"""` literals allow raw newlines (MVP).
 
 ## Escape Sequences
 
@@ -82,9 +82,9 @@ The complete String method registry lives in `crates/syx-stdlib/src/string_metho
 | `trim()` | `String` | Strip leading/trailing Unicode whitespace |
 | `lowercased()` | `String` | Unicode **simple case mapping** (Rust; **≠** `caseFolded`; **≠** locale) |
 | `uppercased()` | `String` | Unicode **simple case mapping** (Rust; **≠** `caseFolded`; **≠** locale) |
-| `normalizedNFC(text:)` | `String` | Unicode NFC (ADR-228) |
-| `normalizedNFD(text:)` | `String` | Unicode NFD (ADR-228) |
-| `caseFolded(text:)` | `String` | Unicode default/full case folding (e.g. `ß`→`ss`; ADR-228) |
+| `normalizedNFC(text:)` | `String` | Unicode NFC |
+| `normalizedNFD(text:)` | `String` | Unicode NFD |
+| `caseFolded(text:)` | `String` | Unicode default/full case folding (e.g. `ß`→`ss`) |
 | `hasPrefix(s)` | `Bool` | Prefix test |
 | `hasSuffix(s)` | `Bool` | Suffix test |
 | `substring(start, end)` | `String` | Scalar substring [start, end) |
@@ -102,7 +102,7 @@ for c in "abc" {
 }
 ```
 
-The loop variable `c` has type **`Character`** (since Phase 139 a distinct scalar type; at runtime it is not a multi-character `String`).
+The loop variable `c` has type **`Character`** (a distinct scalar type; at runtime it is not a multi-character `String`).
 
 > **Implementation status:** `for-in` is **Implemented**; the loop variable is `Character` (MVP GA; `fixtures/lang/character.sy`).
 
@@ -111,13 +111,13 @@ The loop variable `c` has type **`Character`** (since Phase 139 a distinct scala
 | Layer | SYX |
 |------|-----|
 | Storage | UTF-8 byte array (Rust `String` back end) |
-| `.count` / `substring` / `for-in` | **Unicode grapheme clusters** (since Phase 84, indexed with `unicode-segmentation`) |
-| `Character` type | **MVP GA** (Phase 139; runtime `Value::Character` scalar; not a complete Unicode property library) |
+| `.count` / `substring` / `for-in` | **Unicode grapheme clusters** (indexed with `unicode-segmentation`) |
+| `Character` type | **MVP GA** (runtime `Value::Character` scalar; not a complete Unicode property library) |
 | `Character.isASCII()` | **MVP GA** (single-scalar check; not a complete ASCII property judgment) |
 
-> **Swift alignment:** combined emoji (e.g. 👨‍👩‍👧‍👦, a family) count as 1 "character" in Swift; under the Phase 84 grapheme-cluster index, SYX also counts 1.
+> **Swift alignment:** combined emoji (e.g. 👨‍👩‍👧‍👦, a family) count as 1 "character" in Swift; under the grapheme-cluster index, SYX also counts 1.
 >
-> **Legacy markers:** before Phase 84, `.count` counted Unicode scalars; old fixtures (`stdlib/string_index_honesty.rs` and others) keep scalar behavior tests. If `.count` disagrees with earlier documentation, trust the current behavior.
+> **Legacy markers:** earlier `.count` counted Unicode scalars; old fixtures (`stdlib/string_index_honesty.rs` and others) keep scalar behavior tests. If `.count` disagrees with earlier documentation, trust the current behavior.
 
 ## Subscripts `s[i]`
 
@@ -131,7 +131,7 @@ let second = s[1]            // "w"
 
 | Behavior | SYX |
 |------|-----|
-| Index semantics | **Int grapheme offset** (Phase 84; ADR-227) |
+| Index semantics | **Int grapheme offset** |
 | Complexity | **O(n) for a single random access** (no opaque Index / no O(1) cache) |
 | Return type | `Character` (grapheme cluster) |
 | Out of bounds | Runtime error **R003** (message contains `out of bounds`; ≠ an empty Character; ≠ R013) |
@@ -159,7 +159,7 @@ The `+` operator on `String` is the low-level lowering of the `StringConcat` ins
 "abc" === "abc"    // false (different String objects; === compares references)
 ```
 
-> **Comparison semantics:** `==` compares grapheme-cluster sequences (since Phase 84); `<` is lexicographic (`Comparable` witness). `===` compares object identity at the VM/MIR layer (rarely used).
+> **Comparison semantics:** `==` compares grapheme-cluster sequences; `<` is lexicographic (`Comparable` witness). `===` compares object identity at the VM/MIR layer (rarely used).
 
 ## Regex Literals
 
@@ -256,11 +256,11 @@ func main() {
 |-------|-----|
 | `Character` is a standalone struct | `Character` is a `String` type alias (a single runtime scalar) |
 | opaque `String.Index` | **Int grapheme offset** (O(n) random access; ≠ opaque Index) |
-| `s[i]` returns `Character` | Returns a grapheme `Character` (ADR-226/227) |
+| `s[i]` returns `Character` | Returns a grapheme `Character` |
 | `s[range]` slicing | `s.substring(start, end)` |
 | `String(format:)` | **Not implemented**; use interpolation or `Int.toString()` |
 | `count` | `.count` (consistent) |
-| `String == String` | Grapheme-cluster sequence equality (since Phase 84) |
+| `String == String` | Grapheme-cluster sequence equality |
 | `String` literal interpolation | Compatible with Swift's `\(expr)` syntax |
 
 ---

@@ -80,7 +80,7 @@ All 33 files can be `syx run`. Some chapters deliberately avoid surfaces that ar
 
 ---
 
-## Implementation Status Summary (as of SYX 117.0 / Phase 139)
+## Implementation Status Summary (as of SYX 117.0 / Ladder 139)
 
 | Category | Implementation status |
 |----------|----------------------|
@@ -103,4 +103,4 @@ Found an example bug / want to complete a feature?
 
 **Last updated:** 2026-10-28
 **Maintainer:** SYX core team
-**Version:** matches SYX 117.0 / Phase 139 (tutorial fully `syx run`-nable)
+**Version:** matches SYX 117.0 / Ladder 139 (tutorial fully `syx run`-nable)

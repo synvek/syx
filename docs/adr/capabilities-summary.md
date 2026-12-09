@@ -1,6 +1,6 @@
 # SYX 现行能力 ADR 摘要（公开）
 
-> **状态：** 定稿（plan-001 Phase 5）。  
+> **状态：** 定稿（plan-001 Ladder 5）。  
 > **不含** 窗号 tip、Fingerprint 序词、逐窗 Decision 流水。  
 > 开源读者以本文件为**现行能力主入口**；窗级历史流水在内部 ledger（不作为公开依赖）。
 

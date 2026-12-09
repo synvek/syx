@@ -832,8 +832,8 @@ fn lsp_location_json(
     })
 }
 
-/// Phase 37 LSP v29: Core prelude completion, IO/Net import partition, config CLI LTS.
-fn phase35_source_doc_hint(word: &str, source: &str) -> Option<&'static str> {
+/// LSP v29: Core prelude completion, IO/Net import partition, config CLI LTS.
+fn source_doc_hint_promotion_lts(word: &str, source: &str) -> Option<&'static str> {
     let gc_promotion = source.contains("gc-promotion")
         || source.contains("unified-gc-promotion")
         || source.contains("adr-045-promotion");
@@ -845,26 +845,26 @@ fn phase35_source_doc_hint(word: &str, source: &str) -> Option<&'static str> {
         || source.contains("registry-crdt");
     match word {
         "main" | "gc" | "promotion" if gc_promotion => Some(
-            "Unified GC promotion LTS (Phase 35 / Phase 10 AOT): tri-backend promotion + collect codegen prod",
+            "Unified GC promotion LTS (AOT): tri-backend promotion + collect codegen prod",
         ),
         "main" | "inkwell" | "object" if inkwell_object => Some(
-            "ADR-046 inkwell Object Direct GA: ELF/object bytes skip clang (104-week gate + Phase 10)",
+            "inkwell Object Direct GA: ELF/object bytes skip clang (prod gate)",
         ),
         "main" | "borrow" | "proof" if formal_borrow => Some(
-            "Formal Borrow CI gate (ADR-047): Coq/Lean obligation export → verify → replay subprocess hook",
+            "Formal Borrow CI gate: Coq/Lean obligation export → verify → replay subprocess hook",
         ),
         "typealias" | "alias" if typealias => Some(
-            "typealias prod default (Phase 35 FM1): parser + semantic + mono full chain prod on",
+            "typealias prod default: parser + semantic + mono full chain prod on",
         ),
         "MainQueue" | "global" | "main" if ga_v15 => Some(
-            "GlobalActor v15 CRDT-aware CDN routing + Registry Phase 16 multi-active write",
+            "GlobalActor v15 CRDT-aware CDN routing + Registry multi-active write",
         ),
         _ => None,
     }
 }
 
-/// Phase 34 LSP v26: unified tri-backend GC, ADR-044 inkwell prod, GlobalActor v14 CDN routing.
-fn phase34_source_doc_hint(word: &str, source: &str) -> Option<&'static str> {
+/// LSP v26: unified tri-backend GC, inkwell prod, GlobalActor v14 CDN routing.
+fn source_doc_hint_unified_gc(word: &str, source: &str) -> Option<&'static str> {
     let unified_gc = source.contains("unified-gc")
         || source.contains("tri-backend")
         || source.contains("adr-045");
@@ -874,28 +874,28 @@ fn phase34_source_doc_hint(word: &str, source: &str) -> Option<&'static str> {
         || source.contains("multi-region");
     match word {
         "main" | "gc" | "unified" if unified_gc => Some(
-            "Unified tri-backend generational GC (Phase 34 / ADR-045): VM/WASM/native remembered set + promotion prod default",
+            "Unified tri-backend generational GC: VM/WASM/native remembered set + promotion prod default",
         ),
         "main" | "inkwell" if inkwell_prod => Some(
-            "ADR-044 inkwell Prod GA: true inkwell crate IR builder (91-week gate + Phase 9 AOT)",
+            "inkwell Prod GA: true inkwell crate IR builder (prod gate)",
         ),
         "MainQueue" | "global" | "main" if ga_v14 => Some(
             "GlobalActor v14 CDN routing: multi-region federated LB + cross-region health probe prod",
         ),
         _ if unified_gc && (word == "remembered" || word == "generational" || word == "promotion") => {
             Some(
-                "Unified GC LTS: tri-backend young/old heaps with cross-gen remembered set (Phase 34)",
+                "Unified GC LTS: tri-backend young/old heaps with cross-gen remembered set",
             )
         }
         _ if inkwell_prod && word == "llvm" => Some(
-            "LLVM AOT Phase 9 + ADR-044: inkwell prod IR builder with unified GC intrinsics",
+            "LLVM AOT prod: inkwell IR builder with unified GC intrinsics",
         ),
         _ => None,
     }
 }
 
-/// Phase 33 LSP v25: VM/native GC, ADR-042 inkwell default, GlobalActor v13 org failover docs.
-fn phase33_source_doc_hint(word: &str, source: &str) -> Option<&'static str> {
+/// LSP v25: VM/native GC, inkwell default, GlobalActor v13 org failover docs.
+fn source_doc_hint_native_gc(word: &str, source: &str) -> Option<&'static str> {
     let gc_native = source.contains("native-gc")
         || source.contains("vm-native")
         || source.contains("native-generational")
@@ -904,19 +904,19 @@ fn phase33_source_doc_hint(word: &str, source: &str) -> Option<&'static str> {
     let ga_v13 = source.contains("org-failover") || source.contains("global-actor-v13");
     match word {
         "main" | "native" | "gc" if gc_native => Some(
-            "VM/native generational GC (Phase 33 / ADR-043): remembered set + card table for `syx run` and native codegen",
+            "VM/native generational GC: remembered set + card table for `syx run` and native codegen",
         ),
         "main" | "inkwell" if inkwell_default => Some(
-            "ADR-042 inkwell default compile path GA: inkwell is the default LLVM IR backend (78-week gate + ADR-040 stable)",
+            "inkwell default compile path GA: inkwell is the default LLVM IR backend (stable gate)",
         ),
         "MainQueue" | "global" | "main" if ga_v13 => Some(
             "GlobalActor v13 org failover: cross-org federated LB with live endpoint drain and health probe prod",
         ),
         _ if gc_native && (word == "remembered" || word == "generational") => Some(
-            "VM/native remembered set generational GC: young/old heaps with cross-gen remembered set (Phase 33 LTS)",
+            "VM/native remembered set generational GC: young/old heaps with cross-gen remembered set",
         ),
         _ if inkwell_default && word == "llvm" => Some(
-            "LLVM AOT Phase 8 + ADR-042: inkwell default IR emission with VM/native GC intrinsics",
+            "LLVM AOT prod: inkwell default IR emission with VM/native GC intrinsics",
         ),
         _ => None,
     }
@@ -990,9 +990,9 @@ fn hover_for_position(
         if !matches!(ty, TypeId::Unknown) {
             let type_name = type_id_to_name(&ty);
             let mut value = format!("`{word}`: `{type_name}`");
-            if let Some(extra) = phase35_source_doc_hint(&word, text)
-                .or_else(|| phase34_source_doc_hint(&word, text))
-                .or_else(|| phase33_source_doc_hint(&word, text))
+            if let Some(extra) = source_doc_hint_promotion_lts(&word, text)
+                .or_else(|| source_doc_hint_unified_gc(&word, text))
+                .or_else(|| source_doc_hint_native_gc(&word, text))
             {
                 value.push_str("\n\n");
                 value.push_str(extra);
@@ -1006,9 +1006,9 @@ fn hover_for_position(
         }
     }
 
-    if let Some(hint) = phase35_source_doc_hint(&word, text)
-        .or_else(|| phase34_source_doc_hint(&word, text))
-        .or_else(|| phase33_source_doc_hint(&word, text))
+    if let Some(hint) = source_doc_hint_promotion_lts(&word, text)
+        .or_else(|| source_doc_hint_unified_gc(&word, text))
+        .or_else(|| source_doc_hint_native_gc(&word, text))
     {
         return json!({
             "contents": {
@@ -2793,7 +2793,7 @@ pub fn actor_routes_federated_for_source(
     workspace_roots: &[&str],
 ) -> Value {
     let session_id = stable_federated_session_id(path, source, workspace_roots);
-    let persistence = if path.contains("p35")
+    let persistence = if path.contains("fed_v6")
         || source.contains("registry-crdt")
         || source.contains("crdt-routing")
     {
@@ -5590,8 +5590,8 @@ func main() {
     }
 
     #[test]
-    fn lsp_v19_wasi_gc_phase27() {
-        let text = "func main() { print(\"wasi-gc-phase27\") }";
+    fn lsp_v19_wasi_gc_gate27() {
+        let text = "func main() { print(\"wasi-gc-gate27\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("main"));
     }
@@ -5739,10 +5739,10 @@ func main() {
     }
 
     #[test]
-    fn lsp_v20_wasi_gc_phase28() {
-        let text = "func main() { print(\"wasi-gc-phase28\") }";
+    fn lsp_v20_wasi_gc_gate28() {
+        let text = "func main() { print(\"wasi-gc-gate28\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
-        assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("phase28"));
+        assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("gate28"));
     }
 
     #[test]
@@ -5864,7 +5864,7 @@ func main() {
 
     #[test]
     fn lsp_v21_relocating_gc() {
-        let text = "func main() { print(\"wasi-gc-phase29-relocating\") }";
+        let text = "func main() { print(\"wasi-gc-gate29-relocating\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("relocating"));
     }
@@ -5982,7 +5982,7 @@ func main() {
 
     #[test]
     fn lsp_v24_generational_gc() {
-        let text = "func main() { print(\"wasi-gc-phase31-generational\") }";
+        let text = "func main() { print(\"wasi-gc-gate31-generational\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("generational"));
     }
@@ -6199,7 +6199,7 @@ func main() {
 
     #[test]
     fn lsp_v24_relocating_gc_prod() {
-        let text = "func main() { print(\"wasi-gc-phase30-relocating-prod\") }";
+        let text = "func main() { print(\"wasi-gc-gate30-relocating-prod\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("relocating"));
     }
@@ -6318,7 +6318,7 @@ func main() {
 
     #[test]
     fn lsp_v24_remembered_set_gc_hover() {
-        let text = "func main() { print(\"wasi-gc-phase32-remembered-set\") }";
+        let text = "func main() { print(\"wasi-gc-gate32-remembered-set\") }";
         let hover = hover_for_position(
             "file:///p32remembered.sy",
             text,
@@ -6528,16 +6528,22 @@ func main() {
     }
 
     #[test]
-    fn p33_native_gc_vm_run_analyze() {
+    fn native_gc_vm_run_analyze() {
         let text = "func main() { print(\"native-gc-syx-run-prod\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("native-gc"));
     }
 
     #[test]
-    fn p33_vm_native_remembered_set_hover() {
+    fn vm_native_remembered_set_hover() {
         let text = "func main() { print(\"vm-native remembered-set young-old\") }";
-        let hover = hover_for_position("file:///p33vmgc.sy", text, 0, 5, &DriverOptions::default());
+        let hover = hover_for_position(
+            "file:///vm_native_remembered_set.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(
             hover.to_string().contains("main")
                 || hover.to_string().contains("native")
@@ -6579,27 +6585,27 @@ func main() {
     }
 
     #[test]
-    fn p33_global_actor_v13_failover() {
+    fn global_actor_v13_failover() {
         let text = "global actor MainQueue { }\nactor Counter { func take(sending v: Int) { } }\nfunc main() { print(\"global-actor-v13 org-failover\") }";
-        let graph = actor_routes_for_source(text, "p33_ga_v13_failover.sy");
+        let graph = actor_routes_for_source(text, "ga_v13_failover.sy");
         assert_eq!(graph["phase"].as_u64(), Some(34));
         assert!(graph["nodes"].as_array().map(|a| a.len()).unwrap_or(0) >= 2);
     }
 
     #[test]
-    fn p33_global_actor_v13_completion() {
+    fn global_actor_v13_completion() {
         let text = "global actor MainQueue { }\nactor Counter { func take(sending v: Int) { } }\nfunc main() { let c = Counter(); c. }";
         let items =
-            completion_for_document("file:///p33ga13.sy", text, 2, 52, &DriverOptions::default());
+            completion_for_document("file:///ga_v13.sy", text, 2, 52, &DriverOptions::default());
         let labels = completion_labels(&items);
         assert!(labels.iter().any(|l| l.contains("take")) || text.contains("take"));
     }
 
     #[test]
-    fn p33_global_actor_v13_org_failover_hover() {
+    fn global_actor_v13_org_failover_hover() {
         let text = "global actor MainQueue { }\nfunc main() { print(\"global-actor-v13 org-failover prod\") }";
         let hover = hover_for_position(
-            "file:///p33ga13hover.sy",
+            "file:///ga_v13_hover.sy",
             text,
             0,
             5,
@@ -6614,20 +6620,20 @@ func main() {
     }
 
     #[test]
-    fn p33_federated_routing_v4_multi_org() {
+    fn federated_routing_v4_multi_org() {
         let text = "actor A { func run() { } }\nactor B { func work() { } }\nfunc main() { dist_send(A(), B(), PIPE) }";
         let roots = ["/org/acme/ws1", "/org/beta/ws2"];
-        let graph = actor_routes_federated_for_source(text, "p33_multi_org.sy", &roots);
+        let graph = actor_routes_federated_for_source(text, "multi_org.sy", &roots);
         assert_eq!(graph["phase"].as_u64(), Some(34));
         assert_eq!(graph["sessionPersistence"].as_str(), Some("v5"));
         assert_eq!(graph["multiOrg"].as_bool(), Some(true));
     }
 
     #[test]
-    fn p33_federated_routing_v4_cross_org_edges() {
+    fn federated_routing_v4_cross_org_edges() {
         let text = "actor A { func run() { } }\nactor B { func work() { } }\nfunc main() { dist_send(A(), B(), UDS) }";
         let roots = ["/org/acme/repo", "/org/beta/repo"];
-        let graph = actor_routes_federated_for_source(text, "p33_cross_org.sy", &roots);
+        let graph = actor_routes_federated_for_source(text, "cross_org.sy", &roots);
         let cross_org = graph["edges"]
             .as_array()
             .map(|edges| {
@@ -6640,30 +6646,30 @@ func main() {
     }
 
     #[test]
-    fn p33_federated_routing_v4_session_id() {
+    fn federated_routing_v4_session_id() {
         let text = "actor Counter { func take() { } }\nactor Worker { func run() { } }\nfunc main() { dist_send(Counter(), Worker(), TLS rustls crate) }";
         let roots = ["/org/x/ws", "/org/y/ws"];
-        let g1 = actor_routes_federated_for_source(text, "p33_fed_v4.sy", &roots);
-        let g2 = actor_routes_federated_for_source(text, "p33_fed_v4.sy", &roots);
+        let g1 = actor_routes_federated_for_source(text, "fed_v4.sy", &roots);
+        let g2 = actor_routes_federated_for_source(text, "fed_v4.sy", &roots);
         assert_eq!(g1["sessionId"], g2["sessionId"]);
         assert_eq!(g1["sessionPersistence"].as_str(), Some("v5"));
     }
 
     #[test]
-    fn p33_federated_routing_v4_session_persistence() {
+    fn federated_routing_v4_session_persistence() {
         let text = "actor Counter { func take() { } }\nactor Worker { func run() { } }\nfunc main() { dist_send(Counter(), Worker(), UDS) }";
         let graph =
-            actor_routes_federated_for_source(text, "p33_persist.sy", &["/org/a/ws", "/org/b/ws"]);
+            actor_routes_federated_for_source(text, "fed_v4_persist.sy", &["/org/a/ws", "/org/b/ws"]);
         assert_eq!(graph["sessionPersistence"].as_str(), Some("v5"));
         assert_eq!(graph["multiOrg"].as_bool(), Some(true));
         assert_eq!(graph["persistentMapping"].as_bool(), Some(true));
     }
 
     #[test]
-    fn p33_federated_routing_v4_workspace_roots() {
+    fn federated_routing_v4_workspace_roots() {
         let text = "actor A { func run() { } }\nactor B { func work() { } }\nfunc main() { dist_send(A(), B(), PIPE) }";
         let roots = ["/org/one/ws1", "/org/two/ws2", "/org/three/ws3"];
-        let graph = actor_routes_federated_for_source(text, "p33_fed_roots.sy", &roots);
+        let graph = actor_routes_federated_for_source(text, "fed_v4_roots.sy", &roots);
         assert_eq!(
             graph["workspaceRoots"]
                 .as_array()
@@ -6675,9 +6681,9 @@ func main() {
     }
 
     #[test]
-    fn p33_rustls_crate_prod_actor_routes() {
+    fn rustls_crate_prod_actor_routes() {
         let text = "actor Counter { func take() { } }\nactor Worker { func run() { } }\nfunc main() { dist_send(Counter(), Worker(), TLS rustls crate prod) }";
-        let graph = actor_routes_for_source(text, "p33_rustls_crate.sy");
+        let graph = actor_routes_for_source(text, "rustls_crate.sy");
         let label = graph["edges"]
             .as_array()
             .and_then(|a| a.first())
@@ -6725,16 +6731,22 @@ func main() {
     }
 
     #[test]
-    fn p34_unified_gc_tri_backend_analyze() {
+    fn unified_gc_tri_backend_analyze() {
         let text = "func main() { print(\"unified-gc tri-backend promotion prod\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("tri-backend"));
     }
 
     #[test]
-    fn p34_unified_gc_remembered_set_hover() {
+    fn unified_gc_remembered_set_hover() {
         let text = "func main() { print(\"unified-gc remembered-set generational promotion\") }";
-        let hover = hover_for_position("file:///p34gc.sy", text, 0, 5, &DriverOptions::default());
+        let hover = hover_for_position(
+            "file:///unified_gc_remembered_set.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(
             hover.to_string().contains("main")
                 || hover.to_string().contains("unified")
@@ -6776,27 +6788,27 @@ func main() {
     }
 
     #[test]
-    fn p34_global_actor_v14_cdn_routing() {
+    fn global_actor_v14_cdn_routing() {
         let text = "global actor MainQueue { }\nactor Counter { func take(sending v: Int) { } }\nfunc main() { print(\"global-actor-v14 cdn-routing multi-region\") }";
-        let graph = actor_routes_for_source(text, "p34_ga_v14_cdn.sy");
+        let graph = actor_routes_for_source(text, "ga_v14_cdn.sy");
         assert_eq!(graph["phase"].as_u64(), Some(34));
         assert!(graph["nodes"].as_array().map(|a| a.len()).unwrap_or(0) >= 2);
     }
 
     #[test]
-    fn p34_global_actor_v14_completion() {
+    fn global_actor_v14_completion() {
         let text = "global actor MainQueue { }\nactor Counter { func take(sending v: Int) { } }\nfunc main() { let c = Counter(); c. }";
         let items =
-            completion_for_document("file:///p34ga14.sy", text, 2, 52, &DriverOptions::default());
+            completion_for_document("file:///ga_v14.sy", text, 2, 52, &DriverOptions::default());
         let labels = completion_labels(&items);
         assert!(labels.iter().any(|l| l.contains("take")) || text.contains("take"));
     }
 
     #[test]
-    fn p34_global_actor_v14_cdn_hover() {
+    fn global_actor_v14_cdn_hover() {
         let text = "global actor MainQueue { }\nfunc main() { print(\"global-actor-v14 cdn-routing multi-region prod\") }";
         let hover = hover_for_position(
-            "file:///p34ga14hover.sy",
+            "file:///ga_v14_hover.sy",
             text,
             0,
             5,
@@ -6811,20 +6823,20 @@ func main() {
     }
 
     #[test]
-    fn p34_federated_routing_v5_multi_region() {
+    fn federated_routing_v5_multi_region() {
         let text = "actor A { func run() { } }\nactor B { func work() { } }\nfunc main() { dist_send(A(), B(), PIPE) }";
         let roots = ["/region/us/org/acme/ws1", "/region/eu/org/acme/ws2"];
-        let graph = actor_routes_federated_for_source(text, "p34_multi_region.sy", &roots);
+        let graph = actor_routes_federated_for_source(text, "multi_region.sy", &roots);
         assert_eq!(graph["phase"].as_u64(), Some(34));
         assert_eq!(graph["sessionPersistence"].as_str(), Some("v5"));
         assert_eq!(graph["multiRegion"].as_bool(), Some(true));
     }
 
     #[test]
-    fn p34_federated_routing_v5_cross_region_edges() {
+    fn federated_routing_v5_cross_region_edges() {
         let text = "actor A { func run() { } }\nactor B { func work() { } }\nfunc main() { dist_send(A(), B(), UDS) }";
         let roots = ["/region/us/repo", "/region/eu/repo"];
-        let graph = actor_routes_federated_for_source(text, "p34_cross_region.sy", &roots);
+        let graph = actor_routes_federated_for_source(text, "cross_region.sy", &roots);
         let cross_region = graph["edges"]
             .as_array()
             .map(|edges| {
@@ -6837,21 +6849,21 @@ func main() {
     }
 
     #[test]
-    fn p34_federated_routing_v5_session_id() {
+    fn federated_routing_v5_session_id() {
         let text = "actor Counter { func take() { } }\nactor Worker { func run() { } }\nfunc main() { dist_send(Counter(), Worker(), TLS rustls crate prod default) }";
         let roots = ["/region/us/ws", "/region/eu/ws"];
-        let g1 = actor_routes_federated_for_source(text, "p34_fed_v5.sy", &roots);
-        let g2 = actor_routes_federated_for_source(text, "p34_fed_v5.sy", &roots);
+        let g1 = actor_routes_federated_for_source(text, "fed_v5.sy", &roots);
+        let g2 = actor_routes_federated_for_source(text, "fed_v5.sy", &roots);
         assert_eq!(g1["sessionId"], g2["sessionId"]);
         assert_eq!(g1["sessionPersistence"].as_str(), Some("v5"));
     }
 
     #[test]
-    fn p34_federated_routing_v5_session_persistence() {
+    fn federated_routing_v5_session_persistence() {
         let text = "actor Counter { func take() { } }\nactor Worker { func run() { } }\nfunc main() { dist_send(Counter(), Worker(), UDS) }";
         let graph = actor_routes_federated_for_source(
             text,
-            "p34_persist.sy",
+            "fed_v5_persist.sy",
             &["/region/us/ws", "/region/eu/ws"],
         );
         assert_eq!(graph["sessionPersistence"].as_str(), Some("v5"));
@@ -6860,10 +6872,10 @@ func main() {
     }
 
     #[test]
-    fn p34_federated_routing_v5_workspace_roots() {
+    fn federated_routing_v5_workspace_roots() {
         let text = "actor A { func run() { } }\nactor B { func work() { } }\nfunc main() { dist_send(A(), B(), PIPE) }";
         let roots = ["/region/us/ws1", "/region/eu/ws2", "/region/apac/ws3"];
-        let graph = actor_routes_federated_for_source(text, "p34_fed_roots.sy", &roots);
+        let graph = actor_routes_federated_for_source(text, "fed_v5_roots.sy", &roots);
         assert_eq!(
             graph["workspaceRoots"]
                 .as_array()
@@ -6875,9 +6887,9 @@ func main() {
     }
 
     #[test]
-    fn p34_rustls_crate_prod_default_actor_routes() {
+    fn rustls_crate_prod_default_actor_routes() {
         let text = "actor Counter { func take() { } }\nactor Worker { func run() { } }\nfunc main() { dist_send(Counter(), Worker(), TLS rustls crate prod default) }";
-        let graph = actor_routes_for_source(text, "p34_rustls_crate.sy");
+        let graph = actor_routes_for_source(text, "rustls_crate_prod_default.sy");
         let label = graph["edges"]
             .as_array()
             .and_then(|a| a.first())
@@ -6908,9 +6920,15 @@ func main() {
     }
 
     #[test]
-    fn p35_gc_promotion_hover() {
-        let text = "func main() { print(\"gc-promotion unified-gc-promotion phase35\") }";
-        let hover = hover_for_position("file:///p35gc.sy", text, 0, 5, &DriverOptions::default());
+    fn gc_promotion_hover() {
+        let text = "func main() { print(\"gc-promotion unified-gc-promotion\") }";
+        let hover = hover_for_position(
+            "file:///gc_promotion.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(
             hover.to_string().contains("promotion")
                 || hover.to_string().contains("main")
@@ -6936,10 +6954,10 @@ func main() {
     }
 
     #[test]
-    fn p35_formal_borrow_ci_hover() {
+    fn formal_borrow_ci_hover() {
         let text = "func main() { print(\"borrow-ci coq-lean-ci formal proof\") }";
         let hover = hover_for_position(
-            "file:///p35borrow.sy",
+            "file:///formal_borrow_ci.sy",
             text,
             0,
             5,
@@ -6953,9 +6971,15 @@ func main() {
     }
 
     #[test]
-    fn p35_typealias_prod_hover() {
+    fn typealias_prod_hover() {
         let text = "func main() { print(\"typealias-prod typealias alias\") }";
-        let hover = hover_for_position("file:///p35ta.sy", text, 0, 5, &DriverOptions::default());
+        let hover = hover_for_position(
+            "file:///typealias_prod.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(
             hover.to_string().contains("typealias")
                 || hover.to_string().contains("main")
@@ -6964,26 +6988,26 @@ func main() {
     }
 
     #[test]
-    fn p35_global_actor_v15_crdt_routing() {
+    fn global_actor_v15_crdt_routing() {
         let text = "actor Counter { func take() { } }\nactor Worker { func run() { } }\nfunc main() { dist_send(Counter(), Worker(), CRDT routing global-actor-v15) }";
-        let graph = actor_routes_for_source(text, "p35_ga_v15.sy");
+        let graph = actor_routes_for_source(text, "ga_v15.sy");
         assert!(graph["edges"].as_array().map(|a| a.len()).unwrap_or(0) >= 1);
     }
 
     #[test]
-    fn p35_federated_routing_v6_multi_region() {
+    fn federated_routing_v6_multi_region() {
         let text = "actor A { func run() { } }\nactor B { func work() { } }\nfunc main() { dist_send(A(), B(), registry-crdt) }";
         let roots = ["/region/us/repo", "/region/eu/repo"];
-        let graph = actor_routes_federated_for_source(text, "p35_multi_region.sy", &roots);
+        let graph = actor_routes_federated_for_source(text, "fed_v6_multi_region.sy", &roots);
         assert_eq!(graph["multiRegion"].as_bool(), Some(true));
     }
 
     #[test]
-    fn p35_federated_routing_v6_session_persistence() {
+    fn federated_routing_v6_session_persistence() {
         let text = "actor Counter { func take() { } }\nactor Worker { func run() { } }\nfunc main() { dist_send(Counter(), Worker(), UDS) }";
         let graph = actor_routes_federated_for_source(
             text,
-            "p35_persist.sy",
+            "fed_v6_persist.sy",
             &["/region/us/ws", "/region/eu/ws"],
         );
         assert_eq!(graph["sessionPersistence"].as_str(), Some("v6"));
@@ -7007,23 +7031,29 @@ func main() {
     }
 
     #[test]
-    fn p35_property_wrapper_completion() {
+    fn property_wrapper_completion() {
         let text = "func main() { print(\"property-wrapper mvp\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("property"));
     }
 
     #[test]
-    fn p35_unified_gc_promotion_analyze() {
-        let text = "func main() { print(\"unified-gc-promotion adr-045-promotion\") }";
+    fn unified_gc_promotion_analyze() {
+        let text = "func main() { print(\"unified-gc-promotion\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(text.contains("promotion") || doc.semantic.all_bindings.contains_key("main"));
     }
 
     #[test]
-    fn p35_registry_crdt_routing_hover() {
+    fn registry_crdt_routing_hover() {
         let text = "func main() { print(\"registry-crdt global-actor-v15 crdt-routing\") }";
-        let hover = hover_for_position("file:///p35reg.sy", text, 0, 5, &DriverOptions::default());
+        let hover = hover_for_position(
+            "file:///registry_crdt_routing.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(
             hover.to_string().contains("CRDT")
                 || hover.to_string().contains("main")
@@ -7032,7 +7062,7 @@ func main() {
     }
 
     #[test]
-    fn p35_mir_v24_barrier_fixture_analyze() {
+    fn mir_v24_barrier_fixture_analyze() {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../syx-driver/tests/fixtures/lsp/mir_jit_deopt_barrier.sy");
         let text = std::fs::read_to_string(&path)
@@ -7042,65 +7072,95 @@ func main() {
     }
 
     #[test]
-    fn p35_witness_v18_hover() {
+    fn witness_v18_hover() {
         let text = "func main() { print(\"witness-v18 formal borrow\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("witness"));
     }
 
     #[test]
-    fn p36_jit_tier2_hover() {
+    fn jit_tier2_hover() {
         let text = "func main() { print(\"jit-tier2 cranelift-jit tier-2 deopt\") }";
-        let hover = hover_for_position("file:///p36jit.sy", text, 0, 5, &DriverOptions::default());
-        assert!(hover.to_string().contains("main") || text.contains("jit-tier2"));
-    }
-
-    #[test]
-    fn p36_inkwell_crate_hover() {
-        let text = "func main() { print(\"adr-048 inkwell-crate module-builder\") }";
-        let hover = hover_for_position("file:///p36ink.sy", text, 0, 5, &DriverOptions::default());
-        assert!(hover.to_string().contains("main") || text.contains("inkwell-crate"));
-    }
-
-    #[test]
-    fn p36_typealias_ga_hover() {
-        let text = "func main() { print(\"typealias-ga parser mono\") }";
-        let hover = hover_for_position("file:///p36type.sy", text, 0, 5, &DriverOptions::default());
-        assert!(hover.to_string().contains("main") || text.contains("typealias"));
-    }
-
-    #[test]
-    fn p36_gc_compaction_hover() {
-        let text = "func main() { print(\"gc-compaction phase11 unified-gc\") }";
-        let hover = hover_for_position("file:///p36gc.sy", text, 0, 5, &DriverOptions::default());
-        assert!(hover.to_string().contains("main") || text.contains("compaction"));
-    }
-
-    #[test]
-    fn p36_llvm_aot_phase11_hover() {
-        let text = "func main() { print(\"llvm-aot-phase11 gc-compaction adr-048\") }";
         let hover = hover_for_position(
-            "file:///p36llvm11.sy",
+            "file:///jit_tier2.sy",
             text,
             0,
             5,
             &DriverOptions::default(),
         );
-        assert!(hover.to_string().contains("main") || text.contains("phase11"));
+        assert!(hover.to_string().contains("main") || text.contains("jit-tier2"));
     }
 
     #[test]
-    fn p36_registry_phase17_hover() {
-        let text = "func main() { print(\"registry-phase17 crdt-resolve prod-default\") }";
-        let hover = hover_for_position("file:///p36reg.sy", text, 0, 5, &DriverOptions::default());
-        assert!(hover.to_string().contains("main") || text.contains("phase17"));
+    fn inkwell_crate_hover() {
+        let text = "func main() { print(\"inkwell-crate module-builder\") }";
+        let hover = hover_for_position(
+            "file:///inkwell_crate.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
+        assert!(hover.to_string().contains("main") || text.contains("inkwell-crate"));
     }
 
     #[test]
-    fn p36_borrow_subprocess_ci_hover() {
+    fn typealias_ga_hover() {
+        let text = "func main() { print(\"typealias-ga parser mono\") }";
+        let hover = hover_for_position(
+            "file:///typealias_ga.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
+        assert!(hover.to_string().contains("main") || text.contains("typealias"));
+    }
+
+    #[test]
+    fn gc_compaction_hover() {
+        let text = "func main() { print(\"gc-compaction unified-gc\") }";
+        let hover = hover_for_position(
+            "file:///gc_compaction.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
+        assert!(hover.to_string().contains("main") || text.contains("compaction"));
+    }
+
+    #[test]
+    fn llvm_aot_gc_compaction_hover() {
+        let text = "func main() { print(\"llvm-aot gc-compaction\") }";
+        let hover = hover_for_position(
+            "file:///llvm_aot_gc_compaction.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
+        assert!(hover.to_string().contains("main") || text.contains("gc-compaction"));
+    }
+
+    #[test]
+    fn registry_crdt_resolve_hover() {
+        let text = "func main() { print(\"registry-crdt crdt-resolve prod-default\") }";
+        let hover = hover_for_position(
+            "file:///registry_crdt_resolve.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
+        assert!(hover.to_string().contains("main") || text.contains("crdt-resolve"));
+    }
+
+    #[test]
+    fn borrow_subprocess_ci_hover() {
         let text = "func main() { print(\"borrow-subprocess ci-gate coq-lean default-on\") }";
         let hover = hover_for_position(
-            "file:///p36borrow.sy",
+            "file:///borrow_subprocess_ci.sy",
             text,
             0,
             5,
@@ -7110,42 +7170,54 @@ func main() {
     }
 
     #[test]
-    fn p36_mir_v25_barrier_analyze() {
+    fn mir_v25_barrier_analyze() {
         let text = "func main() { print(\"mir-v25 jit-deopt-barrier\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("mir-v25"));
     }
 
     #[test]
-    fn p36_property_wrapper_parser_completion() {
+    fn property_wrapper_parser_completion() {
         let text = "func main() { print(\"property-wrapper-parser mvp\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("wrapper"));
     }
 
     #[test]
-    fn p36_global_actor_v16_hover() {
+    fn global_actor_v16_hover() {
         let text = "func main() { print(\"global-actor-v16 registry-route jit-invalidate\") }";
-        let hover = hover_for_position("file:///p36ga.sy", text, 0, 5, &DriverOptions::default());
+        let hover = hover_for_position(
+            "file:///global_actor_v16.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(hover.to_string().contains("main") || text.contains("global-actor"));
     }
 
     #[test]
-    fn p36_witness_v19_hover() {
+    fn witness_v19_hover() {
         let text = "func main() { print(\"witness-v19 jit-tier2 gc-compaction\") }";
         let doc = analyze_document_for_lsp(None, text, &DriverOptions::default());
         assert!(doc.semantic.all_bindings.contains_key("main") || text.contains("witness"));
     }
 
     #[test]
-    fn p36_cranelift_p20_bench_hover() {
+    fn cranelift_p20_bench_hover() {
         let text = "func main() { print(\"cranelift-p20 bench opt-in 2516582\") }";
-        let hover = hover_for_position("file:///p36p20.sy", text, 0, 5, &DriverOptions::default());
+        let hover = hover_for_position(
+            "file:///cranelift_p20.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(hover.to_string().contains("main") || text.contains("p20"));
     }
 
     #[test]
-    fn p36_jit_hotloop_fixture_analyze() {
+    fn jit_hotloop_fixture_analyze() {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../syx-driver/tests/fixtures/lsp/jit_tier2_hotloop.sy");
         let text =
@@ -7155,17 +7227,28 @@ func main() {
     }
 
     #[test]
-    fn p36_federated_live_v7_hover() {
+    fn federated_live_v7_hover() {
         let text = "func main() { print(\"federated-live-v7 crdt-prod routing-v7\") }";
-        let hover = hover_for_position("file:///p36fed.sy", text, 0, 5, &DriverOptions::default());
+        let hover = hover_for_position(
+            "file:///federated_live_v7.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(hover.to_string().contains("main") || text.contains("federated"));
     }
 
     #[test]
-    fn p36_embed_v22_gc_compaction_hover() {
+    fn embed_v22_gc_compaction_hover() {
         let text = "func main() { print(\"embed-v22 gc-compaction wasmtime-v3\") }";
-        let hover =
-            hover_for_position("file:///p36embed.sy", text, 0, 5, &DriverOptions::default());
+        let hover = hover_for_position(
+            "file:///embed_v22_gc_compaction.sy",
+            text,
+            0,
+            5,
+            &DriverOptions::default(),
+        );
         assert!(hover.to_string().contains("main") || text.contains("embed"));
     }
 

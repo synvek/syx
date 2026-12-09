@@ -1,6 +1,6 @@
 # Generics
 
-**Implementation status:** functions / types / where clauses / protocol constraints / associated types / monomorphization **Implemented**; runtime generic specialization **Not implemented**; generic reflection **Partially implemented** (`reflect_specialization` Phase 77)
+**Implementation status:** functions / types / where clauses / protocol constraints / associated types / monomorphization **Implemented**; runtime generic specialization **Not implemented**; generic reflection **Partially implemented** (`reflect_specialization`)
 
 Generics write type-safe reusable code. SYX uses **monomorphization**: the compiler generates specialized code for each concrete type-argument combination. The advantage is no virtual dispatch at runtime; the disadvantage is possible code-size bloat.
 
@@ -254,7 +254,7 @@ print(r)                                    // ["1-a", "2-b", "3-c"]
 | Associated types | **Implemented** |
 | Generic default values | **Partially implemented** |
 | Type-level programming (HKT) | **Not implemented** |
-| Runtime generic specialization reflection | **Not implemented** (MVP `reflect_specialization` Phase 77) |
+| Runtime generic specialization reflection | **Not implemented** (MVP `reflect_specialization`) |
 | Swift partial specialization | **Not implemented** (only full monomorphization) |
 
 ---

@@ -1,6 +1,6 @@
 # SIMD
 
-**实现状态：** `SIMD2<T>` / `SIMD4<T>` / `SIMD8<T>` / `SIMD16<T>` 语言面 **GA**；WASM guest `SIMD128` 直发 **GA**；Native LLVM SIMD16 增强（Phase 133–138）：i8x16 add/sub/neg/abs/umin/umax/load/store/shuffle/sat/compare/extract-replace/avgr_u/popcnt/ge/le/ne/bitmask **MVP partial GA**
+**实现状态：** `SIMD2<T>` / `SIMD4<T>` / `SIMD8<T>` / `SIMD16<T>` 语言面 **GA**；WASM guest `SIMD128` 直发 **GA**；Native LLVM SIMD16 增强：i8x16 add/sub/neg/abs/umin/umax/load/store/shuffle/sat/compare/extract-replace/avgr_u/popcnt/ge/le/ne/bitmask **MVP partial GA**
 
 SYX 提供 **固定宽度 SIMD 值类型** `SIMD2<T>` / `SIMD4<T>` / `SIMD8<T>` / `SIMD16<T>`，元素 `T` 为固定宽度数值（`Int8/16/32/64` / `UInt8/16/32/64` / `Float32/64`）。本章覆盖语言面、归约、配置、跨后端实现与 WASM 加速路径。
 
@@ -84,7 +84,7 @@ let hi: SIMD4<Int32> = v8.highHalf()         // [0, 0, 0, 0]
 
 > **状态：** `extended` / `lowHalf` / `highHalf` **部分实现**；与 WASM `i32x4.extend_*` 对齐。
 
-## SIMD16 增强（Phase 133–138）
+## SIMD16 增强
 
 WASM guest-v16 起，SIMD16 i8x16 操作逐步加齐：
 
@@ -136,7 +136,7 @@ print(Runtime.simdEnabled())
 | **VM 解释器** | 原生 lane 算术（每个 lane 走 VM 指令） |
 | **Native (LLVM)** | MIR `SIMD_*` opcode → LLVM vector intrinsics |
 | **WASM (guest-v16)** | 直发 `i8x16_*` / `i32x4_*` / `f32x4_*` SIMD128 指令 |
-| **Cranelift** | **已移除**（Phase 77 GA LLVM sole backend） |
+| **Cranelift** | **已移除**（**GA**；LLVM sole backend） |
 
 > **WASM 路径：** SYX WASM 走 **MIR 直编译**（`syx-wasm-emit`）；SIMD 指令直接编码到 `.wasm` 字节码，**不** 走 host `syx.mir_exec` spill。
 
@@ -204,12 +204,12 @@ func main() {
 | `SIMD64` | **未实现** |
 | WASM SIMD128 | **已实现**（guest-v16） |
 | LLVM vector intrinsics | **已实现** |
-| Cranelift SIMD | **已移除**（Phase 77） |
+| Cranelift SIMD | **已移除** |
 | full SIMD16 指令集 | **部分实现**（→ 139+） |
 
 ## 进一步阅读
 
-- [docs/adr/architecture-decisions.md](../../../docs/adr/architecture-decisions.md) — ADR-035（relocating GC）等
+- [docs/adr/architecture-decisions.md](../../../docs/adr/architecture-decisions.md) — relocating GC 及相关决策
 - [第 26 章 内存管理](26-memory-management.md) — Native 后端的 SIMD 内存布局
 - [第 32 章 运算符 vs Core Host](32-operators-vs-host.md) — SIMD 与 Core 桥
 

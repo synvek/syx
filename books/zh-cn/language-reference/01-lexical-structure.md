@@ -1,6 +1,6 @@
 # 词法结构
 
-**实现状态：** **已实现**（`syx-lexer`，Token 完整；正则字面量 Phase 50+；块注释嵌套；标识符 UAX #31 XID — ADR-229 / `M2-S2-04`）
+**实现状态：** **已实现**（`syx-lexer`，Token 完整；正则字面量 Ladder 50+；块注释嵌套；标识符 UAX #31 XID — ADR-229 / `M2-S2-04`）
 
 SYX 源文件为 UTF-8 文本（不含 BOM）。词法分析将源码切分为 `Token` 流，供语法分析使用。
 
@@ -106,7 +106,7 @@ helloWorld
 | `actor` | 隔离对象 |
 | `global` | 全局 actor 修饰 |
 | `isolated` | 隔离（部分） |
-| `sending` | 跨隔离传递参数（**Phase 26**） |
+| `sending` | 跨隔离传递参数（**Ladder 26**） |
 | `distributed` | distributed actor（**partial**） |
 
 ### 类型
@@ -243,7 +243,7 @@ escape         ::= '\' ('n' | 'r' | 't' | '\\' | '\"' | '\'' | '0' | 'x' hex-dig
 
 > **裸换行禁止：** 字符串内不允许裸换行；未闭合报 **L001**。
 > **存储：** UTF-8 字节数组（Rust `String` 后端）。
-> **字素簇：** `.length` / `substring` / `for-in` 按 Unicode **字素簇**（Phase 84 起，`unicode-segmentation` 索引）。
+> **字素簇：** `.length` / `substring` / `for-in` 按 Unicode **字素簇**（Ladder 84 起，`unicode-segmentation` 索引）。
 
 ### 正则字面量
 

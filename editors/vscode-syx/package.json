@@ -146,12 +146,12 @@
         "syx.testExplorer.include": {
           "type": "string",
           "default": "p34_*",
-          "description": "Glob pattern for SYX integration fixtures surfaced in Test Explorer (Phase 34)"
+          "description": "Glob pattern for SYX integration fixtures surfaced in Test Explorer (Ladder 34)"
         },
         "syx.wsMock.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Use SYX_WS_MOCK=1 WebSocket mock handshake fallback when WSS is unavailable (Phase 22)"
+          "description": "Use SYX_WS_MOCK=1 WebSocket mock handshake fallback when WSS is unavailable (Ladder 22)"
         }
       }
     },

@@ -1,6 +1,6 @@
 # 下标
 
-**实现状态：** 内置集合 / `String` 下标 **已实现**；自定义 `subscript` 声明 **部分实现**（Phase 40/41 get/set MVP）；KeyPath 数组 / Optional 路径 **已实现**（Phase 46–48）
+**实现状态：** 内置集合 / `String` 下标 **已实现**；自定义 `subscript` 声明 **部分实现**（get/set MVP）；KeyPath 数组 / Optional 路径 **已实现**
 
 下标是访问集合元素的语法糖 `obj[i]`。SYX 同时支持 **内置类型下标**（如 `Array`、`String`、`Dictionary`）与 **自定义 `subscript` 声明**（get/set）。
 
@@ -46,19 +46,19 @@ print(s[0])                                // "a"（grapheme Character）
 print(s[1])                                // "b"
 ```
 
-| 索引语义 | **Int grapheme offset**（Phase 84；ADR-227） |
+| 索引语义 | **Int grapheme offset** |
 |---------|---------------------------------------------|
 | 复杂度 | **单次随机访问 O(n)**（`.nth` 字素迭代；≠ Swift opaque Index） |
 | 返回类型 | grapheme `Character` |
 | 越界 | **R003**（含负下标；≠ 空 Character） |
 
-> **历史：** Phase 84 之前按 Unicode 标量索引；组合 emoji 可能拆分。Phase 84+ 字素簇对齐；ADR-227 钉死 O(n) Int offset 诚实（**非** opaque Index GA）。
+> **历史：** 较早按 Unicode 标量索引；组合 emoji 可能拆分。当前字素簇对齐，并钉死 O(n) Int offset 诚实（**非** opaque Index GA）。
 
 完整 String 字符语义见 [第 4 章 字符串和字符](04-strings-and-characters.md)。
 
 ## 自定义 subscript 声明
 
-类型内可声明 `subscript`（Phase 40/41 起 MVP，get/set 完整）：
+类型内可声明 `subscript`（MVP，get/set 完整）：
 
 ```syx
 class Matrix {
@@ -91,11 +91,11 @@ func main() {
 | 元素 | 说明 |
 |------|------|
 | `subscript(params) -> T` | 下标声明 |
-| `get { … }` | 读取（**Phase 40 GA**） |
-| `set { … }` | 写入（**Phase 41 MVP**） |
+| `get { … }` | 读取（**GA**） |
+| `set { … }` | 写入（**MVP**） |
 | `newValue` | `set` 块内的隐式参数 |
 
-> **状态：** `subscript` 自定义声明 **部分实现**（Phase 40/41）；推荐用法是「**get 必填，set 选填**」。
+> **状态：** `subscript` 自定义声明 **部分实现**；推荐用法是「**get 必填，set 选填**」。
 
 ### 单参数下标
 
@@ -116,7 +116,7 @@ func main() {
 }
 ```
 
-## KeyPath 下标（Phase 46–48）
+## KeyPath 下标
 
 KeyPath 是类型安全的对象引用路径：
 
@@ -141,7 +141,7 @@ let nameKp = \Person.name
 print(nameKp(p))                           // "Alice"
 ```
 
-### Optional KeyPath（Phase 46）
+### Optional KeyPath
 
 ```syx
 class Box {
@@ -227,8 +227,8 @@ func main() {
 
 | Swift | SYX |
 |-------|-----|
-| 字素簇下标 | **已实现**（Phase 84 起） |
-| 自定义 `subscript` get/set | **部分实现**（Phase 40/41） |
+| 字素簇下标 | **已实现** |
+| 自定义 `subscript` get/set | **部分实现** |
 | KeyPath 完整表面 | **部分实现**（`\Type.prop` / `\Type.[i]` / `\Type?.prop` 已支持；dynamic member lookup 未实现） |
 | `subscript(dynamicMember:)` | **未实现** |
 | 协议下标要求 | **部分实现** |

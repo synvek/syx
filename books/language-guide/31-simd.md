@@ -1,6 +1,6 @@
 # SIMD
 
-**Implementation status:** `SIMD2<T>` / `SIMD4<T>` / `SIMD8<T>` / `SIMD16<T>` language surface **GA**; WASM guest `SIMD128` direct emit **GA**; Native LLVM SIMD16 enhancements (Phase 133–138): i8x16 add/sub/neg/abs/umin/umax/load/store/shuffle/sat/compare/extract-replace/avgr_u/popcnt/ge/le/ne/bitmask **MVP partial GA**
+**Implementation status:** `SIMD2<T>` / `SIMD4<T>` / `SIMD8<T>` / `SIMD16<T>` language surface **GA**; WASM guest `SIMD128` direct emit **GA**; Native LLVM SIMD16 enhancements: i8x16 add/sub/neg/abs/umin/umax/load/store/shuffle/sat/compare/extract-replace/avgr_u/popcnt/ge/le/ne/bitmask **MVP partial GA**
 
 SYX provides **fixed-width SIMD value types** `SIMD2<T>` / `SIMD4<T>` / `SIMD8<T>` / `SIMD16<T>`, where the element `T` is a fixed-width numeric (`Int8/16/32/64` / `UInt8/16/32/64` / `Float32/64`). This chapter covers the language surface, reductions, configuration, cross-back-end implementation, and the WASM acceleration path.
 
@@ -84,7 +84,7 @@ let hi: SIMD4<Int32> = v8.highHalf()         // [0, 0, 0, 0]
 
 > **Status:** `extended` / `lowHalf` / `highHalf` are **Partially implemented**; aligned with WASM `i32x4.extend_*`.
 
-## SIMD16 Enhancements (Phase 133–138)
+## SIMD16 Enhancements
 
 Since WASM guest-v16, SIMD16 i8x16 operations have been added progressively:
 
@@ -136,7 +136,7 @@ print(Runtime.simdEnabled())
 | **VM interpreter** | Native lane arithmetic (each lane goes through VM instructions) |
 | **Native (LLVM)** | MIR `SIMD_*` opcode → LLVM vector intrinsics |
 | **WASM (guest-v16)** | Direct emit of `i8x16_*` / `i32x4_*` / `f32x4_*` SIMD128 instructions |
-| **Cranelift** | **Removed** (Phase 77 GA, LLVM sole backend) |
+| **Cranelift** | **Removed** (**GA**, LLVM sole backend) |
 
 > **WASM path:** SYX WASM goes through **direct MIR compilation** (`syx-wasm-emit`); SIMD instructions are encoded directly into the `.wasm` bytecode, **not** through a host `syx.mir_exec` spill.
 
@@ -204,12 +204,12 @@ func main() {
 | `SIMD64` | **Not implemented** |
 | WASM SIMD128 | **Implemented** (guest-v16) |
 | LLVM vector intrinsics | **Implemented** |
-| Cranelift SIMD | **Removed** (Phase 77) |
+| Cranelift SIMD | **Removed** |
 | Full SIMD16 instruction set | **Partially implemented** (→ 139+) |
 
 ## Further Reading
 
-- [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md) — ADR-035 (relocating GC) and others
+- [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md) — relocating GC and related decisions
 - [Chapter 26, Memory Management](26-memory-management.md) — SIMD memory layout on the Native back end
 - [Chapter 32, Operators vs Core Host](32-operators-vs-host.md) — SIMD and the Core bridge
 

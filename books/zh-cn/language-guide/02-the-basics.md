@@ -1,6 +1,6 @@
 # 基础
 
-**实现状态：** **已实现**（包括 `Int128` / `UInt128` Phase 38、平台 `Int`/`UInt`、类型嵌套 MVP、`typealias` GA Phase 40）
+**实现状态：** **已实现**（包括 `Int128` / `UInt128` **GA**、平台 `Int`/`UInt`、类型嵌套 MVP、`typealias` **GA**）
 
 本章介绍常量、变量、类型注解、注释、数值字面量与类型推断。掌握这些是写任何 SYX 程序的前提。
 
@@ -81,10 +81,10 @@ SYX 提供 **平台字长** 与 **固定宽度** 两套整数，外加 128 位�
 | `Int16` | 16 位有符号 | -32 768 … 32 767 |
 | `Int32` | 32 位有符号 | -2³¹ … 2³¹-1 |
 | `Int64` | 64 位有符号 | -2⁶³ … 2⁶³-1 |
-| **`Int128`** | 128 位有符号 | Phase 38；字面量后缀 `i128` |
+| **`Int128`** | 128 位有符号 | **GA**；字面量后缀 `i128` |
 | **`Int`** | 平台字长 | 64 位 host → `Int64`；32 位 host → `Int32` |
 | `UInt8` / `UInt16` / `UInt32` / `UInt64` | 固定宽度无符号 | |
-| **`UInt128`** | 128 位无符号 | Phase 38；字面量后缀 `u128` |
+| **`UInt128`** | 128 位无符号 | **GA**；字面量后缀 `u128` |
 | **`UInt`** | 平台字长无符号 | 64 位 host → `UInt64` |
 | `Float32` / `Float` | 32 位浮点（IEEE 754） | |
 | `Float64` / `Double` | 64 位浮点 | 无后缀浮点默认 `Double` |
@@ -127,7 +127,7 @@ let present: String? = "hi"
 
 ## 类型别名 `typealias`
 
-为长类型名取短名（**Phase 40 GA**）：
+为长类型名取短名（**GA**）：
 
 ```syx
 typealias Handle = UInt64
@@ -230,17 +230,17 @@ SYX 社区惯例（不强制；`syx lint` 给出 L001–L012 警告）：
 | 点 | SYX |
 |----|-----|
 | `Int` 字长 | 平台字长（64 位 host → `Int64`）；Swift Apple 平台固定 64 位 |
-| `Int128` / `UInt128` | Phase 38 GA（Swift 仍无原生 128 位） |
-| `typealias` | **已实现**（Phase 40 GA） |
-| 多行字符串 `"""` | **MVP GA**（Phase 139）；可含裸换行与 `\(expr)` 插值 | 非 Swift raw/`#"""` 定界全集 |
-| 元组语法 | **MVP GA**（Phase 139）：`(T, U)` 类型与字面量、命名元素 `(x: 1, y: 2)`、`let (x, y) = t` 解构、`.0`/`.x` 成员。通过 `let` 写元组元素（`t.0 = …`）→ **S060**；请用 `var`。 | 非任意元数协议 / 完整 Swift 元组特性 |
+| `Int128` / `UInt128` | **GA**（Swift 仍无原生 128 位） |
+| `typealias` | **已实现**（**GA**） |
+| 多行字符串 `"""` | **MVP GA**；可含裸换行与 `\(expr)` 插值 | 非 Swift raw/`#"""` 定界全集 |
+| 元组语法 | **MVP GA**：`(T, U)` 类型与字面量、命名元素 `(x: 1, y: 2)`、`let (x, y) = t` 解构、`.0`/`.x` 成员。通过 `let` 写元组元素（`t.0 = …`）→ **S060**；请用 `var`。 | 非任意元数协议 / 完整 Swift 元组特性 |
 | 数字字面量下划线 | ✅ 支持（与 Swift 一致） |
 | 前缀 `0x` / `0o` / `0b` | ✅ 支持 |
 
 ## 实现状态与限制
 
-- 显式 `typealias`：**GA**（Phase 40；`fixtures/parity/generics.sy`）
-- `Int128` / `UInt128`：**GA**（Phase 38）
+- 显式 `typealias`：**GA**（`fixtures/parity/generics.sy`）
+- `Int128` / `UInt128`：**GA**
 - 类型嵌套：**部分实现**；建议用 flatten 命名
 - 多行字符串字面量 `"""`：**MVP GA**（`fixtures/lang/string_multiline.sy`）
 - 元组类型/字面量/命名元素：**MVP GA**（`fixtures/lang/tuple.sy`）

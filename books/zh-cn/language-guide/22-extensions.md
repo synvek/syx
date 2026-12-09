@@ -1,8 +1,8 @@
 # 扩展
 
-**实现状态：** `extension` 方法 / 协议一致性 / 计算属性（**Phase 136 GA**）/ 带约束扩展 **已实现**（Phase 40–42）；`extension` 中嵌套类型 **部分实现**；`extension` 跨模块 **已实现**（Phase 60 module-local witness）
+**实现状态：** `extension` 方法 / 协议一致性 / 计算属性（**GA**）/ 带约束扩展 **已实现**；`extension` 中嵌套类型 **部分实现**；`extension` 跨模块 **已实现**（module-local witness）
 
-`extension` 为已有类型追加功能（方法、计算属性、协议一致性、初始化器），不修改原类型声明。SYX 与 Swift 风格一致；多约束 where 子句在 Phase 42 起支持。
+`extension` 为已有类型追加功能（方法、计算属性、协议一致性、初始化器），不修改原类型声明。SYX 与 Swift 风格一致；多约束 where 子句**已支持**。
 
 ## extension 方法
 
@@ -26,7 +26,7 @@ func main() {
 
 ## extension 计算属性
 
-**Phase 136 GA**（`lang-props-v4:extension-computed-mvp`）：
+**GA**（`lang-props-v4:extension-computed-mvp`）：
 
 ```syx
 extension Int {
@@ -43,9 +43,9 @@ print(3.squared)                         // 9
 
 | 形式 | 状态 |
 |------|------|
-| get-only | **已实现**（Phase 134） |
-| get / set | **已实现**（Phase 135） |
-| 跨模块 | **已实现**（Phase 60 module-local） |
+| get-only | **已实现** |
+| get / set | **已实现** |
+| 跨模块 | **已实现**（module-local） |
 
 ## 协议一致性
 
@@ -107,7 +107,7 @@ print(nums.unique())                      // [1, 2, 3]
 
 ### 多约束
 
-**Phase 42 起**支持多约束：
+**已支持**多约束：
 
 ```syx
 extension Array where Element: Equatable, Element: Hashable {
@@ -151,7 +151,7 @@ extension String {
 }
 ```
 
-> **当前实现：** Phase 60 起 cross-module extension 完整支持；与 module-local witness 集成。Swift 的同 module 限制放宽（**注意**：这是 SYX 行为；Swift 不允许跨 module extension）。
+> **当前实现：** cross-module extension 完整支持；与 module-local witness 集成。Swift 的同 module 限制放宽（**注意**：这是 SYX 行为；Swift 不允许跨 module extension）。
 
 ## 给基础类型加方法
 
@@ -243,8 +243,8 @@ func main() {
 |-------|-----|
 | `extension` 方法 / 属性 | **已实现** |
 | `extension` 协议一致性 | **已实现** |
-| `extension` 跨模块 | **已实现**（Phase 60；Swift 不允许） |
-| `extension` where 多约束 | **已实现**（Phase 42） |
+| `extension` 跨模块 | **已实现**（Swift 不允许） |
+| `extension` where 多约束 | **已实现** |
 | `extension` 内 `init` | **已实现**（委托到指定 init） |
 | `extension` 嵌套类型 | **部分实现** |
 | `extension` 中 subscript | **部分实现** |

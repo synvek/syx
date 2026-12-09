@@ -1,6 +1,6 @@
 # 内存安全
 
-**实现状态：** 借用检查（**已实现** S011）；机器证明 harness（**Phase 32**）；Coq/Lean 外部证明 scaffold（**Phase 33**）；机器检验证明 prod（**Phase 34**）；Actor 隔离（**已实现** A002/C001）；`@unchecked Sendable`（**部分实现**）
+**实现状态：** 借用检查（**已实现** S011）；机器证明 harness（**部分实现**）；Coq/Lean 外部证明 scaffold（**部分实现**）；机器检验证明 prod（**部分实现**）；Actor 隔离（**已实现** A002/C001）；`@unchecked Sendable`（**部分实现**）
 
 内存安全防止 **数据竞争、悬垂引用、非法变异**。SYX 通过 **编译期借用检查 + 运行时 GC 屏障 + actor 隔离 + Sendable 约束** 四层保护构建安全网。
 
@@ -46,23 +46,23 @@ let r3 = &n                                  // ✅ 释放后（示意；本行�
 
 > **NLL（Non-Lexical Lifetimes）：** 借用作用域在「最后一次使用」结束，**不** 到词法末尾。简化模式让 Rust 风格借用更易写。
 
-## 机器证明 harness（Phase 32+）
+## 机器证明 harness
 
-Phase 32 引入 **borrow 机器证明 harness**（`borrow_regions_machine_proof_enabled()`）：编译器将 region 图导出为 **proof obligation**，供 replay smoke 与外部证明工具链接。
+**borrow 机器证明 harness**（`borrow_regions_machine_proof_enabled()`）：编译器将 region 图导出为 **proof obligation**，供 replay smoke 与外部证明工具链接。
 
-| 阶段 | 能力 |
+| 层级 | 能力 |
 |------|------|
-| Phase 31 | 形式化验证 scaffold（region 图 proof smoke） |
-| Phase 32 | **机器证明 harness** — region 图 → proof obligation 导出 + replay |
-| Phase 33 | **Coq/Lean 外部证明 scaffold** — obligation → `.v`/`.lean` 导出 + replay |
-| Phase 34 | **机器检验证明 prod** — obligation replay + 外部 Coq/Lean 工具 hook prod |
+| region 图 proof smoke | 形式化验证 scaffold（region 图 proof smoke） |
+| 机器证明 harness | **机器证明 harness** — region 图 → proof obligation 导出 + replay |
+| Coq/Lean 导出 | **Coq/Lean 外部证明 scaffold** — obligation → `.v`/`.lean` 导出 + replay |
+| 机器检验 prod | **机器检验证明 prod** — obligation replay + 外部 Coq/Lean 工具 hook prod |
 
 启用：
 
 ~~~bash
 SYX_BORROW_MACHINE_PROOF=1 syx run program.sy
-SYX_BORROW_COQ_LEAN_EXPORT=1 syx run program.sy        # Phase 33 Coq/Lean 导出
-SYX_BORROW_COQ_LEAN_PROOF_PROD=1 syx run program.sy    # Phase 34 机器检验 prod
+SYX_BORROW_COQ_LEAN_EXPORT=1 syx run program.sy        # Coq/Lean 导出
+SYX_BORROW_COQ_LEAN_PROOF_PROD=1 syx run program.sy    # 机器检验 prod
 ~~~
 
 测试 fixture：`p32_borrow_proof_*` · `p33_borrow_coq_lean_*` · `p34_borrow_coq_lean_proof_*`
@@ -136,7 +136,7 @@ func main() {
 | `@Sendable` | **已实现** | 标记类型可安全跨隔离传递 |
 | `@unchecked Sendable` | **部分实现** | 抑制检查；自担风险 |
 
-> **Phase 60 严格模式：** `Sendable` 检查在 `strict` 模式下为编译错误 **C003** E2E（`concurrency.rs`）。
+> **`strict` 模式：** `Sendable` 检查在 `strict` 模式下为编译错误 **C003** E2E（`concurrency.rs`）。
 
 ```syx
 // 非 Sendable 跨 actor → 编译错误
@@ -161,7 +161,7 @@ class MyLegacy {
 
 ## GC 与内存安全
 
-**Unified GC LTS**（[ADR-045](../../../docs/adr/architecture-decisions.md)）在三后端 VM/WASM/native 统一 remembered set 分代 GC，保证跨代引用在 minor collect 时不遗漏；与 borrow 检查互补 — 编译期借用 + 运行时 GC 屏障。
+**Unified GC LTS**（[架构决策](../../../docs/adr/architecture-decisions.md)）在三后端 VM/WASM/native 统一 remembered set 分代 GC，保证跨代引用在 minor collect 时不遗漏；与 borrow 检查互补 — 编译期借用 + 运行时 GC 屏障。
 
 | 维度 | 编译期 | 运行时 |
 |------|--------|--------|
@@ -216,9 +216,9 @@ func main() async {
 | Actor 隔离 | **已实现**（A002/C001） |
 | 借用检查 | **已实现**（S011） |
 | 生命周期 | **部分实现** |
-| 机器证明 | **部分实现**（Phase 32+ scaffold） |
+| 机器证明 | **部分实现**（机器证明 scaffold） |
 | 全局 actor | **已实现**（`@MainActor`） |
-| `sending` 参数 | **已实现**（Phase 26） |
+| `sending` 参数 | **已实现** |
 | 数据竞争静态检测 | **部分实现** |
 
 ## 进一步阅读

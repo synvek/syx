@@ -8,7 +8,7 @@
 
 更新策略：随当前 Phase 修订 `shared/implementation-status.md`，两书附录仅保留链接避免重复维护。
 
-> **当前 Phase 139 关键变化：**
+> **当前 Ladder 139 关键变化：**
 > - 语言面：multiline / tuple / nested path / closed range / Character / call labels
 > - SIMD16 i8x16 all_true/any_true（guest-v22）及既有 guest 表面
 > - SynUI deferred；Farm/Dist freeze v19

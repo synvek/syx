@@ -1,6 +1,6 @@
 # 构造过程
 
-**实现状态：** `init` / 默认构造 / `init?` 失败构造 **已实现**；两段式构造 **已实现**（Phase 51+ 链式校验）；`required init` / `convenience init` **未实现**；`throws init` **部分实现**
+**实现状态：** `init` / 默认构造 / `init?` 失败构造 **已实现**；两段式构造 **已实现**（链式校验）；`required init` / `convenience init` **未实现**；`throws init` **部分实现**
 
 构造器在创建实例时初始化所有 stored 属性。SYX 构造器分两类：**指定构造器**（designated init，初始化所有 stored 字段）和 **便利构造器**（convenience init，调用其他 init）。本章覆盖语法、链式校验、失败构造与继承。
 
@@ -244,7 +244,7 @@ class User {
 }
 ```
 
-> **convenience init：** **未实现**（Phase 49 之后挂起；后续 Phase 计划）。当前用「指定 init 内调用其它 init」模拟（但缺 `convenience` 关键字）。
+> **convenience init：** **未实现**（挂起；后续计划）。当前用「指定 init 内调用其它 init」模拟（但缺 `convenience` 关键字）。
 
 ## enum 的 init
 
@@ -335,7 +335,7 @@ func main() {
 | Swift | SYX |
 |-------|-----|
 | `init` 命名参数 | **已实现**（必填 `label: value`） |
-| 两段式构造 | **已实现**（Phase 51 链式校验） |
+| 两段式构造 | **已实现**（链式校验） |
 | `convenience init` | **未实现**（规划中） |
 | `required init` | **未实现** |
 | 隐式 `super.init` / 编译器插入 `CallSuper` | **未实现**（省略路径 = U-38 字段垫 ≠ `CallSuper`） |

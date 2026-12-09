@@ -1,6 +1,6 @@
 # Collection Types
 
-**Implementation status:** `Array<T>` / `Set<T>` / `Dictionary<K,V>` / `Object` are **production-usable** (Dictionary is still a String-shell, see below); HOFs `map/filter/reduce` are **GA** (three-back-end parity); user Sequence/Iterator `for-in` **Implemented** (Phase 71); the bare `Array` (without type arguments) has been **removed** (Phase 60). The honest product surface has been aligned with the method tables in this chapter (bare signatures in the facade + sema parameterization are annotated alongside); `OrderedSet` is **not production GA** (`ordered_set.sy` exists, host capabilities are all unsupported). Remaining: **monomorphization**, a true `HashMap<Value, Value>` key shell.
+**Implementation status:** `Array<T>` / `Set<T>` / `Dictionary<K,V>` / `Object` are **production-usable** (Dictionary is still a String-shell, see below); HOFs `map/filter/reduce` are **GA** (three-back-end parity); user Sequence/Iterator `for-in` **Implemented**; the bare `Array` (without type arguments) has been **removed**. The honest product surface has been aligned with the method tables in this chapter (bare signatures in the facade + sema parameterization are annotated alongside); `OrderedSet` is **not production GA** (`ordered_set.sy` exists, host capabilities are all unsupported). Remaining: **monomorphization**, a true `HashMap<Value, Value>` key shell.
 
 SYX provides four built-in collections: ordered `Array<T>`, deduplicating `Set<T>`, key-value `Dictionary<K,V>`, and dynamic `Object`. This chapter covers literals, methods, iteration, conversion to/from IO, and type constraints.
 
@@ -18,7 +18,7 @@ print(nums[0])                              // 1
 nums[1] = 99                                // ✅ Mutable
 ```
 
-> **Strong typing:** since Phase 60 a bare `Array` is **forbidden** (type arguments are required). Use `Array<Any>` or `Object` for mixed types.
+> **Strong typing:** a bare `Array` is **forbidden** (type arguments are required). Use `Array<Any>` or `Object` for mixed types.
 
 ### Value semantics: Array assign uniquifies (R-38 · SEM-ARRAY)
 
@@ -215,7 +215,7 @@ if let n = v as? Int {
 
 ## Custom Sequence / Iterator
 
-Since Phase 71, a user-defined `class` implementing `next()` can be traversed by `for-in` (strict three-end parity):
+A user-defined `class` implementing `next()` can be traversed by `for-in` (strict three-end parity):
 
 ```syx
 protocol Iterator {
@@ -256,7 +256,7 @@ func main() {
 | `Set<T>` | `T` | Unordered |
 | `Dictionary<K,V>` | `(K, V)` tuple | |
 | `0..<n` | `Int` | Half-open range |
-| Custom `Iterator` | `String` | Phase 71+ |
+| Custom `Iterator` | `String` | Supported |
 | `Object` | `(String, Any)` tuple | Key-value pairs |
 | `Array<String>` (`File.readLines()`) | `String` | Lines |
 
@@ -270,7 +270,7 @@ for i in 0..<3 { print(i) }                  // 0 1 2
 for line in File.readLines("a.txt") { print(line) }
 ```
 
-## Binary IO (Phase 42 / 60)
+## Binary IO
 
 After `import System`, whole files can be read and written as `Array` bytes (elements are `UInt8`):
 
@@ -286,7 +286,7 @@ let _ = FileHandle.read(h, 4096)
 FileHandle.close(h)
 ```
 
-- **Strong typing:** since Phase 60 `Array<UInt8>` is **required**; a bare `Array` reports **S004**.
+- **Strong typing:** `Array<UInt8>` is **required**; a bare `Array` reports **S004**.
 - For large files, stream with `FileHandle`; `readBytes` loads the whole file into memory.
 
 Tests: `stdlib/leak_file_stream.rs` · `stdlib/file_stream_watcher.rs`
@@ -304,8 +304,8 @@ Tests: `stdlib/leak_file_stream.rs` · `stdlib/file_stream_watcher.rs`
 
 ## Performance and Memory
 
-- `Array<T>` is a value-wrapped `Vec<T>` reference; `Array<UInt8>` / `Array<String>` go through `ArrayBuild` (VM HeapSlot, Phase 76)
-- `Dictionary<K, V>` has hash semantics on the product surface; the runtime is still a String-shell (`HashMap<String, Value>` + encoded slots for non-String keys); literals are materialized through the `materialize_dict` Host (Phase 77)
+- `Array<T>` is a value-wrapped `Vec<T>` reference; `Array<UInt8>` / `Array<String>` go through `ArrayBuild` (VM HeapSlot)
+- `Dictionary<K, V>` has hash semantics on the product surface; the runtime is still a String-shell (`HashMap<String, Value>` + encoded slots for non-String keys); literals are materialized through the `materialize_dict` Host
 - `Set<T>` is implemented in `packages/core/builtins/collections/set.sy`
 - When a collection element is a class, `arr.append(c)` shares the reference; it is **not** a deep copy
 
@@ -316,14 +316,14 @@ Tests: `stdlib/leak_file_stream.rs` · `stdlib/file_stream_watcher.rs`
 | **S004** | Element types inconsistent between `Array` and `Dictionary` | Annotate explicitly or fix the literal |
 | **S010** | Dictionary key type does not satisfy `Hashable` | Use String/Int or implement `Hashable` |
 | **R003** | `arr[i]` out-of-bounds read/write (including negative indices) | Check the index; ≠ `nil` / silent |
-| **S024** | Collection hosted ops forbid legacy `MethodCall` (Phase 48); also permission-sandbox HostFn deny | Use an `extension` / `CallHost`; for HostFn grants see `--allow-*` |
+| **S024** | Collection hosted ops forbid legacy `MethodCall`; also permission-sandbox HostFn deny | Use an `extension` / `CallHost`; for HostFn grants see `--allow-*` |
 
 ## Differences from Swift
 
 | Point | SYX |
 |----|-----|
 | `Array` notation | `[T]` and `Array<T>` are equivalent |
-| Bare `Array` | **Removed** (Phase 60); type arguments are required |
+| Bare `Array` | **Removed**; type arguments are required |
 | Dictionary type | `[String: Int]` or `Dictionary<String, Int>` |
 | Dictionary literal | **`["a": 1]`** (square brackets); Swift uses only `{ }` |
 | Object | **`let o: Object = { "k": v }`** (must be annotated; unannotated → `Dictionary`) |
@@ -331,7 +331,7 @@ Tests: `stdlib/leak_file_stream.rs` · `stdlib/file_stream_watcher.rs`
 | `Set` literal | `[1, 2, 3]` explicitly annotated as `Set<Int>` |
 | `flatMap` | Implemented (flattens `Array<Array<T>>`) |
 | `Range` (half-open) | `0..<n` (**Implemented**); the closed range `0...n` is partially implemented |
-| `KeyPath` arrays | `\Array.[0]` (Phase 48); see [Chapter 13](13-subscripts.md) |
+| `KeyPath` arrays | `\Array.[0]`; see [Chapter 13](13-subscripts.md) |
 
 ---
 

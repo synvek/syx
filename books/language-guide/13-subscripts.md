@@ -1,6 +1,6 @@
 # Subscripts
 
-**Implementation status:** built-in collection / `String` subscripts **Implemented**; custom `subscript` declarations **Partially implemented** (Phase 40/41 get/set MVP); KeyPath arrays / Optional paths **Implemented** (Phase 46–48)
+**Implementation status:** built-in collection / `String` subscripts **Implemented**; custom `subscript` declarations **Partially implemented** (get/set MVP); KeyPath arrays / Optional paths **Implemented**
 
 A subscript is the syntactic sugar `obj[i]` for accessing collection elements. SYX supports both **built-in type subscripts** (such as `Array`, `String`, `Dictionary`) and **custom `subscript` declarations** (get/set).
 
@@ -46,19 +46,19 @@ print(s[0])                                // "a" (grapheme Character)
 print(s[1])                                // "b"
 ```
 
-| Index semantics | **Int grapheme offset** (Phase 84; ADR-227) |
+| Index semantics | **Int grapheme offset** |
 |---------|---------------------------------------------|
 | Complexity | **O(n) for a single random access** (`.nth` grapheme iteration; ≠ Swift's opaque Index) |
 | Return type | grapheme `Character` |
 | Out of bounds | **R003** (including negative indices; ≠ an empty Character) |
 
-> **History:** before Phase 84 indexing counted Unicode scalars, so combined emoji could be split. Phase 84+ aligns with grapheme clusters; ADR-227 pins the honest O(n) Int offset (**not** opaque Index GA).
+> **History:** earlier indexing counted Unicode scalars, so combined emoji could be split. Current indexing aligns with grapheme clusters and pins the honest O(n) Int offset (**not** opaque Index GA).
 
 For complete String character semantics, see [Chapter 4, Strings and Characters](04-strings-and-characters.md).
 
 ## Custom subscript Declarations
 
-A type may declare a `subscript` (MVP since Phase 40/41, with complete get/set):
+A type may declare a `subscript` (MVP, with complete get/set):
 
 ```syx
 class Matrix {
@@ -91,11 +91,11 @@ func main() {
 | Element | Description |
 |------|------|
 | `subscript(params) -> T` | Subscript declaration |
-| `get { … }` | Read (**Phase 40 GA**) |
-| `set { … }` | Write (**Phase 41 MVP**) |
+| `get { … }` | Read (**GA**) |
+| `set { … }` | Write (**MVP**) |
 | `newValue` | Implicit parameter inside the `set` block |
 
-> **Status:** custom `subscript` declarations are **Partially implemented** (Phase 40/41); the recommended usage is "**get required, set optional**".
+> **Status:** custom `subscript` declarations are **Partially implemented**; the recommended usage is "**get required, set optional**".
 
 ### Single-Parameter Subscripts
 
@@ -116,7 +116,7 @@ func main() {
 }
 ```
 
-## KeyPath Subscripts (Phase 46–48)
+## KeyPath Subscripts
 
 A KeyPath is a type-safe object reference path:
 
@@ -141,7 +141,7 @@ let nameKp = \Person.name
 print(nameKp(p))                           // "Alice"
 ```
 
-### Optional KeyPaths (Phase 46)
+### Optional KeyPaths
 
 ```syx
 class Box {
@@ -227,8 +227,8 @@ func main() {
 
 | Swift | SYX |
 |-------|-----|
-| Grapheme-cluster subscripts | **Implemented** (since Phase 84) |
-| Custom `subscript` get/set | **Partially implemented** (Phase 40/41) |
+| Grapheme-cluster subscripts | **Implemented** |
+| Custom `subscript` get/set | **Partially implemented** |
 | Full KeyPath surface | **Partially implemented** (`\Type.prop` / `\Type.[i]` / `\Type?.prop` are supported; dynamic member lookup is not implemented) |
 | `subscript(dynamicMember:)` | **Not implemented** |
 | Protocol subscript requirements | **Partially implemented** |

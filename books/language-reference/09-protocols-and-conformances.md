@@ -99,7 +99,7 @@ class Loud: Greetable {
 }
 ```
 
-> Default implementations are declared through an `extension` or a method body inside the protocol (**Phase 50+**).
+> Default implementations are declared through an `extension` or a method body inside the protocol (**Ladder 50+**).
 
 ## Dynamic Dispatch
 
@@ -171,7 +171,7 @@ extension Collection where Element: Equatable {
 }
 ```
 
-> **Status:** protocol extension constraints are **Partially implemented**; multi-constraint where clauses since Phase 42+.
+> **Status:** protocol extension constraints are **Partially implemented**; multi-constraint where clauses since Ladder 42+.
 
 ## Protocol Composition
 
@@ -241,7 +241,7 @@ extension MyType: CustomStringConvertible {
 }
 ```
 
-> A protocol conformance may be declared at the original type declaration or in a separate extension. SYX allows cross-module extensions (**Phase 60+**).
+> A protocol conformance may be declared at the original type declaration or in a separate extension. SYX allows cross-module extensions (**Ladder 60+**).
 
 ## Synthesized Conformance
 

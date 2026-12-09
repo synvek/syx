@@ -134,7 +134,7 @@ LSP 由扩展在打开 `.sy` 文件时**自动启动**，无需单独用调试�
 
 ### 当前能力与限制
 
-SYX VS Code 调试是 **VM 字节码级 DAP 调试**（Phase 5–13 逐步完善），不是完整的 Swift/LLVM 级调试器。
+SYX VS Code 调试是 **VM 字节码级 DAP 调试**（Ladder 5–13 逐步完善），不是完整的 Swift/LLVM 级调试器。
 
 | 能力 | 状态 |
 |------|------|
@@ -176,7 +176,7 @@ syx debug --dap examples/main.sy
 
 DAP 模式下向 stdin 写入带 `Content-Length` 头的 JSON 请求，stdout 应返回同格式响应；`initialize` 后应收到 `initialized` 事件，`configurationDone` 后应收到 `stopped`（`reason: "entry"`）事件。
 
-## VS Code Marketplace 发布草案（Phase 10）
+## VS Code Marketplace 发布草案（Ladder 10）
 
 > 以下为草案流程，**不要求实际上架**；版本与 `syx-cli` 对齐（当前 `0.4.3` / workspace SSOT）。
 
@@ -204,21 +204,21 @@ DAP 模式下向 stdin 写入带 `Content-Length` 头的 JSON 请求，stdout �
    - `cargo test -p syx-debug pc_to_line_parity`
    - Release workflow 强制 wasmtime + `SYX_WASI=1` E2E
 
-## VS Code E2E（Phase 8）
+## VS Code E2E（Ladder 8）
 
 1. 打开仓库根目录；`.vscode/launch.json` 含 **SYX: Debug Current File** 与 **SYX: Debug Project (examples)** 配置（`type: "syx"`）。
 2. `tasks.json` 中 `cargo build syx` 为 Debug 配置的 `preLaunchTask`。
 3. 在 `.sy` 文件设断点 → F5 启动 **SYX: Debug Current File** → 验证 `stackTrace` 显示源码行（`instruction_spans`）。
 4. Watch：DAP `evaluate` 使用 `watch:local_0` 前缀。
 
-## DAP 3.0（Phase 7）
+## DAP 3.0（Ladder 7）
 
 - **Watch：** `evaluate` 表达式以 `watch:` 前缀注册监视（如 `watch:local_0`）
 - **Async 栈帧：** `stackTrace` 在 async 挂起时追加 `async::<label>` 帧
 - **Source map：** `DebugSession.source_map` 映射 PC ↔ 源码行（VM 路径）
-- 条件断点与多帧能力见 Phase 6 小节
+- 条件断点与多帧能力见 Ladder 6 小节
 
-## DAP 2.0（Phase 6）
+## DAP 2.0（Ladder 6）
 
 - 条件断点：`setBreakpoints` 支持 `condition`（如 `local_0 == "7"`、`false` 禁用）
 - `evaluate`：读取 `local_N` 槽位

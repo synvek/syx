@@ -4,8 +4,8 @@
 //
 // Language features covered in this chapter:
 //   - String literals (single-line / multiline / escape / interpolation)
-//   - Character type (Phase 139 MVP GA)
-//   - Grapheme-cluster semantics (Phase 84+)
+//   - Character type (Ladder 139 MVP GA)
+//   - Grapheme-cluster semantics (Ladder 84+)
 //   - Subscript s[i] character access
 //   - Common string methods (split/trim/case/prefix/suffix/substring/replace/...)
 //   - for-in traversal

@@ -1,6 +1,6 @@
 # Runtime Extensions (Dynamic Host Plugins)
 
-**Implementation status:** static `HostFnId` registration **Implemented**; `dlopen` plugins opt-in **Partially implemented** (Phase 49–52); `plugin.json` + lock file **Partially implemented** (Phase 49+); `ed25519` signature verification **Partially implemented** (Phase 50–51); Embed API path **Implemented** (Phase 51+)
+**Implementation status:** static `HostFnId` registration **Implemented**; `dlopen` plugins opt-in **Partially implemented**; `plugin.json` + lock file **Partially implemented**; `ed25519` signature verification **Partially implemented**; Embed API path **Implemented**
 
 SYX's special capabilities (I/O, JSON, hashing, SIMD, …) ultimately enter the runtime through **Host functions**. Maintainers may register `HostFnId` statically inside the compiler repository; **application developers** can also add Hosts at runtime through **dlopen plugins**, without forking the compiler.
 
@@ -47,7 +47,7 @@ func main() {
 
 **Install-prefix auto-discovery (no `SYX_HOST_PLUGIN_PATH` needed):** `bin/` next to `syx` holds system plugins; `bin/plugins/<id>/plugin.json` holds user extensions. The repository root `./bin` is also recognized. Both `syx run` and `syx build --native` (including single-file builds) register these Hosts before compilation; when a native executable starts, `syx_rt_init_plugins` → `load_from_env` loads the runtime callbacks again.
 
-## Compile-Time Manifests and Lock Files (Phase 49+)
+## Compile-Time Manifests and Lock Files
 
 A project `syx.toml` may declare plugin manifests:
 
@@ -119,12 +119,12 @@ Example fixture: `crates/syx-host-plugin/tests/fixtures/echo_plugin`
 
 **ABI v2 deepening first slice (W1046 / ADR-1391):** the Host accepts `api_version` 1, 2 and 3. The v1/v2 paths are unchanged. v2m is a multi-slot `syx_plugin_iov` + host `realloc_fn` (initial cap 8, growable; failures are not silently truncated). Smoke tests `__syx_plugin_v2probe_dot` / `__syx_plugin_v2probe_grow`. **Not** handle table GA / faer / four-back-end plugins.
 
-## Security and Signature Verification (Phase 50–51)
+## Security and Signature Verification
 
 | Variable | Description |
 |------|------|
 | `SYX_HOST_PLUGIN_VERIFY=1` | Enforces ed25519 signature verification |
-| `SYX_HOST_PLUGINS=disabled` | Disables loading (enterprise policy, Phase 51+) |
+| `SYX_HOST_PLUGINS=disabled` | Disables loading (enterprise policy) |
 
 Plugins run in the **same process** as `syx`, which is equivalent to running local native code; they only register Host callbacks and have **no** arbitrary syscall API. Malicious plugins must be controlled through signatures and path allow-lists.
 
@@ -136,7 +136,7 @@ Plugins run in the **same process** as `syx`, which is equivalent to running loc
 | Native | Same process as `app`, `syx_rt_init_plugins` |
 | WASM | Loaded by the **host process**; there is no dlopen inside the guest `.wasm` |
 
-## Embed Integration (Phase 51+)
+## Embed Integration
 
 A host application can set plugin paths through the Embed API:
 
@@ -258,7 +258,7 @@ syx run .
 | Swift | SYX |
 |-------|-----|
 | Static stdlib | **Implemented** |
-| Dynamic plugins (dlopen) | **Implemented** (Phase 49+, opt-in) |
+| Dynamic plugins (dlopen) | **Implemented** (opt-in) |
 | Signature verification | **Partially implemented** (ed25519) |
 | Embed API | **Implemented** (`syx_embed_v1` / `syx_embed_v2`) |
 | WASM plugins | **Not applicable** (loaded by the host process) |
@@ -266,7 +266,7 @@ syx run .
 ## Further Reading
 
 - [Complete Usage Guide § Runtime Extensions](../../docs/9_UsageGuide.md#runtime-host-pluginsopt-in)
-- [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md) — ADR-071 / ADR-072 / ADR-073
+- [docs/adr/architecture-decisions.md](../../docs/adr/architecture-decisions.md) — Host plugin / Embed decisions
 - [plan/topics/hostfn-extension.md](../../plan/topics/hostfn-extension.md) — maintainer extension checklist
 
 ---

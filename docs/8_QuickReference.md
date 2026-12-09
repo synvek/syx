@@ -23,7 +23,7 @@ Syntax and standard-library cheat sheet for **`.sy` source authors**. Aligned wi
 13. [Effects annotations](#effects-annotations)
 14. [Standard library File / Directory / HTTP](#standard-library-file--directory--http)
 15. [Async / await (MVP)](#async--await-mvp)
-16. [Borrowing and macros (Phase 7)](#borrowing-and-macros-phase-7)
+16. [Borrowing and macros (Ladder 7)](#borrowing-and-macros-ladder-7)
 17. [CLI cheat sheet](#cli-cheat-sheet)
 18. [Diagnostic codes](#diagnostic-codes)
 
@@ -36,10 +36,10 @@ Syntax and standard-library cheat sheet for **`.sy` source authors**. Aligned wi
 | Type | Examples | Notes |
 |------|------|------|
 | `Int8` … `Int64` | `42i8`, `1000i64` | Fixed-width signed integers |
-| `Int128` | `42i128` | 128-bit signed integer (Phase 38) |
+| `Int128` | `42i128` | 128-bit signed integer (Ladder 38) |
 | `UInt8` … `UInt64` | `255u8` | Fixed-width unsigned integers |
-| `UInt128` | `0xFFu128` | 128-bit unsigned integer (Phase 38) |
-| `SIMD4<Int32>`, etc. | `SIMD4.fromArray([1,2,3,4])` | Fixed-width SIMD vectors (Phase 38) |
+| `UInt128` | `0xFFu128` | 128-bit unsigned integer (Ladder 38) |
+| `SIMD4<Int32>`, etc. | `SIMD4.fromArray([1,2,3,4])` | Fixed-width SIMD vectors (Ladder 38) |
 | **`Int`** | `42` | **Platform word** signed integer (64-bit host → `Int64`, 32-bit → `Int32`) |
 | **`UInt`** | `100u` | **Platform word** unsigned integer |
 | `Float32` / `Float` | `3.14f32` | 32-bit float |
@@ -582,7 +582,7 @@ strict = true   # enable C001–C003 static checks
 
 ---
 
-## Borrowing and macros (Phase 7)
+## Borrowing and macros (Ladder 7)
 
 ### Borrowing
 
@@ -715,9 +715,9 @@ syx repl
 
 ---
 
-## Ecosystem and IDE (Phase 11 / SYX 4.5)
+## Ecosystem and IDE (Ladder 11 / SYX 4.5)
 
-- **Single MIR path:** user modules always go through MIR (Phase 12; `SYX_USE_MIR` removed)
+- **Single MIR path:** user modules always go through MIR (Ladder 12; `SYX_USE_MIR` removed)
 - **LSP v4:** code actions, semantic tokens, inlay hints
 - **Embed:** `compile_and_run_embedded` (see ADR-003)
 
@@ -727,14 +727,14 @@ syx repl
 | `SYX_REGISTRY_STAGING` | Staging registry URL when no `[registry].default` |
 | `SYX_PUBLISHER_SIGNING_KEY` | Publish: 32-byte Ed25519 seed (64 hex); `syx publish` → `syx1:ed25519:<pk>:<sig>` (C-05) |
 | `SYX_REGISTRY_VERIFY_KEY` | Install: 64 hex pin matching publisher verifying key; embedded pk must match (C-02); mismatch `P011` |
-| `SYX_REGISTRY_REQUIRE_SIGNATURE=1` | Install requires ed25519 signature; Phase 5 rejects `syx1:stub` |
+| `SYX_REGISTRY_REQUIRE_SIGNATURE=1` | Install requires ed25519 signature; Ladder 5 rejects `syx1:stub` |
 | `SYX_REGISTRY_ALLOW_STUB=1` | Tests only: accept `syx1:stub` even when signatures required |
 | `SYX_EMBED_DENY_UNKNOWN=1` | Embed v8: reject unknown capabilities in `SYX_EMBED_CAPABILITIES` (default on) |
 | `SYX_EMBED_CAPABILITIES` | Embed capability allowlist (`wasmtime,print,inprocess`) |
 | `SYX_WASI=1` | Enable wasmtime WASI preview1 (`path_open` + real `fd_read`/`fd_write` temp dir mapping) |
-| `SYX_WASI_GC_PHASE22=1` | WASI GC Phase 22: `syx_gc.alloc` noop arena host hook |
-| `SYX_WASI_GC_PHASE23=1` | WASI GC Phase 23: bump arena + mark-clear smoke |
-| `SYX_REGISTRY_CDN_PHASE6=1` | Registry CDN Phase 6: staging signed URL install |
+| `SYX_WASI_GC_PHASE22=1` | WASI GC: `syx_gc.alloc` noop arena host hook |
+| `SYX_WASI_GC_PHASE23=1` | WASI GC: bump arena + mark-clear smoke |
+| `SYX_REGISTRY_CDN_PHASE6=1` | Registry CDN Ladder 6: staging signed URL install |
 | `SYX_EMBED_SECCOMP=1` | Embed: Linux **net-deny seccomp-BPF** in worker (C-5c-2); non-Linux → null; mutex with ALLOWLIST |
 | `SYX_EMBED_SECCOMP_ALLOWLIST=1` | Embed: Linux **default-deny** allowlist BPF (C-5g); non-Linux → null; mutex with SECCOMP |
 | `SYX_MACRO_SECCOMP_ALLOWLIST=1` | Macro: Linux child default-deny allowlist (C-5g); non-Linux → M040 |
@@ -747,42 +747,42 @@ syx repl
 | `SYX_ATTACHED_HYGIENIC_V2=1` | `@attached` hygienic v2 templates (`{type}:{name}`) |
 | `SYX_LLVM_RELEASE_BLOCKER=1` | Optional LLVM strict parity PR release blocker (ADR-019) |
 | `SYX_LLVM_STRICT_GREEN_WEEKS=N` | ADR-017 promotion counter (≥4 green weeks for promotion) |
-| `SYX_LLVM_PARITY_GATE=strict` | LLVM Top-300 runtime parity + symbol strict gate (CI Phase 34) |
-| `SYX_LLVM_AOT_PHASE9=0` | Disable LLVM AOT Phase 9 IR path (unified remembered-set GC IR / ADR-044 gate) |
-| `SYX_LLVM_AOT_PHASE8=0` | Disable LLVM AOT Phase 8 IR path (VM/native remembered-set GC IR / ADR-042 gate) |
-| `SYX_LLVM_AOT_PHASE7=0` | Disable LLVM AOT Phase 7 IR path (WASM/native GC intrinsics IR / ADR-040 gate) |
-| `SYX_LLVM_AOT_PHASE6=0` | Disable LLVM AOT Phase 6 IR path (GC intrinsics / guest heap / exec_op → 0% gate) |
-| `SYX_LLVM_AOT_PHASE5=0` | Disable LLVM AOT Phase 5 IR path (CallHost/JSON / exec_op < 1% gate) |
-| `SYX_LLVM_AOT_PHASE4=0` | Disable LLVM AOT Phase 4 IR path (ADR-028 Phase 4 / exec_op < 5% gate) |
-| `SYX_LLVM_AOT_PHASE3=0` | Disable LLVM AOT Phase 3 IR path (ADR-028 Phase 3 / exec_op gate) |
-| `SYX_LLVM_AOT_PHASE2=0` | Disable LLVM AOT Phase 2 IR path (ADR-028 Phase 2) |
-| `SYX_REGISTRY_CDN_PHASE9=1` | Registry CDN Phase 9: failover retries + health probe |
-| `SYX_REGISTRY_CDN_PHASE8=1` | Registry CDN Phase 8: multi-region URLs + failover |
+| `SYX_LLVM_PARITY_GATE=strict` | LLVM Top-300 runtime parity + symbol strict gate (CI Ladder 34) |
+| `SYX_LLVM_AOT_PHASE9=0` | Disable LLVM AOT Ladder 9 IR path (unified remembered-set GC IR / ADR-044 gate) |
+| `SYX_LLVM_AOT_PHASE8=0` | Disable LLVM AOT Ladder 8 IR path (VM/native remembered-set GC IR / ADR-042 gate) |
+| `SYX_LLVM_AOT_PHASE7=0` | Disable LLVM AOT Ladder 7 IR path (WASM/native GC intrinsics IR / ADR-040 gate) |
+| `SYX_LLVM_AOT_PHASE6=0` | Disable LLVM AOT Ladder 6 IR path (GC intrinsics / guest heap / exec_op → 0% gate) |
+| `SYX_LLVM_AOT_PHASE5=0` | Disable LLVM AOT Ladder 5 IR path (CallHost/JSON / exec_op < 1% gate) |
+| `SYX_LLVM_AOT_PHASE4=0` | Disable LLVM AOT Ladder 4 IR path (ADR-028 Ladder 4 / exec_op < 5% gate) |
+| `SYX_LLVM_AOT_PHASE3=0` | Disable LLVM AOT Ladder 3 IR path (ADR-028 Ladder 3 / exec_op gate) |
+| `SYX_LLVM_AOT_PHASE2=0` | Disable LLVM AOT Ladder 2 IR path (ADR-028 Ladder 2) |
+| `SYX_REGISTRY_CDN_PHASE9=1` | Registry CDN Ladder 9: failover retries + health probe |
+| `SYX_REGISTRY_CDN_PHASE8=1` | Registry CDN Ladder 8: multi-region URLs + failover |
 | `SYX_UNIFIED_GC_LTS=1` | Unified generational GC prod across three backends (VM + WASM + native; ADR-045) |
 | `SYX_UNIFIED_GC_LTS_PROD=1` | Unified GC LTS prod default: remembered set + promotion on all backends |
-| `SYX_WASI_GC_PHASE33=1` | WASI GC Phase 33: guest remembered set prod **default on** + VM `--run` linkage (ADR-043) |
-| `SYX_WASI_GC_PHASE33_PROD=1` | WASI GC Phase 33 prod default: guest + VM/native generational default on |
+| `SYX_WASI_GC_PHASE33=1` | WASI GC: guest remembered set prod **default on** + VM `--run` linkage (ADR-043) |
+| `SYX_WASI_GC_PHASE33_PROD=1` | WASI GC prod default: guest + VM/native generational default on |
 | `SYX_VM_NATIVE_GC_PHASE33=1` | VM/native generational GC prod (`syx run` + native codegen; ADR-043) |
-| `SYX_VM_NATIVE_GC_PHASE33_PROD=1` | VM/native GC Phase 33 prod default: remembered set prod default on |
-| `SYX_WASI_GC_PHASE32=1` | WASI GC Phase 32: guest remembered set full generational GC prod default on (ADR-041) |
-| `SYX_WASI_GC_PHASE32_PROD=1` | WASI GC Phase 32 prod default: remembered set guest default on |
-| `SYX_WASI_GC_PHASE31=1` | WASI GC Phase 31: guest generational relocating GC prod default on (ADR-039) |
-| `SYX_WASI_GC_PHASE31_PROD=1` | WASI GC Phase 31 prod default: generational guest default on |
-| `SYX_WASI_GC_PHASE30=1` | WASI GC Phase 30: guest relocating GC prod default on (ADR-037) |
-| `SYX_WASI_GC_PHASE29=1` | WASI GC Phase 29: guest relocating GC MVP prod default on (ADR-035) |
-| `SYX_INKWELL_SPIKE=0` | Explicitly disable inkwell path, fall back to clang text IR (opt-out when Phase 34 ADR-044 prod default on) |
-| `SYX_INKWELL_SPIKE=1` | LLVM inkwell hello IR compile (Phase 32 opt-in; optional after Phase 33+ ADR-042/044 default GA) |
-| `SYX_BORROW_COQ_LEAN_PROOF_PROD=1` | Borrow Coq/Lean **machine-checked proof prod** (obligation replay + external tool hook; Phase 34) |
-| `SYX_BORROW_COQ_LEAN_EXPORT=1` | Borrow Coq/Lean external proof scaffold (`.v`/`.lean` export + replay; Phase 33) |
-| `SYX_REGISTRY_CDN_PHASE15=1` | Registry CDN Phase 15: global CDN multi-active write + edge signature E2E |
-| `SYX_REGISTRY_CDN_PHASE14=1` | Registry CDN Phase 14: edge cache + offline install signature E2E |
-| `SYX_DIST_ACTOR_WIN_PIPE_PROD=1` | Distributed Actor Windows Named Pipe real API (Phase 32 `CreateNamedPipe`/`ConnectNamedPipe`) |
-| `SYX_DIST_ACTOR_RUSTLS_CRATE=1` | Distributed Actor rustls crate cert chain / pin E2E (Phase 32) |
-| `SYX_BORROW_MACHINE_PROOF=1` | Borrow region graph machine proof harness (Phase 32 obligation export) |
-| `SYX_DIST_ACTOR_WIN_PIPE_NAMED_IO=1` | Distributed Actor Windows Named Pipe real I/O (Phase 31 ER2; Phase 32 real API above) |
-| `SYX_WASI_GC_PHASE28=1` | WASI GC Phase 28: guest unified heap prod default on |
-| `SYX_WASI_GC_PHASE27=1` | WASI GC Phase 27: guest unified heap wiring (evaluation gate) |
-| `SYX_WASI_GC_PHASE27_EVAL=1` | WASI GC Phase 27 default-on **evaluation** scaffold |
+| `SYX_VM_NATIVE_GC_PHASE33_PROD=1` | VM/native GC Ladder 33 prod default: remembered set prod default on |
+| `SYX_WASI_GC_PHASE32=1` | WASI GC: guest remembered set full generational GC prod default on (ADR-041) |
+| `SYX_WASI_GC_PHASE32_PROD=1` | WASI GC prod default: remembered set guest default on |
+| `SYX_WASI_GC_PHASE31=1` | WASI GC: guest generational relocating GC prod default on (ADR-039) |
+| `SYX_WASI_GC_PHASE31_PROD=1` | WASI GC prod default: generational guest default on |
+| `SYX_WASI_GC_PHASE30=1` | WASI GC: guest relocating GC prod default on (ADR-037) |
+| `SYX_WASI_GC_PHASE29=1` | WASI GC: guest relocating GC MVP prod default on (ADR-035) |
+| `SYX_INKWELL_SPIKE=0` | Explicitly disable inkwell path, fall back to clang text IR (opt-out when Ladder 34 ADR-044 prod default on) |
+| `SYX_INKWELL_SPIKE=1` | LLVM inkwell hello IR compile (Ladder 32 opt-in; optional after Ladder 33+ ADR-042/044 default GA) |
+| `SYX_BORROW_COQ_LEAN_PROOF_PROD=1` | Borrow Coq/Lean **machine-checked proof prod** (obligation replay + external tool hook; Ladder 34) |
+| `SYX_BORROW_COQ_LEAN_EXPORT=1` | Borrow Coq/Lean external proof scaffold (`.v`/`.lean` export + replay; Ladder 33) |
+| `SYX_REGISTRY_CDN_PHASE15=1` | Registry CDN Ladder 15: global CDN multi-active write + edge signature E2E |
+| `SYX_REGISTRY_CDN_PHASE14=1` | Registry CDN Ladder 14: edge cache + offline install signature E2E |
+| `SYX_DIST_ACTOR_WIN_PIPE_PROD=1` | Distributed Actor Windows Named Pipe real API (Ladder 32 `CreateNamedPipe`/`ConnectNamedPipe`) |
+| `SYX_DIST_ACTOR_RUSTLS_CRATE=1` | Distributed Actor rustls crate cert chain / pin E2E (Ladder 32) |
+| `SYX_BORROW_MACHINE_PROOF=1` | Borrow region graph machine proof harness (Ladder 32 obligation export) |
+| `SYX_DIST_ACTOR_WIN_PIPE_NAMED_IO=1` | Distributed Actor Windows Named Pipe real I/O (Ladder 31 ER2; Ladder 32 real API above) |
+| `SYX_WASI_GC_PHASE28=1` | WASI GC: guest unified heap prod default on |
+| `SYX_WASI_GC_PHASE27=1` | WASI GC: guest unified heap wiring (evaluation gate) |
+| `SYX_WASI_GC_PHASE27_EVAL=1` | WASI GC default-on **evaluation** scaffold |
 | `SYX_NET_STREAM_TLS=1` | Net stream backpressure + TLS layering (ADR-032) |
 | `SYX_NET_TCP_STREAM=1` | Net `stream()` full-duplex MVP (ADR-030) |
 | `editors/vscode-syx/` | VS Code extension: LSP + `type: "syx"` DAP debug; install/breakpoints in [12_BackendDebuggingGuide.md](12_BackendDebuggingGuide.md) |

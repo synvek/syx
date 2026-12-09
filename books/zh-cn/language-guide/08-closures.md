@@ -229,7 +229,7 @@ callLater(f: { return "later" })
 ## 性能
 
 - 闭包是 heap 分配的 `Closure` 对象（与 Swift 类似）
-- 简单闭包可被内联（`makeAdder` 等单次调用场景，Phase 30+ 内联）
+- 简单闭包可被内联（`makeAdder` 等单次调用场景）
 - 循环内的闭包分配是已知热点；可用 `arr.forEach` 替代 `for-in` 闭包
 
 ## 完整示例

@@ -64,7 +64,7 @@ func <*> <T: Numeric>(a: Array<T>, b: Array<T>) -> Array<T> { … }
 let r = [1, 2, 3] <*> [4, 5, 6]            // [4, 10, 18]
 ~~~
 
-> **Status:** `operator func` is **GA** (Phase 41+), with parity across the three back ends (VM / unified MIR / WASM).
+> **Status:** `operator func` is **GA**, with parity across the three back ends (VM / unified MIR / WASM).
 
 ## Half-Open Ranges
 

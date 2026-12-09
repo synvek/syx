@@ -175,7 +175,7 @@ syx debug --dap examples/main.sy
 
 In DAP mode, write JSON requests with `Content-Length` headers to stdin; stdout returns the same framing. After `initialize` you should get an `initialized` event; after `configurationDone`, `stopped` with `reason: "entry"`.
 
-## VS Code Marketplace publish draft (Phase 10)
+## VS Code Marketplace publish draft (Ladder 10)
 
 > Draft process only; **no requirement to actually publish**. Version aligns with `syx-cli` (currently `0.4.3` / workspace SSOT).
 
@@ -203,21 +203,21 @@ In DAP mode, write JSON requests with `Content-Length` headers to stdin; stdout 
    - `cargo test -p syx-debug pc_to_line_parity`
    - Release workflow requires wasmtime + `SYX_WASI=1` E2E
 
-## VS Code E2E (Phase 8)
+## VS Code E2E (Ladder 8)
 
 1. Open the repo root; `.vscode/launch.json` has **SYX: Debug Current File** and **SYX: Debug Project (examples)** (`type: "syx"`).
 2. `tasks.json` `cargo build syx` is the Debug config `preLaunchTask`.
 3. Set breakpoints in a `.sy` file → F5 **SYX: Debug Current File** → verify `stackTrace` shows source lines (`instruction_spans`).
 4. Watch: DAP `evaluate` with `watch:local_0` prefix.
 
-## DAP 3.0 (Phase 7)
+## DAP 3.0 (Ladder 7)
 
 - **Watch:** `evaluate` expressions with a `watch:` prefix (e.g. `watch:local_0`)
 - **Async frames:** `stackTrace` appends `async::<label>` frames when async is suspended
 - **Source map:** `DebugSession.source_map` maps PC ↔ source line (VM path)
-- Conditional breakpoints and multi-frame features: see Phase 6 below
+- Conditional breakpoints and multi-frame features: see Ladder 6 below
 
-## DAP 2.0 (Phase 6)
+## DAP 2.0 (Ladder 6)
 
 - Conditional breakpoints: `setBreakpoints` supports `condition` (e.g. `local_0 == "7"`, `false` to disable)
 - `evaluate`: read `local_N` slots

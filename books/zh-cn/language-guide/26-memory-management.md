@@ -1,6 +1,6 @@
 # 内存管理与垃圾回收
 
-**实现状态：** **ARC** for class（Phase 73 · class `ObjectRef` retain/release · VM + WASM tier-2D + Native LLVM 直发）；**ManagedHeap v4 分代追踪 GC** 统一 VM / WASM / Native（Phase 75）；Inkwell LLVM default on（Phase 77）；`syx-rt` 直发 tier-3（Phase 77）；Borrow 借用检查（Phase 74 · SE-0461 + async/actor 子集）
+**实现状态：** **ARC** for class（class `ObjectRef` retain/release · VM + WASM tier-2D + Native LLVM 直发）；**ManagedHeap v4 分代追踪 GC** 统一 VM / WASM / Native；Inkwell LLVM default on；`syx-rt` 直发 tier-3；Borrow 借用检查（SE-0461 + async/actor 子集）
 
 SYX 内存模型是 **ARC + ManagedHeap 分代追踪 GC** 双轨：class 走 ARC 引用计数（与 Swift 类似的语义，但底层由 host 桥层管理），其余堆对象（Array / String / Dictionary / 闭包等）走 **统一分代追踪 GC**。本章讲清三后端（VM / WASM / Native）的内存协作、`gc` 与 `deinit` 的关系、borrow 借用检查、生命周期标注。
 
@@ -9,10 +9,10 @@ SYX 内存模型是 **ARC + ManagedHeap 分代追踪 GC** 双轨：class 走 ARC
 | 后端 | class 引用 | 堆对象（Array/String/Dict/闭包） | 释放模型 |
 |------|------------|-----------------------------------|----------|
 | **VM** | ARC（class `ObjectRef` retain/release） | ManagedHeap v4 分代 GC | 强引用归零 → `deinit`；堆对象 → GC |
-| **WASM** | ARC（tier-2D） | ManagedHeap v4 分代 GC（**Phase 75 统一**） | 同上 |
+| **WASM** | ARC（tier-2D） | ManagedHeap v4 分代 GC（**三后端统一**） | 同上 |
 | **Native (LLVM)** | ARC（tier-3 直发） | ManagedHeap v4 分代 GC（统一屏障） | 同上 |
 
-> **统一 GC LTS（Phase 75）：** VM、WASM、Native 三后端共享 ManagedHeap v4 compact + HeapSlot Array/String 统一实现；mark-sweep + slide compact。
+> **统一 GC LTS：** VM、WASM、Native 三后端共享 ManagedHeap v4 compact + HeapSlot Array/String 统一实现；mark-sweep + slide compact。
 
 ## ARC（class 引用语义）
 
@@ -38,9 +38,9 @@ func main() {
 
 | 特性 | 状态 |
 |------|------|
-| class `ObjectRef` | **已实现**（Phase 73） |
+| class `ObjectRef` | **已实现** |
 | retain / release | **已实现** |
-| ARC 归零 → deinit | **已实现**（Phase 102/103 MVP） |
+| ARC 归零 → deinit | **已实现**（MVP） |
 | `weak var` 完整 | **部分实现**（词法保留，归零判定演进中） |
 | `unowned var` | **部分实现** |
 
@@ -50,15 +50,15 @@ func main() {
 
 | 机制 | 状态 |
 |------|------|
-| Mark-sweep | **已实现**（Phase 73） |
-| 分代 young/old | **已实现**（Phase 75 统一） |
+| Mark-sweep | **已实现** |
+| 分代 young/old | **已实现**（三后端统一） |
 | Promotion | **已实现** |
 | Remembered set / card table | **已实现**（三后端联动） |
-| Slide compact | **已实现**（Phase 75 v4） |
-| Relocating GC | **已实现**（Phase 37 ADR-037） |
+| Slide compact | **已实现**（ManagedHeap v4） |
+| Relocating GC | **已实现** |
 | Write barrier | **已实现**（跨代写入触发 remember update） |
 
-> **三后端联动：** ADR-045（Phase 34）将 VM / WASM / Native 的 GC 屏障统一；MIR v23 LICM 统一三后端屏障放置。
+> **三后端联动：** 统一 VM / WASM / Native 的 GC 屏障；MIR LICM 统一三后端屏障放置。
 
 ```syx
 func makeLargeArray() -> Array<Int> {
@@ -74,8 +74,8 @@ func makeLargeArray() -> Array<Int> {
 |------|------|
 | `SYX_UNIFIED_GC_LTS=1` | 启用 Unified GC LTS（默认 prod） |
 | `SYX_UNIFIED_GC_LTS_PROD=1` | 强制 prod 模式 |
-| `SYX_WASI_GC_PHASE33=1` | 启用 WASI 分代 GC（Phase 33） |
-| `SYX_VM_NATIVE_GC_PHASE33=1` | 启用 VM/native 分代 GC（Phase 33） |
+| `SYX_WASI_GC_PHASE33=1` | 启用 WASI 分代 GC |
+| `SYX_VM_NATIVE_GC_PHASE33=1` | 启用 VM/native 分代 GC |
 | `SYX_GC_NURSERY=1048576` | nursery 大小（字节，默认 1 MB） |
 
 ### 何时触发 GC
@@ -164,13 +164,13 @@ func id(x: &String) -> &String { return x }   // lifetime 省略 MVP；显式 'a
 
 ## Native / LLVM 后端
 
-Phase 75 起 **Inkwell Prod GA**（[ADR-044](../../../docs/adr/architecture-decisions.md)）将真 inkwell crate IR builder 设为默认 native 编译路径：
+生产路径上 **Inkwell Prod GA**（[架构决策](../../../docs/adr/architecture-decisions.md)）将真 inkwell crate IR builder 设为默认 native 编译路径：
 
 - 统一分代 GC barriers 直出 native
 - ARC class retain/release 走 `__syx_object_*` 直发
 - `syx-rt` 静态库提供 host 桥层
 
-**Phase 77 增强：**
+**Native / LLVM 路径增强：**
 
 - `materialize_array` / `materialize_dict` 走 HeapSlot
 - `rt_direct_exec` 栈操作直发
@@ -230,7 +230,7 @@ func main() {
 - [第 16 章 析构过程](16-deinitialization.md) — deinit 触发
 - [第 18 章 并发](18-concurrency.md) — actor 隔离 / Sendable
 - [docs/10_BackendParity.md](../../../docs/10_BackendParity.md) — VM / MIR / LLVM / WASM 内存对齐
-- [docs/adr/architecture-decisions.md](../../../docs/adr/architecture-decisions.md) — ADR-045（统一 GC LTS）等
+- [docs/adr/architecture-decisions.md](../../../docs/adr/architecture-decisions.md) — 统一 GC LTS 等
 
 ---
 

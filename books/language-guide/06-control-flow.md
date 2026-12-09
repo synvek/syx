@@ -33,7 +33,7 @@ if x > 0 {
 | `else if` | Chaining is legal; no nesting depth limit |
 | Omitting blocks | `if x { print(x) }` is legal (a single statement may omit `{}`) |
 
-> **"if expressions":** since Phase 100+, `if` may return a value as an expression; when used in an assignment, both branches must exist and have the same type.
+> **"if expressions":** `if` may return a value as an expression; when used in an assignment, both branches must exist and have the same type.
 
 ```syx,fragment
 let x = 1

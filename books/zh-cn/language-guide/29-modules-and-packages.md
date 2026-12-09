@@ -1,6 +1,6 @@
 # 模块与包
 
-**实现状态：** 单文件 / 多文件项目 / `import` 路径依赖 / git 依赖 / registry 依赖 / `[plugins].paths` / `[macros].exports`（Phase 120 schema GA） / `syx install` / `syx add` / `syx update` / `syx lock` 全部 **已实现**
+**实现状态：** 单文件 / 多文件项目 / `import` 路径依赖 / git 依赖 / registry 依赖 / `[plugins].paths` / `[macros].exports`（schema **GA**） / `syx install` / `syx add` / `syx update` / `syx lock` 全部 **已实现**
 
 SYX 的模块系统包括三个层级：**单文件**（最小单元）、**多文件项目**（`syx.toml`）、**包管理**（`syx install` / `syx.lock`）。本章覆盖所有路径与 `syx.toml` 完整字段。
 
@@ -41,7 +41,7 @@ import utils.helpers as H
 myapp/
 ├── syx.toml
 ├── syx.lock
-├── syx-plugin-lock.json    # 可选：插件 Host 索引锁（Phase 49+）
+├── syx-plugin-lock.json    # 可选：插件 Host 索引锁
 ├── main.sy
 ├── lib/
 │   ├── math.sy
@@ -106,9 +106,9 @@ exports = ["Codable", "Hashable", "Equatable"]
 # === 编译配置（可选） ===
 [build]
 target = "native"                           # "vm" | "native" | "wasm"
-backend = "llvm"                            # "llvm"（Phase 77+ GA；Cranelift 已移除）
+backend = "llvm"                            # "llvm"（**GA**；Cranelift 已移除）
 opt-level = 2                               # 0 / 1 / 2 / 3
-lto = false                                 # Phase 94 opt-in
+lto = false                                 # LTO opt-in
 strip = true
 
 # === 启用/禁用功能 ===
@@ -232,7 +232,7 @@ syx install examples/deps
 syx run examples/deps                      # 42
 ~~~
 
-## 插件 manifest（Phase 49+）
+## 插件 manifest
 
 `syx.toml` 可声明插件 manifest：
 
@@ -262,14 +262,14 @@ paths = ["./plugins/mycrypto/plugin.json"]
 
 详见 [第 33 章 运行时扩展](33-runtime-extensions.md)。
 
-## 宏包 schema（Phase 120 GA）
+## 宏包 schema（**GA**）
 
 ~~~toml
 [macros]
 exports = ["Codable", "Hashable"]
 ~~~
 
-Phase 120 起 `[macros].exports` schema 与 `SyxManifest` 对齐；`examples/macro_package/` 演示。
+`[macros].exports` schema 与 `SyxManifest` 对齐；`examples/macro_package/` 演示。
 
 ## 增量编译缓存
 

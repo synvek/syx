@@ -22,9 +22,9 @@
 |------|------|------|
 | Freestanding builtin (`#assert` `#if` `#for` `#stringify` `#compileTime`) | **GA** | `syx-macro` builtin pass; role misplacement → **E003** (inherited from M9) |
 | User `#macro` + Hygiene v2 | **partial** | Statement-position text substitution; expression/declaration-position parameter substitution + declaration-position hygiene MVP below |
-| **Token expression-position `#macro` MVP** | **partial GA** | Expression-position `#macro` ident/literal parameter substitution; Phase 134 deepened the expression tree (fingerprint `macro-token-v5:expr-token-subst-mvp`); Phase 130 initial version (`macro-token-v1:expr-token-mvp`); **not** a complete token syntax macro |
+| **Token expression-position `#macro` MVP** | **partial GA** | Expression-position `#macro` ident/literal parameter substitution; expression-tree deepening (fingerprint `macro-token-v5:expr-token-subst-mvp`); earlier initial version (`macro-token-v1:expr-token-mvp`); **not** a complete token syntax macro |
 | **Declaration-position `#macro` token-stream enumeration MVP** | **partial GA** | Declaration-position `#macro` parameters can be enumerated as an `Ident` / `Punct` / `Group` tri-state token list (fingerprint `macro-token-v7:token-stream-mvp`); **not** a complete token-stream / user SYX expansion logic → **137+** |
-| **Declaration-position `#macro` token subst deepening MVP** | **partial GA** | Deepened ident/literal substitution of declaration-position freestanding `#macro` function names / parameter defaults / enum payloads (fingerprint `macro-token-v6:decl-token-subst-mvp`); Phase 131 initial version (`macro-token-v2:decl-param-subst-mvp`); **not** a complete token syntax macro |
+| **Declaration-position `#macro` token subst deepening MVP** | **partial GA** | Deepened ident/literal substitution of declaration-position freestanding `#macro` function names / parameter defaults / enum payloads (fingerprint `macro-token-v6:decl-token-subst-mvp`); earlier initial version (`macro-token-v2:decl-param-subst-mvp`); **not** a complete token syntax macro |
 | **Declaration-position `#macro` parameter substitution MVP** | **partial GA** | Declaration-position freestanding `#macro` parameter text substitution (fingerprint `macro-token-v2:decl-param-subst-mvp`); **not** a complete token syntax macro |
 | **Declaration-position `#macro` hygiene + linked/run_file closeout MVP** | **partial GA** | Declaration-position hygiene (`macro-token-v3:decl-hygiene-mvp`); `compile_linked` / `run_file_printed` are reproducible; **not** a complete token syntax macro |
 | **Statement-position `#macro` token subst MVP** | **partial GA** | Statement-position freestanding `#macro` ident/literal parameter text substitution (fingerprint `macro-token-v4:stmt-token-subst-mvp`); **not** a complete token syntax macro / token-stream API |
@@ -33,7 +33,7 @@
 | **`@Codable` L2 associated-value enum fully automatic** | **partial GA** | Associated-value enum `encode`/`decode` round-tripping (fingerprint `macro-codable-l2:associated-enum-auto`); **not** the full set of generic associated values / arbitrary nesting depth / a custom coding keys DSL |
 | `#externalMacro` plugin-prod | **partial** | cdylib JSON production path; default **reexec-only** (≠ OS sandbox; `SYX_MACRO_SECCOMP` → `seccomp-label-unwired`) |
 | `@resultBuilder` | **GA** | Sixth pass of the engine fixed-point pipeline; literal+for-in mixed with **HostCall+Closure** **compiles and runs** (`macro-pipeline-v6:rb-hostcall-closure-fixed`) |
-| Macro package `[macros].exports` | **GA** | Phase 120 schema aligned with `SyxManifest` |
+| Macro package `[macros].exports` | **GA** | Schema aligned with `SyxManifest` |
 | `@Service` / `@Component` + `@Inject` ctor + field `@Autowired` | **GA** | **Multi-package workspace scanning** (only `resolved_packages`) + real ctor resolve; singleton by default (inherited from M14) |
 | `@Scope("prototype")` / `@Scope("request")` | **GA** | prototype creates a new instance each time; request is a singleton within a frame (inherited from M13) |
 | `@Qualifier` / `@Primary` | **GA** | Disambiguating multiple bindings (fingerprint `macro-service-v5:conditional-qualifier`) |
@@ -63,7 +63,7 @@ Tests: `crates/syx-driver/tests/fixtures/macros/` · `examples/service_di/` · `
 
 SYX macros come in two kinds: **freestanding** (`#`) and **attached** (`@`). Driven by `engine::expand_to_fixed_point` (builtin → attached → **wrapper** → user → **external** → **resultBuilder** → **service DI**).
 
-## `@Service` / `@Component` / `@Inject` / `@Autowired` (Phase 136 · Service DI v17)
+## `@Service` / `@Component` / `@Inject` / `@Autowired` (Service DI v17)
 
 A Spring-style **demonstrable subset**: singleton (default) + prototype + **request** scope + **Qualifier/Primary/Profile** + **base-type polymorphic injection** + **protocol witness table** + field `@Qualifier` metadata + **`@Around` proceed delegation / `@Before`/`@After` (including string pointcut binding)** + **`@Pointcut("Type.method")` method-name MVP** + **`execution(* T.m(..))` name-pattern MVP** + **`@Pointcut("within(Type)")` type-name-pattern MVP** + **`@Pointcut("args(Type)")` first-parameter type-name-pattern MVP** + **`@Pointcut("within(T) && args(U)")` / `within(T) || args(U)` narrow composition MVP** + **`@Configuration`/`@Bean` MVP** + **`@Bean` parameter injection MVP** + **`@Lazy` + cyclic-dependency lazy proxy MVP** + constructor/field injection + multi-package workspace scanning + `Di.withRequest`. Do not claim Spring compatibility / complete AspectJ AOP / complete token syntax macros / fully automatic wiring.
 
@@ -131,8 +131,8 @@ func main() {
 - **Field `@Qualifier`** — `@Autowired @Qualifier("fast") let logger: Logger` preserves disambiguating metadata across packages
 - **`@Around` proceed** — **only** **instance methods** of `@Service`/`@Component`; expands into ordered proceed delegation (`__syx_proceed_N`) wrapping the original method body + `print("__around__:method")`; the return value is observable; may stack `@Around("Type.method")` bound to a registered `@Pointcut`
 - **`@Pointcut` method-name MVP** — `@Pointcut("Type.method")` registers a narrow string pattern; `@Around("…")` must match a registered pointcut, otherwise fail-closed (fingerprint `macro-service-v11:pointcut-name-mvp`); **not** AspectJ expressions / aspect classes / wildcard join points
-- **Token expression-position `#macro` MVP** — expression-position `#double(21)` / `#apply(f,x)` and other ident/literal parameter substitutions; Phase 134 deepened the expression-tree walk (fingerprint `macro-token-v5:expr-token-subst-mvp`); Phase 130 initial version (`macro-token-v1:expr-token-mvp`); **not** a complete token syntax macro / token-stream API
-- **Declaration-position `#macro` token subst deepening MVP** — declaration-position function names / parameter defaults / enum payloads and other ident/literal substitutions (fingerprint `macro-token-v6:decl-token-subst-mvp`); Phase 131 initial version (`macro-token-v2:decl-param-subst-mvp`); **not** a complete token syntax macro / token-stream API
+- **Token expression-position `#macro` MVP** — expression-position `#double(21)` / `#apply(f,x)` and other ident/literal parameter substitutions; expression-tree walk deepening (fingerprint `macro-token-v5:expr-token-subst-mvp`); earlier initial version (`macro-token-v1:expr-token-mvp`); **not** a complete token syntax macro / token-stream API
+- **Declaration-position `#macro` token subst deepening MVP** — declaration-position function names / parameter defaults / enum payloads and other ident/literal substitutions (fingerprint `macro-token-v6:decl-token-subst-mvp`); earlier initial version (`macro-token-v2:decl-param-subst-mvp`); **not** a complete token syntax macro / token-stream API
 - **Declaration-position `#macro` token-stream enumeration MVP** — declaration-position parameters can be enumerated as `Ident` / `Punct` / `Group` (fingerprint `macro-token-v7:token-stream-mvp`); **not** a complete token-stream / user SYX expansion → **137+**
 - **Statement-position `#macro` token subst MVP** — statement-position `#say("x")` and other ident/literal parameter text substitutions (fingerprint `macro-token-v4:stmt-token-subst-mvp`); **not** a complete token syntax macro / token-stream API
 - **`@Pointcut("within(Type)")` type-name MVP** — `@Pointcut("within(Foo)")` registers a narrow type-name pattern; `@Around`/`@Before`/`@After` may bind any method on that type (fingerprint `macro-service-v14:pointcut-within-name-mvp`); **not** AspectJ expressions / aspect classes
@@ -199,7 +199,7 @@ class CycleB {
 
 Tests: `platform/service_di_and_pointcut.rs` · `fixtures/macros/` (`token_expr.sy` · `pointcut_around.sy`, …) · `examples/service_di/` · `examples/token_expr_macro/` · `packages/di/mod.sy`
 
-## `@freestanding` Role Enforcement (Phase 119 · inherited from M9)
+## `@freestanding` Role Enforcement (inherited from M9)
 
 `expression` / `statement` / `declaration` attachment-point misplacement → compile error **E003** (driver + LSP E2E).
 
@@ -225,7 +225,7 @@ class Point {
 
 Tests: `fixtures/macros/attached_wrapper.sy`, `fixtures/macros/hygiene_escape_ok.sy`, `fixtures/macros/`
 
-## External Production Path (Phase 119 plugin-prod)
+## External Production Path (plugin-prod)
 
 ```syx
 macro ExternalSmoke = #externalMacro(module: "SyxMacros", type: "SmokeMemberMacro")
@@ -264,7 +264,7 @@ func main() {
 
 Tests: `fixtures/macros/macro_engine.sy`, `fixtures/macros/macro_engine.sy`, `fixtures/lsp/freestanding_decl.sy`
 
-## User `#macro` (Phase 40+, hygiene v2 Phase 50)
+## User `#macro` (hygiene v2)
 
 ```syx
 #macro twice(x) {
@@ -279,11 +279,11 @@ func main() {
 
 - **Freestanding only** (statement position); parameters are identifier/expression text substitution
 - Expansion depth ≤16; cyclic or overly deep expansion → **`E002`**
-- **Phase 50 hygiene v2**: parameter bindings use `MacroParamId`, avoiding collisions with same-named identifiers at the call site (`SYX_MACRO_HYGIENE=0` disables it for one build)
+- **Hygiene v2**: parameter bindings use `MacroParamId`, avoiding collisions with same-named identifiers at the call site (`SYX_MACRO_HYGIENE=0` disables it for one build)
 
 Tests: `fixtures/macros/macro_engine.sy`, `fixtures/macros/hygiene_escape_ok.sy`
 
-## @propertyWrapper (Phase 40 GA)
+## @propertyWrapper (GA)
 
 ```syx
 @propertyWrapper
@@ -299,9 +299,9 @@ class User {
 
 CLI: `--no-property-wrapper` disables it. Test: `fixtures/macros/attached_wrapper.sy`
 
-## @attached (Phase 50 Real AST Expansion)
+## @attached (Real AST Expansion)
 
-**Since Phase 50**, `body:` is parsed by `parse_fragment` into real statements/declarations, no longer just generating a `print` stub.
+`body:` is parsed by `parse_fragment` into real statements/declarations, no longer just generating a `print` stub.
 
 ```syx
 @attached(member, named, greet, "print(\"member:{name}\")")
@@ -316,7 +316,7 @@ data class Point(x: Int, y: Int)
 
 Tests: `fixtures/macros/attached_wrapper.sy`, `fixtures/macros/hygiene_escape_ok.sy`, `fixtures/macros/attached_conformance_dispatch.sy`
 
-## Proof Macros (L1 GA · L2 partial, Phase 50–52 / 119)
+## Proof Macros (L1 GA · L2 partial)
 
 Automatically generate protocol witnesses on a `data class`:
 
@@ -348,11 +348,11 @@ func main() {
 
 Limits: L1 applies only to a `data class` with **stored properties**; L2 associated-value enum full automatic round-tripping is **GA (narrow)**; the full set of generic associated values / arbitrary nesting / custom coding keys → **131+**. Tests: `fixtures/parity/dataclass_synth.sy`, `fixtures/parity/dataclass_synth.sy`, `fixtures/macros/codable_associated_enum.sy`, `codable_associated_enum.sy`
 
-## `attached(conformance)` Honesty (Phase 119)
+## `attached(conformance)` Honesty
 
 An unknown protocol **must not be silently ignored** (**E00x** or an explicit non-GA diagnostic); the Equatable/Hashable/Codable paths remain.
 
-## `#externalMacro` (Phase 51–52 → 119 plugin-prod)
+## `#externalMacro` (plugin-prod)
 
 Expansion happens in-process or in a plugin process through the JSON protocol `MacroExpandRequest` / `MacroExpandResponse`:
 
@@ -367,15 +367,15 @@ A package manifest may declare `[macros].exports` to register external macros; L
 
 Test: `fixtures/macros/json_plugin_prod.sy`
 
-## @resultBuilder (Phase 119 · engine pipeline · Phase 123 HostCall+Closure stack fix)
+## @resultBuilder (engine pipeline · HostCall+Closure stack fix)
 
 `@resultBuilder` expands in the sixth pass of the **`syx-macro` engine** fixed-point pipeline. It supports multi-stmt / nested `if`/`for`, `buildBlock` / `buildEither` / `buildArray`, and **`buildOptional`**.
 
-Phase 123: literal + for-in + **HostCall inside for-in** (such as `__syx_str_length`) via closure inlining **compiles and runs** (fingerprint `macro-pipeline-v6:rb-hostcall-closure-fixed`); illegal patterns still fail-closed.
+Literal + for-in + **HostCall inside for-in** (such as `__syx_str_length`) via closure inlining **compiles and runs** (fingerprint `macro-pipeline-v6:rb-hostcall-closure-fixed`); illegal patterns still fail-closed.
 
 See [Architecture Decisions · Macro System](../../docs/adr/architecture-decisions.md#macro-system).
 
-## @attached Roles (Phase 53+)
+## @attached Roles
 
 | Role | Attachment point | Example |
 |------|--------|------|
@@ -388,7 +388,7 @@ JSON protocol `role` field: `member` | `accessor` | `deinit` | `extension`.
 
 ## Not Implemented / Deferred (136+)
 
-- Complete token syntax macros (currently expression/declaration/statement-position ident/literal MVP + Phase 134 expression tree / Phase 135 declaration-position deepening; **not** a token-stream API / arbitrary syntax rewriting)
+- Complete token syntax macros (currently expression/declaration/statement-position ident/literal MVP + expression-tree / declaration-position deepening; **not** a token-stream API / arbitrary syntax rewriting)
 - Complete AspectJ-style AOP / aspect classes / wildcard join points (currently `@Pointcut("Type.method")` + narrow `execution(* T.m(..))` + `within(Type)` + `args(Type)` + `within && args` name-pattern MVP)
 - A complete Spring container
 - The complete commercial OT license table-level attached roles

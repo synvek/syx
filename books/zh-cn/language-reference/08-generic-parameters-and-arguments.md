@@ -73,7 +73,7 @@ func map<T, U>(items: Array<T>, f: (T) -> U) -> Array<U>
 ```
 
 > `WherePred { type_name, constraint }`。
-> **多约束：** Phase 42 起 `where T: P1, T: P2` 合法；不满足 → **S010**。
+> **多约束：** Ladder 42 起 `where T: P1, T: P2` 合法；不满足 → **S010**。
 
 **诊断：** S004（where 不满足）/ 专用泛型错误
 
@@ -169,7 +169,7 @@ protocol Container {
 }
 ```
 
-> **状态：** 关联类型默认值 **部分实现**（Phase 50+）；实现类可省略 `typealias Item = Int`。
+> **状态：** 关联类型默认值 **部分实现**（Ladder 50+）；实现类可省略 `typealias Item = Int`。
 
 ## 泛型特化
 
@@ -177,7 +177,7 @@ protocol Container {
 |------|------|
 | 单态化 | **已实现** |
 | 运行时特化 | **未实现** |
-| `reflect_specialization` | **部分实现**（Phase 77） |
+| `reflect_specialization` | **部分实现**（Ladder 77） |
 
 ## 类型级编程（HKT）
 

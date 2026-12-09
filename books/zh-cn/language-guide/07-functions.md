@@ -217,7 +217,7 @@ func load() -> String requires IO {
 
 | 注解 | 含义 | 编译期检查 |
 |------|------|------------|
-| `requires Pure` | 无 I/O / 全局状态依赖 | **Phase 50+** 检查调用链（`syx-meta`） |
+| `requires Pure` | 无 I/O / 全局状态依赖 | 检查调用链（`syx-meta`） |
 | `requires IO` | 允许 I/O | 标记用 |
 | 无注解 | 默认（与 IO 等价） | 无检查 |
 

@@ -1,6 +1,6 @@
 # 维护者证据链与语料闸门治理
 
-> **最近更新：** 2026-12-07 · **P1-4-lsp-p33-35-adr-phase-names** · p33–35 adr/phase 高价值测名=0 · 单窗上限仍 **~30** · **P1-4 `[~]`** · **P2 满** · 下一 = **park** · **≠ 语言 GA**。  
+> **最近更新：** 2026-12-08 · **P1-4-crates-salt-a** · crates 注释盐首包 feature_gates+embed_v2+layer91 90 occ · 单窗上限仍 **~90** · 单窗上限 **~90** · **P1-4 `[~]`** · **P2 满** · 下一 = **park** · **≠ 语言 GA**。  
 > **状态：** P0-1 / M1 已落地；C-9 原稿 [`archive/03-maintainer-harness-governance-c9.md`](archive/03-maintainer-harness-governance-c9.md)  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`docs/dual-repo.md`](../docs/dual-repo.md) · [`harness/`](harness/) · **≠** 产品语义实现
 

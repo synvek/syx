@@ -5,7 +5,7 @@ func onGo() {
 }
 
 func main() {
-    print("SYX SynUI demo (Phase 135 v12)")
+    print("SYX SynUI demo (Ladder 135 v12)")
     let a = app()
     print("app: \(a)")
     let nameSig = signalNew("Alice")

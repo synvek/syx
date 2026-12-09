@@ -1,6 +1,6 @@
 # 运行时扩展（动态 Host 插件）
 
-**实现状态：** 静态 `HostFnId` 注册 **已实现**；`dlopen` 插件 opt-in **部分实现**（Phase 49–52）；`plugin.json` + lock 文件 **部分实现**（Phase 49+）；`ed25519` 验签 **部分实现**（Phase 50–51）；Embed API 路径 **已实现**（Phase 51+）
+**实现状态：** 静态 `HostFnId` 注册 **已实现**；`dlopen` 插件 opt-in **部分实现**；`plugin.json` + lock 文件 **部分实现**；`ed25519` 验签 **部分实现**；Embed API 路径 **已实现**
 
 SYX 的特殊能力（I/O、JSON、哈希、SIMD 等）最终通过 **Host 函数** 进入 runtime。维护者可在编译器仓库内静态注册 `HostFnId`；**应用开发者** 还可通过 **dlopen 插件** 在运行期追加 Host，无需 fork 编译器。
 
@@ -47,7 +47,7 @@ func main() {
 
 **安装前缀自动发现（无需 `SYX_HOST_PLUGIN_PATH`）：** 与 `syx` 同目录的 `bin/` 为系统插件；`bin/plugins/<id>/plugin.json` 为用户扩展。也识别仓库根下的 `./bin`。`syx run` 与 `syx build --native`（含单文件）在编译前都会登记这些 Host；native 可执行文件启动时经 `syx_rt_init_plugins` → `load_from_env` 再加载运行时回调。
 
-## 编译期 manifest 与锁文件（Phase 49+）
+## 编译期 manifest 与锁文件
 
 项目 `syx.toml` 可声明插件 manifest：
 
@@ -117,12 +117,12 @@ SYX_PLUGIN_EXPORT syx_plugin_info* syx_plugin_init(void);
 
 **ABI v2 加深第一片（W1046 / ADR-1391）：** Host 接受 `api_version` 1、2 与 3。v1/v2 路径不变。v2m 为多槽 `syx_plugin_iov` + host `realloc_fn`（初始 cap 8 可增长；失败非静默截断）。烟测 `__syx_plugin_v2probe_dot` / `__syx_plugin_v2probe_grow`。**非** 句柄表 GA / faer / 四后端插件。
 
-## 安全与验签（Phase 50–51）
+## 安全与验签
 
 | 变量 | 说明 |
 |------|------|
 | `SYX_HOST_PLUGIN_VERIFY=1` | 强制 ed25519 验签 |
-| `SYX_HOST_PLUGINS=disabled` | 禁用加载（企业策略，Phase 51+） |
+| `SYX_HOST_PLUGINS=disabled` | 禁用加载（企业策略） |
 
 插件与 `syx` **同进程**，等价于运行本地原生代码；仅注册 Host 回调，**无**任意 syscall API。恶意插件须靠签名与路径白名单管控。
 
@@ -134,7 +134,7 @@ SYX_PLUGIN_EXPORT syx_plugin_info* syx_plugin_init(void);
 | Native | 与 `app` 同进程，`syx_rt_init_plugins` |
 | WASM | **宿主进程**加载；guest `.wasm` 内无 dlopen |
 
-## Embed 集成（Phase 51+）
+## Embed 集成
 
 宿主应用可通过 Embed API 设置插件路径：
 
@@ -256,7 +256,7 @@ syx run .
 | Swift | SYX |
 |-------|-----|
 | 静态 stdlib | **已实现** |
-| 动态插件（dlopen） | **已实现**（Phase 49+，opt-in） |
+| 动态插件（dlopen） | **已实现**（opt-in） |
 | 验签 | **部分实现**（ed25519） |
 | Embed API | **已实现**（`syx_embed_v1` / `syx_embed_v2`） |
 | WASM 插件 | **不适用**（宿主进程加载） |
@@ -264,7 +264,7 @@ syx run .
 ## 进一步阅读
 
 - [完整使用指南 § 运行时扩展](../../../docs/9_UsageGuide.md#运行时-host-插件opt-in)
-- [docs/adr/architecture-decisions.md](../../../docs/adr/architecture-decisions.md) — ADR-071 / ADR-072 / ADR-073
+- [docs/adr/architecture-decisions.md](../../../docs/adr/architecture-decisions.md) — Host 插件 / Embed 决策
 - [plan/topics/hostfn-extension.md](../../../plan/topics/hostfn-extension.md) — 维护者扩展清单
 
 ---

@@ -375,7 +375,7 @@ path = "../deps_math"
 
 ### 13. Macro system ✅ M15 (honest layering)
 
-**Status (Phase 125):** `syx-macro::expand_module` fixed-point for freestanding / attached / external / resultBuilder / service DI; Service DI v6: **base/protocol polymorphic inject**, field `@Qualifier`, **narrow `@Around` MVP** (**only** `@Service`/`@Component` instance methods, **not** AspectJ); M14 **`Di.withRequest`** / `@Qualifier` / `@Primary` / `@Profile` inheritance. Doc fingerprint `macro-docs-v7:m15-service-v6-honesty`. Token macros / AspectJ / full Spring → **128+**. See [19-macros.md](../books/language-guide/19-macros.md) · [ADR-119](adr/architecture-decisions.md).
+**Status (Ladder 125):** `syx-macro::expand_module` fixed-point for freestanding / attached / external / resultBuilder / service DI; Service DI v6: **base/protocol polymorphic inject**, field `@Qualifier`, **narrow `@Around` MVP** (**only** `@Service`/`@Component` instance methods, **not** AspectJ); M14 **`Di.withRequest`** / `@Qualifier` / `@Primary` / `@Profile` inheritance. Doc fingerprint `macro-docs-v7:m15-service-v6-honesty`. Token macros / AspectJ / full Spring → **128+**. See [19-macros.md](../books/language-guide/19-macros.md) · [ADR-119](adr/architecture-decisions.md).
 
 **Location:** `syx-macro` (engine), `syx-driver` (`expand_module` wrapper), `syx-parser` (`Stmt::MacroInvoke`)
 
@@ -391,7 +391,7 @@ path = "../deps_math"
 
 ### 15. Borrow checker (simplified) ⚠️ MVP
 
-**Status (Phase 7):** `&T` shared, `&mut T` exclusive (**S011** single active rule), move; fixtures `p6_borrow_*`, `p7_borrow_mut*.sy`.
+**Status (Ladder 7):** `&T` shared, `&mut T` exclusive (**S011** single active rule), move; fixtures `p6_borrow_*`, `p7_borrow_mut*.sy`.
 
 **Location:** `syx-semantic` (`TypeId::Reference`, `moved_bindings`), `syx-parser` (`&` types/exprs)
 
@@ -522,7 +522,7 @@ func load() -> String requires IO {
 
 ### 26. Dependency injection ⚠️ MVP
 
-**Status (Phase 125):** `@Service` / `@Component` multi-package scan + registry; `@Inject` ctor + field `@Autowired`; **base/protocol polymorphic inject GA**; field `@Qualifier`; **`@Around` method intercept MVP** (**only** `@Service`/`@Component` instance methods, **not** AspectJ); prototype + **request scope** + Qualifier/Primary/Profile + `Di.withRequest`. E2E: `examples/service_di/` · `p125_service_di_v6.rs` · `lsp_phase125_real`. Token macros / full AOP → **128+**. See [19-macros.md](../books/language-guide/19-macros.md) · [ADR-119](adr/architecture-decisions.md).
+**Status (Ladder 125):** `@Service` / `@Component` multi-package scan + registry; `@Inject` ctor + field `@Autowired`; **base/protocol polymorphic inject GA**; field `@Qualifier`; **`@Around` method intercept MVP** (**only** `@Service`/`@Component` instance methods, **not** AspectJ); prototype + **request scope** + Qualifier/Primary/Profile + `Di.withRequest`. E2E: `examples/service_di/` · `p125_service_di_v6.rs` · `lsp_phase125_real`. Token macros / full AOP → **128+**. See [19-macros.md](../books/language-guide/19-macros.md) · [ADR-119](adr/architecture-decisions.md).
 
 ---
 
@@ -584,20 +584,20 @@ Toolchain & backends
 | P1 async/await + Task syntax | ⚠️ MVP (state-machine suspend) |
 | P1 packages (path + git + registry) | ✅ MVP |
 | P2 incremental cache (v8 dep-tree invalidation) | ✅ |
-| P2 LSP / debug DAP | ✅ GA (Phase 11: ≥45 LSP tests, code actions/semantic tokens, DAP async frames) |
+| P2 LSP / debug DAP | ✅ GA (Ladder 11: ≥45 LSP tests, code actions/semantic tokens, DAP async frames) |
 | P3 native/wasm backends | ✅ parity-gate |
 | P3 unified MIR + registry fixture CI | ✅ |
 | P3 effects Pure/IO | ⚠️ MVP |
 
 ### Next phase suggestions
 
-**Short term (Phase 6+):**
+**Short term (Ladder 6+):**
 - Borrow checking (simplified)
 - Macro expansion and metaprogramming
 - LLVM as default native backend (AOT sole backend today)
 - GC intrinsics across three backends
 
-**Done (Phase 5 / SYX 1.0):**
+**Done (Ladder 5 / SYX 1.0):**
 - Actor / Hasher / try-catch three-backend without default MIR fallback
 - enum associated values + dataclass eq/copy/hash parity
 - async fair scheduling fixture (`p10_async_interleave`)
@@ -630,116 +630,116 @@ Toolchain & backends
 
 ---
 
-## Phase 33 → Phase 34 scaffold vs production
+## Ladder 33 → 34 scaffold vs production
 
-| Area | Phase 33 | Phase 34 target | Env gate |
+| Area | Ladder 33 | Ladder 34 target | Env gate |
 |------|----------|---------------|----------|
 | LLVM / inkwell | ADR-042 default GA; text IR bytes | **ADR-044 inkwell Prod GA** | `SYX_LLVM_STRICT_GREEN_WEEKS≥91` |
-| LLVM AOT | Phase 8 VM/native GC | Phase 9 **unified** VM/WASM/native GC **direct IR** | `SYX_LLVM_AOT_PHASE9` |
+| LLVM AOT | Ladder 8 VM/native GC | Ladder 9 **unified** VM/WASM/native GC **direct IR** | `SYX_LLVM_AOT_PHASE9` |
 | Unified GC | VM/native atomic scaffold | **ADR-045 three-backend unified generational GC** | `SYX_UNIFIED_GC_LTS=1` |
 | LLVM perf | `p33_llvm_perf_gate` parity-gate formal | **`p34_llvm_perf_gate` perf release GA** | `llvm_perf_green_seasons()≥5` |
 | dist Win pipe | WinAPI scaffold | **Named Pipe prod default** | `SYX_DIST_ACTOR_WIN_PIPE_PROD=1` |
 | dist TLS | prefix/chain checks | **rustls crate prod default on** | `SYX_DIST_ACTOR_RUSTLS_CRATE_PROD=1` |
-| Registry CDN | Phase 14 edge read opt-in | Phase 15 **global CDN multi-active write** E2E | `registry_cdn_phase15_enabled()` |
+| Registry CDN | Ladder 14 edge read opt-in | Ladder 15 **global CDN multi-active write** E2E | `registry_cdn_phase15_enabled()` |
 | GlobalActor | v13 cross-org federated LB scaffold | v14 **global multi-active CDN routing** | `syx_rt_global_actor_v14` |
-| Net | setsockopt unix stub | **all-platform setsockopt prod** | ADR-032 Phase 34 |
+| Net | setsockopt unix stub | **all-platform setsockopt prod** | ADR-032 Ladder 34 |
 | borrow | Coq/Lean string export scaffold | **machine-checked proofs prod** | `borrow_regions_coq_lean_proof_prod_enabled()` |
 | DateTime | MVP 3 fn | **DateTime v2** ISO8601 + time zones | `lib/datetime.sy` |
 | typealias | not implemented | **typealias MVP** (optional) | `p34_typealias_mvp.sy` |
 | IDE route graph | multi-org federated live v4 | **multi-region federated live v5** | VS Code 2.7.0 |
 
-## Phase 32 → Phase 33 scaffold vs production
+## Ladder 32 → 33 scaffold vs production
 
-| Area | Phase 32 | Phase 33 target | Env gate |
+| Area | Ladder 32 | Ladder 33 target | Env gate |
 |------|----------|---------------|----------|
 | LLVM / inkwell | inkwell candidate opt-in | **ADR-042 inkwell default GA** | `SYX_LLVM_STRICT_GREEN_WEEKS≥78` |
-| LLVM AOT | Phase 7 guest/WASM GC | Phase 8 VM/native GC **direct IR** | `SYX_LLVM_AOT_PHASE8` |
+| LLVM AOT | Ladder 7 guest/WASM GC | Ladder 8 VM/native GC **direct IR** | `SYX_LLVM_AOT_PHASE8` |
 | Cranelift GC | **⚡** | **GC intrinsics ✅** | `syx_rt_cranelift_gc_parity` |
 | LLVM perf | `p32_llvm_perf_gate` CI candidate | **`p33_llvm_perf_gate` parity-gate formal** | `llvm_perf_green_seasons()≥4` |
 | WASI GC | remembered set guest prod opt-in | **guest prod default on** + VM `--run` linkage | `SYX_WASI_GC_PHASE33=1` (ADR-043) |
 | VM/native GC | **none** | **remembered set prod** | `SYX_VM_NATIVE_GC_PHASE33=1` |
-| Net stream | socket window memory counts | **setsockopt real path** prod | ADR-032 Phase 33 |
-| Registry CDN | Phase 13 offline install scaffold | Phase 14 **CDN edge cache** E2E | `registry_cdn_phase14_enabled()` |
+| Net stream | socket window memory counts | **setsockopt real path** prod | ADR-032 Ladder 33 |
+| Registry CDN | Ladder 13 offline install scaffold | Ladder 14 **CDN edge cache** E2E | `registry_cdn_phase14_enabled()` |
 | GlobalActor | v12 dynamic weights scaffold | v13 **cross-org federated LB** + endpoint drain | `syx_rt_global_actor_v13` |
 | borrow | machine proof harness | **Coq/Lean external proof scaffold** | `borrow_regions_coq_lean_export_enabled()` |
 | dist Actor | file pipe + pin prefix | **real Named Pipe API** + **rustls crate** E2E | `SYX_DIST_ACTOR_WIN_PIPE_PROD=1` |
 | IDE route graph | multi-repo federated live v3 | **multi-org federated live v4** | VS Code 2.6.0 |
 
-## Phase 31 → Phase 32 scaffold vs production
+## Ladder 31 → 32 scaffold vs production
 
-| Area | Phase 31 | Phase 32 target | Env gate |
+| Area | Ladder 31 | Ladder 32 target | Env gate |
 |------|----------|---------------|----------|
 | LLVM release | ADR-038 perf candidate | **ADR-040 release blocker GA** | `SYX_LLVM_STRICT_GREEN_WEEKS≥65` |
-| LLVM AOT | Phase 6 + exec_op **→ 0%** | Phase 7 GC intrinsics all paths | `SYX_LLVM_AOT_PHASE7` |
+| LLVM AOT | Ladder 6 + exec_op **→ 0%** | Ladder 7 GC intrinsics all paths | `SYX_LLVM_AOT_PHASE7` |
 | LLVM perf | nightly bench not gated | **`p32_llvm_perf_gate` CI gate candidate** | `llvm_perf_green_seasons()≥3` |
 | WASI GC | generational relocating | **remembered set full generational** | `SYX_WASI_GC_PHASE32=1` (ADR-041) |
-| Net stream | flow control counts | **true socket window** prod | ADR-032 Phase 32 |
-| Registry CDN | Phase 12 install signing | Phase 13 **offline install** E2E | `registry_cdn_phase13_enabled()` |
+| Net stream | flow control counts | **true socket window** prod | ADR-032 Ladder 32 |
+| Registry CDN | Ladder 12 install signing | Ladder 13 **offline install** E2E | `registry_cdn_phase13_enabled()` |
 | GlobalActor | v11 weighted LB | v12 **dynamic weights** + cross-region probes | `syx_rt_global_actor_v12` |
 | borrow | formal verification scaffold | **machine proof harness** | `borrow_regions_machine_proof_enabled()` |
 | dist Actor | file pipe + pin prefix | **real Named Pipe API** + **rustls crate** E2E | `SYX_DIST_ACTOR_WIN_PIPE_PROD=1` |
 | IDE route graph | cross-workspace federated v2 | **multi-repo federated live v3** | VS Code 2.5.0 |
 
-## Phase 30 → Phase 31 scaffold vs production
+## Ladder 30 → 31 scaffold vs production
 
-| Area | Phase 30 | Phase 31 target | Env gate |
+| Area | Ladder 30 | Ladder 31 target | Env gate |
 |------|----------|---------------|----------|
-| LLVM AOT | Phase 5; GC intrinsics ❌ | Phase 6 + exec_op **→ 0%** | `SYX_LLVM_AOT_PHASE6` |
+| LLVM AOT | Ladder 5; GC intrinsics ❌ | Ladder 6 + exec_op **→ 0%** | `SYX_LLVM_AOT_PHASE6` |
 | LLVM perf | nightly bench not gated | ADR-038 **perf release candidate** | `SYX_LLVM_STRICT_GREEN_WEEKS≥52` |
 | WASI GC | relocating prod | **generational relocating** | `SYX_WASI_GC_PHASE31=1` (ADR-039) |
-| Net stream | ring buffer counts | socket flow control prod | ADR-032 Phase 31 |
-| Registry CDN | Phase 11 auto URL | Phase 12 install signing E2E | `registry_cdn_phase12_enabled()` |
+| Net stream | ring buffer counts | socket flow control prod | ADR-032 Ladder 31 |
+| Registry CDN | Ladder 11 auto URL | Ladder 12 install signing E2E | `registry_cdn_phase12_enabled()` |
 | GlobalActor | v10 three regions | v11 weighted LB + failover | `syx_rt_global_actor_v11` |
 | borrow | language complete | formal verification scaffold | `borrow_regions_formal_verify_enabled()` |
 | IDE route graph | multi-process live | cross-workspace federation | VS Code 2.4.0 |
 
-## Phase 29 → Phase 30 scaffold vs production
+## Ladder 29 → 30 scaffold vs production
 
-| Area | Phase 29 | Phase 30 target | Env gate |
+| Area | Ladder 29 | Ladder 30 target | Env gate |
 |------|----------|---------------|----------|
-| LLVM AOT | Phase 4; Host I/O/JSON ❌ | Phase 5 + exec_op **< 1%** | `SYX_LLVM_AOT_PHASE5` |
+| LLVM AOT | Ladder 4; Host I/O/JSON ❌ | Ladder 5 + exec_op **< 1%** | `SYX_LLVM_AOT_PHASE5` |
 | LLVM CLI default | ADR-034 parity-gate only | ADR-036 CLI **default llvm** | `SYX_LLVM_STRICT_GREEN_WEEKS≥39` |
 | WASI GC | relocating MVP | **relocating prod** | `SYX_WASI_GC_PHASE30=1` (ADR-037) |
-| Net stream | handle + string backpressure | ring buffer real backpressure prod | ADR-032 Phase 30 |
-| Registry CDN | Phase 10 signed URL | Phase 11 auto failover | `registry_cdn_phase11_enabled()` |
+| Net stream | handle + string backpressure | ring buffer real backpressure prod | ADR-032 Ladder 30 |
+| Registry CDN | Ladder 10 signed URL | Ladder 11 auto failover | `registry_cdn_phase11_enabled()` |
 | GlobalActor | v9 dual region | v10 global multi-active LB | `syx_rt_global_actor_v10` |
 | borrow | SE-0461 100% | language-complete borrow | — |
 | IDE route graph | bidirectional sync | multi-process live | VS Code 2.3.0 |
 
-## Phase 28 → Phase 29 scaffold vs production
+## Ladder 28 → 29 scaffold vs production
 
-| Area | Phase 28 | Phase 29 target | Env gate |
+| Area | Ladder 28 | Ladder 29 target | Env gate |
 |------|----------|---------------|----------|
-| LLVM AOT | Phase 3; enum/witness ❌ | Phase 4 + exec_op **< 5%** | `SYX_LLVM_AOT_PHASE4` |
+| LLVM AOT | Ladder 3; enum/witness ❌ | Ladder 4 + exec_op **< 5%** | `SYX_LLVM_AOT_PHASE4` |
 | LLVM default backend | ADR-033 candidate | ADR-034 parity-gate **formally on** | `SYX_LLVM_STRICT_GREEN_WEEKS≥26` |
 | WASI GC | incremental sweep | **relocating MVP** | `SYX_WASI_GC_PHASE29=1` |
-| Net stream | backpressure/handle scaffold | handle + real backpressure prod | ADR-032 Phase 29 |
-| Registry CDN | Phase 9 failover | Phase 10 signing E2E | `registry_cdn_phase10_enabled()` |
+| Net stream | backpressure/handle scaffold | handle + real backpressure prod | ADR-032 Ladder 29 |
+| Registry CDN | Ladder 9 failover | Ladder 10 signing E2E | `registry_cdn_phase10_enabled()` |
 | GlobalActor | v8 single region | v9 cross-region multi-active | `syx_rt_global_actor_v9` |
 | Result | generic MVP | full mono | — |
 | borrow | SE-0461 subset | SE-0461 100% | — |
 | IDE route graph | LSP live | bidirectional sync | VS Code 2.2.0 |
 
-## Phase 27 → Phase 28 scaffold vs production
+## Ladder 27 → 28 scaffold vs production
 
-| Area | Phase 27 | Phase 28 target | Env gate |
+| Area | Ladder 27 | Ladder 28 target | Env gate |
 |------|----------|---------------|----------|
 | dist Actor | UDS gate + TLS in-memory queue | UDS prod + real TLS connections | `SYX_DIST_ACTOR_UDS=1` / `SYX_DIST_ACTOR_TLS=1` |
-| WASI GC | Phase 27 evaluation gate | guest **default on** prod | `SYX_WASI_GC_PHASE28=1` |
-| Registry CDN | Phase 8 static URL list | Phase 9 failover + health probe | `registry_cdn_phase9_enabled()` |
-| LLVM AOT | AOT Phase 2 + mixed exec_op | AOT Phase 3 + ADR-033 default backend | `SYX_LLVM_AOT_PHASE3` |
+| WASI GC | Ladder 27 evaluation gate | guest **default on** prod | `SYX_WASI_GC_PHASE28=1` |
+| Registry CDN | Ladder 8 static URL list | Ladder 9 failover + health probe | `registry_cdn_phase9_enabled()` |
+| LLVM AOT | AOT Ladder 2 + mixed exec_op | AOT Ladder 3 + ADR-033 default backend | `SYX_LLVM_AOT_PHASE3` |
 | Net/WSS | stream smoke + WSS mock | backpressure + TLS + WSS prod | `SYX_NET_STREAM_TLS=1` |
 | Result | ADR-031 docs + LSP | parser + mono real generics | — |
 | IDE route graph | mock webview | LSP live + navigate | `syx/actorRoutes` |
 
-## Phase 26 → Phase 27 scaffold vs production
+## Ladder 26 → 27 scaffold vs production
 
-| Area | Phase 26 | Phase 27 target | Env gate |
+| Area | Ladder 26 | Ladder 27 target | Env gate |
 |------|----------|---------------|----------|
 | dist Actor | in-process `DIST_PROCESS_ROUTES` scaffold | real UDS/pipe + TLS MVP | `dist_actor_uds_enabled()` / `dist_actor_tls_enabled()` |
-| WASI GC | Phase 26 guest default off | default on **evaluation** | `SYX_WASI_GC_PHASE27=1` |
-| Registry CDN | Phase 7 single region | Phase 8 multi-region failover | `SYX_REGISTRY_CDN_PHASE8=1` |
-| LLVM AOT | ADR-028 MVP | AOT Phase 2 + ADR-029 release default on | `SYX_LLVM_AOT_PHASE2` |
+| WASI GC | Ladder 26 guest default off | default on **evaluation** | `SYX_WASI_GC_PHASE27=1` |
+| Registry CDN | Ladder 7 single region | Ladder 8 multi-region failover | `SYX_REGISTRY_CDN_PHASE8=1` |
+| LLVM AOT | ADR-028 MVP | AOT Ladder 2 + ADR-029 release default on | `SYX_LLVM_AOT_PHASE2` |
 | Net | read/write smoke | stream MVP (ADR-030) | `SYX_NET_TCP_MVP=1` |
 | Result | wire API | generic syntax MVP or ADR-031 docs | — |
 | IDE route graph | no webview | VS Code panel spike | `editors/vscode-syx` |
@@ -758,6 +758,6 @@ Toolchain & backends
 
 ---
 
-**Document version:** 2.8 (Phase 34 Unified GC LTS + Inkwell Prod GA narrative)  
+**Document version:** 2.8 (Ladder 34 Unified GC LTS + Inkwell Prod GA narrative)  
 **Last updated:** 2026-06-22  
 **Verification:** `cargo test -p syx-driver` (P0/P1 integration + `p34_*` parity-gate)

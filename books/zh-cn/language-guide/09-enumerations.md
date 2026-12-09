@@ -135,7 +135,7 @@ enum Direction: Int {
 
 | 能力 | 状态 |
 |------|------|
-| `: Int` raw value | **部分实现**（Phase 50 基础） |
+| `: Int` raw value | **部分实现**（基础） |
 | `: String` raw value | **未实现** |
 | 隐式 raw value | **未实现**（必须显式赋值） |
 
@@ -193,7 +193,7 @@ print(Status.ok == Status.err)            // false
 
 ## Codable L2（关联值 enum）
 
-Phase 129 起，带关联值的 enum **全自动** 合成 `encode` / `decode`（指纹 `macro-codable-l2:associated-enum-auto`）：
+带关联值的 enum **全自动** 合成 `encode` / `decode`（指纹 `macro-codable-l2:associated-enum-auto`）：
 
 ```syx
 @Codable
@@ -300,7 +300,7 @@ func main() {
 | `indirect enum` 递归 | **未实现**（用 class 包装） |
 | `String` / 字符 raw value | **未实现**（仅 Int 部分） |
 | `CustomStringConvertible` 默认实现 | 需显式 `func description() -> String` |
-| `@Codable` 关联值枚举 | **部分 GA**（L2 全自动 Phase 129） |
+| `@Codable` 关联值枚举 | **部分 GA**（L2 全自动） |
 | `if case let` | `if case .variant(let x) = expr`（语法稍异） |
 
 ---

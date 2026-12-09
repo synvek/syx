@@ -1,6 +1,6 @@
 # 不透明类型和封装协议类型
 
-**实现状态：** `some P`（不透明返回类型）**已实现**（Phase 11 GA、`fixtures/format/opaque_some_mvp` / `fixtures/parity/protocol_witness.sy`）；`any P`（存在类型）**已实现**（witness 表动态分派）
+**实现状态：** `some P`（不透明返回类型）**已实现**（GA、`fixtures/format/opaque_some_mvp` / `fixtures/parity/protocol_witness.sy`）；`any P`（存在类型）**已实现**（witness 表动态分派）
 
 SYX 提供两种「隐藏具体类型」的方式：
 

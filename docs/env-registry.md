@@ -1,4 +1,4 @@
-# SYX environment variable registry (Phase 37)
+# SYX environment variable registry (Ladder 37)
 
 Audit of `SYX_*` variables after GB config LTS. Status: **cli** (replaced by flag), **ci** (internal), **removed**, **deprecated** (fallback one season).
 
@@ -28,11 +28,11 @@ Audit of `SYX_*` variables after GB config LTS. Status: **cli** (replaced by fla
 | `SYX_ALLOW_PLUGIN` | deprecated | `syx --allow-plugin` (W1036 / ADR-1380) |
 | `SYX_IR_CAPABILITY_GATE` | deprecated | `syx --ir-capability-gate` (M3-E03 / ADR-313) |
 | `SYX_BACKEND` | deprecated | `syx --backend cranelift\|llvm` |
-| `SYX_CRANELIFT_P19` | removed | P20 CI default (Phase 37 GD) |
+| `SYX_CRANELIFT_P19` | removed | P20 CI default (Ladder 37 GD) |
 | `SYX_CRANELIFT_P6`–`P18` | removed | minimal + P20 gate only |
 | `SYX_LLVM_AOT_PHASE2`–`PHASE10` | removed | `llvm_aot_phase12_enabled()` internal |
 | `SYX_LLVM_AOT_PHASE11` | ci | LLVM phase cascade |
-| `SYX_LLVM_AOT_PHASE12` | ci | Phase 37 AOT gate |
+| `SYX_LLVM_AOT_PHASE12` | ci | Ladder 37 AOT gate |
 | `SYX_MIR_OPT_V17`–`V24` | removed | v25 barrier only |
 | `SYX_EMBED_V12`–`V21` | removed | unified `EmbedConfig` |
 | `SYX_LLVM_STRICT_GREEN_WEEKS` | ci | inkwell/LLVM GA scaffolds |

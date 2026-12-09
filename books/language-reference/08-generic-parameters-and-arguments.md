@@ -73,7 +73,7 @@ func map<T, U>(items: Array<T>, f: (T) -> U) -> Array<U>
 ```
 
 > `WherePred { type_name, constraint }`.
-> **Multiple constraints:** since Phase 42, `where T: P1, T: P2` is legal; violations → **S010**.
+> **Multiple constraints:** since Ladder 42, `where T: P1, T: P2` is legal; violations → **S010**.
 
 **Diagnostics:** S004 (where unsatisfied) / dedicated generic errors
 
@@ -169,7 +169,7 @@ protocol Container {
 }
 ```
 
-> **Status:** associated type defaults are **Partially implemented** (Phase 50+); an implementing type may omit `typealias Item = Int`.
+> **Status:** associated type defaults are **Partially implemented** (Ladder 50+); an implementing type may omit `typealias Item = Int`.
 
 ## Generic Specialization
 
@@ -177,7 +177,7 @@ protocol Container {
 |------|------|
 | Monomorphization | **Implemented** |
 | Runtime specialization | **Not implemented** |
-| `reflect_specialization` | **Partially implemented** (Phase 77) |
+| `reflect_specialization` | **Partially implemented** (Ladder 77) |
 
 ## Type-Level Programming (HKT)
 

@@ -64,7 +64,7 @@ func <*> <T: Numeric>(a: Array<T>, b: Array<T>) -> Array<T> { … }
 let r = [1, 2, 3] <*> [4, 5, 6]            // [4, 10, 18]
 ~~~
 
-> **状态：** `operator func` **GA**（Phase 41+），三后端（VM / 统一 MIR / WASM）parity。
+> **状态：** `operator func` **GA**，三后端（VM / 统一 MIR / WASM）parity。
 
 ## 半开范围
 

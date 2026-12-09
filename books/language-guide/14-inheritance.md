@@ -1,6 +1,6 @@
 # Inheritance
 
-**Implementation status:** single inheritance + `override` + vtable polymorphism **GA** (Phase 51–55 + Phase 66); `super.method()` binds statically to the direct super vtable slot; `final class` forbids subclassing (Phase 60); runtime polymorphic vtable indirect calls **Implemented** (Phase 66)
+**Implementation status:** single inheritance + `override` + vtable polymorphism **GA**; `super.method()` binds statically to the direct super vtable slot; `final class` forbids subclassing; runtime polymorphic vtable indirect calls **Implemented**
 
 Inheritance is a core capability of classes. SYX's design — single inheritance plus a mandatory `override` keyword — matches Swift; dispatch at runtime goes through vtables.
 
@@ -67,9 +67,9 @@ func main() {
 | Call form | Dispatch |
 |----------|------|
 | `Dog().speak()` | Statically known type, may be devirtualized (the compiler can optimize it into a direct call) |
-| `let a: Animal = Dog(); a.speak()` | **Dynamic vtable** (Phase 66 GA) |
+| `let a: Animal = Dog(); a.speak()` | **Dynamic vtable** (**GA**) |
 
-> **Implementation:** Phase 66 introduced "**single inheritance, module-local vtable**"; each class holds `vtable: Array<fn_ptr>`; `override` replaces the corresponding slot; `super.method()` binds statically to the immediate super's vtable slot (it does **not** go through the receiver's dynamic type).
+> **Implementation:** "**single inheritance, module-local vtable**"; each class holds `vtable: Array<fn_ptr>`; `override` replaces the corresponding slot; `super.method()` binds statically to the immediate super's vtable slot (it does **not** go through the receiver's dynamic type).
 
 Tests: `inheritance_polymorphic.rs` · `inheritance.rs` · LSP `lsp_phase66_real.rs`
 
@@ -109,7 +109,7 @@ final class Token {
 
 ## Initializer Chains
 
-A subclass `init` must call `super.init` (**Phase 51 GA**):
+A subclass `init` must call `super.init` (**GA**):
 
 ```syx
 class Animal {
@@ -313,8 +313,8 @@ func main() {
 | Swift | SYX |
 |-------|-----|
 | Single inheritance + `override` | **Implemented** |
-| `final class` | **Implemented** (Phase 60) |
-| vtable polymorphism | **Implemented** (Phase 66) |
+| `final class` | **Implemented** |
+| vtable polymorphism | **Implemented** |
 | Multiple inheritance | **Not implemented** (use protocols) |
 | `final class` / `final func` | **Implemented** (the lexer has no `sealed`) |
 | Protocol composition (`protocol<A, B>`) | Partially implemented (use `&` / `where`) |

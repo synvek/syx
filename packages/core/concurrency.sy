@@ -97,7 +97,7 @@ public class Concurrency {
     return SyxHost.blocking_pool_size()
 }
     /// ADR-270 / M3-A05: advanced runtime tuning (deploy/ops) — not primary business concurrency API.
-    /// Phase 133: configure Task ThreadPool size (effective before / on first schedule).
+    /// Ladder 133: configure Task ThreadPool size (effective before / on first schedule).
     public static func setWorkerCount(_ n: Int) -> Int {
     return SyxHost.task_set_worker_count(n)
 }
@@ -150,7 +150,7 @@ public class Concurrency {
     public static func liveWorkerCount() -> Int {
     return SyxHost.task_live_worker_count()
 }
-    /// Phase 133: max live actor executors (0 = unlimited). Overflow → C007.
+    /// Ladder 133: max live actor executors (0 = unlimited). Overflow → C007.
     public static func setMaxActors(_ n: Int) -> Int {
     return SyxHost.actor_set_max_actors(n)
 }
@@ -158,7 +158,7 @@ public class Concurrency {
     public static func maxActors() -> Int {
     return SyxHost.actor_max_actors()
 }
-    /// Phase 133: default actor mailbox capacity (`>0` bounded; `0` unbounded).
+    /// Ladder 133: default actor mailbox capacity (`>0` bounded; `0` unbounded).
     public static func setMailboxCapacity(_ n: Int) -> Int {
     return SyxHost.actor_set_mailbox_capacity(n)
 }
@@ -166,7 +166,7 @@ public class Concurrency {
     public static func mailboxCapacity() -> Int {
     return SyxHost.actor_mailbox_capacity()
 }
-    /// Phase 138: opt-in shared actor pool (default off — one thread per actor).
+    /// Ladder 138: opt-in shared actor pool (default off — one thread per actor).
     /// Fingerprint: `runtime-concurrency-v6:actor-shared-pool-mvp`
     public static func setActorSharedPoolEnabled(_ enabled: Bool) -> Bool {
     return SyxHost.actor_set_shared_pool_enabled(enabled)

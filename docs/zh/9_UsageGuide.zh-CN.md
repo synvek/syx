@@ -283,8 +283,8 @@ version = "^1.0"
 | `main` | 入口 SYX 源文件（`.sy`） | `"main.sy"` |
 | `build` | 构建配置文件路径（`.syb`） | 省略时默认 `build.syb`（若存在） |
 | `dependencies` | 模块依赖映射 | 空 |
-| `[plugins].paths` | Host 插件 manifest 路径（Phase 49+） | 空 |
-| `[macros].exports` | 包导出宏名（Phase 51+） | 空 |
+| `[plugins].paths` | Host 插件 manifest 路径（Ladder 49+） | 空 |
+| `[macros].exports` | 包导出宏名（Ladder 51+） | 空 |
 | `[registry].default` | 默认包 registry URL | `SYX_REGISTRY` 或生产默认 `https://packages.sy.dev` |
 | `[permissions].sandbox` | HostFn 权限沙箱（C-5h；省略时默认**开**） | `true` |
 | `[permissions].allow_*` | 域授予：`allow_net` / `allow_fs` / `allow_env` / `allow_process` / `allow_plugin` | `false` |
@@ -939,11 +939,11 @@ func fetchData() -> String {
 |------|------|
 | 内置 `#assert` / `#for` / `#if` | 编译期展开 |
 | 用户 `#macro` | freestanding；**语句位** token subst MVP（`macro-token-v4:stmt-token-subst-mvp`）+ **声明位**参数替换 MVP（`macro-token-v2:decl-param-subst-mvp`）+ **声明位卫生 MVP**（`macro-token-v3:decl-hygiene-mvp`）+ 表达式位 token/ident/literal MVP（`macro-token-v1:expr-token-mvp`）；卫生 v2（`SYX_MACRO_HYGIENE=0` 可关）；**非**完整 token 语法宏 → **134+** |
-| `#stringify(expr)` | 表达式位字符串化（Phase 50） |
-| `@attached` | member/peer；`body:` 真 AST（Phase 50） |
+| `#stringify(expr)` | 表达式位字符串化（Ladder 50） |
+| `@attached` | member/peer；`body:` 真 AST（Ladder 50） |
 | `@Equatable` / `@Hashable` / `@Codable` | `data class` L1 合成；L2 associated-enum 部分 GA |
-| `#externalMacro` | 外部宏 JSON 协议（Phase 51+） |
-| `@propertyWrapper` | Phase 40 GA；`--no-property-wrapper` 关闭 |
+| `#externalMacro` | 外部宏 JSON 协议（Ladder 51+） |
+| `@propertyWrapper` | Ladder 40 GA；`--no-property-wrapper` 关闭 |
 | `#compileTime` | 常量求值子集 |
 | `reflect(T.self)` | `syx-meta` Rust 侧反射 |
 | Service DI v14 | `import DI` → `Di.resolve` / `Di.withRequest` / `Di.setProfile` / …；短糖 `resolve(...)`；`@Qualifier`/`@Primary`/`@Profile`；**协议 witness + 基类型多态 inject**；**`@Around` proceed + `@Before`/`@After` pointcut 字符串绑定 MVP**（`macro-service-v13:before-after-pointcut-bind-mvp`）；**`@Pointcut("Type.method")` 方法名 MVP** + **`execution(* T.m(..))` 名/`*` 模式 MVP** + **`@Pointcut("within(Type)")` 类型名模式 MVP**（`macro-service-v14:pointcut-within-name-mvp`）；**`@Configuration`/`@Bean` MVP**（**仅** `@Service`/`@Component` 实例方法 advice，**非**完整 AspectJ / Spring → **134+**）；`__syx_service_*` 仅内部 |
@@ -971,7 +971,7 @@ func main() {
 
 示例：`examples/service_di/` · `examples/stmt_token_macro/`。内部 host 仍为 `__syx_service_*`（勿在应用代码中直接调用）。Token 宏 / AspectJ AOP / 完整 Spring → **134+**。
 
-### Os 运行时查询（Phase 133–136 · partial GA）
+### Os 运行时查询（Ladder 133–136 · partial GA）
 
 `import System` 提供与 `Process`（args/env/exec）**分离**的运行时查询 MVP：`Os.cpuCount()`、`Os.memoryTotal()` / `Os.memoryAvailable()` / `Os.uptimeMs()` / `Os.loadAverage()`（throws OsError）、`Os.userName()`、`Os.homeDir()`、`Os.hostname()`、`Os.diskTotal(path)`、`Os.diskAvailable(path)`。已 throws 的 API 无 `-1`/空串成功哨兵。**非**完整 sysinfo / network / cgroup → **138+**。
 
@@ -1013,9 +1013,9 @@ syx run app.sy
 
 ## 工具链
 
-### Embed API（Phase 14–15）
+### Embed API（Ladder 14–15）
 
-Phase 14+ Embed API（`syx_embed_v2_*`）：可选 HTTP 拒绝；**C-5c-1** 超时；**C-5c-2** `SYX_EMBED_SECCOMP=1` Linux net-deny；**C-5g** `SYX_EMBED_SECCOMP_ALLOWLIST=1` Linux default-deny allowlist（与 SECCOMP 互斥）；**C-5d/C-5e** `SYX_EMBED_RSS_MB`；**C-5f** `SYX_EMBED_MACOS_SANDBOX=1`；MEMORY 软闸。宏：timeout / SECCOMP / SECCOMP_ALLOWLIST / RSS / MACOS_SANDBOX。**C-5h：** permission sandbox **默认开**（HostFn 域 S024）；退出 `--no-permission-sandbox` / `SYX_PERMISSION_SANDBOX=0`；grant `--allow-*`。**不是** 全量 OS / App Sandbox / 全量 syscall GA / C-5 `[x]`。威胁模型见 [macro-embed-threat-model](../adr/macro-embed-threat-model.md)。
+Ladder 14+ Embed API（`syx_embed_v2_*`）：可选 HTTP 拒绝；**C-5c-1** 超时；**C-5c-2** `SYX_EMBED_SECCOMP=1` Linux net-deny；**C-5g** `SYX_EMBED_SECCOMP_ALLOWLIST=1` Linux default-deny allowlist（与 SECCOMP 互斥）；**C-5d/C-5e** `SYX_EMBED_RSS_MB`；**C-5f** `SYX_EMBED_MACOS_SANDBOX=1`；MEMORY 软闸。宏：timeout / SECCOMP / SECCOMP_ALLOWLIST / RSS / MACOS_SANDBOX。**C-5h：** permission sandbox **默认开**（HostFn 域 S024）；退出 `--no-permission-sandbox` / `SYX_PERMISSION_SANDBOX=0`；grant `--allow-*`。**不是** 全量 OS / App Sandbox / 全量 syscall GA / C-5 `[x]`。威胁模型见 [macro-embed-threat-model](../adr/macro-embed-threat-model.md)。
 
 ### 格式化 — `syx format`
 
@@ -1139,7 +1139,7 @@ syx run .                    # 项目目录（读取 syx.toml）
 
 ### MIR 优化路径（默认，仍走 VM）
 
-Phase 11 起用户模块**默认**走 MIR；`SYX_USE_MIR=0` 可回退 AST 直编（Phase 12 移除）：
+Ladder 11 起用户模块**默认**走 MIR；`SYX_USE_MIR=0` 可回退 AST 直编（Ladder 12 移除）：
 
 ```bash
 syx run program.sy          # 默认 MIR
@@ -1207,7 +1207,7 @@ syx build --native --object .
 - **`--release`**：`syx build --native --release` 启用 clang `-O2 -DNDEBUG`、release `syx-rt` 链接与 strip 标志；默认 debug 使用 `-O0 -g`。产物分别写入 `target/release/` 与 `target/debug/`。
 - 显式 debug：`syx build --native --debug`（与 `--release` 互斥）
 - 报告：`syx doctor --native-profile-report` 打印 profile、clang 参数与 rt 档案路径
-- **LTO opt-in（Phase 94）**：`SYX_NATIVE_LTO=1 syx build --native --release` 启用 thin-LTO（`-flto=thin` + link `-flto`）
+- **LTO opt-in（Ladder 94）**：`SYX_NATIVE_LTO=1 syx build --native --release` 启用 thin-LTO（`-flto=thin` + link `-flto`）
 
 #### 完整示例
 

@@ -1,6 +1,6 @@
 # 声明
 
-**实现状态：** 顶层与成员声明 **已实现**；继承 GA（Phase 51–55 + Phase 66 vtable）；`final class` Phase 60；`subscript` 部分实现；`convenience init` / `required init` **未实现**
+**实现状态：** 顶层与成员声明 **已实现**；继承 GA（Ladder 51–55 + Ladder 66 vtable）；`final class` Ladder 60；`subscript` 部分实现；`convenience init` / `required init` **未实现**
 
 模块由顶层 `Decl` 列表组成，入口为 `func main()`。
 
@@ -217,7 +217,7 @@ data class User(name: String, age: Int) {
 }
 ```
 
-> **Phase 50–52 证明宏**（stored 属性 `data class`）。L1：自动 `==` / `hash` / `encode` / `decode`。L2：关联值 enum 全自动（Phase 129）。
+> **Ladder 50–52 证明宏**（stored 属性 `data class`）。L1：自动 `==` / `hash` / `encode` / `decode`。L2：关联值 enum 全自动（Ladder 129）。
 > 无 Swift 式自动 `copy`（**未实现**）。
 
 ## enum
@@ -291,7 +291,7 @@ protocol Iterator {
 }
 ```
 
-> 协议成员可包含 `func` / `var` / `init` / `associatedtype`；**可** 包含默认实现（Phase 50+）。
+> 协议成员可包含 `func` / `var` / `init` / `associatedtype`；**可** 包含默认实现（Ladder 50+）。
 
 ## extension
 
@@ -314,8 +314,8 @@ extension MyType: Describable {
 }
 ```
 
-> **where 约束：** Phase 40 单约束；Phase 42 多约束。
-> **跨模块：** Phase 60+ 允许（与 Swift 不同）。
+> **where 约束：** Ladder 40 单约束；Ladder 42 多约束。
+> **跨模块：** Ladder 60+ 允许（与 Swift 不同）。
 
 ## global actor
 
@@ -342,7 +342,7 @@ typealias Handler = (Int) -> String
 typealias StringMap = [String: String]
 ```
 
-> **不创建新类型**；仅同义词。**Phase 40 GA**。
+> **不创建新类型**；仅同义词。**Ladder 40 GA**。
 
 ## 属性（成员字段）
 
@@ -358,7 +358,7 @@ static let maxValue: Int = 100
 static var debug: Bool = false
 ```
 
-计算属性（**Phase 134–138 partial GA**）：
+计算属性（**Ladder 134–138 partial GA**）：
 
 ```syx
 var doubled: Int {
@@ -376,7 +376,7 @@ subscript(row: Int, col: Int) -> Int {
 }
 ```
 
-> **状态：** 自定义 `subscript` **部分实现**（Phase 40/41）。
+> **状态：** 自定义 `subscript` **部分实现**（Ladder 40/41）。
 
 ## 访问控制
 

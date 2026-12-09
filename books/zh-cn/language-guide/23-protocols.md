@@ -2,7 +2,7 @@
 
 **实现状态：** 协议声明 / 一致性 / witness 表 / 默认实现 / 关联类型 **已实现**；`Self` 约束 / protocol extension where **部分实现**；协议存在类型 `any P` GA；`class-only protocol` **未实现**（用 `class` 约束）
 
-协议定义能力契约（method / property / associated type 列表），类型通过 conformance 满足协议。SYX witness 表分派机制与 Swift 类似；用户 Sequence/Iterator 自定义 for-in（Phase 71）。
+协议定义能力契约（method / property / associated type 列表），类型通过 conformance 满足协议。SYX witness 表分派机制与 Swift 类似；用户 Sequence/Iterator 自定义 for-in。
 
 ## 协议声明
 
@@ -115,7 +115,7 @@ protocol Iterator {
 - 必须有 `func next()`（缺 → **S006**）
 - 返回 `nil` 表示结束
 
-> **返回类型（稳定子集）：** 可钉子集为 `Int?`（`nil` 终止）；泛型 `Element?` 全类型面仍开。自定义 class `: Iterator` 可被 for-in 遍历（Phase 71+）。
+> **返回类型（稳定子集）：** 可钉子集为 `Int?`（`nil` 终止）；泛型 `Element?` 全类型面仍开。自定义 class `: Iterator` 可被 for-in 遍历。
 
 ```syx,output
 // prints: 6
@@ -136,7 +136,7 @@ func main() {
 }
 ```
 
-> **Phase 71 三端 strict：** 自定义 Iterator for-in 在 VM / unified MIR / WASM 三后端行为一致。钉测：`m2_s1_01_collection_sequence_iterator`。**R-38：** 本 fence 为 opt-in `sy,output` stdout 钉（SEM-ITER）。
+> **三端 strict：** 自定义 Iterator for-in 在 VM / unified MIR / WASM 三后端行为一致。钉测：`m2_s1_01_collection_sequence_iterator`。**R-38：** 本 fence 为 opt-in `sy,output` stdout 钉（SEM-ITER）。
 
 ## Sequence 协议
 

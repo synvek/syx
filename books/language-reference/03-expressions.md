@@ -137,7 +137,7 @@ obj["field"]                                // Dynamic Object
 **Implementation status:**
 - `arr[i]` / `dict["key"]` / `s[i]` **Implemented**
 - `s[0..<3]` slicing **Not implemented** (use `substring`)
-- Custom `subscript` **Partially implemented** (Phase 40/41)
+- Custom `subscript` **Partially implemented** (Ladder 40/41)
 
 ## Optional Chaining and Force Unwrap
 

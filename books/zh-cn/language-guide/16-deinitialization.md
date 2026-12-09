@@ -1,6 +1,6 @@
 # 析构过程
 
-**实现状态：** `class` / `actor` 显式 `deinit` **部分实现**（Phase 102/103 weak ARC deinit MVP）；`struct` deinit **不支持**；`isolated deinit` **未实现**
+**实现状态：** `class` / `actor` 显式 `deinit` **部分实现**（weak ARC deinit MVP）；`struct` deinit **不支持**；`isolated deinit` **未实现**
 
 析构器在实例释放前执行清理逻辑。SYX class 采用 **ARC 引用计数** 触发归零 → `deinit`；struct / enum **没有** `deinit`（值类型在栈上自动回收）。
 
@@ -30,7 +30,7 @@ func main() {
 
 | 限制 | 状态 | 说明 |
 |------|------|------|
-| class 显式 `deinit` | **已实现**（Phase 102/103 MVP） | ARC 归零触发 |
+| class 显式 `deinit` | **已实现**（MVP） | ARC 归零触发 |
 | actor `deinit` | **已实现** | actor 释放时 |
 | struct `deinit` | **未实现** | struct 无堆分配 |
 | enum `deinit` | **未实现** | 值类型 |
@@ -40,7 +40,7 @@ func main() {
 
 ## ARC 归零触发
 
-class 实例在 strong refcount 归零时触发 `deinit`（**Phase 73 起**）：
+class 实例在 strong refcount 归零时触发 `deinit`：
 
 ```syx
 class Counter {

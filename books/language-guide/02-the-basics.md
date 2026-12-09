@@ -1,6 +1,6 @@
 # The Basics
 
-**Implementation status:** **Implemented** (including `Int128` / `UInt128` Phase 38, platform `Int`/`UInt`, type nesting MVP, `typealias` GA Phase 40)
+**Implementation status:** **Implemented** (including `Int128` / `UInt128` **GA**, platform `Int`/`UInt`, type nesting MVP, `typealias` **GA**)
 
 This chapter covers constants, variables, type annotations, comments, numeric literals and type inference. Mastering these is a prerequisite for writing any SYX program.
 
@@ -81,10 +81,10 @@ SYX offers both **platform word size** and **fixed width** integers, plus 128-bi
 | `Int16` | 16-bit signed | -32,768 … 32,767 |
 | `Int32` | 32-bit signed | -2³¹ … 2³¹-1 |
 | `Int64` | 64-bit signed | -2⁶³ … 2⁶³-1 |
-| **`Int128`** | 128-bit signed | Phase 38; literal suffix `i128` |
+| **`Int128`** | 128-bit signed | **GA**; literal suffix `i128` |
 | **`Int`** | Platform word size | 64-bit host → `Int64`; 32-bit host → `Int32` |
 | `UInt8` / `UInt16` / `UInt32` / `UInt64` | Fixed-width unsigned | |
-| **`UInt128`** | 128-bit unsigned | Phase 38; literal suffix `u128` |
+| **`UInt128`** | 128-bit unsigned | **GA**; literal suffix `u128` |
 | **`UInt`** | Platform word size, unsigned | 64-bit host → `UInt64` |
 | `Float32` / `Float` | 32-bit floating point (IEEE 754) | |
 | `Float64` / `Double` | 64-bit floating point | Unsuffixed floats default to `Double` |
@@ -127,7 +127,7 @@ let present: String? = "hi"
 
 ## Type Aliases (`typealias`)
 
-Give a short name to a long type (**Phase 40 GA**):
+Give a short name to a long type (**GA**):
 
 ```syx
 typealias Handle = UInt64
@@ -230,17 +230,17 @@ Community conventions in SYX (not enforced; `syx lint` reports L001–L012 warni
 | Point | SYX |
 |----|-----|
 | `Int` width | Platform word size (64-bit host → `Int64`); Swift fixes it at 64 bits on Apple platforms |
-| `Int128` / `UInt128` | Phase 38 GA (Swift still has no native 128-bit integers) |
-| `typealias` | **Implemented** (Phase 40 GA) |
-| Multiline strings `"""` | **MVP GA** (Phase 139); may contain raw newlines and `\(expr)` interpolation — not the full Swift raw/`#"""` delimiter set |
-| Tuple syntax | **MVP GA** (Phase 139): `(T, U)` types and literals, named elements `(x: 1, y: 2)`, `let (x, y) = t` destructuring, `.0`/`.x` members — not arbitrary arity protocols / the full Swift tuple feature set. Assigning a tuple element through a `let` binding (`t.0 = …`) → **S060**; use `var`. |
+| `Int128` / `UInt128` | **GA** (Swift still has no native 128-bit integers) |
+| `typealias` | **Implemented** (**GA**) |
+| Multiline strings `"""` | **MVP GA**; may contain raw newlines and `\(expr)` interpolation — not the full Swift raw/`#"""` delimiter set |
+| Tuple syntax | **MVP GA**: `(T, U)` types and literals, named elements `(x: 1, y: 2)`, `let (x, y) = t` destructuring, `.0`/`.x` members — not arbitrary arity protocols / the full Swift tuple feature set. Assigning a tuple element through a `let` binding (`t.0 = …`) → **S060**; use `var`. |
 | Underscores in numeric literals | ✅ Supported (same as Swift) |
 | `0x` / `0o` / `0b` prefixes | ✅ Supported |
 
 ## Implementation Status and Limits
 
-- Explicit `typealias`: **GA** (Phase 40; `fixtures/parity/generics.sy`)
-- `Int128` / `UInt128`: **GA** (Phase 38)
+- Explicit `typealias`: **GA** (`fixtures/parity/generics.sy`)
+- `Int128` / `UInt128`: **GA**
 - Type nesting: **Partially implemented**; flattening into names is recommended
 - Multiline string literals `"""` : **MVP GA** (`fixtures/lang/string_multiline.sy`)
 - Tuple types / literals / named elements: **MVP GA** (`fixtures/lang/tuple.sy`)

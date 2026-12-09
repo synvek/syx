@@ -229,7 +229,7 @@ A closure may be passed across functions as a parameter; captured objects are no
 ## Performance
 
 - A closure is a heap-allocated `Closure` object (similar to Swift)
-- Simple closures may be inlined (single-call scenarios such as `makeAdder`, inlining since Phase 30+)
+- Simple closures may be inlined (single-call scenarios such as `makeAdder`)
 - Closure allocation inside loops is a known hot spot; you can replace a `for-in` closure with `arr.forEach`
 
 ## Complete Example

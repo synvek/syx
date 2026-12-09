@@ -1,4 +1,4 @@
-//! Phase 91: real winit-style pixel GUI, Codable L8 migration, ORM reflect WHERE, SQL txn, XPath full.
+//! Ladder 91: real winit-style pixel GUI, Codable L8 migration, ORM reflect WHERE, SQL txn, XPath full.
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
@@ -34,7 +34,7 @@ fn value_as_map(value: &Value) -> Option<HashMap<String, Value>> {
     }
 }
 
-/// Reset Phase 91 SQL/GUI/Codable state between tests.
+/// Reset Ladder 91 SQL/GUI/Codable state between tests.
 pub(crate) fn reset_layer91_state() {
     reset_layer90_state();
     reset_winit_gui_state();
@@ -42,7 +42,7 @@ pub(crate) fn reset_layer91_state() {
     syx_sql_impl::reset_sql_txn_active();
 }
 
-// --- winit + softbuffer-style pixel GUI (Phase 91) ---
+// --- winit + softbuffer-style pixel GUI (Ladder 91) ---
 
 #[derive(Debug, Clone)]
 struct WinitWindow {
@@ -81,7 +81,7 @@ fn color_to_pixel(color: &str) -> u32 {
     }
 }
 
-/// Phase 91: winit headless window create with pixel buffer.
+/// Ladder 91: winit headless window create with pixel buffer.
 pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     let title = pop_str(stack);
     let id = window_id(&title);
@@ -106,7 +106,7 @@ pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 91: winit event pump once (keyboard/mouse stub for headless CI).
+/// Ladder 91: winit event pump once (keyboard/mouse stub for headless CI).
 pub fn host_gui_winit_event_pump(stack: &mut Vec<Value>) -> SyxResult<()> {
     let win_id = pop_str(stack);
     if let Ok(mut g) = WINIT_WINDOWS.lock() {
@@ -126,7 +126,7 @@ pub fn host_gui_winit_event_pump(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 91: softbuffer pixel fill + readback-ready canvas draw.
+/// Ladder 91: softbuffer pixel fill + readback-ready canvas draw.
 pub fn host_gui_winit_canvas_draw(stack: &mut Vec<Value>) -> SyxResult<()> {
     let color = pop_str(stack);
     let win_id = pop_str(stack);
@@ -143,7 +143,7 @@ pub fn host_gui_winit_canvas_draw(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 91: read back center pixel ARGB as i32.
+/// Ladder 91: read back center pixel ARGB as i32.
 pub fn host_gui_pixel_read(stack: &mut Vec<Value>) -> SyxResult<()> {
     let win_id = pop_str(stack);
     let px = if let Ok(g) = WINIT_WINDOWS.lock() {
@@ -157,7 +157,7 @@ pub fn host_gui_pixel_read(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 91: vertical/horizontal layout container.
+/// Ladder 91: vertical/horizontal layout container.
 pub fn host_gui_layout_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     let axis = pop_str(stack);
     let win_id = pop_str(stack);
@@ -178,7 +178,7 @@ pub fn host_gui_layout_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 91: text field widget stub.
+/// Ladder 91: text field widget stub.
 pub fn host_gui_text_field_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     let placeholder = pop_str(stack);
     let win_id = pop_str(stack);
@@ -194,7 +194,7 @@ pub fn host_gui_text_field_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 91: run loop tick (pump + idle).
+/// Ladder 91: run loop tick (pump + idle).
 pub fn host_gui_run_loop_once(stack: &mut Vec<Value>) -> SyxResult<()> {
     let win_id = pop_str(stack);
     let mut inner = vec![Value::Str(win_id)];
@@ -315,7 +315,7 @@ fn xpath_collect_full(expr: &str, el: &HashMap<String, Value>) -> Vec<Value> {
     }
 }
 
-/// Phase 91: XPath full subset (//, @attr, text(), ancestor, descendant, predicate).
+/// Ladder 91: XPath full subset (//, @attr, text(), ancestor, descendant, predicate).
 /// Call shape: `__syx_xml_xpath(expr, root)` — last arg is on top of the VM stack.
 pub fn host_xml_xpath(stack: &mut Vec<Value>) -> SyxResult<()> {
     let root = stack.pop().unwrap_or(Value::Nil);

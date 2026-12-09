@@ -131,7 +131,7 @@ public class SIMD4 {
         return SyxHost.simd_reduce_add(v)
     }
 }
-/// Phase 118 guest-v11: SIMD8 i16×8 pilot (wasm simd128 equivalent of “i32×8”).
+/// Ladder 118 guest-v11: SIMD8 i16×8 pilot (wasm simd128 equivalent of “i32×8”).
 public class SIMD8 {
     /// Build a SIMD vector from an array (host `SyxHost.simd_from_array`).
     public static func fromArray(_ items: Array<Int>) -> Object {
@@ -158,7 +158,7 @@ public class SIMD8 {
         return SyxHost.simd_reduce_add(v)
     }
 }
-/// Phase 133 guest-v16: SIMD16 i8×16 ne MVP (+ inherited guest-v15 neg …).
+/// Ladder 133 guest-v16: SIMD16 i8×16 ne MVP (+ inherited guest-v15 neg …).
 public class SIMD16 {
     /// Build a SIMD vector from an array (host `SyxHost.simd_from_array`).
     public static func fromArray(_ items: Array<Int>) -> Object {
@@ -208,19 +208,19 @@ public class SIMD16 {
     public static func max(a: Object, b: Object) -> Object {
         return SyxHost.simd_i8_max(a, b)
     }
-    /// Phase 130: unsigned lane min (`i8x16.min_u`).
+    /// Ladder 130: unsigned lane min (`i8x16.min_u`).
     public static func umin(a: Object, b: Object) -> Object {
         return SyxHost.simd_i8_umin(a, b)
     }
-    /// Phase 130: unsigned lane max (`i8x16.max_u`).
+    /// Ladder 130: unsigned lane max (`i8x16.max_u`).
     public static func umax(a: Object, b: Object) -> Object {
         return SyxHost.simd_i8_umax(a, b)
     }
-    /// Phase 131: signed lane abs (`i8x16.abs`).
+    /// Ladder 131: signed lane abs (`i8x16.abs`).
     public static func abs(v: Object) -> Object {
         return SyxHost.simd_i8_abs(v)
     }
-    /// Phase 132: signed lane neg (`i8x16.neg`).
+    /// Ladder 132: signed lane neg (`i8x16.neg`).
     public static func neg(v: Object) -> Object {
         return SyxHost.simd_i8_neg(v)
     }
@@ -236,35 +236,35 @@ public class SIMD16 {
     public static func eq(a: Object, b: Object) -> Object {
         return SyxHost.simd_i8_eq(a, b)
     }
-    /// Phase 133: lane-wise not-equal (`i8x16.ne`).
+    /// Ladder 133: lane-wise not-equal (`i8x16.ne`).
     public static func ne(a: Object, b: Object) -> Object {
         return SyxHost.simd_i8_ne(a, b)
     }
-    /// Phase 134: lane-wise less-or-equal (`i8x16.le_s`).
+    /// Ladder 134: lane-wise less-or-equal (`i8x16.le_s`).
     public static func le(a: Object, b: Object) -> Object {
         return SyxHost.simd_i8_le(a, b)
     }
-    /// Phase 135: lane-wise greater-or-equal (`i8x16.ge_s`).
+    /// Ladder 135: lane-wise greater-or-equal (`i8x16.ge_s`).
     public static func ge(a: Object, b: Object) -> Object {
         return SyxHost.simd_i8_ge(a, b)
     }
-    /// Phase 136: unsigned rounding average (`i8x16.avgr_u`: (a+b+1)/2 per lane).
+    /// Ladder 136: unsigned rounding average (`i8x16.avgr_u`: (a+b+1)/2 per lane).
     public static func avgrU(a: Object, b: Object) -> Object {
         return SyxHost.simd_i8_avgr_u(a, b)
     }
-    /// Phase 137: lane-wise population count (`i8x16.popcnt`).
+    /// Ladder 137: lane-wise population count (`i8x16.popcnt`).
     public static func popcnt(v: Object) -> Object {
         return SyxHost.simd_i8_popcnt(v)
     }
-    /// Phase 138: MSB bitmask (`i8x16.bitmask`).
+    /// Ladder 138: MSB bitmask (`i8x16.bitmask`).
     public static func bitmask(v: Object) -> Int {
         return SyxHost.simd_i8_bitmask(v)
     }
-    /// Phase 139: all lanes non-zero (`i8x16.all_true`).
+    /// Ladder 139: all lanes non-zero (`i8x16.all_true`).
     public static func allTrue(_ v: Object) -> Bool {
         return SyxHost.simd_i8_all_true(v)
     }
-    /// Phase 139: any lane non-zero (`v128.any_true` / i8x16 mask).
+    /// Ladder 139: any lane non-zero (`v128.any_true` / i8x16 mask).
     public static func anyTrue(_ v: Object) -> Bool {
         return SyxHost.simd_i8_any_true(v)
     }
@@ -284,7 +284,7 @@ public class SIMD16 {
     public static func subSat(a: Object, b: Object) -> Object {
         return SyxHost.simd_i8_sub_sat(a, b)
     }
-    /// Phase 128: i8x16 shuffle MVP — mode 0 reverse, mode 1 swap pairs.
+    /// Ladder 128: i8x16 shuffle MVP — mode 0 reverse, mode 1 swap pairs.
     public static func shuffle(v: Object, mode: Int) -> Object {
         return SyxHost.simd_i8_shuffle(v, mode)
     }

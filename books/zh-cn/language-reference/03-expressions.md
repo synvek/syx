@@ -137,7 +137,7 @@ obj["field"]                                // Object 动态
 **实现状态：**
 - `arr[i]` / `dict["key"]` / `s[i]` **已实现**
 - `s[0..<3]` 切片 **未实现**（用 `substring`）
-- 自定义 `subscript` **部分实现**（Phase 40/41）
+- 自定义 `subscript` **部分实现**（Ladder 40/41）
 
 ## 可选链与强制解包
 

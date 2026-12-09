@@ -1,12 +1,12 @@
 # Structures and Classes
 
-**Implementation status:** `struct` / `class` / `data class` / `actor` / `enum` **Implemented** (including `final class` Phase 60, `data class` Phase 50–52 proof macros); inheritance and polymorphism **GA** (Phase 51–55 + Phase 66 vtable)
+**Implementation status:** `struct` / `class` / `data class` / `actor` / `enum` **Implemented** (including `final class`, `data class` L1 proof macros); inheritance and polymorphism **GA** (single inheritance + vtable dispatch)
 
 SYX provides five kinds of type declaration: `struct` (value), `class` (reference), `data class` (immutable record), `actor` (concurrency isolation), and `enum` (ADT, see [Chapter 9](09-enumerations.md)). This chapter explains "**which one to use when**" and their **memory semantics**.
 
 ## struct
 
-A value-type field aggregate. Since Phase 70+, value semantics have been gradually becoming GA (earlier it was an MVP):
+A value-type field aggregate. Value semantics have been gradually becoming **GA** (earlier MVP):
 
 ```syx
 struct Point {
@@ -25,7 +25,7 @@ func main() {
 |------|------|
 | Fields `var` / `let` | **Implemented** |
 | Construction (in field order) | **Implemented**: `Point(1, 2)` |
-| `mutating func` | **Partially implemented** (basically usable since Phase 60) |
+| `mutating func` | **Partially implemented** (basically usable) |
 | Full value-type copy | **Partially implemented** (deep-copy boundaries still evolving) |
 | `Codable` synthesis | Through the `@Codable` macro (`data class` preferred) |
 
@@ -67,7 +67,7 @@ func main() {
 
 ## class
 
-A reference-type object. A SYX class uses **ARC** reference counting plus the class `ObjectRef` (**since Phase 73**):
+A reference-type object. A SYX class uses **ARC** reference counting plus the class `ObjectRef` (**Implemented**):
 
 ```syx
 class Greeter {
@@ -96,8 +96,8 @@ func main() {
 |------|------|
 | Fields `var` / `let` | **Implemented** |
 | `init` | **Implemented** (see [Chapter 15](15-initialization.md)) |
-| `deinit` | **Partially implemented** (triggered when a class ARC count reaches zero, Phase 102/103) |
-| Inheritance | **GA** (Phase 51–55 + Phase 66 vtable) |
+| `deinit` | **Partially implemented** (triggered when a class ARC count reaches zero; MVP) |
+| Inheritance | **GA** (single inheritance + vtable dispatch) |
 | `override` | **GA** (polymorphic dispatch) |
 | Reference semantics | **Implemented** |
 
@@ -105,7 +105,7 @@ Source: `crates/syx-driver/tests/fixtures/parity/inheritance_dispatch.sy`
 
 ### final class
 
-Since Phase 60, `final class` declares a closed type that forbids subclassing:
+`final class` declares a closed type that forbids subclassing:
 
 ```syx
 final class Token {
@@ -120,7 +120,7 @@ final class Token {
 
 ## data class
 
-A declarative syntax for immutable records. The **Phase 50–52 proof macros** synthesize `==` / `hash` / `encode` / `decode` automatically on a stored-property `data class`:
+A declarative syntax for immutable records. **Proof macros** (`@Equatable` / `@Hashable` / `@Codable`) synthesize `==` / `hash` / `encode` / `decode` automatically on a stored-property `data class`:
 
 ```syx
 @Equatable
@@ -176,7 +176,7 @@ enum Result<T, E> {
 }
 ```
 
-> **History:** documentation before Phase 50 described a `sealed class`; the current lexer does **not** accept `sealed`. Use `enum` for ADTs and `final class` to forbid subclassing.
+> **History:** older documentation described a `sealed class`; the current lexer does **not** accept `sealed`. Use `enum` for ADTs and `final class` to forbid subclassing.
 
 ## actor
 
@@ -268,7 +268,7 @@ func main() {
 | Swift struct | SYX |
 |--------------|-----|
 | Full value-semantics copy | **Partially implemented** |
-| `mutating func` | **Partially implemented** (Phase 60+ usable; deep-copy / mutating edges still evolving) |
+| `mutating func` | **Partially implemented** (usable; deep-copy / mutating edges still evolving) |
 | Full `class` single inheritance + `final` | **Implemented** |
 | `actor` isolation | **Implemented** |
 | `data class` automatic `==`/`hash`/`encode` | **GA** (L1 stored) |
@@ -277,7 +277,7 @@ func main() {
 | `inout` parameters | **Not implemented**; borrow with `&mut T` (partially implemented) |
 | Nested types | **Partially implemented** (see [Chapter 21](21-nested-types.md)) |
 
-> **Honesty (C-8d):** `mutating func` is usable since Phase 60+, but deep-copy / mutating edges still evolve — **≠** full **Implemented** / GA. Same verdict as the feature table above.
+> **Honesty (C-8d):** `mutating func` is usable, but deep-copy / mutating edges still evolve — **≠** full **Implemented** / GA. Same verdict as the feature table above.
 
 ---
 

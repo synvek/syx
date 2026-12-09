@@ -22,9 +22,9 @@
 |------|------|------|
 | Freestanding builtin（`#assert` `#if` `#for` `#stringify` `#compileTime`） | **GA** | `syx-macro` builtin pass；角色错位 → **E003**（M9 继承） |
 | 用户 `#macro` + Hygiene v2 | **部分** | 语句位文本替换；表达式/声明位参数替换 + 声明位卫生 MVP 见下行 |
-| **Token 表达式位 `#macro` MVP** | **部分 GA** | 表达式位 `#macro` ident/literal 参数替换；Phase 134 表达式树加深（指纹 `macro-token-v5:expr-token-subst-mvp`）；Phase 130 初版（`macro-token-v1:expr-token-mvp`）；**非**完整 token 语法宏 |
+| **Token 表达式位 `#macro` MVP** | **部分 GA** | 表达式位 `#macro` ident/literal 参数替换；表达式树加深（指纹 `macro-token-v5:expr-token-subst-mvp`）；初版（`macro-token-v1:expr-token-mvp`）；**非**完整 token 语法宏 |
 | **声明位 `#macro` token-stream 枚举 MVP** | **部分 GA** | 声明位 `#macro` 参数可枚举为 `Ident` / `Punct` / `Group` 三态 token 列表（指纹 `macro-token-v7:token-stream-mvp`）；**非**完整 token-stream / 用户 SYX 展开逻辑 → **137+** |
-| **声明位 `#macro` token subst 加深 MVP** | **部分 GA** | 声明位 freestanding `#macro` 函数名 / 参数默认值 / enum payload 等 ident/literal 替换加深（指纹 `macro-token-v6:decl-token-subst-mvp`）；Phase 131 初版（`macro-token-v2:decl-param-subst-mvp`）；**非**完整 token 语法宏 |
+| **声明位 `#macro` token subst 加深 MVP** | **部分 GA** | 声明位 freestanding `#macro` 函数名 / 参数默认值 / enum payload 等 ident/literal 替换加深（指纹 `macro-token-v6:decl-token-subst-mvp`）；初版（`macro-token-v2:decl-param-subst-mvp`）；**非**完整 token 语法宏 |
 | **声明位 `#macro` 参数替换 MVP** | **部分 GA** | 声明位 freestanding `#macro` 参数文本替换（指纹 `macro-token-v2:decl-param-subst-mvp`）；**非**完整 token 语法宏 |
 | **声明位 `#macro` 卫生 + linked/run_file 收口 MVP** | **部分 GA** | 声明位 hygiene（`macro-token-v3:decl-hygiene-mvp`）；`compile_linked` / `run_file_printed` 可复现；**非**完整 token 语法宏 |
 | **语句位 `#macro` token subst MVP** | **部分 GA** | 语句位 freestanding `#macro` ident/literal 参数文本替换（指纹 `macro-token-v4:stmt-token-subst-mvp`）；**非**完整 token 语法宏 / token-stream API |
@@ -33,7 +33,7 @@
 | **`@Codable` L2 associated-value enum 全自动** | **部分 GA** | 关联值 enum `encode`/`decode` 往返（指纹 `macro-codable-l2:associated-enum-auto`）；**非**泛型关联值全集 / 任意嵌套深度 / 自定义 coding keys DSL |
 | `#externalMacro` plugin-prod | **部分** | cdylib JSON 生产路径；默认 **reexec-only**（≠ OS 沙箱；`SYX_MACRO_SECCOMP` → `seccomp-label-unwired`） |
 | `@resultBuilder` | **GA** | engine 固定点管线第六 pass；literal+for-in 与 **HostCall+Closure** 混用 **可编译运行**（`macro-pipeline-v6:rb-hostcall-closure-fixed`） |
-| 宏包 `[macros].exports` | **GA** | Phase 120 schema 与 `SyxManifest` 对齐 |
+| 宏包 `[macros].exports` | **GA** | Schema 与 `SyxManifest` 对齐 |
 | `@Service` / `@Component` + `@Inject` ctor + 字段 `@Autowired` | **GA** | **多包 workspace 扫描**（仅 `resolved_packages`）+ 真实 ctor resolve；singleton 默认（M14 继承） |
 | `@Scope("prototype")` / `@Scope("request")` | **GA** | prototype 每次新实例；request 帧内单例（M13 继承） |
 | `@Qualifier` / `@Primary` | **GA** | 多绑定消歧（指纹 `macro-service-v5:conditional-qualifier`） |
@@ -63,7 +63,7 @@
 
 SYX 宏分为 **freestanding**（`#`）与 **attached**（`@`）。由 `engine::expand_to_fixed_point` 驱动（builtin → attached → **wrapper** → user → **external** → **resultBuilder** → **service DI**）。
 
-## `@Service` / `@Component` / `@Inject` / `@Autowired`（Phase 136 · Service DI v17）
+## `@Service` / `@Component` / `@Inject` / `@Autowired`（Service DI v17）
 
 Spring 风格**可演示子集**：singleton（默认）+ prototype + **request** scope + **Qualifier/Primary/Profile** + **基类型多态注入** + **协议 witness table** + 字段 `@Qualifier` 元数据 + **`@Around` proceed 委托 / `@Before`/`@After`（含字符串 pointcut 绑定）** + **`@Pointcut("Type.method")` 方法名 MVP** + **`execution(* T.m(..))` 名模式 MVP** + **`@Pointcut("within(Type)")` 类型名模式 MVP** + **`@Pointcut("args(Type)")` 首参类型名模式 MVP** + **`@Pointcut("within(T) && args(U)")` / `within(T) || args(U)` 窄组合 MVP** + **`@Configuration`/`@Bean` MVP** + **`@Bean` 参数注入 MVP** + **`@Lazy` + 环依赖懒代理 MVP** + 构造/字段注入 + 多包 workspace 扫描 + `Di.withRequest`。不得称 Spring 兼容 / 完整 AspectJ AOP / 完整 token 语法宏 / 全自动装配。
 
@@ -131,8 +131,8 @@ func main() {
 - **字段 `@Qualifier`** — `@Autowired @Qualifier("fast") let logger: Logger` 跨包保留消歧元数据
 - **`@Around` proceed** — **仅** `@Service`/`@Component` **实例方法**；展开为有序包裹原方法体的 proceed 委托（`__syx_proceed_N`）+ `print("__around__:method")`；可观察返回值；可叠 `@Around("Type.method")` 绑定已注册 `@Pointcut`
 - **`@Pointcut` 方法名 MVP** — `@Pointcut("Type.method")` 注册窄字符串模式；`@Around("…")` 须匹配已注册 pointcut，否则 fail-closed（指纹 `macro-service-v11:pointcut-name-mvp`）；**非** AspectJ 表达式 / 切面类 / 通配 join point
-- **Token 表达式位 `#macro` MVP** — 表达式位 `#double(21)` / `#apply(f,x)` 等 ident/literal 参数替换；Phase 134 表达式树 walk 加深（指纹 `macro-token-v5:expr-token-subst-mvp`）；Phase 130 初版（`macro-token-v1:expr-token-mvp`）；**非**完整 token 语法宏 / token-stream API
-- **声明位 `#macro` token subst 加深 MVP** — 声明位函数名 / 参数默认值 / enum payload 等 ident/literal 替换（指纹 `macro-token-v6:decl-token-subst-mvp`）；Phase 131 初版（`macro-token-v2:decl-param-subst-mvp`）；**非**完整 token 语法宏 / token-stream API
+- **Token 表达式位 `#macro` MVP** — 表达式位 `#double(21)` / `#apply(f,x)` 等 ident/literal 参数替换；表达式树 walk 加深（指纹 `macro-token-v5:expr-token-subst-mvp`）；初版（`macro-token-v1:expr-token-mvp`）；**非**完整 token 语法宏 / token-stream API
+- **声明位 `#macro` token subst 加深 MVP** — 声明位函数名 / 参数默认值 / enum payload 等 ident/literal 替换（指纹 `macro-token-v6:decl-token-subst-mvp`）；初版（`macro-token-v2:decl-param-subst-mvp`）；**非**完整 token 语法宏 / token-stream API
 - **声明位 `#macro` token-stream 枚举 MVP** — 声明位参数可枚举为 `Ident` / `Punct` / `Group`（指纹 `macro-token-v7:token-stream-mvp`）；**非**完整 token-stream / 用户 SYX 展开 → **137+**
 - **语句位 `#macro` token subst MVP** — 语句位 `#say("x")` 等 ident/literal 参数文本替换（指纹 `macro-token-v4:stmt-token-subst-mvp`）；**非**完整 token 语法宏 / token-stream API
 - **`@Pointcut("within(Type)")` 类型名 MVP** — `@Pointcut("within(Foo)")` 注册窄类型名模式；`@Around`/`@Before`/`@After` 可绑定命中该类型上任意方法（指纹 `macro-service-v14:pointcut-within-name-mvp`）；**非** AspectJ 表达式 / 切面类
@@ -199,7 +199,7 @@ class CycleB {
 
 测试：`platform/service_di_and_pointcut.rs` · `fixtures/macros/`（`token_expr.sy` · `pointcut_around.sy` 等） · `examples/service_di/` · `examples/token_expr_macro/` · `packages/di/mod.sy`
 
-## `@freestanding` 角色强制（Phase 119 · M9 继承）
+## `@freestanding` 角色强制（M9 继承）
 
 `expression` / `statement` / `declaration` 附着点错位 → 编译错误 **E003**（driver + LSP E2E）。
 
@@ -225,7 +225,7 @@ class Point {
 
 测试：`fixtures/macros/attached_wrapper.sy`、`fixtures/macros/hygiene_escape_ok.sy`、`fixtures/macros/`
 
-## External 生产路径（Phase 119 plugin-prod）
+## External 生产路径（plugin-prod）
 
 ```syx
 macro ExternalSmoke = #externalMacro(module: "SyxMacros", type: "SmokeMemberMacro")
@@ -264,7 +264,7 @@ func main() {
 
 测试：`fixtures/macros/macro_engine.sy`、`fixtures/macros/macro_engine.sy`、`fixtures/lsp/freestanding_decl.sy`
 
-## 用户 `#macro`（Phase 40+，卫生 v2 Phase 50）
+## 用户 `#macro`（卫生 v2）
 
 ```syx
 #macro twice(x) {
@@ -279,11 +279,11 @@ func main() {
 
 - 仅 **freestanding**（语句位）；参数为标识符/表达式文本替换
 - 展开深度 ≤16；循环或超深展开 → **`E002`**
-- **Phase 50 卫生 v2**：参数绑定 `MacroParamId`，避免与调用方同名标识符冲突（`SYX_MACRO_HYGIENE=0` 可关闭一版）
+- **卫生 v2**：参数绑定 `MacroParamId`，避免与调用方同名标识符冲突（`SYX_MACRO_HYGIENE=0` 可关闭一版）
 
 测试：`fixtures/macros/macro_engine.sy`、`fixtures/macros/hygiene_escape_ok.sy`
 
-## @propertyWrapper（Phase 40 GA）
+## @propertyWrapper（GA）
 
 ```syx
 @propertyWrapper
@@ -299,9 +299,9 @@ class User {
 
 CLI：`--no-property-wrapper` 可关闭。测试：`fixtures/macros/attached_wrapper.sy`
 
-## @attached（Phase 50 真 AST 展开）
+## @attached（真 AST 展开）
 
-**Phase 50** 起 `body:` 经 `parse_fragment` 解析为真实语句/声明，不再仅生成 `print` stub。
+`body:` 经 `parse_fragment` 解析为真实语句/声明，不再仅生成 `print` stub。
 
 ```syx
 @attached(member, named, greet, "print(\"member:{name}\")")
@@ -316,7 +316,7 @@ data class Point(x: Int, y: Int)
 
 测试：`fixtures/macros/attached_wrapper.sy`、`fixtures/macros/hygiene_escape_ok.sy`、`fixtures/macros/attached_conformance_dispatch.sy`
 
-## 证明宏（L1 GA · L2 partial，Phase 50–52 / 119）
+## 证明宏（L1 GA · L2 partial）
 
 在 `data class` 上自动生成协议 witness：
 
@@ -348,11 +348,11 @@ func main() {
 
 限制：L1 仅 **stored 属性** 的 `data class`；L2 关联值 enum 全自动往返 **GA（窄）**；泛型关联值全集 / 任意嵌套 / 自定义 coding keys → **131+**。测试：`fixtures/parity/dataclass_synth.sy`、`fixtures/parity/dataclass_synth.sy`、`fixtures/macros/codable_associated_enum.sy`、`codable_associated_enum.sy`
 
-## `attached(conformance)` 诚实化（Phase 119）
+## `attached(conformance)` 诚实化
 
 未知协议 **不得静默忽略**（**E00x** 或显式非 GA 诊断）；Equatable/Hashable/Codable 路径保留。
 
-## `#externalMacro`（Phase 51–52 → 119 plugin-prod）
+## `#externalMacro`（plugin-prod）
 
 进程内或插件进程通过 JSON 协议 `MacroExpandRequest` / `MacroExpandResponse` 展开：
 
@@ -367,15 +367,15 @@ data class Point(x: Int, y: Int)
 
 测试：`fixtures/macros/json_plugin_prod.sy`
 
-## @resultBuilder（Phase 119 · engine 管线 · Phase 123 HostCall+Closure 修栈）
+## @resultBuilder（engine 管线 · HostCall+Closure 修栈）
 
 `@resultBuilder` 在 **`syx-macro` engine** 固定点管线第六 pass 展开。支持 multi-stmt / nested `if`/`for`、`buildBlock` / `buildEither` / `buildArray`，以及 **`buildOptional`**。
 
-Phase 123：literal + for-in + **for-in 内 HostCall**（如 `__syx_str_length`）经 closure 内联 **可编译运行**（指纹 `macro-pipeline-v6:rb-hostcall-closure-fixed`）；非法模式仍 fail-closed。
+literal + for-in + **for-in 内 HostCall**（如 `__syx_str_length`）经 closure 内联 **可编译运行**（指纹 `macro-pipeline-v6:rb-hostcall-closure-fixed`）；非法模式仍 fail-closed。
 
 见 [架构决议 · 宏系统](../../../docs/adr/architecture-decisions.md#宏系统)。
 
-## @attached 角色（Phase 53+）
+## @attached 角色
 
 | 角色 | 附着点 | 示例 |
 |------|--------|------|
@@ -388,7 +388,7 @@ JSON 协议 `role` 字段：`member` \| `accessor` \| `deinit` \| `extension`。
 
 ## 未实现 / 顺延（136+）
 
-- 完整 token 语法宏（当前表达式/声明/语句位 ident/literal MVP + Phase 134 表达式树 / Phase 135 声明位加深；**非** token-stream API / 任意语法改写）
+- 完整 token 语法宏（当前表达式/声明/语句位 ident/literal MVP + 表达式树 / 声明位加深；**非** token-stream API / 任意语法改写）
 - 完整 AspectJ 式 AOP / 切面类 / 通配 join point（当前 `@Pointcut("Type.method")` + 窄 `execution(* T.m(..))` + `within(Type)` + `args(Type)` + `within && args` 名模式 MVP）
 - 完整 Spring 容器
 - 完整商业 OT 许可表级 attached 角色

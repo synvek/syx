@@ -6,7 +6,7 @@ This appendix points at the unified master feature-status table, to avoid duplic
 
 **Complete matrix:** [books/shared/implementation-status.md](../shared/implementation-status.md)
 
-## Quick Summary (SYX 117.0 · Phase 139 · Truth M0)
+## Quick Summary (SYX 117.0 · Truth M0)
 
 | Domain | Implemented / GA | Partially implemented | Not implemented / debt |
 |------|-------------|----------|---------------|
@@ -25,7 +25,7 @@ This appendix points at the unified master feature-status table, to avoid duplic
 
 > **Truth M0 W2–W4 (ADR-133):** capability manifest + four-back-end differential; the generated matrix is in [capabilities-generated.md](../shared/capabilities-generated.md).
 
-> **Key changes in this Phase 139:** multiline / tuple / nested path / range / Character / call labels / sealed docs; SIMD16 all/any; audit 2600/3050; `syx-cache-v1`.
+> **Key changes:** multiline / tuple / nested path / range / Character / call labels / sealed docs; SIMD16 all/any; audit 2600/3050; `syx-cache-v1`.
 
 ## Three-Back-End Parity Overview
 
@@ -34,7 +34,7 @@ This appendix points at the unified master feature-status table, to avoid duplic
 | **VM** (default) | Interpretation + GC | **GA** (default `syx run` path) |
 | **Native (LLVM)** | MIR → LLVM IR → static linking | **partial** — requires `--features full-native`; without it `build --native` fail-closed |
 | **WASM** | Direct MIR compilation + wasmtime host running the SYX VM | **partial** — emit must pass `wasmparser::validate`; hello smoke tracked in CI |
-| Cranelift | MIR → Cranelift IR | **Removed** (Phase 77; JIT tier-2 remains opt-in) |
+| Cranelift | MIR → Cranelift IR | **Removed** (JIT tier-2 remains opt-in) |
 
 ## Status Tiers
 

@@ -164,7 +164,7 @@ Counter()
 print(Counter.totalInstances)                // 2
 ```
 
-> **状态：** `static var` **已实现**（Phase 134+）；`static var` 上的 willSet/didSet **Phase 138 GA**（class only；详见 [第 11 章](11-properties.md#全局与静态)）。
+> **状态：** `static var` **已实现**；`static var` 上的 willSet/didSet **GA**（class only；详见 [第 11 章](11-properties.md#全局与静态)）。
 
 ## 方法与 actor 隔离
 

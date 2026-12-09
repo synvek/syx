@@ -102,7 +102,7 @@ if condition {
 
 > **Condition parentheses are optional:** both `if expr` and `if (expr)` are legal; omitting them is recommended (consistent with Swift).
 > **Condition type** must be `Bool`; anything else → **S004**.
-> **if expression** (Phase 100+): when used as an expression, both branches must exist and have the same type.
+> **if expression** (Ladder 100+): when used as an expression, both branches must exist and have the same type.
 
 ## while
 

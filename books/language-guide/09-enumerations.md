@@ -135,7 +135,7 @@ enum Direction: Int {
 
 | Capability | Status |
 |------|------|
-| `: Int` raw value | **Partially implemented** (Phase 50 basics) |
+| `: Int` raw value | **Partially implemented** (basics) |
 | `: String` raw value | **Not implemented** |
 | Implicit raw values | **Not implemented** (assignment must be explicit) |
 
@@ -193,7 +193,7 @@ For `@Hashable` / `@Codable`, see [Chapter 19, Macros](19-macros.md).
 
 ## Codable L2 (Associated-Value Enums)
 
-Since Phase 129, enums with associated values get `encode` / `decode` **fully automatically** (fingerprint `macro-codable-l2:associated-enum-auto`):
+Enums with associated values get `encode` / `decode` **fully automatically** (fingerprint `macro-codable-l2:associated-enum-auto`):
 
 ```syx
 @Codable
@@ -300,7 +300,7 @@ func main() {
 | Recursive `indirect enum` | **Not implemented** (wrap in a class) |
 | `String` / character raw values | **Not implemented** (only Int, partially) |
 | Default `CustomStringConvertible` implementation | An explicit `func description() -> String` is needed |
-| `@Codable` associated-value enums | **Partial GA** (L2 fully automatic, Phase 129) |
+| `@Codable` associated-value enums | **Partial GA** (L2 fully automatic) |
 | `if case let` | `if case .variant(let x) = expr` (slightly different syntax) |
 
 ---

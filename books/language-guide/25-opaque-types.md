@@ -1,6 +1,6 @@
 # Opaque Types and Boxed Protocol Types
 
-**Implementation status:** `some P` (opaque result types) **Implemented** (Phase 11 GA, `fixtures/format/opaque_some_mvp` / `fixtures/parity/protocol_witness.sy`); `any P` (existential types) **Implemented** (witness-table dynamic dispatch)
+**Implementation status:** `some P` (opaque result types) **Implemented** (GA, `fixtures/format/opaque_some_mvp` / `fixtures/parity/protocol_witness.sy`); `any P` (existential types) **Implemented** (witness-table dynamic dispatch)
 
 SYX offers two ways of "hiding the concrete type":
 

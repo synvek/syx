@@ -376,7 +376,7 @@ path = "../deps_math"
 
 ### 13. 宏系统 ✅ M15（诚实分层）
 
-**现状（Phase 125）：** `syx-macro::expand_module` 固定点展开 freestanding / attached / external / resultBuilder / service DI；Service DI v6：**基类型/协议型多态 inject**、字段 `@Qualifier` 元数据、**`@Around` 窄拦截 MVP**（**仅** `@Service`/`@Component` 实例方法，**非** AspectJ）；M14 **`Di.withRequest`** / `@Qualifier` / `@Primary` / `@Profile` 继承。文档指纹 `macro-docs-v7:m15-service-v6-honesty`。Token 宏 / AspectJ AOP / 完整 Spring → **128+**。详见 [19-macros.md](../../books/language-guide/19-macros.md) · [ADR-119](../adr/architecture-decisions.md)。
+**现状（Ladder 125）：** `syx-macro::expand_module` 固定点展开 freestanding / attached / external / resultBuilder / service DI；Service DI v6：**基类型/协议型多态 inject**、字段 `@Qualifier` 元数据、**`@Around` 窄拦截 MVP**（**仅** `@Service`/`@Component` 实例方法，**非** AspectJ）；M14 **`Di.withRequest`** / `@Qualifier` / `@Primary` / `@Profile` 继承。文档指纹 `macro-docs-v7:m15-service-v6-honesty`。Token 宏 / AspectJ AOP / 完整 Spring → **128+**。详见 [19-macros.md](../../books/language-guide/19-macros.md) · [ADR-119](../adr/architecture-decisions.md)。
 
 **实现位置：** `syx-macro`（engine）、`syx-driver`（`expand_module` 薄包装）、`syx-parser`（`Stmt::MacroInvoke`）
 
@@ -392,7 +392,7 @@ path = "../deps_math"
 
 ### 15. 借用检查器（简化）⚠️ MVP
 
-**现状（Phase 7）：** `&T` 只读借用、`&mut T` 可变借用（单活跃规则 **S011**）、move；fixture：`p6_borrow_*`、`p7_borrow_mut*.sy`。
+**现状（Ladder 7）：** `&T` 只读借用、`&mut T` 可变借用（单活跃规则 **S011**）、move；fixture：`p6_borrow_*`、`p7_borrow_mut*.sy`。
 
 **实现位置：** `syx-semantic`（`TypeId::Reference`、`moved_bindings`）、`syx-parser`（`&` 类型/表达式）
 
@@ -525,7 +525,7 @@ func load() -> String requires IO {
 
 ### 26. 依赖注入框架 ⚠️ MVP
 
-**现状（Phase 125）：** `@Service` / `@Component` 多包扫描 + registry；`@Inject` ctor + 字段 `@Autowired`；**基类型/协议型多态 inject GA**；字段 `@Qualifier` 元数据；**`@Around` 方法拦截 MVP**（**仅** `@Service`/`@Component` 实例方法，**非** AspectJ）；prototype + **request scope** + Qualifier/Primary/Profile + `Di.withRequest`。E2E：`examples/service_di/` · `p125_service_di_v6.rs` · `lsp_phase125_real`。Token 宏 / 完整 AOP → **128+**。见 [19-macros.md](../../books/language-guide/19-macros.md) · [ADR-119](../adr/architecture-decisions.md)。
+**现状（Ladder 125）：** `@Service` / `@Component` 多包扫描 + registry；`@Inject` ctor + 字段 `@Autowired`；**基类型/协议型多态 inject GA**；字段 `@Qualifier` 元数据；**`@Around` 方法拦截 MVP**（**仅** `@Service`/`@Component` 实例方法，**非** AspectJ）；prototype + **request scope** + Qualifier/Primary/Profile + `Di.withRequest`。E2E：`examples/service_di/` · `p125_service_di_v6.rs` · `lsp_phase125_real`。Token 宏 / 完整 AOP → **128+**。见 [19-macros.md](../../books/language-guide/19-macros.md) · [ADR-119](../adr/architecture-decisions.md)。
 
 ---
 
@@ -587,20 +587,20 @@ func load() -> String requires IO {
 | P1 async/await + Task 语法 | ⚠️ MVP（状态机挂起） |
 | P1 包管理（path + git + registry） | ✅ MVP |
 | P2 增量缓存（v8 依赖树失效） | ✅ |
-| P2 LSP / 调试 DAP | ✅ GA（Phase 11：≥45 LSP 测试、code actions/semantic tokens、DAP async 栈帧） |
+| P2 LSP / 调试 DAP | ✅ GA（Ladder 11：≥45 LSP 测试、code actions/semantic tokens、DAP async 栈帧） |
 | P3 native/wasm 后端 | ✅ parity-gate |
 | P3 unified MIR + registry fixture CI | ✅ |
 | P3 effects Pure/IO | ⚠️ MVP |
 
 ### 下一阶段建议
 
-**短期（Phase 6+）：**
+**短期（Ladder 6+）：**
 - 借用检查（简化版）
 - 宏展开与元编程
 - LLVM 作为默认 native 后端
 - GC intrinsics 三后端
 
-**已完成（Phase 5 / SYX 1.0）：**
+**已完成（Ladder 5 / SYX 1.0）：**
 - Actor / Hasher / try-catch 三后端无默认 MIR 回退
 - enum 关联值 + dataclass eq/copy/hash parity
 - async 公平调度 fixture（`p10_async_interleave`）
@@ -633,116 +633,116 @@ func load() -> String requires IO {
 
 ---
 
-## Phase 33 → Phase 34 scaffold vs 生产
+## Ladder 33 → 34 scaffold vs 生产
 
-| 领域 | Phase 33 | Phase 34 目标 | 环境门控 |
+| 领域 | Ladder 33 | Ladder 34 目标 | 环境门控 |
 |------|----------|---------------|----------|
 | LLVM / inkwell | ADR-042 默认 GA；text IR bytes | **ADR-044 inkwell Prod GA** | `SYX_LLVM_STRICT_GREEN_WEEKS≥91` |
-| LLVM AOT | Phase 8 VM/native GC | Phase 9 **统一** VM/WASM/native GC **直出 IR** | `SYX_LLVM_AOT_PHASE9` |
+| LLVM AOT | Ladder 8 VM/native GC | Ladder 9 **统一** VM/WASM/native GC **直出 IR** | `SYX_LLVM_AOT_PHASE9` |
 | 统一 GC | VM/native 原子计数 scaffold | **ADR-045 三后端统一 generational GC** | `SYX_UNIFIED_GC_LTS=1` |
 | LLVM 性能 | `p33_llvm_perf_gate` parity-gate 正式 gate | **`p34_llvm_perf_gate` perf release GA** | `llvm_perf_green_seasons()≥5` |
 | dist Win pipe | WinAPI scaffold | **Named Pipe prod default** | `SYX_DIST_ACTOR_WIN_PIPE_PROD=1` |
 | dist TLS | 前缀/链长校验 | **rustls crate prod default on** | `SYX_DIST_ACTOR_RUSTLS_CRATE_PROD=1` |
-| Registry CDN | Phase 14 边缘读 opt-in | Phase 15 **全球 CDN 多活写** E2E | `registry_cdn_phase15_enabled()` |
+| Registry CDN | Ladder 14 边缘读 opt-in | Ladder 15 **全球 CDN 多活写** E2E | `registry_cdn_phase15_enabled()` |
 | GlobalActor | v13 跨 org 联邦 LB scaffold | v14 **全球多活 CDN 路由** | `syx_rt_global_actor_v14` |
-| Net | setsockopt unix stub | **全平台 setsockopt prod** | ADR-032 Phase 34 |
+| Net | setsockopt unix stub | **全平台 setsockopt prod** | ADR-032 Ladder 34 |
 | borrow | Coq/Lean 字符串导出 scaffold | **机器检验证明 prod** | `borrow_regions_coq_lean_proof_prod_enabled()` |
 | DateTime | MVP 3 fn | **DateTime v2** ISO8601 + 时区 | `lib/datetime.sy` |
 | typealias | 未实现 | **typealias MVP**（可选） | `p34_typealias_mvp.sy` |
 | IDE 路由图 | multi-org 联邦 live v4 | **multi-region 联邦 live v5** | VS Code 2.7.0 |
 
-## Phase 32 → Phase 33 scaffold vs 生产
+## Ladder 32 → 33 scaffold vs 生产
 
-| 领域 | Phase 32 | Phase 33 目标 | 环境门控 |
+| 领域 | Ladder 32 | Ladder 33 目标 | 环境门控 |
 |------|----------|---------------|----------|
 | LLVM / inkwell | inkwell candidate opt-in | **ADR-042 inkwell 默认 GA** | `SYX_LLVM_STRICT_GREEN_WEEKS≥78` |
-| LLVM AOT | Phase 7 guest/WASM GC | Phase 8 VM/native GC **直出 IR** | `SYX_LLVM_AOT_PHASE8` |
+| LLVM AOT | Ladder 7 guest/WASM GC | Ladder 8 VM/native GC **直出 IR** | `SYX_LLVM_AOT_PHASE8` |
 | Cranelift GC | **⚡** | **GC intrinsics ✅** | `syx_rt_cranelift_gc_parity` |
 | LLVM 性能 | `p32_llvm_perf_gate` CI gate 候选 | **`p33_llvm_perf_gate` parity-gate 正式 gate** | `llvm_perf_green_seasons()≥4` |
 | WASI GC | remembered set guest prod opt-in | **guest prod 默认 on** + VM `--run` 联动 | `SYX_WASI_GC_PHASE33=1`（ADR-043） |
 | VM/native GC | **无** | **remembered set prod** | `SYX_VM_NATIVE_GC_PHASE33=1` |
-| Net stream | socket window 内存计数 | **setsockopt 真路径** prod | ADR-032 Phase 33 |
-| Registry CDN | Phase 13 offline install scaffold | Phase 14 **CDN 边缘缓存** E2E | `registry_cdn_phase14_enabled()` |
+| Net stream | socket window 内存计数 | **setsockopt 真路径** prod | ADR-032 Ladder 33 |
+| Registry CDN | Ladder 13 offline install scaffold | Ladder 14 **CDN 边缘缓存** E2E | `registry_cdn_phase14_enabled()` |
 | GlobalActor | v12 动态权重 scaffold | v13 **跨 org 联邦 LB** + endpoint 摘除 | `syx_rt_global_actor_v13` |
 | borrow | 机器证明 harness | **Coq/Lean 外部证明 scaffold** | `borrow_regions_coq_lean_export_enabled()` |
 | dist Actor | 文件 pipe + pin 前缀 | **真 Named Pipe API** + **rustls crate** E2E | `SYX_DIST_ACTOR_WIN_PIPE_PROD=1` |
 | IDE 路由图 | multi-repo 联邦 live v3 | **multi-org 联邦 live v4** | VS Code 2.6.0 |
 
-## Phase 31 → Phase 32 scaffold vs 生产
+## Ladder 31 → 32 scaffold vs 生产
 
-| 领域 | Phase 31 | Phase 32 目标 | 环境门控 |
+| 领域 | Ladder 31 | Ladder 32 目标 | 环境门控 |
 |------|----------|---------------|----------|
 | LLVM release | ADR-038 perf 候选 | **ADR-040 release blocker GA** | `SYX_LLVM_STRICT_GREEN_WEEKS≥65` |
-| LLVM AOT | Phase 6 + exec_op **→ 0%** | Phase 7 GC intrinsics 全路径 | `SYX_LLVM_AOT_PHASE7` |
+| LLVM AOT | Ladder 6 + exec_op **→ 0%** | Ladder 7 GC intrinsics 全路径 | `SYX_LLVM_AOT_PHASE7` |
 | LLVM 性能 | nightly bench 非 gate | **`p32_llvm_perf_gate` CI gate 候选** | `llvm_perf_green_seasons()≥3` |
 | WASI GC | generational relocating | **remembered set full generational** | `SYX_WASI_GC_PHASE32=1`（ADR-041） |
-| Net stream | flow control 计数 | **true socket window** prod | ADR-032 Phase 32 |
-| Registry CDN | Phase 12 install 签名 | Phase 13 **offline install** E2E | `registry_cdn_phase13_enabled()` |
+| Net stream | flow control 计数 | **true socket window** prod | ADR-032 Ladder 32 |
+| Registry CDN | Ladder 12 install 签名 | Ladder 13 **offline install** E2E | `registry_cdn_phase13_enabled()` |
 | GlobalActor | v11 加权 LB | v12 **动态权重** + 跨 region 探针 | `syx_rt_global_actor_v12` |
 | borrow | 形式化验证 scaffold | **机器证明 harness** | `borrow_regions_machine_proof_enabled()` |
 | dist Actor | 文件 pipe + pin 前缀 | **真 Named Pipe API** + **rustls crate** E2E | `SYX_DIST_ACTOR_WIN_PIPE_PROD=1` |
 | IDE 路由图 | 跨 workspace 联邦 v2 | **多 repo 联邦 live v3** | VS Code 2.5.0 |
 
-## Phase 30 → Phase 31 scaffold vs 生产
+## Ladder 30 → 31 scaffold vs 生产
 
-| 领域 | Phase 30 | Phase 31 目标 | 环境门控 |
+| 领域 | Ladder 30 | Ladder 31 目标 | 环境门控 |
 |------|----------|---------------|----------|
-| LLVM AOT | Phase 5；GC intrinsics ❌ | Phase 6 + exec_op **→ 0%** | `SYX_LLVM_AOT_PHASE6` |
+| LLVM AOT | Ladder 5；GC intrinsics ❌ | Ladder 6 + exec_op **→ 0%** | `SYX_LLVM_AOT_PHASE6` |
 | LLVM 性能 | nightly bench 非 gate | ADR-038 **perf release 候选** | `SYX_LLVM_STRICT_GREEN_WEEKS≥52` |
 | WASI GC | relocating prod | **generational relocating** | `SYX_WASI_GC_PHASE31=1`（ADR-039） |
-| Net stream | ring buffer 计数 | socket flow control prod | ADR-032 Phase 31 |
-| Registry CDN | Phase 11 自动 URL | Phase 12 install 签名 E2E | `registry_cdn_phase12_enabled()` |
+| Net stream | ring buffer 计数 | socket flow control prod | ADR-032 Ladder 31 |
+| Registry CDN | Ladder 11 自动 URL | Ladder 12 install 签名 E2E | `registry_cdn_phase12_enabled()` |
 | GlobalActor | v10 三区域 | v11 加权 LB + failover | `syx_rt_global_actor_v11` |
 | borrow | 语言完整 | 形式化验证 scaffold | `borrow_regions_formal_verify_enabled()` |
 | IDE 路由图 | 多进程 live | 跨 workspace 联邦 | VS Code 2.4.0 |
 
-## Phase 29 → Phase 30 scaffold vs 生产
+## Ladder 29 → 30 scaffold vs 生产
 
-| 领域 | Phase 29 | Phase 30 目标 | 环境门控 |
+| 领域 | Ladder 29 | Ladder 30 目标 | 环境门控 |
 |------|----------|---------------|----------|
-| LLVM AOT | Phase 4；Host I/O/JSON ❌ | Phase 5 + exec_op **< 1%** | `SYX_LLVM_AOT_PHASE5` |
+| LLVM AOT | Ladder 4；Host I/O/JSON ❌ | Ladder 5 + exec_op **< 1%** | `SYX_LLVM_AOT_PHASE5` |
 | LLVM CLI 默认 | ADR-034 parity-gate only | ADR-036 CLI **默认 llvm** | `SYX_LLVM_STRICT_GREEN_WEEKS≥39` |
 | WASI GC | relocating MVP | **relocating prod** | `SYX_WASI_GC_PHASE30=1`（ADR-037） |
-| Net stream | handle + 字符串 backpressure | ring buffer 真背压 prod | ADR-032 Phase 30 |
-| Registry CDN | Phase 10 签名 URL | Phase 11 自动 failover | `registry_cdn_phase11_enabled()` |
+| Net stream | handle + 字符串 backpressure | ring buffer 真背压 prod | ADR-032 Ladder 30 |
+| Registry CDN | Ladder 10 签名 URL | Ladder 11 自动 failover | `registry_cdn_phase11_enabled()` |
 | GlobalActor | v9 双区域 | v10 全球多活 LB | `syx_rt_global_actor_v10` |
 | borrow | SE-0461 100% | 语言完整 | — |
 | IDE 路由图 | 双向 sync | 多进程 live | VS Code 2.3.0 |
 
-## Phase 28 → Phase 29 scaffold vs 生产
+## Ladder 28 → 29 scaffold vs 生产
 
-| 领域 | Phase 28 | Phase 29 目标 | 环境门控 |
+| 领域 | Ladder 28 | Ladder 29 目标 | 环境门控 |
 |------|----------|---------------|----------|
-| LLVM AOT | Phase 3；enum/witness ❌ | Phase 4 + exec_op **< 5%** | `SYX_LLVM_AOT_PHASE4` |
+| LLVM AOT | Ladder 3；enum/witness ❌ | Ladder 4 + exec_op **< 5%** | `SYX_LLVM_AOT_PHASE4` |
 | LLVM 默认后端 | ADR-033 候选 | ADR-034 parity-gate **正式 on** | `SYX_LLVM_STRICT_GREEN_WEEKS≥26` |
 | WASI GC | 增量 sweep | **relocating MVP** | `SYX_WASI_GC_PHASE29=1` |
-| Net stream | 背压/handle scaffold | handle + 真 backpressure prod | ADR-032 Phase 29 |
-| Registry CDN | Phase 9 failover | Phase 10 签名 E2E | `registry_cdn_phase10_enabled()` |
+| Net stream | 背压/handle scaffold | handle + 真 backpressure prod | ADR-032 Ladder 29 |
+| Registry CDN | Ladder 9 failover | Ladder 10 签名 E2E | `registry_cdn_phase10_enabled()` |
 | GlobalActor | v8 单区域 | v9 跨区域多活 | `syx_rt_global_actor_v9` |
 | Result | 泛型 MVP | 全量 mono | — |
 | borrow | SE-0461 子集 | SE-0461 100% | — |
 | IDE 路由图 | LSP live | 双向 sync | VS Code 2.2.0 |
 
-## Phase 27 → Phase 28 scaffold vs 生产
+## Ladder 27 → 28 scaffold vs 生产
 
-| 领域 | Phase 27 | Phase 28 目标 | 环境门控 |
+| 领域 | Ladder 27 | Ladder 28 目标 | 环境门控 |
 |------|----------|---------------|----------|
 | dist Actor | UDS gate + TLS 内存队列 | UDS prod + TLS 真连接 | `SYX_DIST_ACTOR_UDS=1` / `SYX_DIST_ACTOR_TLS=1` |
-| WASI GC | Phase 27 评估 gate | guest **默认 on** prod | `SYX_WASI_GC_PHASE28=1` |
-| Registry CDN | Phase 8 静态 URL 列表 | Phase 9 failover + health probe | `registry_cdn_phase9_enabled()` |
-| LLVM AOT | AOT Phase 2 + exec_op 混合 | AOT Phase 3 + ADR-033 默认后端 | `SYX_LLVM_AOT_PHASE3` |
+| WASI GC | Ladder 27 评估 gate | guest **默认 on** prod | `SYX_WASI_GC_PHASE28=1` |
+| Registry CDN | Ladder 8 静态 URL 列表 | Ladder 9 failover + health probe | `registry_cdn_phase9_enabled()` |
+| LLVM AOT | AOT Ladder 2 + exec_op 混合 | AOT Ladder 3 + ADR-033 默认后端 | `SYX_LLVM_AOT_PHASE3` |
 | Net/WSS | stream smoke + WSS mock | 背压 + TLS + WSS prod | `SYX_NET_STREAM_TLS=1` |
 | Result | ADR-031 文档 + LSP | parser + mono 真泛型 | — |
 | IDE 路由图 | mock webview | LSP live + navigate | `syx/actorRoutes` |
 
-## Phase 26 → Phase 27 scaffold vs 生产
+## Ladder 26 → 27 scaffold vs 生产
 
-| 领域 | Phase 26 | Phase 27 目标 | 环境门控 |
+| 领域 | Ladder 26 | Ladder 27 目标 | 环境门控 |
 |------|----------|---------------|----------|
 | dist Actor | 进程内 `DIST_PROCESS_ROUTES` scaffold | 真 UDS/pipe + TLS MVP | `dist_actor_uds_enabled()` / `dist_actor_tls_enabled()` |
-| WASI GC | Phase 26 guest 默认 off | 默认 on **评估** | `SYX_WASI_GC_PHASE27=1` |
-| Registry CDN | Phase 7 单区域 | Phase 8 多区域 failover | `SYX_REGISTRY_CDN_PHASE8=1` |
-| LLVM AOT | ADR-028 MVP | AOT Phase 2 + ADR-029 release 默认 on | `SYX_LLVM_AOT_PHASE2` |
+| WASI GC | Ladder 26 guest 默认 off | 默认 on **评估** | `SYX_WASI_GC_PHASE27=1` |
+| Registry CDN | Ladder 7 单区域 | Ladder 8 多区域 failover | `SYX_REGISTRY_CDN_PHASE8=1` |
+| LLVM AOT | ADR-028 MVP | AOT Ladder 2 + ADR-029 release 默认 on | `SYX_LLVM_AOT_PHASE2` |
 | Net | read/write smoke | stream MVP（ADR-030） | `SYX_NET_TCP_MVP=1` |
 | Result | wire API | 泛型语法 MVP 或 ADR-031 文档 | — |
 | IDE 路由图 | 无 webview | VS Code panel spike | `editors/vscode-syx` |
@@ -761,6 +761,6 @@ func load() -> String requires IO {
 
 ---
 
-**文档版本：** 2.8（Phase 34 Unified GC LTS + Inkwell Prod GA）  
+**文档版本：** 2.8（Ladder 34 Unified GC LTS + Inkwell Prod GA）  
 **最后更新：** 2026-06-22  
 **验证方式：** `cargo test -p syx-driver`（P0/P1 集成测试 + `p34_*` parity-gate）

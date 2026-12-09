@@ -1,6 +1,6 @@
 # Declarations
 
-**Implementation status:** top-level and member declarations **Implemented**; inheritance GA (Phase 51–55 + Phase 66 vtable); `final class` Phase 60; `subscript` partially implemented; `convenience init` / `required init` **Not implemented**
+**Implementation status:** top-level and member declarations **Implemented**; inheritance GA (Ladder 51–55 + Ladder 66 vtable); `final class` Ladder 60; `subscript` partially implemented; `convenience init` / `required init` **Not implemented**
 
 A module consists of a list of top-level `Decl`s, with `func main()` as the entry point.
 
@@ -217,7 +217,7 @@ data class User(name: String, age: Int) {
 }
 ```
 
-> **Phase 50–52 proof macros** (stored-property `data class`). L1: automatic `==` / `hash` / `encode` / `decode`. L2: associated-value enums fully automatic (Phase 129).
+> **Ladder 50–52 proof macros** (stored-property `data class`). L1: automatic `==` / `hash` / `encode` / `decode`. L2: associated-value enums fully automatic (Ladder 129).
 > There is no Swift-style automatic `copy` (**Not implemented**).
 
 ## enum
@@ -291,7 +291,7 @@ protocol Iterator {
 }
 ```
 
-> Protocol members may include `func` / `var` / `init` / `associatedtype`; default implementations are **allowed** (Phase 50+).
+> Protocol members may include `func` / `var` / `init` / `associatedtype`; default implementations are **allowed** (Ladder 50+).
 
 ## extension
 
@@ -314,8 +314,8 @@ extension MyType: Describable {
 }
 ```
 
-> **where constraints:** Phase 40 single constraint; Phase 42 multiple constraints.
-> **Cross-module:** allowed from Phase 60+ (unlike Swift).
+> **where constraints:** Ladder 40 single constraint; Ladder 42 multiple constraints.
+> **Cross-module:** allowed from Ladder 60+ (unlike Swift).
 
 ## global actor
 
@@ -342,7 +342,7 @@ typealias Handler = (Int) -> String
 typealias StringMap = [String: String]
 ```
 
-> **No new type is created**; it is a synonym only. **Phase 40 GA**.
+> **No new type is created**; it is a synonym only. **Ladder 40 GA**.
 
 ## Properties (Member Fields)
 
@@ -358,7 +358,7 @@ static let maxValue: Int = 100
 static var debug: Bool = false
 ```
 
-Computed properties (**Phase 134–138 partial GA**):
+Computed properties (**Ladder 134–138 partial GA**):
 
 ```syx
 var doubled: Int {
@@ -376,7 +376,7 @@ subscript(row: Int, col: Int) -> Int {
 }
 ```
 
-> **Status:** custom `subscript` **Partially implemented** (Phase 40/41).
+> **Status:** custom `subscript` **Partially implemented** (Ladder 40/41).
 
 ## Access Control
 

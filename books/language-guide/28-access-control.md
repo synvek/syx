@@ -164,7 +164,7 @@ public enum Status {
 
 ## Cross-Module Extensions
 
-An `extension` in module B may extend a type from module A (**Phase 60+**):
+An `extension` in module B may extend a type from module A:
 
 ```syx
 // Same-file stand-in: Module A type + Module B extension
@@ -187,7 +187,7 @@ extension User {
 | `private` (within the class / same scope) | **Implemented** |
 | `open` | **Not implemented** (use `public` + `class`) |
 | `package` | **Not implemented** (planned) |
-| Cross-module extension | **Implemented** (Phase 60+) |
+| Cross-module extension | **Implemented** |
 | `required` initializers | **Not implemented** |
 
 ## Complete Example

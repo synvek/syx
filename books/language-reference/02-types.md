@@ -1,6 +1,6 @@
 # Types
 
-**Implementation status:** core types **Implemented**; `Int128` / `UInt128` Phase 38; `SIMD2/4/8/16<T>` Phase 38+; `Result<T, E>` generic algebra **Phase 21–23**; `BigInt` **Phase 46 MVP**; `some` / `any` Phase 11–12; references `&T` / `&mut T` **Partially implemented** (SE-0461 default on, Phase 72)
+**Implementation status:** core types **Implemented**; `Int128` / `UInt128` Ladder 38; `SIMD2/4/8/16<T>` Ladder 38+; `Result<T, E>` generic algebra **Ladder 21–23**; `BigInt` **Ladder 46 MVP**; `some` / `any` Ladder 11–12; references `&T` / `&mut T` **Partially implemented** (SE-0461 default on, Ladder 72)
 
 In source code SYX types are written as **type expressions (TypeExpr)**; the semantic layer maps them to **TypeId**.
 
@@ -51,11 +51,11 @@ metatype        ::= 'Self' | 'SelfType' | 'Type'
 | `Int16` | 16-bit signed | -32,768 … 32,767 | **Implemented** |
 | `Int32` | 32-bit signed | -2³¹ … 2³¹-1 | **Implemented** |
 | `Int64` | 64-bit signed | -2⁶³ … 2⁶³-1 | **Implemented** |
-| `Int128` | 128-bit signed | -2¹²⁷ … 2¹²⁷-1 | **Phase 38 GA** |
+| `Int128` | 128-bit signed | -2¹²⁷ … 2¹²⁷-1 | **Ladder 38 GA** |
 | **`Int`** | Platform word size | 64-bit host → `Int64`; 32-bit → `Int32` | **Implemented** |
 | `UInt8` | 8-bit unsigned | 0 … 255 | **Implemented** |
 | `UInt16` / `UInt32` / `UInt64` | Fixed-width unsigned | | **Implemented** |
-| `UInt128` | 128-bit unsigned | 0 … 2¹²⁸-1 | **Phase 38 GA** |
+| `UInt128` | 128-bit unsigned | 0 … 2¹²⁸-1 | **Ladder 38 GA** |
 | **`UInt`** | Platform word size, unsigned | 64-bit host → `UInt64` | **Implemented** |
 | `Float32` / `Float` | 32-bit IEEE 754 | ~1.4e-45 … ~3.4e38 | **Implemented** |
 | `Float64` / `Double` | 64-bit IEEE 754 | ~4.9e-324 … ~1.8e308 | **Implemented** |
@@ -67,7 +67,7 @@ Literal suffixes select a fixed width; unsuffixed integers default to `Int` and 
 | Type | Description | Literal |
 |------|------|--------|
 | `Bool` | Boolean | `true` / `false` |
-| `String` | UTF-8 string; grapheme-cluster semantics (Phase 84) | `"…"` |
+| `String` | UTF-8 string; grapheme-cluster semantics (Ladder 84) | `"…"` |
 | `Void` | No value returned | — |
 | `Character` | Single-scalar `String` type name | A single `Character` literal is a `String` |
 | `Any` | Any type | — |
@@ -81,7 +81,7 @@ Literal suffixes select a fixed width; unsuffixed integers default to `Int` and 
 | `[K: V]` / `Dictionary<K, V>` | `["a": 1]` | Static key-value type, keys must be `Hashable` |
 | `Object` | `{ "k": "v" }` | Dynamic key-value object |
 
-> **Strong typing, Phase 60:** the bare `Array` has been removed; `Array<T>` is required. `Array<UInt8>` is a byte stream.
+> **Strong typing, Ladder 60:** the bare `Array` has been removed; `Array<T>` is required. `Array<UInt8>` is a byte stream.
 
 ## Optional Types
 
@@ -112,7 +112,7 @@ Result<T, E> ::= ok(T) | err(E)
 - `throws` functions are tied to `try` / `?` chains
 - `Result<T, E>` is a final class providing `static ok` / `static err` / `isOk` and more
 
-**Implementation status:** **Phase 21–23 builtin wire** (GA); Phase 46+ provides class methods; see [Language Guide: Enumerations](../language-guide/09-enumerations.md).
+**Implementation status:** **Ladder 21–23 builtin wire** (GA); Ladder 46+ provides class methods; see [Language Guide: Enumerations](../language-guide/09-enumerations.md).
 
 ## BigInt
 
@@ -120,7 +120,7 @@ Result<T, E> ::= ok(T) | err(E)
 BigInt ::= <arbitrary precision integer>
 ```
 
-- **Phase 46 MVP** (`__syx_bigint_*` + Core)
+- **Ladder 46 MVP** (`__syx_bigint_*` + Core)
 - `BigInt.fromString(s)` / `b.toString()` / `BigInt.add(a, b)`
 
 ## Reference Types
@@ -138,7 +138,7 @@ BigInt ::= <arbitrary precision integer>
 | Item | Description |
 |------|------|
 | Borrow checking | **Implemented** (borrow regions v8) |
-| SE-0461 | **On by default** (Phase 72) |
+| SE-0461 | **On by default** (Ladder 72) |
 | Lifetimes | **Partially implemented** (S017) |
 | Borrows across `await` | **Partially implemented** |
 
@@ -185,7 +185,7 @@ SIMD2<T> | SIMD4<T> | SIMD8<T> | SIMD16<T>
 | `SIMD2<T>` | **Implemented** | Generic |
 | `SIMD4<T>` | **Implemented** | SSE / NEON |
 | `SIMD8<T>` | **Implemented** | AVX2 |
-| `SIMD16<T>` | **Phase 38+ partial GA** | AVX-512 / WASM SIMD128 |
+| `SIMD16<T>` | **Ladder 38+ partial GA** | AVX-512 / WASM SIMD128 |
 
 The element `T` must be a fixed-width numeric type (`Int8/16/32/64` / `UInt8/16/32/64` / `Float32/64`).
 
@@ -201,8 +201,8 @@ user-type ::= struct | class | data class | enum | actor | protocol
 |------|--------|------|
 | `struct` | Value/field aggregate MVP | **Implemented** |
 | `class` | Reference object (ARC) | **Implemented** |
-| `data class` | Data carrier + proof macros | **Phase 50–52** |
-| `final class` | Subclassing forbidden | **Phase 60 GA** |
+| `data class` | Data carrier + proof macros | **Ladder 50–52** |
+| `final class` | Subclassing forbidden | **Ladder 60 GA** |
 | `enum` | Enumeration with associated values (ADT) | **Implemented** |
 | `actor` | Isolated concurrent object | **Implemented** |
 | `protocol` | Protocol type (witness) | **Implemented** |
@@ -280,7 +280,7 @@ typealias Handler = (Int) -> String
 
 - `typealias` does **not** create a new type (a synonym only)
 - No `where` clause is supported
-- **Phase 40 GA**
+- **Ladder 40 GA**
 
 ## Internal Types (prelude)
 
@@ -297,10 +297,10 @@ Pre-declared (no import needed):
 | `Object` | Dynamic object |
 | `String` / `Bool` / `Int` / `Double` | Basic types |
 | `Int8` … `Int64` / `UInt8` … `UInt64` | Fixed width |
-| `Int128` / `UInt128` | 128-bit (Phase 38) |
+| `Int128` / `UInt128` | 128-bit (Ladder 38) |
 | `Float32` / `Float64` | Floating point |
 | `SIMD2/4/8/16<T>` | SIMD |
-| `BigInt` | Arbitrary precision (Phase 46) |
+| `BigInt` | Arbitrary precision (Ladder 46) |
 | `Character` | Single scalar |
 | `Void` | No value |
 | `Any` / `AnyObject` | Any type |

@@ -1,8 +1,8 @@
 # 嵌套类型
 
-**实现状态：** 顶层类型 **已实现**；类型内嵌套 `class` / `struct` / `enum` / `final class` **MVP GA**（Phase 139）；`Outer.Inner` 限定路径 **MVP GA**；嵌套可见性 / 继承 / 外层实例访问 **未完整**
+**实现状态：** 顶层类型 **已实现**；类型内嵌套 `class` / `struct` / `enum` / `final class` **MVP GA**；`Outer.Inner` 限定路径 **MVP GA**；嵌套可见性 / 继承 / 外层实例访问 **未完整**
 
-Swift 允许在类型内嵌套 `struct` / `enum` / `class` / `protocol`。SYX **Phase 139 MVP** 支持常见嵌套声明与 `Outer.Inner` 路径引用；本章说明当前能力、诚实边界与推荐写法。
+Swift 允许在类型内嵌套 `struct` / `enum` / `class` / `protocol`。SYX **MVP** 支持常见嵌套声明与 `Outer.Inner` 路径引用；本章说明当前能力、诚实边界与推荐写法。
 
 ## 当前状态
 
@@ -10,7 +10,7 @@ Swift 允许在类型内嵌套 `struct` / `enum` / `class` / `protocol`。SYX **
 |------|------|
 | 顶层 `class` / `struct` / `enum` / `actor` | **已实现** |
 | 顶层 `protocol` | **已实现** |
-| 类型内 `class` / `struct` / `enum` / `final class` | **MVP GA**（Phase 139） |
+| 类型内 `class` / `struct` / `enum` / `final class` | **MVP GA** |
 | 嵌套 `protocol` | **部分实现** |
 | `Outer.Inner` 引用语法（类型与构造） | **MVP GA** |
 | 外部类型引用嵌套类型（常见 case） | **MVP GA** |
