@@ -1,6 +1,6 @@
 # 维护者证据链与语料闸门治理
 
-> **最近更新：** 2026-12-10 · **P1-4-internal-id-leak-accept** · 永久合同闸验收（针 Phase/C-* 有意保留） · 单窗上限仍 **~90** · **P1-4 `[~]`** · **P2 满** · 下一 = **park** · **≠ 语言 GA**。  
+> **最近更新：** 2026-12-11 · **P0-1-park-settle-stdout** · 启发式稳定 `*.expected` 车道 closed @`stdout_pins=47` · 闸门内未钉 keep-out · 单窗上限仍 **~90** · **P1-4 `[~]`** · **P2 满** · 下一 = **park** · **≠ 语言 GA**。  
 > **状态：** P0-1 / M1 已落地；C-9 原稿 [`archive/03-maintainer-harness-governance-c9.md`](archive/03-maintainer-harness-governance-c9.md)  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`docs/dual-repo.md`](../docs/dual-repo.md) · [`harness/`](harness/) · **≠** 产品语义实现
 
@@ -44,6 +44,7 @@ scripts/verify_corpus.sh
 | 清单单调 | known-failures 合入后条目只能删除，不能新增（skip 另册） |
 | 版本 | `syx --version` 必须等于 Cargo workspace 版本 |
 | 权限 | 教程/示例用文件头声明；长期 → `syx.toml [permissions]`（P0-4 / P3-7） |
+| stdout 金标 | 旁路 `"$src.expected"`；**opt-in**（无金标 = 只认退出码）；CRLF→LF + 剥尾换行；skip 不比对；mismatch → `STDOUT_MISMATCH`（**不**进 known-failures）；试点+`b/c/d` + **park-settle-stdout** `stdout_pins=47`（启发式稳定可钉批 closed；闸门内未钉 keep-out）；全量覆盖仍 park |
 
 ### 2.2 DoD
 

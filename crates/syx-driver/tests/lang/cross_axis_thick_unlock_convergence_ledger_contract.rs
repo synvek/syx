@@ -1,4 +1,4 @@
-//! C-0z cross-axis thick-unlock convergence ledger — meta four buckets; index nine ADRs; park C-0e.
+//! Cross-axis thick-unlock convergence ledger — meta four buckets; index nine ADRs; park 
 
 fn repo_root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -16,9 +16,9 @@ fn assert_file(rel: &str) {
     assert!(p.is_file(), "missing indexed artifact: {rel}");
 }
 
-/// ADR + census must inventory meta four buckets and keep park C-0e.
+/// ADR + census must inventory meta four buckets and keep park 
 #[test]
-fn c0z_adr_and_census_meta_buckets_ok() {
+fn adr_and_census_meta_buckets_ok() {
     let adr = read_rel("docs/adr/cross-axis-thick-unlock-ledger.md");
     for needle in [
         "语义厚 unlock",
@@ -43,7 +43,7 @@ fn c0z_adr_and_census_meta_buckets_ok() {
     }
 
     let census = read_rel(
-        "plan/harness/census-docs/c-0z-cross-axis-thick-unlock-convergence-ledger-census.md",
+        "plan/harness/census-docs/cross-axis-thick-unlock-convergence-ledger-census.md",
     );
     for needle in [
         "C-0z",
@@ -65,7 +65,7 @@ fn c0z_adr_and_census_meta_buckets_ok() {
 
 /// Nine thick park-prep ADRs must remain on disk (ledger index integrity).
 #[test]
-fn c0z_nine_thick_adrs_indexed_ok() {
+fn nine_thick_adrs_indexed_ok() {
     for rel in [
         "docs/adr/integer-narrowing-literal-static-boundary.md",
         "docs/adr/host-methodid-park-prep.md",

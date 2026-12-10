@@ -1,4 +1,4 @@
-//! C-3cg: HostFn arity pilot expand — MIR081 covers new batch ids.
+//! HostFn arity pilot expand — MIR081 covers new batch ids.
 
 use smol_str::SmolStr;
 use syx_mir::{
@@ -35,7 +35,7 @@ fn idx(id: HostFnId) -> u32 {
 
 #[test]
 fn expand_table_samples_match_vm() {
-    // One sample per expand group (C-3cg table).
+    // One sample per expand group ( table).
     let samples: &[(HostFnId, u32, u32)] = &[
         (HostFnId::DirCreate, 1, 1),
         (HostFnId::FileCopy, 2, 1),
@@ -160,6 +160,6 @@ fn unknown_arity_still_abandons() {
 
 #[test]
 fn excluded_hosts_remain_none() {
-    // C-3cg non-batch / C-3ft: ChannelSelect dual + HttpServe void stay abandon.
+    // Non-batch /: ChannelSelect dual + HttpServe void stay abandon.
     assert_eq!(host_fn_arity(idx(HostFnId::ChannelSelect)), None);
 }

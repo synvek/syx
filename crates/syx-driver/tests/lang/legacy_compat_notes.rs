@@ -1,5 +1,5 @@
-//! C-8e: Ch10 en+zh Compatibility notes for F18/F19 legacy_accept.
-//! ≠ C-8 [x] · ≠ parser surface · ≠ remove legacy accept.
+//! Ch10 en+zh Compatibility notes for F18/F19 legacy_accept.
+//! ≠ [x] · ≠ parser surface · ≠ remove legacy accept.
 
 fn ch10_en() -> &'static str {
     include_str!("../../../../books/language-guide/10-structures-and-classes.md")
@@ -9,8 +9,8 @@ fn ch10_zh() -> &'static str {
 }
 
 fn inventory_rows() -> Vec<Vec<&'static str>> {
-    // C-9g2: same public fixture as c8c (≠ docs/census).
-    let census = include_str!("fixtures/c8c_book_parser_fork_inventory.md");
+    // Same public fixture as c8c (≠ docs/census).
+    let census = include_str!("fixtures/book_parser_fork_inventory.md");
     let mut rows = Vec::new();
     let mut in_table = false;
     for line in census.lines() {
@@ -40,7 +40,7 @@ fn inventory_rows() -> Vec<Vec<&'static str>> {
 }
 
 #[test]
-fn c8e_ch10_en_compat_bare_and_mutating() {
+fn ch10_en_compat_bare_and_mutating() {
     let en = ch10_en();
     assert!(
         en.contains("Compatibility (C-8e)"),
@@ -73,7 +73,7 @@ fn c8e_ch10_en_compat_bare_and_mutating() {
 }
 
 #[test]
-fn c8e_ch10_zh_compat_bare_and_mutating() {
+fn ch10_zh_compat_bare_and_mutating() {
     let zh = ch10_zh();
     assert!(
         zh.contains("兼容（C-8e）"),
@@ -102,7 +102,7 @@ fn c8e_ch10_zh_compat_bare_and_mutating() {
 }
 
 #[test]
-fn c8e_inventory_no_live_legacy_accept() {
+fn inventory_no_live_legacy_accept() {
     let rows = inventory_rows();
     let present: std::collections::BTreeSet<&str> = rows.iter().map(|r| r[4]).collect();
     assert!(

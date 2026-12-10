@@ -1,4 +1,4 @@
-//! C-3cl: HostFn arity pilot expand2 — MIR081 covers Path/Env/Log/Http header/File bytes/TimeSleep.
+//! HostFn arity pilot expand2 — MIR081 covers Path/Env/Log/Http header/File bytes/TimeSleep.
 
 use smol_str::SmolStr;
 use syx_mir::{

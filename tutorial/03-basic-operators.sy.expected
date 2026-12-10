@@ -1,0 +1,16 @@
+chapter 03: basic operators
+a=13 b=7 c=30 d=3 m=1 neg=-13
+eq1=true eq2=true lt=true ge=true ne=true
+and_=true or_=true not_=false
+hello
+missing
+0
+5
+x=2
+true
+false
+true
+false
+10
+24
+expr=7 paren=9

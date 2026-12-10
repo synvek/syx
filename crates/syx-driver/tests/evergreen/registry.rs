@@ -26,7 +26,7 @@ fn pin_test_trust_root() {
 
 fn ensure_publish_lock(pkg: &Path) {
     if !pkg.join("syx.lock").exists() {
-        // Usable empty lock is enough for the C-4c publish gate (no dep pin required).
+        // Usable empty lock is enough for the publish gate (no dep pin required).
         save_lockfile(pkg, &SyxLockfile::default()).expect("seed syx.lock for publish (C-4c)");
     }
 }
@@ -693,7 +693,7 @@ fn graph_to_lockfile_v6_fields() {
     assert_eq!(lock.version, 16);
     assert_eq!(lock.syx_version, "60.0");
     assert!(!lock.resolved_at.is_empty());
-    // C-4d: default lock omits infra CDN/farm snapshots.
+    // Default lock omits infra CDN/farm snapshots.
     assert!(lock.artifact_cdn_base.is_none());
     assert!(lock.artifact_cdn_regions.is_empty());
 }
@@ -980,7 +980,7 @@ func main() { print(cdnlib70.answer()) }"#,
     install_project(&app).expect("install from CDN mirror");
     let lock = syx_pkg::load_lockfile(&app).unwrap();
     assert_eq!(lock.version, 16);
-    // C-4d: CDN is env-driven at install time; lock must not snapshot artifact_cdn_base.
+    // CDN is env-driven at install time; lock must not snapshot artifact_cdn_base.
     assert!(
         lock.artifact_cdn_base.is_none(),
         "C-4d: graph_to_lockfile must not stamp SYX_REGISTRY_CDN into syx.lock"

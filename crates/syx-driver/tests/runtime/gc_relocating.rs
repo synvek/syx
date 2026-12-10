@@ -15,7 +15,7 @@ fn gc_relocating_count_smoke() {
 
 #[test]
 fn gc_relocating_churn_stdout() {
-    // C-1d: fixture prints Host `__syx_gc_churn_heap` label echo — ≠ GC KPI.
+    // Fixture prints Host `__syx_gc_churn_heap` label echo — ≠ GC KPI.
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/memory/heap_relocate_churn.sy");
     if path.exists() {

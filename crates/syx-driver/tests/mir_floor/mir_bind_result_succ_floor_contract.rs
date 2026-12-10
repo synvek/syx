@@ -56,7 +56,7 @@ fn flat(name: &str, ops: Vec<MirOp>) -> MirFunction {
 
 #[test]
 fn rejects_bind_result_not_in_successors() {
-    // Target block 2 exists (C-3b OK) but is absent from successors → MIR083.
+    // Target block 2 exists ( OK) but is absent from successors → MIR083.
     let mir = MirModule {
         functions: vec![blocked(
             "bad",

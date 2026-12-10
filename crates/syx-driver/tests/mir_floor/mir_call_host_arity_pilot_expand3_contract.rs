@@ -1,4 +1,4 @@
-//! C-3cm: HostFn arity pilot expand3 — MIR081 covers Crypto/Url/Tcp/RegexFindAll/FmtFormat/FileClose.
+//! HostFn arity pilot expand3 — MIR081 covers Crypto/Url/Tcp/RegexFindAll/FmtFormat/FileClose.
 
 use smol_str::SmolStr;
 use syx_mir::{

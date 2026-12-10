@@ -1,4 +1,4 @@
-//! C-7d test-signal thick residual park-prep — four buckets inventoried; no CI/count-gate/fuzz change; C-7 [~].
+//! Test-signal thick residual park-prep — four buckets inventoried; no CI/count-gate/fuzz change; [~].
 
 fn repo_root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -11,9 +11,9 @@ fn read_rel(rel: &str) -> String {
     std::fs::read_to_string(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
-/// ADR + census must inventory four test-signal residual buckets and keep park C-0e / C-7 [~].
+/// ADR + census must inventory four test-signal residual buckets and keep park / [~].
 #[test]
-fn c7d_adr_and_census_four_buckets_ok() {
+fn adr_and_census_four_buckets_ok() {
     let adr = read_rel("docs/adr/test-signal-thick-residual-park-prep.md");
     for needle in [
         "Farm/CDN scaffold 外移 stable GA",
@@ -50,9 +50,9 @@ fn c7d_adr_and_census_four_buckets_ok() {
     }
 }
 
-/// C-7c 3600/1700 + soft jobs + fuzz-smoke -runs=1 + matrix C-7d cross-link must remain.
+/// 3600/1700 + soft jobs + fuzz-smoke -runs=1 + matrix cross-link must remain.
 #[test]
-fn c7d_c7c_boundaries_and_matrix_ok() {
+fn boundaries_and_matrix_ok() {
     let audit = read_rel("scripts/audit_behavioral_tests.sh");
     assert!(
         audit.contains("MIN_DRIVER=3600") && audit.contains("MIN_LSP=1700"),

@@ -1,4 +1,4 @@
-//! C-2e Backend residual park-prep — four buckets inventoried; no CI/capability native= change; C-2 [x].
+//! Backend residual park-prep — four buckets inventoried; no CI/capability native= change; [x].
 
 fn repo_root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -11,9 +11,9 @@ fn read_rel(rel: &str) -> String {
     std::fs::read_to_string(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
-/// ADR + census must inventory four backend residual buckets and keep park C-0e / C-2 [x].
+/// ADR + census must inventory four backend residual buckets and keep park / [x].
 #[test]
-fn c2e_adr_and_census_four_buckets_ok() {
+fn adr_and_census_four_buckets_ok() {
     let adr = read_rel("docs/adr/backend-residual-park-prep.md");
     for needle in [
         "net.tls.server` paid `native=real` raise",
@@ -49,9 +49,9 @@ fn c2e_adr_and_census_four_buckets_ok() {
     }
 }
 
-/// Matrix Still park keywords + C-2e cross-link must remain (honesty pin).
+/// Matrix Still park keywords + cross-link must remain (honesty pin).
 #[test]
-fn c2e_matrix_still_park_keywords_ok() {
+fn matrix_still_park_keywords_ok() {
     let matrix = read_rel("docs/gates/backend-ci-matrix.md");
     for needle in [
         "### Still park (post C-2)",
@@ -71,7 +71,7 @@ fn c2e_matrix_still_park_keywords_ok() {
 
 /// Product `native=real` count narrative stays 16; tls.server stays unpaid partial.
 #[test]
-fn c2e_native_real_floor_and_tls_server_partial_ok() {
+fn native_real_floor_and_tls_server_partial_ok() {
     let caps = read_rel("packages/internal/capabilities.toml");
     // backends = { … native = "real" … } — product floor narrative stays 16.
     let native_real = caps.matches("native = \"real\"").count();

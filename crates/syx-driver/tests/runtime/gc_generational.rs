@@ -8,7 +8,7 @@ use syx_runtime_core::{
     reset_gc_gen_compact_cycles,
 };
 
-// C-1a / driver_gate honesty: `__syx_gc_collect` is undefined (S002);
+// / driver_gate honesty: `__syx_gc_collect` is undefined (S002);
 // use the registered VM native collect host.
 const GC_SRC: &str = r#"func main() {
     let s = __syx_array_sort_by([3, 1, 2], { (a: Int, b: Int) -> Int in return a - b })
@@ -19,7 +19,7 @@ const GC_SRC: &str = r#"func main() {
 
 #[test]
 fn gc_v13_generational_default_off_c1a() {
-    // C-1a: dangerous generational/compact layers are opt-in.
+    // Dangerous generational/compact layers are opt-in.
     std::env::remove_var("SYX_HEAP_V13_GENERATIONAL");
     assert!(!heap_v13_generational());
     std::env::set_var("SYX_HEAP_V13_GENERATIONAL", "1");

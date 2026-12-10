@@ -1,0 +1,14 @@
+init Node(1)
+true
+1
+deinit Node(1)
+deinit Node(1)
+3
+100
+0
+true
+Immutable(id: 1, name: Alice)
+1
+Alice
+[42]
+memory demo done

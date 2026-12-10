@@ -28,7 +28,7 @@ fn unpin_test_trust_root() {
 
 fn ensure_publish_lock(root: &std::path::Path) {
     if !root.join("syx.lock").exists() {
-        // C-4c publish gate needs a loadable lock + enforce_lock_v16; empty packages OK.
+        // Publish gate needs a loadable lock + enforce_lock_v16; empty packages OK.
         // Prefer Default over install_project so library pkgs with deps do not hit remote registries.
         save_lockfile(root, &SyxLockfile::default()).expect("seed syx.lock for publish (C-4c)");
     }
@@ -453,7 +453,7 @@ path = "../lib"
     );
 }
 
-/// Wave C W676 / C-01: diamond path deps must re-check VersionReq on already-resolved packages.
+/// Wave C W676 /: diamond path deps must re-check VersionReq on already-resolved packages.
 #[test]
 fn r001_diamond_semver_conflict_rejects_incompatible_transitive() {
     let root = tempfile::tempdir().unwrap();
@@ -604,7 +604,7 @@ path = "../pkg_b"
     install_project(&app).expect("compatible diamond transitive must install");
 }
 
-/// Wave C W677 / C-01: registry diamond must re-check VersionReq (same resolver path as path deps).
+/// Wave C W677 /: registry diamond must re-check VersionReq (same resolver path as path deps).
 #[test]
 fn r001_diamond_registry_semver_conflict_rejects_incompatible_transitive() {
     pin_test_trust_root();
@@ -1759,7 +1759,7 @@ rev = "{tip}"
         std::env::remove_var("SYX_INSTALL_LOCKED");
     }
 
-    // Restore via unlocked reinstall (C-4b: Auto would stay locked while lock exists).
+    // Restore via unlocked reinstall (: Auto would stay locked while lock exists).
     syx_pkg::update_dependencies(&app).expect("restore lock");
 
     // Case 2: wrong OID in lock → P014 (checkout fail or HEAD mismatch)
@@ -2229,7 +2229,7 @@ fn c4e_locked_path_rejects_missing_checksum() {
 
     let lock_path = app.join("syx.lock");
     let text = std::fs::read_to_string(&lock_path).unwrap();
-    // Drop the checksum line so the pin looks like a pre-C-4e path lock.
+    // Drop the checksum line so the pin looks like a pre- path lock.
     let stripped: String = text
         .lines()
         .filter(|l| !l.trim_start().starts_with("checksum"))
@@ -2246,12 +2246,12 @@ fn c4e_locked_path_rejects_missing_checksum() {
     );
 }
 
-/// C-4f: manifest↔lock thick residual park-prep inventory (≠ full reconcile / ≠ delete infra).
+/// Manifest↔lock thick residual park-prep inventory (≠ full reconcile / ≠ delete infra).
 #[test]
 fn c4f_manifest_lock_thick_residual_park_prep_ok() {
     use syx_pkg::{graph_to_lockfile, ResolvedGraph, SyxManifest};
 
-    // Prior C-4d boundary: graph_to_lockfile still omits infra stamps.
+    // Prior boundary: graph_to_lockfile still omits infra stamps.
     let lock = graph_to_lockfile(&ResolvedGraph::default(), &SyxManifest::default());
     assert!(
         lock.artifact_cdn_base.is_none() && lock.farm_queue_url.is_none(),
@@ -2303,7 +2303,7 @@ fn c4f_manifest_lock_thick_residual_park_prep_ok() {
         );
     }
 
-    // Matrix C-4e ≠ keywords + C-4f cross-link must remain.
+    // Matrix ≠ keywords + cross-link must remain.
     let matrix = std::fs::read_to_string(repo.join("docs/gates/backend-ci-matrix.md"))
         .expect("read matrix");
     for needle in [

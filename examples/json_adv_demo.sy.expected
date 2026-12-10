@@ -1,0 +1,15 @@
+=== JSON Adv Demo for SYX Language ===
+
+--- Demo 1: Basic Person ---
+Encoded Person:
+{"email":"alice@example.com","id":1,"name":"Alice"}
+Decoded Person:
+Alice
+
+--- Demo 2: Nested Employee ---
+Encoded Employee:
+{"address":{"city":"San Francisco","country":"USA","street":"123 Main St","zipCode":"94102"},"department":"Engineering","person":{"email":"bob@company.com","id":2,"name":"Bob"},"salary":85000.0}
+Decoded Department:
+Engineering
+
+=== JSON Adv Demo Complete ===

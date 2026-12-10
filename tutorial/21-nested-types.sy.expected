@@ -1,0 +1,9 @@
+Outer.Inner(7)
+Outer.Inner(7)
+App.UI.View(0,0,100,100)
+App.Model.User(anon)
+menu
+playing
+game over 100
+[log] hello
+rgb=255,0,0

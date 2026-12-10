@@ -1,4 +1,4 @@
-//! C-3cn: HostFn arity pilot expand4 — MIR081 covers MathFloat rematch + Base64/Hex.
+//! HostFn arity pilot expand4 — MIR081 covers MathFloat rematch + Base64/Hex.
 
 use smol_str::SmolStr;
 use syx_mir::{

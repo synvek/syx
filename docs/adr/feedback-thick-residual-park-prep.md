@@ -2,8 +2,8 @@
 
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
-**Prior:** C-8a…**C-8f** ([C-8f Soft park](../../plan/harness/census-docs/c-8f-cst-residual-note-census.md) / [matrix C-8f](../gates/backend-ci-matrix.md)).  
-**Census:** [`c-8g-feedback-thick-residual-park-prep-census`](../../plan/harness/census-docs/c-8g-feedback-thick-residual-park-prep-census.md).  
+**Prior:** C-8a…**C-8f** ([C-8f Soft park](../../plan/harness/census-docs/cst-residual-note-census.md) / [matrix C-8f](../gates/backend-ci-matrix.md)).  
+**Census:** [`feedback-thick-residual-park-prep-census`](../../plan/harness/census-docs/feedback-thick-residual-park-prep-census.md).  
 **Mirror:** [`managed-heap-thick-residual-park-prep`](managed-heap-thick-residual-park-prep.md) / [`backend-residual-park-prep`](backend-residual-park-prep.md).
 
 ## Decision
@@ -55,7 +55,7 @@ with census. Until then: keep C-8a…f floors; **C-8 remains `[~]`** (residual p
 
 ## Related
 
-- C-8f census: [`plan/harness/census-docs/c-8f-cst-residual-note-census.md`](../../plan/harness/census-docs/c-8f-cst-residual-note-census.md)  
+- C-8f census: [`plan/harness/census-docs/cst-residual-note-census.md`](../../plan/harness/census-docs/cst-residual-note-census.md)  
 - Matrix C-8f: [`docs/gates/backend-ci-matrix.md`](../gates/backend-ci-matrix.md)  
 - Roadmap: [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md) C-8 / C-8g
 

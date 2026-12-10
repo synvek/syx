@@ -49,8 +49,8 @@ func main() {
 }
 
 #[test]
-fn c5h_permission_default_on_fs_s024() {
-    // C-5h: sandbox on + no fs grant → S024 FileRead.
+fn permission_default_on_fs_s024() {
+    // Sandbox on + no fs grant → S024 FileRead.
     let src = r#"
 func main() {
   let s = __syx_file_read("/tmp/syx-c5h-missing.txt")

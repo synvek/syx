@@ -1,10 +1,10 @@
-<!-- Public lang fixture (C-9g2). Maintainer ledger: plan/harness/census-docs/c-8c-book-parser-fork-census.md -->
+<!-- Public lang fixture (C-9g2). Maintainer ledger: plan/harness/census-docs/book-parser-fork-census.md -->
 
 # C-8c book↔parser fork inventory census
 
 **Date:** 2026-11-25  
 **Scope:** 语言书 ↔ parser/语义 **活分叉清单开账**（≥20 种子行）。**不**改 parser 语法面；**不**宣称分叉已收敛；**不**宣称 C-8 `[x]`；默认下一 **C-8d**。  
-**Script:** [`scripts/c8c_book_parser_fork_census.sh`](../../scripts/c8c_book_parser_fork_census.sh)  
+**Script:** [`scripts/book_parser_fork_census.sh`](../../scripts/book_parser_fork_census.sh)  
 **SSOT:** [`docs/gates/backend-ci-matrix.md`](../gates/backend-ci-matrix.md)  
 **Book SSOT ADR:** [`docs/adr/language-book-ssot.md`](../adr/language-book-ssot.md)  
 **Hygiene:** 有界探针 only；禁无界循环。

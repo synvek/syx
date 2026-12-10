@@ -1,4 +1,4 @@
-//! C-8g feedback thick residual park-prep — four buckets inventoried; no formatter/parser change; C-8 [~].
+//! Feedback thick residual park-prep — four buckets inventoried; no formatter/parser change; [~].
 
 fn repo_root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -11,9 +11,9 @@ fn read_rel(rel: &str) -> String {
     std::fs::read_to_string(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
-/// ADR + census must inventory four feedback residual buckets and keep park C-0e / C-8 [~].
+/// ADR + census must inventory four feedback residual buckets and keep park / [~].
 #[test]
-fn c8g_adr_and_census_four_buckets_ok() {
+fn adr_and_census_four_buckets_ok() {
     let adr = read_rel("docs/adr/feedback-thick-residual-park-prep.md");
     for needle in [
         "Format / CST lossless GA",
@@ -30,7 +30,7 @@ fn c8g_adr_and_census_four_buckets_ok() {
     }
 
     let census =
-        read_rel("plan/harness/census-docs/c-8g-feedback-thick-residual-park-prep-census.md");
+        read_rel("plan/harness/census-docs/feedback-thick-residual-park-prep-census.md");
     for needle in [
         "C-8g",
         "lossless",
@@ -50,9 +50,9 @@ fn c8g_adr_and_census_four_buckets_ok() {
     }
 }
 
-/// Matrix C-8f Soft park + C-8g cross-link; UsageGuide C-8f Honesty ≠ lossless must remain.
+/// Matrix Soft park + cross-link; UsageGuide Honesty ≠ lossless must remain.
 #[test]
-fn c8g_matrix_and_c8f_honesty_still_hold() {
+fn matrix_and_c8f_honesty_still_hold() {
     let matrix = read_rel("docs/gates/backend-ci-matrix.md");
     for needle in [
         "### C-8f",
@@ -81,7 +81,7 @@ fn c8g_matrix_and_c8f_honesty_still_hold() {
         "UsageGuide zh C-8f Honesty ≠ lossless GA must remain"
     );
 
-    let c8f = read_rel("plan/harness/census-docs/c-8f-cst-residual-note-census.md");
+    let c8f = read_rel("plan/harness/census-docs/cst-residual-note-census.md");
     for needle in ["C-8g", "lossless GA", "CallSuper", "parser legacy"] {
         assert!(
             c8f.contains(needle),

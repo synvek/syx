@@ -2,12 +2,12 @@
 
 **Status:** **Implemented** (merged from C-0a+ / C-0v prep; 2026-12-05 rename).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
-**Census:** [`c-0a-plus-soft-arm-census`](../../plan/harness/census-docs/c-0a-plus-soft-arm-census.md) · [`c-0v-hostfn-object-facade-census`](../../plan/harness/census-docs/c-0v-hostfn-object-facade-census.md).  
+**Census:** [`plus-soft-arm-census`](../../plan/harness/census-docs/plus-soft-arm-census.md) · [`hostfn-object-facade-census`](../../plan/harness/census-docs/hostfn-object-facade-census.md).  
 **Historical windows:** C-0a+ · C-0v / C-0v3 / C-0v4.
 
 **Status:** **Implemented** (2026-11-27).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
-**Census:** [`c-0a-plus-soft-arm-census`](../../plan/harness/census-docs/c-0a-plus-soft-arm-census.md) · [`c-0v-hostfn-object-facade-census`](../../plan/harness/census-docs/c-0v-hostfn-object-facade-census.md).
+**Census:** [`plus-soft-arm-census`](../../plan/harness/census-docs/plus-soft-arm-census.md) · [`hostfn-object-facade-census`](../../plan/harness/census-docs/hostfn-object-facade-census.md).
 
 ## Landed
 

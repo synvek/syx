@@ -1,10 +1,10 @@
-//! C-8c: book↔parser fork live inventory must exist with ≥20 classified rows.
-//! ≠ C-8 [x] · ≠ fork converged · ≠ parser surface changes.
-//! Post C-8d/C-8e: no live book_ahead / doc_debt / legacy_accept rows.
+//! Book↔parser fork live inventory must exist with ≥20 classified rows.
+//! ≠ [x] · ≠ fork converged · ≠ parser surface changes.
+//! Post /: no live book_ahead / doc_debt / legacy_accept rows.
 
 fn census_text() -> &'static str {
-    // C-9g2: public fixture — not docs/census (maintainer ledger in plan/harness).
-    include_str!("fixtures/c8c_book_parser_fork_inventory.md")
+    // Public fixture — not docs/census (maintainer ledger in plan/harness).
+    include_str!("fixtures/book_parser_fork_inventory.md")
 }
 
 fn inventory_rows(census: &str) -> Vec<Vec<&str>> {
@@ -44,7 +44,7 @@ const CLASSES: &[&str] = &[
 ];
 
 #[test]
-fn c8c_inventory_exists_with_min_rows_and_classes() {
+fn inventory_exists_with_min_rows_and_classes() {
     let census = census_text();
     assert!(
         census.contains("C-8c") && census.contains("Live inventory"),
@@ -85,7 +85,7 @@ fn c8c_inventory_exists_with_min_rows_and_classes() {
 }
 
 #[test]
-fn c8c_inventory_seeds_callsuper_convenience_legacy_bare() {
+fn inventory_seeds_callsuper_convenience_legacy_bare() {
     let rows = inventory_rows(census_text());
     let callsuper = rows
         .iter()
@@ -106,7 +106,7 @@ fn c8c_inventory_seeds_callsuper_convenience_legacy_bare() {
         .expect("convenience init row must exist");
     assert!(convenience[0].starts_with('F'), "convenience row id ok");
 
-    // F18 bare-field: parked_honest after C-8e; evidence still cites bare / ADR.
+    // F18 bare-field: parked_honest after ; evidence still cites bare / ADR.
     let bare = rows
         .iter()
         .find(|r| {
@@ -136,8 +136,8 @@ fn c8c_inventory_seeds_callsuper_convenience_legacy_bare() {
 }
 
 #[test]
-fn c8c_ch15_callsuper_honesty_still_holds() {
-    // Inventory must not regress C-8a honesty hinge.
+fn ch15_callsuper_honesty_still_holds() {
+    // Inventory must not regress honesty hinge.
     let en = include_str!("../../../../books/language-guide/15-initialization.md");
     assert!(
         en.contains("≠ CallSuper") || en.contains("≠ `CallSuper`"),

@@ -1,4 +1,4 @@
-//! Wave C W674–W675 / ADR-1018–1019 / C-03: tar traversal + symlink escape + vendor-slot
+//! Wave C W674–W675 / ADR-1018–1019 /: tar traversal + symlink escape + vendor-slot
 //! cache poison must fail (P013).
 
 use std::path::Path;

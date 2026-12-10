@@ -8,16 +8,16 @@
 
 | Window | Census |
 |--------|--------|
-| C-0v6 | [`c-0v6-host-methodid-park-prep-census`](../../plan/harness/census-docs/c-0v6-host-methodid-park-prep-census.md) |
-| C-0v8e | [`c-0v8e-methodid-unlock-bar-residual-census`](../../plan/harness/census-docs/c-0v8e-methodid-unlock-bar-residual-census.md) |
-| C-0v8f | [`c-0v8f-methodid-dual-track-unlock1-park-prep-census`](../../plan/harness/census-docs/c-0v8f-methodid-dual-track-unlock1-park-prep-census.md) |
-| C-0v8g | [`c-0v8g-methodid-unlock3-fail-closed-park-prep-census`](../../plan/harness/census-docs/c-0v8g-methodid-unlock3-fail-closed-park-prep-census.md) |
+| C-0v6 | [`host-methodid-park-prep-census`](../../plan/harness/census-docs/host-methodid-park-prep-census.md) |
+| C-0v8e | [`methodid-unlock-bar-residual-census`](../../plan/harness/census-docs/methodid-unlock-bar-residual-census.md) |
+| C-0v8f | [`methodid-dual-track-unlock1-park-prep-census`](../../plan/harness/census-docs/methodid-dual-track-unlock1-park-prep-census.md) |
+| C-0v8g | [`methodid-unlock3-fail-closed-park-prep-census`](../../plan/harness/census-docs/methodid-unlock3-fail-closed-park-prep-census.md) |
 
 ## C-0v6 — host/stdlib MethodId strategy park-prep
 
 **Status:** **Implemented** (2026-12-02).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
-**Census:** [`c-0v6-host-methodid-park-prep-census`](../../plan/harness/census-docs/c-0v6-host-methodid-park-prep-census.md).  
+**Census:** [`host-methodid-park-prep-census`](../../plan/harness/census-docs/host-methodid-park-prep-census.md).  
 **Prior:** C-0j/w (user mangled `function_params` sink) · C-0v5 (SyxHost SIMD facade; wasm 46/46) · C-3fx (DefId park-prep style).
 
 ## Decision
@@ -74,8 +74,8 @@ Post–C-0v8d residual ledger, unlock-bar **reclassification** lives in [`host-m
 
 **Status:** **Implemented** (2026-12-04).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
-**Prior:** [`host-methodid-park-prep`](host-methodid-park-prep.md) · [`c-0v8d-codable-l14-residual-ledger-census`](../../plan/harness/census-docs/c-0v8d-codable-l14-residual-ledger-census.md).  
-**Census:** [`c-0v8e-methodid-unlock-bar-residual-census`](../../plan/harness/census-docs/c-0v8e-methodid-unlock-bar-residual-census.md).
+**Prior:** [`host-methodid-park-prep`](host-methodid-park-prep.md) · [`codable-l14-residual-ledger-census`](../../plan/harness/census-docs/codable-l14-residual-ledger-census.md).  
+**Census:** [`methodid-unlock-bar-residual-census`](../../plan/harness/census-docs/methodid-unlock-bar-residual-census.md).
 
 ## Decision
 
@@ -134,7 +134,7 @@ Unlock#3 fail-closed park-prep inventory: [`host-methodid-park-prep`](host-metho
 **Status:** **Implemented** (2026-12-04).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`host-methodid-park-prep`](host-methodid-park-prep.md) · [`host-methodid-park-prep`](host-methodid-park-prep.md).  
-**Census:** [`c-0v8f-methodid-dual-track-unlock1-park-prep-census`](../../plan/harness/census-docs/c-0v8f-methodid-dual-track-unlock1-park-prep-census.md).
+**Census:** [`methodid-dual-track-unlock1-park-prep-census`](../../plan/harness/census-docs/methodid-dual-track-unlock1-park-prep-census.md).
 
 ## Decision
 
@@ -187,7 +187,7 @@ Unlock#1 after C-0v8f: **park-prep landed** via this dual-track ADR. **≠** Met
 
 Unlock#3 fail-closed residual faces are inventoried as four buckets + unlock checklist in
 [`host-methodid-park-prep.md`](host-methodid-park-prep.md)
-(census [`c-0v8g-methodid-unlock3-fail-closed-park-prep-census`](../../plan/harness/census-docs/c-0v8g-methodid-unlock3-fail-closed-park-prep-census.md)).
+(census [`methodid-unlock3-fail-closed-park-prep-census`](../../plan/harness/census-docs/methodid-unlock3-fail-closed-park-prep-census.md)).
 Unlock#3 **仍缺** 实装; **MethodId GA** and **C-0e** remain park; product default next remains **park C-0e**.
 Do **not** treat C-0v8g as unlock#3 install or MethodId GA.
 
@@ -196,7 +196,7 @@ Do **not** treat C-0v8g as unlock#3 install or MethodId GA.
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`host-methodid-park-prep`](host-methodid-park-prep.md) · [`host-methodid-park-prep`](host-methodid-park-prep.md) · [`host-methodid-park-prep`](host-methodid-park-prep.md).  
-**Census:** [`c-0v8g-methodid-unlock3-fail-closed-park-prep-census`](../../plan/harness/census-docs/c-0v8g-methodid-unlock3-fail-closed-park-prep-census.md).  
+**Census:** [`methodid-unlock3-fail-closed-park-prep-census`](../../plan/harness/census-docs/methodid-unlock3-fail-closed-park-prep-census.md).  
 **Mirror:** [`macro-embed-thick-residual-park-prep`](macro-embed-thick-residual-park-prep.md) / [`mir-hostfn-defid-park-prep`](mir-hostfn-defid-park-prep.md) (同形四桶 park-prep).
 
 ## Decision

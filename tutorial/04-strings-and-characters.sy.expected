@@ -1,0 +1,22 @@
+chapter 04: strings and characters
+msg=Hello, Hello!
+multi=abc
+col1	col2	col3
+
+line one
+line two with Hello
+line three
+
+parts=[a, b, c]
+trimmed=hi lower=abc upper=ABC
+hasPrefix=true len=4
+matches=[123]
+joined=a-b-c
+a
+b
+c
+s
+y
+Hello, World
+Hello, World!
+true

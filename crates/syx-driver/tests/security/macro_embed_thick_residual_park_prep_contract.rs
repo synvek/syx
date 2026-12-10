@@ -1,4 +1,4 @@
-//! C-5i macro/embed thick residual park-prep — four buckets inventoried; no runtime change; C-5h nails hold.
+//! Macro/embed thick residual park-prep — four buckets inventoried; no runtime change; nails hold.
 
 fn repo_root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -11,9 +11,9 @@ fn read_rel(rel: &str) -> String {
     std::fs::read_to_string(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
-/// ADR + census must inventory four thick buckets and keep park C-0e / C-5 [~].
+/// ADR + census must inventory four thick buckets and keep park / [~].
 #[test]
-fn c5i_adr_and_census_four_buckets_ok() {
+fn adr_and_census_four_buckets_ok() {
     let adr = read_rel("docs/adr/macro-embed-thick-residual-park-prep.md");
     for needle in [
         "Full syscall / seccomp GA",
@@ -56,9 +56,9 @@ fn c5i_adr_and_census_four_buckets_ok() {
     );
 }
 
-/// Threat-model Non-claims keywords must remain (honesty pin; C-5i does not erase them).
+/// Threat-model Non-claims keywords must remain (honesty pin; does not erase them).
 #[test]
-fn c5i_threat_model_non_claims_still_hold() {
+fn threat_model_non_claims_still_hold() {
     let threat = read_rel("docs/adr/macro-embed-threat-model.md");
     for needle in [
         "## Non-claims",
@@ -78,9 +78,9 @@ fn c5i_threat_model_non_claims_still_hold() {
     }
 }
 
-/// Prior C-5h nails must remain registered (no reopen / no default-off regression at source level).
+/// Prior nails must remain registered (no reopen / no default-off regression at source level).
 #[test]
-fn c5i_c5h_nails_still_registered() {
+fn nails_still_registered() {
     let grants = read_rel("crates/syx-driver/tests/security/permission_grants.rs");
     assert!(
         grants.contains("c5h_permission_sandbox_opt_out_allows_tcp"),

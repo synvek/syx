@@ -1,8 +1,8 @@
-//! C-8a: Ch15 must not claim compiler-inserted implicit super.init / CallSuper.
+//! Ch15 must not claim compiler-inserted implicit super.init / CallSuper.
 //! Omit path = U-38 inherited field defaults ≠ CallSuper (true implicit CallSuper parked).
 
 #[test]
-fn c8a_ch15_en_no_compiler_inserts_claim() {
+fn ch15_en_no_compiler_inserts_claim() {
     let en = include_str!("../../../../books/language-guide/15-initialization.md");
     assert!(
         !en.contains("the compiler inserts it"),
@@ -27,7 +27,7 @@ fn c8a_ch15_en_no_compiler_inserts_claim() {
 }
 
 #[test]
-fn c8a_ch15_zh_no_auto_insert_claim() {
+fn ch15_zh_no_auto_insert_claim() {
     let zh = include_str!("../../../../books/zh-cn/language-guide/15-initialization.md");
     assert!(
         !zh.contains("编译器自动插入"),

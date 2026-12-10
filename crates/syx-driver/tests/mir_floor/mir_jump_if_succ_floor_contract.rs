@@ -194,7 +194,7 @@ fn flat_instructions_abandon_ok() {
 
 #[test]
 fn compile_from_mir_rejects_missing_succ() {
-    // ConstBool so C-3f branch floor passes; MIR084 is the intended fail.
+    // ConstBool so branch floor passes; MIR084 is the intended fail.
     let mir = MirModule {
         functions: vec![blocked(
             "main",

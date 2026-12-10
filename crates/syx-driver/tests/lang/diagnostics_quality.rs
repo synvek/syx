@@ -36,7 +36,7 @@ fn s004_does_not_leak_unknown_token() {
 }
 
 #[test]
-fn c020_display_has_file_line_col() {
+fn display_has_file_line_col() {
     syx_host_plugin::register_echo_plugin_in_process();
     let path = fixture("lang/diag_c020_has_span.sy");
     let err = compile_file_with_options(&path, &opts()).expect_err("expected C020");

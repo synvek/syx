@@ -1,0 +1,23 @@
+init Resource
+1
+deinit Resource
+init Shared
+true
+true
+A
+deinit Shared
+deinit Shared
+deinit Shared
+deep
+deinit Outer
+0
+1
+2
+1
+2
+opened
+/tmp/a.txt
+closed
+alive
+Sub3 deinit
+1

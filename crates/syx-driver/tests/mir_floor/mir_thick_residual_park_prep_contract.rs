@@ -1,4 +1,4 @@
-//! MIR thick residual park-prep — four buckets inventoried; no new MIR codes; C-3cb 不插队.
+//! MIR thick residual park-prep — four buckets inventoried; no new MIR codes; 不插队.
 
 use smol_str::SmolStr;
 use syx_mir::MirOp;
@@ -15,7 +15,7 @@ fn read_rel(rel: &str) -> String {
     std::fs::read_to_string(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
-/// ADR + census must inventory four thick buckets and keep C-3cb 不插队 / park C-0e.
+/// ADR + census must inventory four thick buckets and keep 不插队 / park 
 #[test]
 fn adr_and_census_four_buckets_ok() {
     let adr = read_rel("docs/adr/mir-hostfn-defid-park-prep.md");
@@ -67,7 +67,7 @@ fn adr_and_census_four_buckets_ok() {
     );
 }
 
-/// Prior park-prep boundaries must remain: Call name-based; C-3fw deferred dual set still None.
+/// Prior park-prep boundaries must remain: Call name-based; deferred dual set still None.
 #[test]
 fn prior_defid_dual_boundaries_still_hold() {
     let op = MirOp::Call(SmolStr::new("foo"));
@@ -87,7 +87,7 @@ fn prior_defid_dual_boundaries_still_hold() {
         "Call(ModuleId) IR still parked"
     );
 
-    // C-3fw/C-3fz deferred set must stay None (pilot honesty = 622/10).
+    // / deferred set must stay None (pilot honesty = 622/10).
     const DEFERRED: &[HostFnId] = &[
         HostFnId::ChannelSelect,
         HostFnId::ChannelSelectTimeout,

@@ -7111,7 +7111,7 @@ fn fmt_check_production_scope_comment_scan() {
 #[test]
 fn fmt_check_baseline_honesty() {
     // Honesty nail (W901 / ADR-1245): would_change=0; green≥1915; failed still high (tutorial etc.).
-    // Full-repo (incl. tutorial/) contrast — C-06 [x] is Production Scope + narrow comment GA, not full-repo.
+    // Full-repo (incl. tutorial/) contrast — [x] is Production Scope + narrow comment GA, not full-repo.
     // Production Scope flip path is c06_fmt_check_production_scope_honesty (ADR-1243/1244).
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let report = format_check_path(&root).expect("repo root check");

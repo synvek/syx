@@ -1,0 +1,18 @@
+chapter 10: structures and classes
+1
+2
+6
+Hello, SYX
+Hello, SYX
+true
+false
+true
+User(id: 1, name: Alice, email: alice)
+User(id: 1, name: Alice, email: alice)
+false
+Point2D(x: 3, y: 4)
+Point2D(x: 3, y: 4)
+false
+woof
+Rex
+7

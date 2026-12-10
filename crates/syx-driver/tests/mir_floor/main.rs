@@ -1,7 +1,7 @@
-//! MIR stack-floor / invariant harness (C-9c).
+//! MIR stack-floor / invariant harness ().
 //!
 //! Public CI invariants formerly under `tests/credibility` c3* contracts.
-//! Maintainer meta stays out of this harness (see plan/03 / C-9).
+//! Maintainer meta stays out of this harness (see plan/03 / ).
 
 mod mir_quality_demote_contract;
 mod mir_module_names_floor_contract;

@@ -43,7 +43,7 @@ const DEFERRED: &[HostFnId] = &[
     HostFnId::TaskDetach,
     HostFnId::ReflectSpecialization,
     HostFnId::FileWithOpenFail,
-    HostFnId::RandomNextInt64, // C-3fz: VM 0|1-arg
+    HostFnId::RandomNextInt64, // VM 0|1-arg
 ];
 
 #[test]
@@ -63,7 +63,7 @@ fn fixed_arity_pilot_exactly_622() {
         .iter()
         .filter(|id| host_fn_arity(host_fn_index(**id)).is_none())
         .count();
-    // C-3fz honesty: 622 fixed + 10 deferred (incl. RandomNextInt64); total 632.
+    // Honesty: 622 fixed + 10 deferred (incl. RandomNextInt64); total 632.
     assert_eq!(n_some, 622, "fixed-arity pilot size {n_some} != 622 at dual park-prep");
     assert_eq!(n_none, 10, "deferred None count {n_none} != 10 at dual park-prep");
     assert_eq!(HostFnId::all().len(), 632);

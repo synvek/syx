@@ -3,7 +3,7 @@
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** Axis-local four-bucket park-preps closed through **C-7d** (last `[~]` axis inventory).  
-**Census:** [`c-0z-cross-axis-thick-unlock-convergence-ledger-census`](../../plan/harness/census-docs/c-0z-cross-axis-thick-unlock-convergence-ledger-census.md).  
+**Census:** [`cross-axis-thick-unlock-convergence-ledger-census`](../../plan/harness/census-docs/cross-axis-thick-unlock-convergence-ledger-census.md).  
 **Mirror:** [`test-signal-thick-residual-park-prep`](test-signal-thick-residual-park-prep.md) / [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md).
 
 ## Decision

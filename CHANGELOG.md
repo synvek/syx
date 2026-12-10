@@ -9,9 +9,29 @@
 - **类型体 `;` 成员分隔（D17）**：`struct P { var x: Int; var y: Int }` 仍可触发 **P001**（可选 `;` 仅限语句块）
 - **corpus-skip**：约 **22** 条（阻塞 `Http.serve` / GUI / linalg 插件等）— 见 [`corpus-skip.txt`](corpus-skip.txt)；≠ `corpus-known-failures`（**0**）
 - **三后端 differential**：语料级 VM/MIR/WASM 未强制 → P3-1 / M4；套件级 wasm **46/46** 仍硬 KPI
-- **P1-4 residual**：driver/pkg **tests** 内 Phase/`C-*` 注释盐仍在；用户可见诊断已清（**≠** P1-4 `[x]`）
+- **P1-4 residual**：选修 Phase/`C-*` 盐与改名链 **closed**；ADR 内容针 + `internal_id_leak` 永久闸 keep；`c0*.sh`=0；`c-0*` 文档=0；`fn c*`=0；测注释 C-*=0；tests/fixture/census `c8*`=0（**≠** P1-4 `[x]`）
 - **已缓解（勿再当 open）**：PR job soft `continue-on-error` = **5**（P1-5）；D1–D10 已关（见 `plan/01` §4）
 
+- chore (P0-1-park-settle-stdout): SSOT-only settle — heuristic-stable `*.expected` lane closed at `stdout_pins=47`; gate unpinned keep-out catalogued; **P1-4 `[~]`**; next **park**; ≠ language GA
+- feat (P0-1-expected-stdout-d): add 11 examples opt-in `*.expected` pins (total `stdout_pins=47`); heuristic-stable examples pin set exhausted; **P1-4 `[~]`**; next **park**; ≠ language GA
+- feat (P0-1-expected-stdout-c): add 12 opt-in `*.expected` pins (7 tutorial + 5 examples; total `stdout_pins=36`); tutorial stable pin set exhausted (05/18/32/33 keep-out); **P1-4 `[~]`**; next **park**; ≠ language GA
+- feat (P0-1-expected-stdout-b): add 12 tutorial opt-in `*.expected` stdout pins (total `stdout_pins=24`); reuse verify_corpus compare; **P1-4 `[~]`**; next **park**; ≠ language GA
+- feat (P0-1-expected-stdout-pilot): opt-in corpus `*.expected` stdout pins (12) + verify_corpus compare (CRLF/rstrip); missing gold = exit-code only; mismatch → `STDOUT_MISMATCH`; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-park-settle-hygiene): SSOT-only settle — elective Phase/`C-*` salt+rename chain closed; residual = ADR content needles + leak only; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-tests-comment-salt-c): scrub remaining 7 driver-test comment `C-*` window tags; leave ADR content needles + leak + `0e8_`/`0e9_` disambiguation names; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-tests-fn-window-rename-d): drain remaining 16 driver-test `fn c*` prefixes (3 collision disambiguations `0e8_`/`0e9_`); `fn c*`=0; leave ADR content needles + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-tests-fn-window-rename-c): strip 90 driver-test `fn c*` window prefixes in type_soundness (skip 3 name collisions); leave ~16 + ADR content needles + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-census-c0-docs-drain): rename remaining 8 `c-0*` census docs + sync paths; `c-0*.md`=0; leave ADR content needles + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-census-c0-rename-b): finish remaining 2 `c0*` scripts + rename 88 `c-0*` census docs; `c0*.sh`=0; leave 8 docs + ADR content needles + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-census-c0-rename-a): rename harness census `c0*` scripts batch (90; strip window prefixes) + sync paths/ok; leave 2 scripts + `c-0*` docs (96) + ADR content needles + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-census-c8-rename): rename harness census 7 scripts + 7 docs (strip `c8*`/`c-8*` prefixes) + sync paths/ok tokens; leave ADR content needles + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-c8-fixture-rename): rename lang fixture `c8c_book_parser_fork_inventory.md`→`book_parser_fork_inventory.md` + sync 4 refs; leave ADR needles (128) + leak + census scripts; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-c8-file-rename): rename 4 lang `c8*.rs` tests (strip window file prefixes) + sync main.rs mods; leave fixtures/census script ids + ADR needles (128) + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-tests-fn-window-rename-b): strip remaining driver-test `fn cN_*` prefixes (27 across 12 files); driver tests `fn cN_*=0`; leave `c8*` filenames + ADR needles (128) + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-tests-fn-window-rename-a): strip window `fn cN_*` prefixes in type_soundness (81) + smoke (8); leave contract fns/filenames + ADR needles (128) + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-contract-comment-salt): scrub contract-class test safe-comment C-* prefixes (50 across park_prep/contract/ledger/honesty); leave ADR needles (128) + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-tests-comment-salt-b): scrub remaining non-contract test safe-comment C-* prefixes (72 across driver+pkg); leave ADR/park-prep needles + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-tests-comment-salt-a): scrub type_soundness comment/doc C-* window prefixes (90); leave ~29 safe + ADR needles + park-prep contracts + leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
 - chore (P1-4-internal-id-leak-accept): accept internal_id_leak as permanent P1-4 contract gate (keep Phase/C-* needles; no detector weaken); batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
 - chore (P1-4-park-hold): Phase-salt elective fully closed; park confirm (SSOT-only); leave internal_id_leak keep; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
 - chore (P1-4-host-fn-park-settle): host-fn Phase- elective closed (SSOT-only); leave internal_id_leak keep; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA

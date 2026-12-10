@@ -84,7 +84,7 @@ fn seccomp_no_fallback() {
 }
 
 #[test]
-fn c5b_wasm_sandbox_fail_closed_without_wasmtime() {
+fn wasm_sandbox_fail_closed_without_wasmtime() {
     use std::ffi::CString;
     use syx_driver::embed_v2::{
         embed_wasm_inprocess_fallback_allowed, syx_embed_v2_free, syx_embed_v2_run,
@@ -113,7 +113,7 @@ fn c5b_wasm_sandbox_fail_closed_without_wasmtime() {
 }
 
 #[test]
-fn c5b_default_still_inprocess() {
+fn default_still_inprocess() {
     use std::ffi::CString;
     use syx_driver::embed_v2::{
         embed_wasm_inprocess_fallback_allowed, syx_embed_v2_free, syx_embed_v2_run,
@@ -138,7 +138,7 @@ fn c5b_default_still_inprocess() {
 }
 
 #[test]
-fn c5c1_inprocess_timeout_and_cli_merge() {
+fn inprocess_timeout_and_cli_merge() {
     use std::ffi::CString;
     use std::sync::Mutex;
     use syx_config::{EmbedConfig, SyxRuntimeConfig};
@@ -167,7 +167,7 @@ fn c5c1_inprocess_timeout_and_cli_merge() {
     std::env::set_var("SYX_EMBED_TIMEOUT_MS", "42");
     assert_eq!(embed_timeout_ms(), Some(42), "env must win over CLI");
 
-    // Hang guest: worker exceeds wall clock → null (C-5c-1).
+    // Hang guest: worker exceeds wall clock → null ().
     std::env::set_var("SYX_EMBED_TIMEOUT_MS", "30");
     let src = CString::new("func main() { while true { } }").unwrap();
     let ptr = syx_embed_v2_run(src.as_ptr());
@@ -182,7 +182,7 @@ fn c5c1_inprocess_timeout_and_cli_merge() {
 }
 
 #[test]
-fn c5c2_embed_seccomp_non_linux_null() {
+fn embed_seccomp_non_linux_null() {
     use std::ffi::CString;
     use std::sync::Mutex;
     use syx_driver::embed_v2::syx_embed_v2_run;
@@ -215,7 +215,7 @@ fn c5c2_embed_seccomp_non_linux_null() {
 }
 
 #[test]
-fn c5c2_hooks_and_mode_labels() {
+fn hooks_and_mode_labels() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
         .expect("embed_v2");
@@ -260,7 +260,7 @@ fn c5c2_hooks_and_mode_labels() {
 }
 
 #[test]
-fn c5d_embed_rss_non_linux_null() {
+fn embed_rss_non_linux_null() {
     use std::ffi::CString;
     use std::sync::Mutex;
     use syx_driver::embed_v2::syx_embed_v2_run;
@@ -294,7 +294,7 @@ fn c5d_embed_rss_non_linux_null() {
 }
 
 #[test]
-fn c5e_jobobject_hooks_and_fail_closed() {
+fn jobobject_hooks_and_fail_closed() {
     use std::ffi::CString;
     use std::sync::Mutex;
     use syx_driver::embed_v2::syx_embed_v2_run;
@@ -328,7 +328,7 @@ fn c5e_jobobject_hooks_and_fail_closed() {
         "macro parent must assign Job Object on Windows"
     );
 
-    // macOS/other: RSS still fail-closed (C-5e does not claim macOS).
+    // MacOS/other: RSS still fail-closed ( does not claim macOS).
     std::env::remove_var("SYX_EMBED_WASM_SANDBOX");
     std::env::remove_var("SYX_EMBED_SECCOMP");
     std::env::set_var("SYX_EMBED_RSS_MB", "64");
@@ -359,7 +359,7 @@ fn c5e_jobobject_hooks_and_fail_closed() {
 }
 
 #[test]
-fn c5f_macos_seatbelt_hooks_and_fail_closed() {
+fn macos_seatbelt_hooks_and_fail_closed() {
     use std::ffi::CString;
     use std::sync::Mutex;
     use syx_driver::embed_v2::syx_embed_v2_run;
@@ -421,7 +421,7 @@ fn c5f_macos_seatbelt_hooks_and_fail_closed() {
 }
 
 #[test]
-fn c5h_permission_sandbox_default_on_and_opt_out() {
+fn permission_sandbox_default_on_and_opt_out() {
     use std::sync::Mutex;
     use syx_config::{PermissionGrants, SyxRuntimeConfig};
 
@@ -463,7 +463,7 @@ fn c5h_permission_sandbox_default_on_and_opt_out() {
 }
 
 #[test]
-fn c5g_seccomp_allowlist_hooks_and_mutex() {
+fn seccomp_allowlist_hooks_and_mutex() {
     use std::ffi::CString;
     use std::sync::Mutex;
     use syx_driver::embed_v2::syx_embed_v2_run;
@@ -545,7 +545,7 @@ fn c5g_seccomp_allowlist_hooks_and_mutex() {
 }
 
 #[test]
-fn c5d_memory_cli_merge_and_hooks() {
+fn memory_cli_merge_and_hooks() {
     use std::sync::Mutex;
     use syx_config::{EmbedConfig, SyxRuntimeConfig};
     use syx_driver::embed_v2::embed_memory_limit_bytes;
@@ -600,7 +600,7 @@ fn c5d_memory_cli_merge_and_hooks() {
 }
 
 #[test]
-fn c5c1_hooks_and_symbols_exist() {
+fn hooks_and_symbols_exist() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
         .expect("embed_v2.rs");

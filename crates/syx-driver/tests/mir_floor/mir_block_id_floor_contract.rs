@@ -106,7 +106,7 @@ fn empty_module_ok() {
 
 #[test]
 fn compile_from_mir_rejects_dup() {
-    // entry must be a present id so C-3b MIR002 does not fire before MIR021.
+    // Entry must be a present id so MIR002 does not fire before MIR021.
     let mut func = flat_fn(
         "main",
         vec![

@@ -1,6 +1,6 @@
 //! Host `__syx_gc_churn_heap` label-echo contract (four ends).
 //! Nails `print` of the returned `gc:churn:{label}` string — **≠ GC health KPI**.
-//! OS user-stdout telemetry stays gated (`SYX_GC_CHURN_STDOUT`; C-1a).
+//! OS user-stdout telemetry stays gated (`SYX_GC_CHURN_STDOUT`; ).
 
 use std::fs;
 use std::process::Command;
@@ -20,14 +20,14 @@ fn opts() -> DriverOptions {
     DriverOptions::default()
 }
 
-/// C-1a: compact is opt-in for host compact_global loops.
+/// Compact is opt-in for host compact_global loops.
 fn enable_compact_for_churn_host() {
     std::env::set_var("SYX_HEAP_COMPACT", "1");
 }
 
 #[test]
 fn gc_churn_quad_vm_mir_wasm_native() {
-    // C-1d: assert Host label echo via program print — not "GC stdout mandatory".
+    // assert Host label echo via program print — not "GC stdout mandatory".
     enable_compact_for_churn_host();
     syx_host_plugin::register_echo_plugin_in_process();
     let vm = compile_and_run_embedded(SRC, &opts()).unwrap().printed;
@@ -70,7 +70,7 @@ fn gc_churn_quad_vm_mir_wasm_native() {
             assert!(native.contains("done"), "native: {native}");
         }
         Err(e) if e.code.as_deref() == Some("L006") => {
-            // C-2 park: no full-native toolchain — VM/MIR/wasm legs already asserted.
+            // park: no full-native toolchain — VM/MIR/wasm legs already asserted.
             eprintln!("native host-echo soft-skip L006: {e}");
         }
         Err(e) => panic!("native build: {e}"),
@@ -80,7 +80,7 @@ fn gc_churn_quad_vm_mir_wasm_native() {
 
 #[test]
 fn gc_churn_host_stdout_line() {
-    // C-1d: in-memory telemetry buffer only — ≠ user OS stdout (C-1a gated).
+    // In-memory telemetry buffer only — ≠ user OS stdout ( gated).
     enable_compact_for_churn_host();
     syx_vm::reset_host_fixture_state();
     syx_runtime_core::reset_gc_churn_stdout();

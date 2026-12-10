@@ -72,7 +72,38 @@ unexpected=0
 stale=0
 passed=0
 failed=0
+stdout_mismatch=0
 declare -a actual_fails=()
+
+# Opt-in sidecar gold: "$src.expected". Missing → exit-code only (unchanged).
+# Normalize like book doctest: CRLF→LF + strip trailing newlines.
+normalize_stdout_file() {
+  local f="$1"
+  python3 - "$f" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+data = p.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+text = data.decode("utf-8", errors="replace").rstrip("\n")
+print(text, end="")
+PY
+}
+
+compare_expected() {
+  local rel="$1"
+  local src="$2"
+  local gold="${src}.expected"
+  [[ -f "$gold" ]] || return 0
+  local got exp
+  got=$(normalize_stdout_file /tmp/syx-corpus-out.txt)
+  exp=$(normalize_stdout_file "$gold")
+  if [[ "$got" == "$exp" ]]; then
+    return 0
+  fi
+  echo "STDOUT_MISMATCH $rel" >&2
+  stdout_mismatch=$((stdout_mismatch + 1))
+  fail=1
+  return 1
+}
 
 run_one() {
   local rel="$1"
@@ -93,12 +124,18 @@ run_one() {
     "$SYX" run $extra "$src" >/tmp/syx-corpus-out.txt 2>/tmp/syx-corpus-err.txt </dev/null \
     || ec=$?
   if [[ "$ec" -eq 0 ]]; then
-    echo "PASS $rel"
-    passed=$((passed + 1))
-    if [[ -f "$KNOWN" ]] && grep -Fxq "$rel" "$KNOWN"; then
-      echo "STALE_KNOWN_FAILURE (now passes; remove from $KNOWN): $rel" >&2
-      stale=$((stale + 1))
-      fail=1
+    if compare_expected "$rel" "$src"; then
+      echo "PASS $rel"
+      passed=$((passed + 1))
+      if [[ -f "$KNOWN" ]] && grep -Fxq "$rel" "$KNOWN"; then
+        echo "STALE_KNOWN_FAILURE (now passes; remove from $KNOWN): $rel" >&2
+        stale=$((stale + 1))
+        fail=1
+      fi
+    else
+      echo "FAIL $rel"
+      failed=$((failed + 1))
+      actual_fails+=("$rel")
     fi
   else
     if [[ "$ec" -eq 142 ]]; then
@@ -157,7 +194,7 @@ if [[ -f "$KNOWN" ]]; then
   fi
 fi
 
-echo "passed=$passed failed=$failed unexpected=$unexpected stale=$stale"
+echo "passed=$passed failed=$failed unexpected=$unexpected stale=$stale stdout_mismatch=$stdout_mismatch"
 if [[ "$fail" -ne 0 || "$unexpected" -ne 0 || "$stale" -ne 0 ]]; then
   echo "corpus_gate_ok=0"
   exit 1

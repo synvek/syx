@@ -71,7 +71,7 @@ func main() {
 
 #[test]
 fn m3_e02_permission_grants_default_on_s024() {
-    // C-5h: sandbox default-on + no grant → S024 (retired prior default-off pin).
+    // Sandbox default-on + no grant → S024 (retired prior default-off pin).
     let src = r#"
 func main() {
   let h = __syx_tcp_connect("127.0.0.1", 9)
@@ -89,8 +89,8 @@ func main() {
 }
 
 #[test]
-fn c5h_permission_sandbox_opt_out_allows_tcp() {
-    // C-5h: --no-permission-sandbox / sandbox=false recovers TcpConnect compile.
+fn permission_sandbox_opt_out_allows_tcp() {
+    // --no-permission-sandbox / sandbox=false recovers TcpConnect compile.
     let src = r#"
 func main() {
   let h = __syx_tcp_connect("127.0.0.1", 9)

@@ -9,23 +9,23 @@
 
 | Window | Census |
 |--------|--------|
-| C-0e-1 | [`c-0e-1-integer-narrowing-park-prep-census`](../../plan/harness/census-docs/c-0e-1-integer-narrowing-park-prep-census.md) |
-| C-0e-2 | [`c-0e-2-integer-narrowing-thick-residual-park-prep-census`](../../plan/harness/census-docs/c-0e-2-integer-narrowing-thick-residual-park-prep-census.md) |
-| C-0e-3 | [`c-0e-3-integer-as-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-3-integer-as-literal-static-boundary-census.md) |
-| C-0e-4 | [`c-0e-4-paren-as-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-4-paren-as-literal-static-boundary-census.md) |
-| C-0e-5 | [`c-0e-5-float-as-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-5-float-as-literal-static-boundary-census.md) |
-| C-0e-6 | [`c-0e-6-assign-group-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-6-assign-group-literal-static-boundary-census.md) |
-| C-0e-7 | [`c-0e-7-cast-unary-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-7-cast-unary-literal-static-boundary-census.md) |
-| C-0e-8 | [`c-0e-8-assign-unary-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-8-assign-unary-literal-static-boundary-census.md) |
-| C-0e-9 | [`c-0e-9-mir-group-unary-infer-census`](../../plan/harness/census-docs/c-0e-9-mir-group-unary-infer-census.md) |
-| C-0e-10 | [`c-0e-10-assign-float-group-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-10-assign-float-group-literal-static-boundary-census.md) |
+| C-0e-1 | [`integer-narrowing-park-prep-census`](../../plan/harness/census-docs/integer-narrowing-park-prep-census.md) |
+| C-0e-2 | [`integer-narrowing-thick-residual-park-prep-census`](../../plan/harness/census-docs/integer-narrowing-thick-residual-park-prep-census.md) |
+| C-0e-3 | [`integer-as-literal-static-boundary-census`](../../plan/harness/census-docs/integer-as-literal-static-boundary-census.md) |
+| C-0e-4 | [`paren-as-literal-static-boundary-census`](../../plan/harness/census-docs/paren-as-literal-static-boundary-census.md) |
+| C-0e-5 | [`float-as-literal-static-boundary-census`](../../plan/harness/census-docs/float-as-literal-static-boundary-census.md) |
+| C-0e-6 | [`assign-group-literal-static-boundary-census`](../../plan/harness/census-docs/assign-group-literal-static-boundary-census.md) |
+| C-0e-7 | [`cast-unary-literal-static-boundary-census`](../../plan/harness/census-docs/cast-unary-literal-static-boundary-census.md) |
+| C-0e-8 | [`assign-unary-literal-static-boundary-census`](../../plan/harness/census-docs/assign-unary-literal-static-boundary-census.md) |
+| C-0e-9 | [`mir-group-unary-infer-census`](../../plan/harness/census-docs/mir-group-unary-infer-census.md) |
+| C-0e-10 | [`assign-float-group-literal-static-boundary-census`](../../plan/harness/census-docs/assign-float-group-literal-static-boundary-census.md) |
 
 ## C-0e-1 — Integer narrowing strategy park-prep
 
 **Status:** **Implemented** (2026-12-01).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
-**Census:** [`c-0e-1-integer-narrowing-park-prep-census`](../../plan/harness/census-docs/c-0e-1-integer-narrowing-park-prep-census.md).  
-**Prior:** [`c-0e-0-s008-park-prep-census`](../../plan/harness/census-docs/c-0e-0-s008-park-prep-census.md) (S008 = cross-actor).
+**Census:** [`integer-narrowing-park-prep-census`](../../plan/harness/census-docs/integer-narrowing-park-prep-census.md).  
+**Prior:** [`s008-park-prep-census`](../../plan/harness/census-docs/s008-park-prep-census.md) (S008 = cross-actor).
 
 ## Decision
 
@@ -63,7 +63,7 @@ A future ADR must define a single fail-closed static policy for same-sign narrow
 
 Thick narrowing residuals are inventoried as four buckets + Unlock checklist in
 [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)
-(census [`c-0e-2-integer-narrowing-thick-residual-park-prep-census`](../../plan/harness/census-docs/c-0e-2-integer-narrowing-thick-residual-park-prep-census.md)).
+(census [`integer-narrowing-thick-residual-park-prep-census`](../../plan/harness/census-docs/integer-narrowing-thick-residual-park-prep-census.md)).
 **C-0e remains `[-]`**; product default next remains **park C-0e**.
 Do **not** treat C-0e-2 as C-0e unpark or compile-time narrowing GA.
 
@@ -72,7 +72,7 @@ Do **not** treat C-0e-2 as C-0e unpark or compile-time narrowing GA.
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-0 S008=actor.  
-**Census:** [`c-0e-2-integer-narrowing-thick-residual-park-prep-census`](../../plan/harness/census-docs/c-0e-2-integer-narrowing-thick-residual-park-prep-census.md).  
+**Census:** [`integer-narrowing-thick-residual-park-prep-census`](../../plan/harness/census-docs/integer-narrowing-thick-residual-park-prep-census.md).  
 **Mirror:** [`mir-hostfn-defid-park-prep`](mir-hostfn-defid-park-prep.md) / [`macro-embed-thick-residual-park-prep`](macro-embed-thick-residual-park-prep.md) / [`host-methodid-park-prep`](host-methodid-park-prep.md).
 
 ## Decision
@@ -128,7 +128,7 @@ with census. Until then: keep `is_integer_narrowing` allow + R003 OOR; S008 stay
 
 Forced-`as` integer-literal static boundary (S011/S004 on `Expr::Cast`; ≠ `as?` / ≠ change `is_integer_narrowing`) lands in
 [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)
-(census [`c-0e-3-integer-as-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-3-integer-as-literal-static-boundary-census.md)).
+(census [`integer-as-literal-static-boundary-census`](../../plan/harness/census-docs/integer-as-literal-static-boundary-census.md)).
 Thin slice of buckets **3/4** only; **C-0e remains `[-]`**; product default next remains **park C-0e**.
 Do **not** treat C-0e-3 as C-0e unpark or full narrowing GA.
 
@@ -143,7 +143,7 @@ Do **not** treat C-0e-3 as C-0e unpark or full narrowing GA.
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-1 · C-0e-0.  
-**Census:** [`c-0e-3-integer-as-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-3-integer-as-literal-static-boundary-census.md).
+**Census:** [`integer-as-literal-static-boundary-census`](../../plan/harness/census-docs/integer-as-literal-static-boundary-census.md).
 
 ## Decision
 
@@ -199,7 +199,7 @@ with census. Until then: **C-0e remains `[-]`**; product default next remains **
 
 Paren / nested-`Group` forced-`as` integer literals share the same S011/S004 gate in
 [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)
-(census [`c-0e-4-paren-as-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-4-paren-as-literal-static-boundary-census.md)).
+(census [`paren-as-literal-static-boundary-census`](../../plan/harness/census-docs/paren-as-literal-static-boundary-census.md)).
 **C-0e remains `[-]`**; product default next remains **park C-0e**.
 Do **not** treat C-0e-4 as C-0e unpark, float-as-int gate, or assign-side Group peel.
 
@@ -215,7 +215,7 @@ Do **not** treat C-0e-4 as C-0e unpark, float-as-int gate, or assign-side Group 
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-2 · C-0e-1 · C-0e-0.  
-**Census:** [`c-0e-4-paren-as-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-4-paren-as-literal-static-boundary-census.md).
+**Census:** [`paren-as-literal-static-boundary-census`](../../plan/harness/census-docs/paren-as-literal-static-boundary-census.md).
 
 ## Decision
 
@@ -234,7 +234,7 @@ Does **not** change `is_integer_narrowing`, does **not** change `type_checker`, 
 
 Float-literal forced-`as` → integer static **S004** lands in
 [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)
-(census [`c-0e-5-float-as-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-5-float-as-literal-static-boundary-census.md)).
+(census [`float-as-literal-static-boundary-census`](../../plan/harness/census-docs/float-as-literal-static-boundary-census.md)).
 **C-0e remains `[-]`**; product default next remains **park C-0e**.
 Do **not** treat C-0e-5 as C-0e unpark, assign Group peel, or Unary peel.
 
@@ -281,7 +281,7 @@ Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 buc
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-3 · C-0e-2.  
-**Census:** [`c-0e-5-float-as-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-5-float-as-literal-static-boundary-census.md).
+**Census:** [`float-as-literal-static-boundary-census`](../../plan/harness/census-docs/float-as-literal-static-boundary-census.md).
 
 ## Decision
 
@@ -332,7 +332,7 @@ Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 buc
 
 Assign/let init Group peel (S011/S004 for `(128)` / `(8i16)`) lands in
 [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)
-(census [`c-0e-6-assign-group-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-6-assign-group-literal-static-boundary-census.md)).
+(census [`assign-group-literal-static-boundary-census`](../../plan/harness/census-docs/assign-group-literal-static-boundary-census.md)).
 **C-0e remains `[-]`**; product default next remains **park C-0e**.
 Do **not** treat C-0e-6 as C-0e unpark or Cast Unary peel.
 
@@ -348,7 +348,7 @@ Do **not** treat C-0e-6 as C-0e unpark or Cast Unary peel.
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-4 · C-0e-3.  
-**Census:** [`c-0e-6-assign-group-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-6-assign-group-literal-static-boundary-census.md).
+**Census:** [`assign-group-literal-static-boundary-census`](../../plan/harness/census-docs/assign-group-literal-static-boundary-census.md).
 
 ## Decision
 
@@ -397,7 +397,7 @@ Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 buc
 
 Forced-`as` Unary Neg + integer literal static **S011/S004** lands in
 [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)
-(census [`c-0e-7-cast-unary-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-7-cast-unary-literal-static-boundary-census.md)).
+(census [`cast-unary-literal-static-boundary-census`](../../plan/harness/census-docs/cast-unary-literal-static-boundary-census.md)).
 **C-0e remains `[-]`**; product default next remains **park C-0e**.
 Do **not** treat C-0e-7 as C-0e unpark, assign Unary peel, or MIR R003 fix.
 
@@ -413,7 +413,7 @@ Do **not** treat C-0e-7 as C-0e unpark, assign Unary peel, or MIR R003 fix.
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-5 · C-0e-4 · C-0e-3.  
-**Census:** [`c-0e-7-cast-unary-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-7-cast-unary-literal-static-boundary-census.md).
+**Census:** [`cast-unary-literal-static-boundary-census`](../../plan/harness/census-docs/cast-unary-literal-static-boundary-census.md).
 
 ## Decision
 
@@ -463,7 +463,7 @@ Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 buc
 
 Assign/let Unary Neg peel closed in  
 [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)  
-(census [`c-0e-8-assign-unary-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-8-assign-unary-literal-static-boundary-census.md)).
+(census [`assign-unary-literal-static-boundary-census`](../../plan/harness/census-docs/assign-unary-literal-static-boundary-census.md)).
 
 Do **not** treat C-0e-8 as C-0e unpark or MIR R003 fix.
 
@@ -479,7 +479,7 @@ Do **not** treat C-0e-8 as C-0e unpark or MIR R003 fix.
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-6 · C-0e-5 · C-0e-4 · C-0e-3.  
-**Census:** [`c-0e-8-assign-unary-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-8-assign-unary-literal-static-boundary-census.md).
+**Census:** [`assign-unary-literal-static-boundary-census`](../../plan/harness/census-docs/assign-unary-literal-static-boundary-census.md).
 
 ## Decision
 
@@ -532,7 +532,7 @@ Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 buc
 
 MIR Group/Unary `infer_expr_init_type` closed in  
 [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)  
-(census [`c-0e-9-mir-group-unary-infer-census`](../../plan/harness/census-docs/c-0e-9-mir-group-unary-infer-census.md)).
+(census [`mir-group-unary-infer-census`](../../plan/harness/census-docs/mir-group-unary-infer-census.md)).
 
 Do **not** treat C-0e-9 as C-0e unpark or NumericCast static GA.
 
@@ -548,7 +548,7 @@ Do **not** treat C-0e-9 as C-0e unpark or NumericCast static GA.
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-7 · C-0e-6.  
-**Census:** [`c-0e-9-mir-group-unary-infer-census`](../../plan/harness/census-docs/c-0e-9-mir-group-unary-infer-census.md).
+**Census:** [`mir-group-unary-infer-census`](../../plan/harness/census-docs/mir-group-unary-infer-census.md).
 
 ## Decision
 
@@ -596,7 +596,7 @@ Before **C-0e** may unpark, a future ADR must still define **for each C-0e-2 buc
 
 Assign float-Group literal static boundary closed in
 [`integer-narrowing-literal-static-boundary.md`](integer-narrowing-literal-static-boundary.md)
-(census [`c-0e-10-assign-float-group-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-10-assign-float-group-literal-static-boundary-census.md)).
+(census [`assign-float-group-literal-static-boundary-census`](../../plan/harness/census-docs/assign-float-group-literal-static-boundary-census.md)).
 
 Do **not** treat C-0e-10 as C-0e unpark.
 
@@ -612,7 +612,7 @@ Do **not** treat C-0e-10 as C-0e unpark.
 **Status:** **Implemented** (2026-12-05).  
 **Parent:** [`plan/02-improvement-roadmap.md`](../../plan/02-improvement-roadmap.md).  
 **Prior:** [`integer-narrowing-literal-static-boundary`](integer-narrowing-literal-static-boundary.md) · C-0e-9 · C-0e-8 · C-0e-5.  
-**Census:** [`c-0e-10-assign-float-group-literal-static-boundary-census`](../../plan/harness/census-docs/c-0e-10-assign-float-group-literal-static-boundary-census.md).
+**Census:** [`assign-float-group-literal-static-boundary-census`](../../plan/harness/census-docs/assign-float-group-literal-static-boundary-census.md).
 
 ## Decision
 

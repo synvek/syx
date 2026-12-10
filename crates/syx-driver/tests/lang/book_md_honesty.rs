@@ -1,5 +1,5 @@
-//! C-8d: clear F20–F23 book MD honesty (doc_debt / book_ahead).
-//! en+zh status words aligned; ≠ C-8 [x] · ≠ parser surface.
+//! Clear F20–F23 book MD honesty (doc_debt / book_ahead).
+//! En+zh status words aligned; ≠ [x] · ≠ parser surface.
 
 fn ch06_en() -> &'static str {
     include_str!("../../../../books/language-guide/06-control-flow.md")
@@ -27,7 +27,7 @@ fn ch17_zh() -> &'static str {
 }
 
 #[test]
-fn c8d_ch06_labeled_break_not_full_implemented() {
+fn ch06_labeled_break_not_full_implemented() {
     let en = ch06_en();
     let zh = ch06_zh();
     assert!(
@@ -74,7 +74,7 @@ fn c8d_ch06_labeled_break_not_full_implemented() {
 }
 
 #[test]
-fn c8d_ch14_ch15_convenience_not_partial() {
+fn ch14_ch15_convenience_not_partial() {
     let ch15_en = include_str!("../../../../books/language-guide/15-initialization.md");
     let ch15_zh = include_str!("../../../../books/zh-cn/language-guide/15-initialization.md");
     assert!(
@@ -116,7 +116,7 @@ fn c8d_ch14_ch15_convenience_not_partial() {
 }
 
 #[test]
-fn c8d_ch10_mutating_swift_diff_partial() {
+fn ch10_mutating_swift_diff_partial() {
     let en = ch10_en();
     let zh = ch10_zh();
     let en_row = en
@@ -165,7 +165,7 @@ fn c8d_ch10_mutating_swift_diff_partial() {
 }
 
 #[test]
-fn c8d_ch17_typed_throws_honesty() {
+fn ch17_typed_throws_honesty() {
     let en = ch17_en();
     let zh = ch17_zh();
     assert!(

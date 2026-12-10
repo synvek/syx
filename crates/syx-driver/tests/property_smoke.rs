@@ -1,4 +1,4 @@
-//! C-09 property smoke harness — minimal identity check for `syx prop` /
+//! Property smoke harness — minimal identity check for `syx prop` /
 //! `cargo test --test property_smoke`. Not full property/proptestest GA.
 
 #[test]

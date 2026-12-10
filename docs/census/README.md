@@ -14,6 +14,6 @@ Product capability status:
 - [`docs/gates/`](../gates/)
 
 C-8c book↔parser inventory for lang nails:
-`crates/syx-driver/tests/lang/fixtures/c8c_book_parser_fork_inventory.md`
+`crates/syx-driver/tests/lang/fixtures/book_parser_fork_inventory.md`
 
 Maintainer census scripts: `plan/harness/census-scripts/`.

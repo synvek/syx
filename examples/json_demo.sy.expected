@@ -1,0 +1,15 @@
+=== JSON Demo for SYX Language ===
+
+--- Demo 1: Basic Person ---
+Encoded Person:
+{"email":"alice@example.com","id":1,"name":"Alice"}
+Decoded Person name:
+Alice
+
+--- Demo 2: Nested Employee ---
+Encoded Employee:
+{"active":true,"address":{"city":"Shanghai","zip":200000},"id":42,"name":"Bob"}
+Decoded Employee city:
+Shanghai
+
+=== JSON Demo Complete ===

@@ -24,14 +24,14 @@ fn host_echo_lines(lines: &[String]) -> usize {
     lines.iter().filter(|l| l.contains("gc:churn:")).count()
 }
 
-/// C-1a: compact opt-in for host `__syx_gc_churn_heap` compact_global loops.
+/// Compact opt-in for host `__syx_gc_churn_heap` compact_global loops.
 fn enable_compact_for_churn_host() {
     std::env::set_var("SYX_HEAP_COMPACT", "1");
 }
 
 #[test]
 fn gc_churn_stress_quad_two_plus_lines() {
-    // C-1d: ≥2 Host label-echo prints — not "GC stdout success".
+    // ≥2 Host label-echo prints — not "GC stdout success".
     enable_compact_for_churn_host();
     syx_host_plugin::register_echo_plugin_in_process();
     let vm = compile_and_run_embedded(SRC, &opts()).unwrap().printed;
