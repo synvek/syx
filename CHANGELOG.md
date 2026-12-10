@@ -12,6 +12,8 @@
 - **P1-4 residual**：driver/pkg **tests** 内 Phase/`C-*` 注释盐仍在；用户可见诊断已清（**≠** P1-4 `[x]`）
 - **已缓解（勿再当 open）**：PR job soft `continue-on-error` = **5**（P1-5）；D1–D10 已关（见 `plan/01` §4）
 
+- chore (P1-4-internal-id-leak-accept): accept internal_id_leak as permanent P1-4 contract gate (keep Phase/C-* needles; no detector weaken); batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
+- chore (P1-4-park-hold): Phase-salt elective fully closed; park confirm (SSOT-only); leave internal_id_leak keep; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
 - chore (P1-4-host-fn-park-settle): host-fn Phase- elective closed (SSOT-only); leave internal_id_leak keep; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
 - chore (P1-4-host-fn-phase-hyphen-b): scrub packages host_fn toml+qs1 Phase-→Ladder- (76) + gen_ir_capabilities sync; packages host-fn Phase-=0; leave internal_id_leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA
 - chore (P1-4-host-fn-phase-hyphen-a): scrub books/shared/host-fn-capabilities Phase-→Ladder- (52); leave packages host-fn ~128 for hyphen-b; leave internal_id_leak; batch cap stays **~90**; **P1-4 `[~]`**; next **park**; ≠ language GA

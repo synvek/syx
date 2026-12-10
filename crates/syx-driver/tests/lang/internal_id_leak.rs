@@ -1,6 +1,12 @@
-//! P1-4: user-facing diagnostics must not leak internal window ids (`C-*`)
+//! P1-4 **permanent contract gate** (`P1-4-internal-id-leak-accept`):
+//! user-facing diagnostics must not leak internal window ids (`C-*`)
 //! or embedded phase stamps (`Phase NNN`). Also gates string literals in
 //! product crates that feed those messages.
+//!
+//! The `Phase ` / `C-` needles in this file are **intentional** and must not be
+//! weakened, deleted, or rewritten to `Ladder` — this module is not a Phase-salt
+//! scrub / Ladder-narrative hygiene target. Do not soften `assert_no_internal_ids`
+//! or the product-crate string scan.
 
 use smol_str::SmolStr;
 use syx_driver::{check_file_with_options, compile_file_with_options, DriverOptions};
@@ -15,6 +21,7 @@ fn fixture(rel: &str) -> std::path::PathBuf {
 }
 
 fn contains_c_id(text: &str) -> bool {
+    // Permanent needle: boundary `C-` + digit. Do not weaken.
     let b = text.as_bytes();
     let mut i = 0;
     while i + 2 < b.len() {
@@ -28,7 +35,7 @@ fn contains_c_id(text: &str) -> bool {
 }
 
 fn contains_phase_stamp(text: &str) -> bool {
-    // "Phase NNN" / "Phase NN" with at least two digits.
+    // Permanent needle: "Phase NNN" / "Phase NN" (≥2 digits). Keep `Phase ` — ≠ Ladder scrub.
     let bytes = text.as_bytes();
     let mut i = 0;
     while i + 7 <= bytes.len() {
