@@ -1,4 +1,4 @@
-//! Phase 87: runtime cast (as? downcast), Codable L4 reflect-driven JSON, gRPC unary loopback MVP.
+//! Ladder 87: runtime cast (as? downcast), Codable L4 reflect-driven JSON, gRPC unary loopback MVP.
 //! ADR-231 / M2-S7-02: recursive JSONEncoder/JSONDecoder + codingPath (R010).
 
 use std::collections::HashMap;
@@ -108,7 +108,7 @@ fn runtime_subtype_of(actual: &str, expected: &str) -> bool {
     false
 }
 
-/// Phase 87: `as?` downcast using `syx_meta` type registry + structural field check.
+/// Ladder 87: `as?` downcast using `syx_meta` type registry + structural field check.
 pub fn host_runtime_cast(stack: &mut Vec<Value>) -> SyxResult<()> {
     let target = pop_str(stack);
     let value = stack.pop().unwrap_or(Value::Nil);
@@ -326,7 +326,7 @@ fn decode_value_recursive(
     Ok(json_to_field(parsed))
 }
 
-/// Phase 87: reflect-driven L4 encode — walk registered struct fields into JSON.
+/// Ladder 87: reflect-driven L4 encode — walk registered struct fields into JSON.
 pub fn host_codable_encode_l4(stack: &mut Vec<Value>) -> SyxResult<()> {
     let value = stack.pop().unwrap_or(Value::Nil);
     let type_name = pop_str(stack);
@@ -336,7 +336,7 @@ pub fn host_codable_encode_l4(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 87: reflect-driven L4 decode — rebuild struct object from JSON + metadata.
+/// Ladder 87: reflect-driven L4 decode — rebuild struct object from JSON + metadata.
 /// Missing keys remain silent (compat); path-strict decode → `host_json_decoder_decode`.
 pub fn host_codable_decode_l4(stack: &mut Vec<Value>) -> SyxResult<()> {
     let json = pop_str(stack);
@@ -676,7 +676,7 @@ fn grpc_unary_via_loopback(method: &str, body: &str) -> String {
     grpc_loopback_handler(method, body)
 }
 
-/// Phase 87: gRPC unary.
+/// Ladder 87: gRPC unary.
 /// Default: in-process HTTP/1.1 facade (not wire gRPC).
 /// Opt-in `SYX_GRPC_REAL=1` (W1152 / ADR-1498): narrow h2c + gRPC framing loopback.
 pub fn host_grpc_unary(stack: &mut Vec<Value>) -> SyxResult<()> {

@@ -1,4 +1,4 @@
-// Browser unified prelude graph (Phase 68): core builtins without IO/Net/Crypto imports.
+// Browser unified prelude graph (Ladder 68): core builtins without IO/Net/Crypto imports.
 protocol Comparable {
     func compare(other: Self) -> Int
 }

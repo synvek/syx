@@ -1,4 +1,4 @@
-//! Phase 95: L12 prost Codable, ORM prepare+bind rows, syx-gui routing, managed_heap GC churn.
+//! Ladder 95: L12 prost Codable, ORM prepare+bind rows, syx-gui routing, managed_heap GC churn.
 
 use syx_diagnostics::SyxResult;
 
@@ -32,7 +32,7 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
     stack.pop().unwrap_or(Value::Str(String::new())).as_str()
 }
 
-/// Reset Phase 95 state between tests.
+/// Reset Ladder 95 state between tests.
 pub(crate) fn reset_layer95_state() {
     reset_layer94_state();
     #[cfg(all(feature = "sql", not(target_arch = "wasm32")))]
@@ -41,7 +41,7 @@ pub(crate) fn reset_layer95_state() {
     syx_gui::reset_gui_state();
 }
 
-/// Phase 95: route window create through syx-gui when isolated feature enabled.
+/// Ladder 95: route window create through syx-gui when isolated feature enabled.
 pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-syx-isolated")]
     if gui_visible_requested() {
@@ -115,7 +115,7 @@ pub fn gui_visible_requested() -> bool {
     }
 }
 
-/// Phase 95: trigger real managed_heap churn stdout.
+/// Ladder 95: trigger real managed_heap churn stdout.
 pub fn host_gc_churn_heap(stack: &mut Vec<Value>) -> SyxResult<()> {
     let label = pop_str(stack);
     syx_runtime_core::record_gc_churn_stdout(&label);

@@ -41,11 +41,11 @@ pub enum TypeId {
     },
     Reference(Box<TypeId>),
     MutReference(Box<TypeId>),
-    /// Opaque `some Protocol` witness (Phase 11).
+    /// Opaque `some Protocol` witness (Ladder 11).
     OpaqueSome(Box<TypeId>),
-    /// Existential `any Protocol` (Phase 11).
+    /// Existential `any Protocol` (Ladder 11).
     OpaqueAny(Box<TypeId>),
-    /// Phase 38: fixed-width SIMD vector (`SIMD4<Int32>`, etc.).
+    /// Ladder 38: fixed-width SIMD vector (`SIMD4<Int32>`, etc.).
     Simd {
         lanes: u8,
         element: NumericKind,

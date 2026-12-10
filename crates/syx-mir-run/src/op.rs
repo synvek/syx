@@ -68,7 +68,7 @@ pub const LOAD_GLOBAL: u32 = 80;
 pub const STORE_GLOBAL: u32 = 81;
 pub const SET_FN_INDEX: u32 = 82;
 pub const ACTOR_REGISTER: u32 = 83;
-/// Phase 39: 128-bit numeric literal (`kind` in `a`, `lo` in `b`, `hi` in exec `c`).
+/// Ladder 39: 128-bit numeric literal (`kind` in `a`, `lo` in `b`, `hi` in exec `c`).
 pub const CONST_NUMERIC128: u32 = 86;
 pub const SIMD_ADD: u32 = 87;
 pub const SIMD_SUB: u32 = 88;
@@ -82,13 +82,13 @@ pub const SET_CONST128_HI: u32 = 95;
 pub const SET_CONST128_LO: u32 = 96;
 pub const ARRAY_SET: u32 = 97;
 pub const SIMD_SHUFFLE: u32 = 98;
-/// Phase 41: spill top SIMD value to WASM linear memory for guest simd128 pilot.
+/// Ladder 41: spill top SIMD value to WASM linear memory for guest simd128 pilot.
 pub const SIMD_WASM_SPILL: u32 = 99;
-/// Phase 41: load SIMD value from WASM linear memory after guest simd128 op.
+/// Ladder 41: load SIMD value from WASM linear memory after guest simd128 op.
 pub const SIMD_WASM_FILL: u32 = 100;
-/// Phase 68: homogeneous array sort via Comparable witness compare loop.
+/// Ladder 68: homogeneous array sort via Comparable witness compare loop.
 pub const ARRAY_SORTED: u32 = 102;
-/// Phase 75: compact unified managed heap after collect.
+/// Ladder 75: compact unified managed heap after collect.
 pub const HEAP_COMPACT: u32 = 105;
 /// Track B: simd128 Gt / bitwise And/Or/Xor.
 pub const SIMD_GT: u32 = 106;

@@ -1,4 +1,4 @@
-//! Phase 44: builtin taxonomy (`BuiltinKind`) and manifest v2 entry metadata.
+//! Ladder 44: builtin taxonomy (`BuiltinKind`) and manifest v2 entry metadata.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BuiltinKind {
@@ -271,7 +271,7 @@ const NUMERICS: &[NumMeta] = &[
     },
 ];
 
-/// Static manifest entries for Phase 46 (must stay in sync with `build.rs` output).
+/// Static manifest entries for Ladder 46 (must stay in sync with `build.rs` output).
 pub fn manifest_entries() -> Vec<ManifestEntry> {
     let mut entries = Vec::new();
     for n in NUMERICS {

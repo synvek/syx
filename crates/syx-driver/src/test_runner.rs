@@ -31,7 +31,7 @@ pub struct TestCaseResult {
     pub failure: Option<String>,
 }
 
-/// Aggregated test run report (Phase 84 + W932 cases).
+/// Aggregated test run report (Ladder 84 + W932 cases).
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct TestReport {
     pub passed: usize,
@@ -126,7 +126,7 @@ pub fn test_project(root: &Path, options: &DriverOptions) -> SyxResult<TestRepor
     test_project_with_filter(root, options, None)
 }
 
-/// Run tests with optional name filter (Phase 84). TAP when `SYX_TEST_TAP=1` (human default).
+/// Run tests with optional name filter (Ladder 84). TAP when `SYX_TEST_TAP=1` (human default).
 pub fn test_project_with_filter(
     root: &Path,
     options: &DriverOptions,

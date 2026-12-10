@@ -304,7 +304,7 @@ pub fn escape_analysis(module: &MirModule) -> std::collections::HashSet<SmolStr>
     escaping
 }
 
-/// Inline small `__syx_*` helpers at direct `Call` sites (Phase 9 AM2).
+/// Inline small `__syx_*` helpers at direct `Call` sites (Ladder 9 AM2).
 pub fn inline_small_host_functions(module: &mut MirModule) {
     let escaping = escape_analysis(module);
     inline_small_host_functions_with_escape(module, &escaping);
@@ -458,7 +458,7 @@ pub fn mir_opt_v15_jit_barrier_enabled() -> bool {
     }
 }
 
-/// MIR opt v16: AOT Phase 2 CFG/SSA hardening + dist-Actor send barriers (ADR-007 v11).
+/// MIR opt v16: AOT Ladder 2 CFG/SSA hardening + dist-Actor send barriers (ADR-007 v11).
 pub fn mir_opt_v16_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V16") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -468,7 +468,7 @@ pub fn mir_opt_v16_aot_barrier_enabled() -> bool {
     }
 }
 
-/// MIR opt v17: AOT Phase 3 try/async/actor segment barriers (ADR-007 v12).
+/// MIR opt v17: AOT Ladder 3 try/async/actor segment barriers (ADR-007 v12).
 pub fn mir_opt_v17_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V17") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -478,7 +478,7 @@ pub fn mir_opt_v17_aot_barrier_enabled() -> bool {
     }
 }
 
-/// MIR opt v18: enum/witness LICM barriers for AOT Phase 4 (ADR-007 v13).
+/// MIR opt v18: enum/witness LICM barriers for AOT Ladder 4 (ADR-007 v13).
 pub fn mir_opt_v18_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V18") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -488,7 +488,7 @@ pub fn mir_opt_v18_aot_barrier_enabled() -> bool {
     }
 }
 
-/// MIR opt v19: CallHost/JSON LICM barriers for AOT Phase 5 (ADR-007 v14).
+/// MIR opt v19: CallHost/JSON LICM barriers for AOT Ladder 5 (ADR-007 v14).
 pub fn mir_opt_v19_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V19") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -498,7 +498,7 @@ pub fn mir_opt_v19_aot_barrier_enabled() -> bool {
     }
 }
 
-/// MIR opt v20: GC/relocating LICM barriers for AOT Phase 6 (ADR-007 v15).
+/// MIR opt v20: GC/relocating LICM barriers for AOT Ladder 6 (ADR-007 v15).
 pub fn mir_opt_v20_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V20") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -508,7 +508,7 @@ pub fn mir_opt_v20_aot_barrier_enabled() -> bool {
     }
 }
 
-/// MIR opt v21: remembered-set / generational GC LICM barriers for AOT Phase 7 (ADR-007 v16).
+/// MIR opt v21: remembered-set / generational GC LICM barriers for AOT Ladder 7 (ADR-007 v16).
 pub fn mir_opt_v21_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V21") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -518,7 +518,7 @@ pub fn mir_opt_v21_aot_barrier_enabled() -> bool {
     }
 }
 
-/// FF1: MIR opt v23 — unified tri-backend GC LICM barriers for AOT Phase 9 (ADR-007 v18).
+/// FF1: MIR opt v23 — unified tri-backend GC LICM barriers for AOT Ladder 9 (ADR-007 v18).
 pub fn mir_opt_v23_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V23") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
@@ -548,7 +548,7 @@ pub fn mir_opt_v25_aot_barrier_enabled() -> bool {
     }
 }
 
-/// MIR opt v22: VM/native generational GC LICM barriers for AOT Phase 8 (ADR-007 v17).
+/// MIR opt v22: VM/native generational GC LICM barriers for AOT Ladder 8 (ADR-007 v17).
 pub fn mir_opt_v22_aot_barrier_enabled() -> bool {
     match std::env::var("SYX_MIR_OPT_V22") {
         Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,

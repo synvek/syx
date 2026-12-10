@@ -503,7 +503,7 @@ pub fn host_select_tag(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 16/17/107/108: non-blocking N-way channel select.
+/// Ladder 16/17/107/108: non-blocking N-way channel select.
 /// Multi-ready ops use fair round-robin (`select-fair-v1:round-robin`).
 /// Array form returns `[index, value]` so select sugar can dispatch arms
 /// (`select-mixed-unified-v1:tagged-array-poll`). Arms may be bare channels
@@ -533,7 +533,7 @@ pub fn host_channel_select(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-// Phase 19/107: channel select with default when no channel is ready.
+// Ladder 19/107: channel select with default when no channel is ready.
 // Stack (bottom → top at host entry): channels… or `[ch…]`, then fallback — matches
 // `packages/sync/mod.sy` `orDefault(channels, fallback)`.
 // Fair round-robin when multiple ops are ready. Array form returns `[index, value]`.
@@ -568,7 +568,7 @@ pub fn host_channel_select_default(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 18/107: channel select with millisecond timeout (stack: ms, ch1, ch2, … or ms, array).
+/// Ladder 18/107: channel select with millisecond timeout (stack: ms, ch1, ch2, … or ms, array).
 /// Fair round-robin when multiple ops are ready. Array form returns `[index, value]`.
 pub fn host_channel_select_timeout(stack: &mut Vec<Value>) -> SyxResult<()> {
     let _ = SELECT_TIMEOUT_SYNTAX_DIGEST;

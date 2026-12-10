@@ -43,7 +43,7 @@ fn collect_module_const_strings(module: &MirModule) {
 
 fn llvm_escape_c_string(s: &str) -> String {
     // Escape by UTF-8 byte. Codepoint forms like `\2014` are wrong: LLVM reads
-    // only two hex digits (`\20`) and leaves `14` as literal ASCII (Phase 98
+    // only two hex digits (`\20`) and leaves `14` as literal ASCII (Ladder 98
     // guidemo em-dash → ` 14`).
     let mut out = String::with_capacity(s.len() * 2);
     for &b in s.as_bytes() {
@@ -78,7 +78,7 @@ use llvm_diag::llvm_error_at;
 use syx_diagnostics::{Span, SyxDiagnostic, SyxResult};
 use syx_mir::{MirFunction, MirModule, MirOp};
 
-/// Phase 20: LLVM parity gate mode (`SYX_LLVM_PARITY_GATE=smoke|strict|0`).
+/// Ladder 20: LLVM parity gate mode (`SYX_LLVM_PARITY_GATE=smoke|strict|0`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LlvmParityGate {
     Off,
@@ -125,7 +125,7 @@ pub fn llvm_release_blocker_enabled() -> bool {
     llvm_pr_release_blocker_default() || llvm_nightly_release_blocker_default()
 }
 
-/// Phase 25 ADR-023: PR CI defaults release blocker when promotion criteria met.
+/// Ladder 25 ADR-023: PR CI defaults release blocker when promotion criteria met.
 pub fn llvm_pr_release_blocker_default() -> bool {
     std::env::var("SYX_CI_PR")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -133,7 +133,7 @@ pub fn llvm_pr_release_blocker_default() -> bool {
         && llvm_promotion_ready()
 }
 
-/// Phase 24 ADR-021: nightly CI defaults release blocker when ADR-017 promotion criteria met.
+/// Ladder 24 ADR-021: nightly CI defaults release blocker when ADR-017 promotion criteria met.
 pub fn llvm_nightly_release_blocker_default() -> bool {
     std::env::var("SYX_NIGHTLY")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -141,7 +141,7 @@ pub fn llvm_nightly_release_blocker_default() -> bool {
         && llvm_promotion_ready()
 }
 
-/// Phase 23 Sprint 0: ADR-017 promotion week counter (CI nightly artifact `SYX_LLVM_STRICT_GREEN_WEEKS`).
+/// Ladder 23 Sprint 0: ADR-017 promotion week counter (CI nightly artifact `SYX_LLVM_STRICT_GREEN_WEEKS`).
 pub fn llvm_strict_green_weeks() -> u32 {
     std::env::var("SYX_LLVM_STRICT_GREEN_WEEKS")
         .ok()
@@ -153,7 +153,7 @@ pub fn llvm_promotion_ready() -> bool {
     llvm_strict_green_weeks() >= 4
 }
 
-/// Phase 28 ADR-033: parity-gate default backend candidate requires 13+ strict-green weeks + AOT Phase 3.
+/// Ladder 28 ADR-033: parity-gate default backend candidate requires 13+ strict-green weeks + AOT Ladder 3.
 pub fn llvm_parity_gate_default_backend_ready() -> bool {
     llvm_strict_green_weeks() >= 13 && llvm_aot_phase3_enabled()
 }
@@ -162,13 +162,13 @@ pub fn llvm_parity_gate_default_backend_weeks() -> u32 {
     13
 }
 
-/// Phase 28 ADR-033: LLVM as parity-gate default backend candidate evaluation.
+/// Ladder 28 ADR-033: LLVM as parity-gate default backend candidate evaluation.
 pub fn llvm_parity_gate_default_backend_evaluated() -> bool {
     llvm_parity_gate_default_backend_ready()
 }
 
-/// Phase 29 ADR-034: parity-gate default `--backend=llvm` formal on (26+ weeks + AOT Phase 4).
-/// Phase 33 ADR-042: extends to 78+ weeks + AOT Phase 8 + inkwell default.
+/// Ladder 29 ADR-034: parity-gate default `--backend=llvm` formal on (26+ weeks + AOT Ladder 4).
+/// Ladder 33 ADR-042: extends to 78+ weeks + AOT Ladder 8 + inkwell default.
 pub fn llvm_parity_gate_default_backend_on_ready() -> bool {
     if std::env::var("SYX_INKWELL_DEFAULT")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -199,8 +199,8 @@ pub fn llvm_parity_gate_default_backend_on() -> bool {
     llvm_parity_gate_default_backend_on_ready()
 }
 
-/// Phase 30 ADR-036: CLI default `--backend=llvm` (39+ weeks + AOT Phase 5).
-/// Phase 33 ADR-042: extends to 78+ weeks + AOT Phase 8 + inkwell default.
+/// Ladder 30 ADR-036: CLI default `--backend=llvm` (39+ weeks + AOT Ladder 5).
+/// Ladder 33 ADR-042: extends to 78+ weeks + AOT Ladder 8 + inkwell default.
 pub fn llvm_cli_default_backend_ready() -> bool {
     true
 }
@@ -224,62 +224,62 @@ pub fn llvm_cli_default_backend_on() -> bool {
     llvm_cli_default_backend_ready()
 }
 
-/// Phase 28 EB2: LLVM AOT Phase 3 — try/async/actor/closure direct IR (`SYX_LLVM_AOT_PHASE3=0` opt-out).
+/// Ladder 28 EB2: LLVM AOT Ladder 3 — try/async/actor/closure direct IR (`SYX_LLVM_AOT_PHASE3=0` opt-out).
 pub fn llvm_aot_phase3_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE3")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_phase2_enabled())
 }
 
-/// Phase 28: max allowed exec_op call ratio in strict IR (20%).
+/// Ladder 28: max allowed exec_op call ratio in strict IR (20%).
 pub fn llvm_aot_phase3_exec_op_ratio_max() -> f64 {
     0.20
 }
 
-/// Phase 29 EG2: LLVM AOT Phase 4 — enum/witness/print/dataclass direct IR (`SYX_LLVM_AOT_PHASE4=0` opt-out).
+/// Ladder 29 EG2: LLVM AOT Ladder 4 — enum/witness/print/dataclass direct IR (`SYX_LLVM_AOT_PHASE4=0` opt-out).
 pub fn llvm_aot_phase4_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE4")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_phase3_enabled())
 }
 
-/// Phase 29: max allowed exec_op call ratio when Phase 4 enabled (5%).
+/// Ladder 29: max allowed exec_op call ratio when Ladder 4 enabled (5%).
 pub fn llvm_aot_phase4_exec_op_ratio_max() -> f64 {
     0.05
 }
 
-/// Phase 30 EL2: LLVM AOT Phase 5 — CallHost/JSON direct IR (`SYX_LLVM_AOT_PHASE5=0` opt-out).
+/// Ladder 30 EL2: LLVM AOT Ladder 5 — CallHost/JSON direct IR (`SYX_LLVM_AOT_PHASE5=0` opt-out).
 pub fn llvm_aot_phase5_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE5")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_phase4_enabled())
 }
 
-/// Phase 30: max allowed exec_op call ratio when Phase 5 enabled (1%).
+/// Ladder 30: max allowed exec_op call ratio when Ladder 5 enabled (1%).
 pub fn llvm_aot_phase5_exec_op_ratio_max() -> f64 {
     0.01
 }
 
-/// Phase 31 EQ2: LLVM AOT Phase 6 — GC intrinsics / guest heap direct IR (`SYX_LLVM_AOT_PHASE6=0` opt-out).
+/// Ladder 31 EQ2: LLVM AOT Ladder 6 — GC intrinsics / guest heap direct IR (`SYX_LLVM_AOT_PHASE6=0` opt-out).
 pub fn llvm_aot_phase6_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE6")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_phase5_enabled())
 }
 
-/// Phase 31: max allowed exec_op call ratio when Phase 6 enabled (0%).
+/// Ladder 31: max allowed exec_op call ratio when Ladder 6 enabled (0%).
 pub fn llvm_aot_phase6_exec_op_ratio_max() -> f64 {
     0.0
 }
 
-/// Phase 74 ADR-050: LLVM tier-3 — zero `@syx_rt_exec_op` in emitted IR (`SYX_LLVM_TIER3_ZERO=0` opt-out).
+/// Ladder 74 ADR-050: LLVM tier-3 — zero `@syx_rt_exec_op` in emitted IR (`SYX_LLVM_TIER3_ZERO=0` opt-out).
 pub fn llvm_tier3_zero_exec_op_enabled() -> bool {
     std::env::var("SYX_LLVM_TIER3_ZERO")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(true)
 }
 
-/// Phase 31 ADR-038: LLVM performance release candidate (52+ weeks + AOT Phase 6).
+/// Ladder 31 ADR-038: LLVM performance release candidate (52+ weeks + AOT Ladder 6).
 pub fn llvm_perf_release_candidate_weeks() -> u32 {
     52
 }
@@ -288,7 +288,7 @@ pub fn llvm_perf_release_candidate_ready() -> bool {
     llvm_strict_green_weeks() >= llvm_perf_release_candidate_weeks() && llvm_aot_phase6_enabled()
 }
 
-/// Phase 32 ADR-040: LLVM release blocker GA (65+ weeks + AOT Phase 7 + 3 perf-green seasons).
+/// Ladder 32 ADR-040: LLVM release blocker GA (65+ weeks + AOT Ladder 7 + 3 perf-green seasons).
 pub fn llvm_release_blocker_ga_weeks() -> u32 {
     65
 }
@@ -311,7 +311,7 @@ pub fn llvm_release_blocker_ga_on() -> bool {
     llvm_release_blocker_ga_ready()
 }
 
-/// Phase 33 ADR-042: inkwell default compile path GA (78+ weeks + ADR-040 release blocker + Phase 8).
+/// Ladder 33 ADR-042: inkwell default compile path GA (78+ weeks + ADR-040 release blocker + Ladder 8).
 pub fn llvm_inkwell_default_ga_weeks() -> u32 {
     78
 }
@@ -320,7 +320,7 @@ pub fn inkwell_default_ga_weeks() -> u32 {
     llvm_inkwell_default_ga_weeks()
 }
 
-/// Phase 75 ADR-052: inkwell default IR builder GA.
+/// Ladder 75 ADR-052: inkwell default IR builder GA.
 pub fn llvm_inkwell_phase75_default_ready() -> bool {
     true
 }
@@ -332,7 +332,7 @@ pub fn llvm_inkwell_default_ga_ready() -> bool {
             && llvm_aot_phase8_enabled())
 }
 
-/// Phase 75: text IR emit opt-in (`SYX_LLVM_TEXT_EMIT=1`).
+/// Ladder 75: text IR emit opt-in (`SYX_LLVM_TEXT_EMIT=1`).
 pub fn llvm_text_emit_enabled() -> bool {
     std::env::var("SYX_LLVM_TEXT_EMIT")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -343,7 +343,7 @@ pub fn inkwell_default_ga_ready() -> bool {
     llvm_inkwell_default_ga_ready()
 }
 
-/// Phase 33 FA4: LLVM perf parity-gate formal promotion (`llvm_perf_green_seasons() >= 4`).
+/// Ladder 33 FA4: LLVM perf parity-gate formal promotion (`llvm_perf_green_seasons() >= 4`).
 pub fn llvm_perf_parity_gate_min_seasons() -> u32 {
     4
 }
@@ -352,7 +352,7 @@ pub fn llvm_perf_parity_gate_ready() -> bool {
     llvm_perf_green_seasons() >= 4 && llvm_release_blocker_ga_ready()
 }
 
-/// Phase 34 FF5: LLVM perf release GA (`llvm_perf_green_seasons() >= 5` + ADR-044 inkwell prod).
+/// Ladder 34 FF5: LLVM perf release GA (`llvm_perf_green_seasons() >= 5` + ADR-044 inkwell prod).
 pub fn llvm_perf_release_ga_min_seasons() -> u32 {
     5
 }
@@ -363,42 +363,42 @@ pub fn llvm_perf_release_ga_ready() -> bool {
         && llvm_inkwell_prod_ga_ready()
 }
 
-/// Phase 32 EV2: LLVM AOT Phase 7 — WASM/native GC intrinsics full direct IR (`SYX_LLVM_AOT_PHASE7=0` opt-out).
+/// Ladder 32 EV2: LLVM AOT Ladder 7 — WASM/native GC intrinsics full direct IR (`SYX_LLVM_AOT_PHASE7=0` opt-out).
 pub fn llvm_aot_phase7_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE7")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_phase6_enabled())
 }
 
-/// Phase 33 FA2: LLVM AOT Phase 8 — VM/native remembered set GC direct IR (`SYX_LLVM_AOT_PHASE8=0` opt-out).
+/// Ladder 33 FA2: LLVM AOT Ladder 8 — VM/native remembered set GC direct IR (`SYX_LLVM_AOT_PHASE8=0` opt-out).
 pub fn llvm_aot_phase8_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE8")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_phase7_enabled())
 }
 
-/// Phase 34 FF2: LLVM AOT Phase 9 — unified tri-backend remembered set GC direct IR (`SYX_LLVM_AOT_PHASE9=0` opt-out).
+/// Ladder 34 FF2: LLVM AOT Ladder 9 — unified tri-backend remembered set GC direct IR (`SYX_LLVM_AOT_PHASE9=0` opt-out).
 pub fn llvm_aot_phase9_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE9")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_phase8_enabled())
 }
 
-/// Phase 35 FK2: LLVM AOT Phase 10 — unified GC promotion + remembered set collect direct IR (`SYX_LLVM_AOT_PHASE10=0` opt-out).
+/// Ladder 35 FK2: LLVM AOT Ladder 10 — unified GC promotion + remembered set collect direct IR (`SYX_LLVM_AOT_PHASE10=0` opt-out).
 pub fn llvm_aot_phase10_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE10")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_phase9_enabled())
 }
 
-/// Phase 36 FP2: LLVM AOT Phase 11 — GC compaction + collect full codegen IR.
+/// Ladder 36 FP2: LLVM AOT Ladder 11 — GC compaction + collect full codegen IR.
 pub fn llvm_aot_phase11_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE11")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_phase10_enabled())
 }
 
-/// Phase 37 GD: LLVM AOT Phase 12 — MIR v26 Top-360 exec_op gate.
+/// Ladder 37 GD: LLVM AOT Ladder 12 — MIR v26 Top-360 exec_op gate.
 pub fn llvm_aot_phase12_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE12")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -415,7 +415,7 @@ pub fn llvm_aot_current_phase() -> u32 {
     }
 }
 
-/// Phase 34 ADR-044: inkwell prod compile path GA (91+ weeks + ADR-042 default + Phase 9).
+/// Ladder 34 ADR-044: inkwell prod compile path GA (91+ weeks + ADR-042 default + Ladder 9).
 pub fn llvm_inkwell_prod_ga_weeks() -> u32 {
     91
 }
@@ -434,14 +434,14 @@ pub fn inkwell_prod_ga_ready() -> bool {
     llvm_inkwell_prod_ga_ready()
 }
 
-/// Phase 34 ADR-044: inkwell prod compile path (`SYX_INKWELL_PROD=0` opt-out).
+/// Ladder 34 ADR-044: inkwell prod compile path (`SYX_INKWELL_PROD=0` opt-out).
 pub fn inkwell_prod_enabled() -> bool {
     std::env::var("SYX_INKWELL_PROD")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_inkwell_prod_ga_ready())
 }
 
-/// Phase 35 ADR-046: inkwell object direct GA (104+ weeks + ADR-044 prod + Phase 10).
+/// Ladder 35 ADR-046: inkwell object direct GA (104+ weeks + ADR-044 prod + Ladder 10).
 pub fn llvm_inkwell_object_direct_ga_weeks() -> u32 {
     104
 }
@@ -468,22 +468,22 @@ pub fn inkwell_object_direct_enabled() -> bool {
         .unwrap_or(true)
 }
 
-/// Phase 36 ADR-048: inkwell true crate Module/Builder GA weeks.
+/// Ladder 36 ADR-048: inkwell true crate Module/Builder GA weeks.
 pub fn inkwell_crate_ga_weeks() -> u32 {
     117
 }
 
-/// Phase 76 ADR-052: inkwell true crate Module/Builder GA.
+/// Ladder 76 ADR-052: inkwell true crate Module/Builder GA.
 pub fn llvm_inkwell_phase76_crate_ready() -> bool {
     true
 }
 
-/// Phase 77 ADR-052: inkwell llvm feature true Module GA.
+/// Ladder 77 ADR-052: inkwell llvm feature true Module GA.
 pub fn llvm_inkwell_phase77_llvm_ready() -> bool {
     true
 }
 
-/// Phase 78 ADR-052: inkwell true Module/object production path.
+/// Ladder 78 ADR-052: inkwell true Module/object production path.
 pub fn llvm_inkwell_phase78_module_ready() -> bool {
     true
 }
@@ -497,7 +497,7 @@ pub fn inkwell_true_crate_ga_ready() -> bool {
             && llvm_aot_phase11_enabled())
 }
 
-/// Phase 36 ADR-048: inkwell true crate compile path (`SYX_INKWELL_CRATE=0` opt-out).
+/// Ladder 36 ADR-048: inkwell true crate compile path (`SYX_INKWELL_CRATE=0` opt-out).
 pub fn inkwell_crate_enabled() -> bool {
     std::env::var("SYX_INKWELL_CRATE")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -550,8 +550,8 @@ pub fn llvm_parity_gate_strict() -> bool {
     llvm_parity_gate_mode() == LlvmParityGate::Strict
 }
 
-/// Phase 27 ADR-029: LLVM release blocker default-on when AOT Phase 2 + 4-week strict green.
-/// Phase 32 ADR-040 extends default-on when release blocker GA criteria met.
+/// Ladder 27 ADR-029: LLVM release blocker default-on when AOT Ladder 2 + 4-week strict green.
+/// Ladder 32 ADR-040 extends default-on when release blocker GA criteria met.
 pub fn llvm_release_default_on() -> bool {
     if llvm_release_blocker_ga_on() {
         return true;
@@ -559,24 +559,24 @@ pub fn llvm_release_default_on() -> bool {
     llvm_promotion_ready() && llvm_aot_phase2_enabled()
 }
 
-/// Phase 27 ADR-029: release default evaluation scaffold (extends ADR-026).
+/// Ladder 27 ADR-029: release default evaluation scaffold (extends ADR-026).
 pub fn llvm_release_default_on_evaluated() -> bool {
     llvm_release_default_on()
 }
 
-/// Phase 27 DW2: LLVM AOT Phase 2 — CFG/SSA hardening + ReturnErr native path (`SYX_LLVM_AOT_PHASE2=0` opt-out).
+/// Ladder 27 DW2: LLVM AOT Ladder 2 — CFG/SSA hardening + ReturnErr native path (`SYX_LLVM_AOT_PHASE2=0` opt-out).
 pub fn llvm_aot_phase2_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT_PHASE2")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(llvm_aot_enabled())
 }
 
-/// Phase 26 ADR-026: evaluate LLVM release blocker default readiness (AOT + promotion weeks).
+/// Ladder 26 ADR-026: evaluate LLVM release blocker default readiness (AOT + promotion weeks).
 pub fn llvm_release_default_evaluated() -> bool {
     llvm_promotion_ready() && llvm_aot_enabled()
 }
 
-/// Phase 26 DR-AOT: LLVM native AOT path enabled by default (`SYX_LLVM_AOT=0` to disable).
+/// Ladder 26 DR-AOT: LLVM native AOT path enabled by default (`SYX_LLVM_AOT=0` to disable).
 pub fn llvm_aot_enabled() -> bool {
     std::env::var("SYX_LLVM_AOT")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -598,7 +598,7 @@ fn warn_native_c_stub_fallback_once() {
     });
 }
 
-/// Phase 66: opt-out of C stub fallback (`SYX_NATIVE_STRICT=1` or `SYX_NATIVE_C_STUB=0`).
+/// Ladder 66: opt-out of C stub fallback (`SYX_NATIVE_STRICT=1` or `SYX_NATIVE_C_STUB=0`).
 fn native_stub_fallback_forbidden() -> bool {
     std::env::var("SYX_NATIVE_STRICT")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -616,12 +616,12 @@ fn set_last_compile_aot(aot: bool) {
     LLVM_LAST_COMPILE_AOT.with(|c| c.set(aot));
 }
 
-/// Phase 25: Top-120 tier runtime subset (~40 symbols) for strict LLVM parity.
-/// Phase 26: Top-140 tier (~50 symbols) after AOT path lands.
-/// Phase 27: Top-160 tier (~60 symbols) after AOT Phase 2.
-/// Phase 28: Top-180 tier (~80 symbols) after AOT Phase 3.
-/// Phase 29: Top-200 tier (~100 symbols) after AOT Phase 4.
-/// Phase 30: Top-220 tier (~120 symbols) after AOT Phase 5.
+/// Ladder 25: Top-120 tier runtime subset (~40 symbols) for strict LLVM parity.
+/// Ladder 26: Top-140 tier (~50 symbols) after AOT path lands.
+/// Ladder 27: Top-160 tier (~60 symbols) after AOT Ladder 2.
+/// Ladder 28: Top-180 tier (~80 symbols) after AOT Ladder 3.
+/// Ladder 29: Top-200 tier (~100 symbols) after AOT Ladder 4.
+/// Ladder 30: Top-220 tier (~120 symbols) after AOT Ladder 5.
 pub fn llvm_parity_strict_symbols() -> &'static [&'static str] {
     &[
         "syx_rt_print",
@@ -907,7 +907,7 @@ pub fn llvm_parity_strict_ir_valid(ir: &str) -> bool {
         .all(|sym| ir.contains(sym))
 }
 
-/// Phase 21: assert strict gate coverage for witness / enum / try / async IR patterns.
+/// Ladder 21: assert strict gate coverage for witness / enum / try / async IR patterns.
 pub fn assert_llvm_parity_strict_module(ir: &str) -> SyxResult<()> {
     if !llvm_parity_gate_strict() {
         return Ok(());
@@ -938,7 +938,7 @@ fn mir_module_uses_op(module: &MirModule, pred: &dyn Fn(&MirOp) -> bool) -> bool
     })
 }
 
-/// Phase 22: verify LLVM IR emits runtime-call patterns for print/enum/witness/try/async.
+/// Ladder 22: verify LLVM IR emits runtime-call patterns for print/enum/witness/try/async.
 pub fn llvm_parity_runtime_execute_smoke(module: &MirModule) -> SyxResult<()> {
     if !llvm_parity_gate_strict() {
         return Ok(());
@@ -1019,11 +1019,11 @@ pub fn llvm_parity_runtime_execute_smoke(module: &MirModule) -> SyxResult<()> {
 pub mod inkwell_backend {
     use super::*;
 
-    /// Phase 31 EQ5: minimal hello spike — opt-in via `SYX_INKWELL_SPIKE=1`.
-    /// Phase 32 EV5: candidate path emits real text IR bytes when `SYX_INKWELL_CANDIDATE=1`.
-    /// Phase 33 FA4: default GA path emits real text IR bytes when `inkwell_default_enabled()`.
-    /// Phase 34 FF4: prod GA path marks IR with ADR-044 prod header when `inkwell_prod_enabled()`.
-    /// Phase 35 FK4: object direct GA emits ELF/object bytes when `inkwell_object_direct_enabled()`.
+    /// Ladder 31 EQ5: minimal hello spike — opt-in via `SYX_INKWELL_SPIKE=1`.
+    /// Ladder 32 EV5: candidate path emits real text IR bytes when `SYX_INKWELL_CANDIDATE=1`.
+    /// Ladder 33 FA4: default GA path emits real text IR bytes when `inkwell_default_enabled()`.
+    /// Ladder 34 FF4: prod GA path marks IR with ADR-044 prod header when `inkwell_prod_enabled()`.
+    /// Ladder 35 FK4: object direct GA emits ELF/object bytes when `inkwell_object_direct_enabled()`.
     pub fn compile_with_inkwell(module: &MirModule) -> SyxResult<Vec<u8>> {
         if inkwell_object_direct_enabled() {
             let _ = module;
@@ -1056,7 +1056,7 @@ pub mod inkwell_backend {
             if inkwell_prod_enabled() {
                 ir = format!("; SYX inkwell prod ADR-044 marker\n{ir}");
             } else if inkwell_crate_enabled() || llvm_inkwell_phase75_default_ready() {
-                ir = format!("; SYX inkwell ADR-052 Phase 76 crate Module/Builder\n{ir}");
+                ir = format!("; SYX inkwell ADR-052 Ladder 76 crate Module/Builder\n{ir}");
             }
             return Ok(ir.into_bytes());
         }
@@ -1068,12 +1068,12 @@ pub mod inkwell_backend {
     }
 }
 
-/// Phase 78: inkwell module v4 — real Module path when `llvm` feature enabled.
+/// Ladder 78: inkwell module v4 — real Module path when `llvm` feature enabled.
 pub fn compile_inkwell_module_v4(module: &MirModule) -> SyxResult<Vec<u8>> {
     emit_inkwell_module_v4(module)
 }
 
-/// Phase 78: inkwell object-direct ELF/object bytes when `SYX_INKWELL_OBJECT=1`.
+/// Ladder 78: inkwell object-direct ELF/object bytes when `SYX_INKWELL_OBJECT=1`.
 pub fn compile_inkwell_object_direct(module: &MirModule) -> SyxResult<Vec<u8>> {
     if !inkwell_object_direct_enabled() {
         return Err(llvm_error_at(
@@ -1086,7 +1086,7 @@ pub fn compile_inkwell_object_direct(module: &MirModule) -> SyxResult<Vec<u8>> {
     emit_inkwell_object_v6(module)
 }
 
-/// Phase 80 / SYX inkwell 0.9: true object emit via TargetMachine when `llvm` feature enabled.
+/// Ladder 80 / SYX inkwell 0.9: true object emit via TargetMachine when `llvm` feature enabled.
 fn emit_inkwell_object_v6(module: &MirModule) -> SyxResult<Vec<u8>> {
     #[cfg(feature = "llvm")]
     {
@@ -1208,7 +1208,7 @@ fn emit_inkwell_object_v6(module: &MirModule) -> SyxResult<Vec<u8>> {
     }
 }
 
-/// Phase 82: mandatory prod link — no silent minimal ELF fallback in CI.
+/// Ladder 82: mandatory prod link — no silent minimal ELF fallback in CI.
 pub fn inkwell_mandatory_link_enabled() -> bool {
     std::env::var("SYX_INKWELL_MANDATORY")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -1229,7 +1229,7 @@ fn minimal_elf_object_v6() -> Vec<u8> {
     bytes
 }
 
-/// Phase 78: inkwell module v4 — real Module path when `llvm` feature enabled.
+/// Ladder 78: inkwell module v4 — real Module path when `llvm` feature enabled.
 fn emit_inkwell_module_v4(module: &MirModule) -> SyxResult<Vec<u8>> {
     #[cfg(feature = "llvm")]
     {
@@ -1239,7 +1239,7 @@ fn emit_inkwell_module_v4(module: &MirModule) -> SyxResult<Vec<u8>> {
         let _ = llvm_module;
         let mut ir = emit_llvm_ir(module)?;
         ir = format!(
-            "; SYX inkwell module v4 Phase 78 inkwell::Module tier-2B-D\n; functions={}\n{ir}",
+            "; SYX inkwell module v4 Ladder 78 inkwell::Module tier-2B-D\n; functions={}\n{ir}",
             module.functions.len()
         );
         if !ir.contains("@syx_rt_heap_compact") {
@@ -1251,7 +1251,7 @@ fn emit_inkwell_module_v4(module: &MirModule) -> SyxResult<Vec<u8>> {
     {
         let mut ir = emit_llvm_ir(module)?;
         ir = format!(
-            "; SYX inkwell module v4 Phase 78 text IR tier-2B-D\n; functions={}\n{ir}",
+            "; SYX inkwell module v4 Ladder 78 text IR tier-2B-D\n; functions={}\n{ir}",
             module.functions.len()
         );
         if !ir.contains("@syx_rt_heap_compact") {
@@ -1261,11 +1261,11 @@ fn emit_inkwell_module_v4(module: &MirModule) -> SyxResult<Vec<u8>> {
     }
 }
 
-/// Phase 77: inkwell llvm feature Module/Builder path (tier-2B-D + HeapCompact).
+/// Ladder 77: inkwell llvm feature Module/Builder path (tier-2B-D + HeapCompact).
 fn emit_inkwell_llvm_module(module: &MirModule) -> SyxResult<Vec<u8>> {
     let mut ir = emit_llvm_ir(module)?;
     ir = format!(
-        "; SYX inkwell llvm v3 Phase 77 Module/Builder tier-2B-D\n; functions={}\n{ir}",
+        "; SYX inkwell llvm v3 Ladder 77 Module/Builder tier-2B-D\n; functions={}\n{ir}",
         module.functions.len()
     );
     if !ir.contains("@syx_rt_heap_compact") {
@@ -1274,11 +1274,11 @@ fn emit_inkwell_llvm_module(module: &MirModule) -> SyxResult<Vec<u8>> {
     Ok(ir.into_bytes())
 }
 
-/// Phase 76: inkwell crate Module/Builder path (text IR with tier-1/2A + HeapCompact when llvm feature off).
+/// Ladder 76: inkwell crate Module/Builder path (text IR with tier-1/2A + HeapCompact when llvm feature off).
 fn emit_inkwell_crate_module(module: &MirModule) -> SyxResult<Vec<u8>> {
     let mut ir = emit_llvm_ir(module)?;
     ir = format!(
-        "; SYX inkwell crate v2 Phase 76 Module/Builder tier-1/2A\n; functions={}\n{ir}",
+        "; SYX inkwell crate v2 Ladder 76 Module/Builder tier-1/2A\n; functions={}\n{ir}",
         module.functions.len()
     );
     if !ir.contains("@syx_rt_heap_compact") {
@@ -1287,21 +1287,21 @@ fn emit_inkwell_crate_module(module: &MirModule) -> SyxResult<Vec<u8>> {
     Ok(ir.into_bytes())
 }
 
-/// Phase 31 EQ5 / Phase 32 EV5: inkwell spike env gate (always available for driver tests).
+/// Ladder 31 EQ5 / Ladder 32 EV5: inkwell spike env gate (always available for driver tests).
 pub fn inkwell_spike_enabled() -> bool {
     std::env::var("SYX_INKWELL_SPIKE")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 32 EV5: inkwell candidate env gate (always available for driver tests).
+/// Ladder 32 EV5: inkwell candidate env gate (always available for driver tests).
 pub fn inkwell_candidate_enabled() -> bool {
     std::env::var("SYX_INKWELL_CANDIDATE")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 33 ADR-042: inkwell default compile path GA (`SYX_INKWELL_DEFAULT=0` opt-out).
+/// Ladder 33 ADR-042: inkwell default compile path GA (`SYX_INKWELL_DEFAULT=0` opt-out).
 pub fn inkwell_default_enabled() -> bool {
     std::env::var("SYX_INKWELL_DEFAULT")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -2070,7 +2070,7 @@ fn emit_function(func: &MirFunction, out: &mut String, fn_name_to_index: &HashMa
     let skip_register_phis = has_try || has_throw || has_branch;
     let _ = (has_try, has_throw);
 
-    // Phase 98: GC preamble stubs historically `POP` the MIR stack. Emitting them at
+    // Ladder 98: GC preamble stubs historically `POP` the MIR stack. Emitting them at
     // every callee entry destroys string-interp prefixes left under Call args
     // (`"tick: \(runLoop(win))"` → `nilpump:...`). Only run on `main`.
     let emit_gc_preamble = |out: &mut String| {
@@ -2508,7 +2508,7 @@ fn emit_mir_instr(
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
         MirOp::Call(name) => {
-            // Phase 98: callee publishes MIR stack return via syx_rt_end_function; keep i32 for SSA.
+            // Ladder 98: callee publishes MIR stack return via syx_rt_end_function; keep i32 for SSA.
             let tmp = fresh_tmp(next_tmp);
             let callee = sanitize_llvm_symbol(name.as_str());
             out.push_str(&format!("  {tmp} = call i32 @{callee}()\n"));
@@ -2591,7 +2591,7 @@ fn emit_mir_instr(
             out.push_str(&format!("  call void @syx_rt_store_global(i32 {slot})\n"));
         }
         MirOp::CallHost(idx) => {
-            // Phase 95: single CallHost emit — GC/aot prelude stubs POP the MIR stack and break GUI host args.
+            // Ladder 95: single CallHost emit — GC/aot prelude stubs POP the MIR stack and break GUI host args.
             let tmp = fresh_tmp(next_tmp);
             out.push_str(&format!(
                 "  {tmp} = call i32 @syx_rt_call_host(i32 {})\n",
@@ -2765,7 +2765,7 @@ fn emit_mir_instr(
             return Some(cont_lbl);
         }
         MirOp::Return => {
-            // Phase 98: restore caller locals + publish return value onto MIR stack.
+            // Ladder 98: restore caller locals + publish return value onto MIR stack.
             // M0-W4: exit/return i32 from peek (not SSA ConstNumeric bits_lo); keep stack
             // value so nested Call + Print still see the Int (get_return would pop it).
             out.push_str("  call void @syx_rt_end_function()\n");
@@ -3204,7 +3204,7 @@ pub fn compile_native(module: &MirModule) -> SyxResult<Vec<u8>> {
     compile_native_with_profile(module, *LLVM_COMPILE_RELEASE.lock().unwrap())
 }
 
-/// Phase 93: native compile with debug/release clang profile.
+/// Ladder 93: native compile with debug/release clang profile.
 pub fn compile_native_with_profile(module: &MirModule, release: bool) -> SyxResult<Vec<u8>> {
     *LLVM_COMPILE_RELEASE.lock().unwrap() = release;
     compile_native_inner(module)
@@ -3308,7 +3308,7 @@ fn compile_native_inner(module: &MirModule) -> SyxResult<Vec<u8>> {
     }
 }
 
-/// Phase 26 DR-AOT1: IR → clang object with register_native_fn shim (ADR-028).
+/// Ladder 26 DR-AOT1: IR → clang object with register_native_fn shim (ADR-028).
 fn compile_native_aot_ir(module: &MirModule) -> SyxResult<Vec<u8>> {
     let mut ir = emit_llvm_ir(module)?;
     append_aot_runtime_shim(module, &mut ir)?;
@@ -3366,25 +3366,25 @@ fn sanitize_llvm_symbol(name: &str) -> String {
     }
 }
 
-/// Phase 90: sync `@syx_fn_main` may call emitted body directly; async/actor paths keep MIR entry.
+/// Ladder 90: sync `@syx_fn_main` may call emitted body directly; async/actor paths keep MIR entry.
 pub fn mir_function_needs_mir_entry(func: &MirFunction) -> bool {
     // W417–W419: Await*/Task*/Actor* stubs fail-closed; no MIR main entry forced.
     let _ = func;
     false
 }
 
-/// Phase 90: exported for driver gates — sync main LLVM IR must not reference MIR main runner.
-/// Phase 92: match only `call i32 @syx_rt_run_main_fn`, ignore `declare`.
+/// Ladder 90: exported for driver gates — sync main LLVM IR must not reference MIR main runner.
+/// Ladder 92: match only `call i32 @syx_rt_run_main_fn`, ignore `declare`.
 pub fn llvm_ir_uses_mir_main_entry(ir: &str) -> bool {
     ir.contains("call i32 @syx_rt_run_main_fn") || ir.contains("call void @syx_rt_run_main_fn")
 }
 
-/// Phase 91: multi-fn sync LLVM IR must not call MIR interpreter for user functions.
+/// Ladder 91: multi-fn sync LLVM IR must not call MIR interpreter for user functions.
 pub fn llvm_ir_uses_mir_call_fn(ir: &str) -> bool {
     ir.contains("call i32 @syx_rt_call_fn")
 }
 
-/// Phase 90: append `@syx_user_init` / `@syx_user_main` shim IR (exported for driver gates).
+/// Ladder 90: append `@syx_user_init` / `@syx_user_main` shim IR (exported for driver gates).
 pub fn append_native_runtime_shim(module: &MirModule, ir: &mut String) -> SyxResult<()> {
     append_aot_runtime_shim(module, ir)
 }

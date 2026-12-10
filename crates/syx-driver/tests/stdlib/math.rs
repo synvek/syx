@@ -1,5 +1,5 @@
 //! Core Math static API smoke (Float64 / Soft / special / Float32).
-//! Phase-1 host smoke also covers native llvm AOT.
+//! Ladder-1 host smoke also covers native llvm AOT.
 use std::fs;
 use std::process::Command;
 
@@ -59,7 +59,7 @@ fn run_wasm(label: &str, src: &str) -> String {
     lines_joined(&lines)
 }
 
-/// W955 / ADR-1299 — Math Phase-1 host smoke via native llvm AOT (`build_native_executable`).
+/// W955 / ADR-1299 — Math Ladder-1 host smoke via native llvm AOT (`build_native_executable`).
 #[cfg(unix)]
 fn run_native_llvm(label: &str, src: &str) -> String {
     syx_host_plugin::register_echo_plugin_in_process();
@@ -169,7 +169,7 @@ fn math_host_smoke_wasm() {
     assert_eq!(out, MATH_HOST_SMOKE_EXPECTED, "wasm Math host smoke: {out}");
 }
 
-/// W955 / ADR-1299 — Phase-1 MathFloat* llvm first-slice exact nail (≠ llvm Math GA).
+/// W955 / ADR-1299 — Ladder-1 MathFloat* llvm first-slice exact nail (≠ llvm Math GA).
 #[cfg(unix)]
 #[test]
 fn math_host_smoke_native_llvm() {
@@ -180,7 +180,7 @@ fn math_host_smoke_native_llvm() {
     );
 }
 
-/// W971 / ADR-1315 — Phase-1 gap HostFn not in MATH_HOST_SMOKE (QS1 Math P1gap).
+/// W971 / ADR-1315 — Ladder-1 gap HostFn not in MATH_HOST_SMOKE (QS1 Math P1gap).
 const MATH_P1_GAP_SMOKE: &str = r#"
 func main() {
     print(Math.sin(0.0))
@@ -204,7 +204,7 @@ fn math_p1_gap_smoke_native_mir() {
     let out = run_native_mir("p1_gap", MATH_P1_GAP_SMOKE);
     assert_eq!(
         out, MATH_P1_GAP_SMOKE_EXPECTED,
-        "native mir Math Phase-1 gap: {out}"
+        "native mir Math Ladder-1 gap: {out}"
     );
 }
 
@@ -213,18 +213,18 @@ fn math_p1_gap_smoke_wasm() {
     let out = run_wasm("p1_gap", MATH_P1_GAP_SMOKE);
     assert_eq!(
         out, MATH_P1_GAP_SMOKE_EXPECTED,
-        "wasm Math Phase-1 gap: {out}"
+        "wasm Math Ladder-1 gap: {out}"
     );
 }
 
-/// W971 / ADR-1315 — Phase-1 gap MathFloat*×11 llvm exact nail (≠ qs1_math_ga).
+/// W971 / ADR-1315 — Ladder-1 gap MathFloat*×11 llvm exact nail (≠ qs1_math_ga).
 #[cfg(unix)]
 #[test]
 fn math_p1_gap_smoke_native_llvm() {
     let out = run_native_llvm("p1_gap", MATH_P1_GAP_SMOKE);
     assert_eq!(
         out, MATH_P1_GAP_SMOKE_EXPECTED,
-        "native llvm Math Phase-1 gap: {out}"
+        "native llvm Math Ladder-1 gap: {out}"
     );
 }
 
@@ -302,24 +302,24 @@ fn math_hyperbolic_smoke_native_mir() {
     let out = run_native_mir("smoke", MATH_P2_SMOKE);
     assert_eq!(
         out, MATH_P2_SMOKE_EXPECTED,
-        "native mir Math Phase-2: {out}"
+        "native mir Math Ladder-2: {out}"
     );
 }
 
 #[test]
 fn math_hyperbolic_smoke_wasm() {
     let out = run_wasm("smoke", MATH_P2_SMOKE);
-    assert_eq!(out, MATH_P2_SMOKE_EXPECTED, "wasm Math Phase-2: {out}");
+    assert_eq!(out, MATH_P2_SMOKE_EXPECTED, "wasm Math Ladder-2: {out}");
 }
 
-/// W956 / ADR-1300 — Phase-2 MathFloat* llvm first-slice exact nail (≠ llvm Math GA).
+/// W956 / ADR-1300 — Ladder-2 MathFloat* llvm first-slice exact nail (≠ llvm Math GA).
 #[cfg(unix)]
 #[test]
 fn math_hyperbolic_smoke_native_llvm() {
     let out = run_native_llvm("p2_smoke", MATH_P2_SMOKE);
     assert_eq!(
         out, MATH_P2_SMOKE_EXPECTED,
-        "native llvm Math Phase-2: {out}"
+        "native llvm Math Ladder-2: {out}"
     );
 }
 

@@ -732,8 +732,8 @@ syx repl
 | `SYX_EMBED_DENY_UNKNOWN=1` | Embed v8：拒绝 `SYX_EMBED_CAPABILITIES` 中未知 capability（默认开） |
 | `SYX_EMBED_CAPABILITIES` | Embed capability 白名单（`wasmtime,print,inprocess`） |
 | `SYX_WASI=1` | 启用 wasmtime WASI preview1（`path_open` + 真 `fd_read`/`fd_write` 映射临时目录） |
-| `SYX_WASI_GC_PHASE22=1` | WASI GC：`syx_gc.alloc` 使用 noop arena host hook |
-| `SYX_WASI_GC_PHASE23=1` | WASI GC：bump arena + mark 清除 smoke |
+| `SYX_WASI_GC_GATE22=1` | WASI GC：`syx_gc.alloc` 使用 noop arena host hook |
+| `SYX_WASI_GC_GATE23=1` | WASI GC：bump arena + mark 清除 smoke |
 | `SYX_REGISTRY_CDN_PHASE6=1` | Registry CDN Ladder 6：staging signed URL install |
 | `SYX_EMBED_SECCOMP=1` | Embed：Linux **net-deny seccomp-BPF**（C-5c-2）；非 Linux → null；与 ALLOWLIST 互斥 |
 | `SYX_EMBED_SECCOMP_ALLOWLIST=1` | Embed：Linux **default-deny** allowlist BPF（C-5g）；非 Linux → null；与 SECCOMP 互斥 |
@@ -760,16 +760,16 @@ syx repl
 | `SYX_REGISTRY_CDN_PHASE8=1` | Registry CDN Ladder 8：多区域 URL + failover |
 | `SYX_UNIFIED_GC_LTS=1` | 统一三后端 generational GC prod（VM + WASM + native 联动；ADR-045） |
 | `SYX_UNIFIED_GC_LTS_PROD=1` | Unified GC LTS prod default：三后端 remembered set + promotion 默认 on |
-| `SYX_WASI_GC_PHASE33=1` | WASI GC：guest remembered set prod **默认 on** + VM `--run` 联动（ADR-043） |
-| `SYX_WASI_GC_PHASE33_PROD=1` | WASI GC prod default：guest + VM/native generational 默认 on |
+| `SYX_WASI_GC_GATE33=1` | WASI GC：guest remembered set prod **默认 on** + VM `--run` 联动（ADR-043） |
+| `SYX_WASI_GC_GATE33_PROD=1` | WASI GC prod default：guest + VM/native generational 默认 on |
 | `SYX_VM_NATIVE_GC_PHASE33=1` | VM/native generational GC prod（`syx run` + native codegen；ADR-043） |
 | `SYX_VM_NATIVE_GC_PHASE33_PROD=1` | VM/native GC Ladder 33 prod default：remembered set prod 默认 on |
-| `SYX_WASI_GC_PHASE32=1` | WASI GC：guest remembered set full generational GC prod 默认 on（ADR-041） |
-| `SYX_WASI_GC_PHASE32_PROD=1` | WASI GC prod default：remembered set guest 默认 on |
-| `SYX_WASI_GC_PHASE31=1` | WASI GC：guest generational relocating GC prod 默认 on（ADR-039） |
-| `SYX_WASI_GC_PHASE31_PROD=1` | WASI GC prod default：generational guest 默认 on |
-| `SYX_WASI_GC_PHASE30=1` | WASI GC：guest relocating GC prod 默认 on（ADR-037） |
-| `SYX_WASI_GC_PHASE29=1` | WASI GC：guest relocating GC MVP prod 默认 on（ADR-035） |
+| `SYX_WASI_GC_GATE32=1` | WASI GC：guest remembered set full generational GC prod 默认 on（ADR-041） |
+| `SYX_WASI_GC_GATE32_PROD=1` | WASI GC prod default：remembered set guest 默认 on |
+| `SYX_WASI_GC_GATE31=1` | WASI GC：guest generational relocating GC prod 默认 on（ADR-039） |
+| `SYX_WASI_GC_GATE31_PROD=1` | WASI GC prod default：generational guest 默认 on |
+| `SYX_WASI_GC_GATE30=1` | WASI GC：guest relocating GC prod 默认 on（ADR-037） |
+| `SYX_WASI_GC_GATE29=1` | WASI GC：guest relocating GC MVP prod 默认 on（ADR-035） |
 | `SYX_INKWELL_SPIKE=0` | 显式禁用 inkwell 路径，回退 clang text IR（Ladder 34 ADR-044 prod default on 时 opt-out） |
 | `SYX_INKWELL_SPIKE=1` | LLVM inkwell hello IR 编译（Ladder 32 opt-in；Ladder 33+ ADR-042/044 默认 GA 后非必需） |
 | `SYX_BORROW_COQ_LEAN_PROOF_PROD=1` | borrow Coq/Lean **机器检验证明 prod**（obligation replay + 外部工具 hook；Ladder 34） |
@@ -780,9 +780,9 @@ syx repl
 | `SYX_DIST_ACTOR_RUSTLS_CRATE=1` | 分布式 Actor rustls crate 证书链 / pin E2E（Ladder 32） |
 | `SYX_BORROW_MACHINE_PROOF=1` | borrow region 图机器证明 harness（Ladder 32 proof obligation 导出） |
 | `SYX_DIST_ACTOR_WIN_PIPE_NAMED_IO=1` | 分布式 Actor Windows Named Pipe 真 I/O（Ladder 31 ER2；Ladder 32 真 API 见上） |
-| `SYX_WASI_GC_PHASE28=1` | WASI GC：guest 统一堆 prod 默认 on |
-| `SYX_WASI_GC_PHASE27=1` | WASI GC：guest 统一堆接线（评估 gate） |
-| `SYX_WASI_GC_PHASE27_EVAL=1` | WASI GC 默认 on **评估** scaffold |
+| `SYX_WASI_GC_GATE28=1` | WASI GC：guest 统一堆 prod 默认 on |
+| `SYX_WASI_GC_GATE27=1` | WASI GC：guest 统一堆接线（评估 gate） |
+| `SYX_WASI_GC_GATE27_EVAL=1` | WASI GC 默认 on **评估** scaffold |
 | `SYX_NET_STREAM_TLS=1` | Net stream 背压 + TLS 分层（ADR-032） |
 | `SYX_NET_TCP_STREAM=1` | Net `stream()` 全双工 MVP（ADR-030） |
 | `editors/vscode-syx/` | VS Code 扩展：LSP + `type: "syx"` DAP 调试；安装与断点调试见 [12_BackendDebuggingGuide.md](./12_BackendDebuggingGuide.zh-CN.md) |

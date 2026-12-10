@@ -39,7 +39,7 @@ fn ws_real_network_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 22 CY3: mock WebSocket I/O — default on in CI (`SYX_WS_MOCK=1` or unset in CI).
+/// Ladder 22 CY3: mock WebSocket I/O — default on in CI (`SYX_WS_MOCK=1` or unset in CI).
 pub fn ws_mock_enabled() -> bool {
     std::env::var("SYX_WS_MOCK")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -150,7 +150,7 @@ pub fn host_ws_connect(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 20: mock async WebSocket connect — returns fixed handle immediately on poll.
+/// Ladder 20: mock async WebSocket connect — returns fixed handle immediately on poll.
 pub fn host_ws_connect_async(stack: &mut Vec<Value>) -> SyxResult<()> {
     let url = stack
         .pop()
@@ -176,7 +176,7 @@ pub fn host_ws_connect_async(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 20/22: mock async WebSocket send — WSS-aware pong prefix on poll.
+/// Ladder 20/22: mock async WebSocket send — WSS-aware pong prefix on poll.
 pub fn host_ws_send_async(stack: &mut Vec<Value>) -> SyxResult<()> {
     let a = stack.pop().unwrap_or(Value::Str(String::new()));
     let b = stack.pop().unwrap_or(Value::Nil);
@@ -198,7 +198,7 @@ pub fn host_ws_send_async(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 27 EA3: sync WebSocket send — RFC6455 wire when handle is real; else mock/MVP flags.
+/// Ladder 27 EA3: sync WebSocket send — RFC6455 wire when handle is real; else mock/MVP flags.
 pub fn host_ws_send(stack: &mut Vec<Value>) -> SyxResult<()> {
     let message = stack
         .pop()
@@ -232,7 +232,7 @@ pub fn host_ws_send(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 28 EF3: WSS production send path with mock fallback.
+/// Ladder 28 EF3: WSS production send path with mock fallback.
 pub fn host_ws_send_prod(stack: &mut Vec<Value>) -> SyxResult<()> {
     let message = stack
         .pop()

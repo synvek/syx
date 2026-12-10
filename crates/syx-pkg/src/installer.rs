@@ -51,7 +51,7 @@ fn effective_locked(mode: InstallMode, has_lock: bool) -> bool {
     }
 }
 
-/// Phase 80: per-tenant compile-minute billing meter stub (enforce on install).
+/// Ladder 80: per-tenant compile-minute billing meter stub (enforce on install).
 pub fn farm_billing_meter(lock: &crate::lockfile::SyxLockfile) -> SyxResult<()> {
     if let Some(ref meter) = lock.billing_meter_id {
         if meter.is_empty() {
@@ -66,7 +66,7 @@ pub fn farm_billing_meter(lock: &crate::lockfile::SyxLockfile) -> SyxResult<()> 
     Ok(())
 }
 
-/// Phase 81: per-tenant compile-minute billing settlement + SLA priority enforce.
+/// Ladder 81: per-tenant compile-minute billing settlement + SLA priority enforce.
 pub fn farm_billing_settlement(lock: &crate::lockfile::SyxLockfile) -> SyxResult<()> {
     farm_billing_meter(lock)?;
     if let Some(ref settlement) = lock.billing_settlement_id {
@@ -93,7 +93,7 @@ pub fn farm_billing_settlement(lock: &crate::lockfile::SyxLockfile) -> SyxResult
     Ok(())
 }
 
-/// Phase 82: production ledger settlement (ledger API + exceed reject).
+/// Ladder 82: production ledger settlement (ledger API + exceed reject).
 pub fn farm_billing_ledger_settlement(lock: &crate::lockfile::SyxLockfile) -> SyxResult<()> {
     farm_billing_settlement(lock)?;
     if let Some(ref settlement) = lock.billing_settlement_id {

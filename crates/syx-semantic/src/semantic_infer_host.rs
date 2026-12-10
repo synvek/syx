@@ -253,7 +253,7 @@ impl SemanticAnalyzer {
             || matches!(name, "Iterator" | "Sequence" | "Codable" | "Sendable")
     }
 
-    /// Phase 22: user-defined module protocols satisfy where-clause constraints.
+    /// Ladder 22: user-defined module protocols satisfy where-clause constraints.
     pub(crate) fn is_protocol_constraint(&self, name: &str) -> bool {
         let n = SmolStr::new(name);
         // S1-I8: `extension Array where Element: User` — class/data class as type bound.

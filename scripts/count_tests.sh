@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 67: permanent test count gate (total or behavioral).
+# Ladder 67: permanent test count gate (total or behavioral).
 set -euo pipefail
 
 MIN_DRIVER=550
@@ -46,4 +46,4 @@ fi
 if [[ "$fail" -ne 0 ]]; then
   exit 1
 fi
-echo "OK: test counts meet Phase 67 gates"
+echo "OK: test counts meet Ladder 67 gates"

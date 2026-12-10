@@ -30,7 +30,7 @@ pub struct PluginManifest {
     pub signature: Option<String>,
 }
 
-/// Phase 51: `.syxplugin` bundle (manifest JSON + signature sidecar fields).
+/// Ladder 51: `.syxplugin` bundle (manifest JSON + signature sidecar fields).
 #[derive(Debug, Clone, Deserialize)]
 pub struct SyxPluginBundle {
     pub manifest: PluginManifest,

@@ -202,7 +202,7 @@ pub fn reflect_type(name: &str) -> Option<TypeMetadata> {
         .cloned()
 }
 
-/// Phase 77: generic specialization reflection MVP.
+/// Ladder 77: generic specialization reflection MVP.
 #[derive(Debug, Clone)]
 pub struct MirMonoSig {
     pub fn_name: SmolStr,
@@ -277,7 +277,7 @@ fn mono_cache_disk_path() -> std::path::PathBuf {
         .unwrap_or_else(|_| std::env::temp_dir().join("syx_runtime_mono_cache.jsonl"))
 }
 
-/// Phase 82: persist mono sig to disk artifact for MIR witness backfill E2E.
+/// Ladder 82: persist mono sig to disk artifact for MIR witness backfill E2E.
 pub fn persist_mono_sig_disk(
     fn_name: &str,
     type_args: &[&str],
@@ -370,7 +370,7 @@ pub fn reflect_specialization_lookup(fn_name: &str, type_args: &[&str]) -> Optio
     runtime_mono_cache(fn_name, type_args)
 }
 
-/// Phase 81/82: runtime mono cache lookup (witness backfill E2E; disk + memory).
+/// Ladder 81/82: runtime mono cache lookup (witness backfill E2E; disk + memory).
 pub fn runtime_mono_cache(fn_name: &str, type_args: &[&str]) -> Option<MirMonoSig> {
     if fn_name.is_empty() {
         return None;

@@ -2708,7 +2708,7 @@ impl Parser {
         })
     }
 
-    /// Phase 86/105/106/107: `select { case v <- ch: recv | case ch <- expr: send | default: ... }`.
+    /// Ladder 86/105/106/107: `select { case v <- ch: recv | case ch <- expr: send | default: ... }`.
     fn parse_select(&mut self) -> SyxResult<Stmt> {
         let start = self.advance().span;
         self.consume(TokenKind::LBrace, "Expected '{' after select")?;
@@ -4465,7 +4465,7 @@ impl Parser {
         })
     }
 
-    /// Phase 86: Swift-style `{ (a: Int, b: Int) -> Int in return a - b }`.
+    /// Ladder 86: Swift-style `{ (a: Int, b: Int) -> Int in return a - b }`.
     fn parse_swift_closure(&mut self, start_span: Span) -> SyxResult<Expr> {
         self.consume(TokenKind::LParen, "Expected '(' in closure")?;
         let mut params = Vec::new();

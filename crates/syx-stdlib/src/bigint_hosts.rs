@@ -1,4 +1,4 @@
-//! Phase 46: BigInt HostFn registry.
+//! Ladder 46: BigInt HostFn registry.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BigIntHostOp {

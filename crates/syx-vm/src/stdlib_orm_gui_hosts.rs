@@ -1,4 +1,4 @@
-//! Phase 89: XML XPath, Codable L6 schema, GUI loopback hosts.
+//! Ladder 89: XML XPath, Codable L6 schema, GUI loopback hosts.
 //! SQL/ORM rusqlite hosts live in `syx-sql-impl` when the `sql` feature is on.
 
 use std::collections::HashMap;
@@ -47,7 +47,7 @@ fn value_as_map(value: &Value) -> Option<HashMap<String, Value>> {
 static CODABLE_SCHEMAS: LazyLock<Mutex<HashMap<String, u32>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
-/// Phase 89: register wire schema id for a type name.
+/// Ladder 89: register wire schema id for a type name.
 pub fn host_codable_schema_register(stack: &mut Vec<Value>) -> SyxResult<()> {
     let wire_id = stack.pop().unwrap_or(Value::I32(0)).as_i64() as u32;
     let type_name = pop_str(stack);
@@ -86,7 +86,7 @@ fn xpath_collect(expr: &str, el: &HashMap<String, Value>) -> Vec<Value> {
     out
 }
 
-/// Phase 89: XPath subset query on parsed XML element tree.
+/// Ladder 89: XPath subset query on parsed XML element tree.
 /// Call shape: `__syx_xml_xpath(expr, root)` — last arg is on top of the VM stack.
 pub fn host_xml_xpath(stack: &mut Vec<Value>) -> SyxResult<()> {
     let root = stack.pop().unwrap_or(Value::Nil);
@@ -101,7 +101,7 @@ pub fn host_xml_xpath(stack: &mut Vec<Value>) -> SyxResult<()> {
 
 static GUI_WINDOWS: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 
-/// Phase 89: create GUI window (loopback stub).
+/// Ladder 89: create GUI window (loopback stub).
 pub fn host_gui_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     let title = pop_str(stack);
     let id = format!("win:{title}");
@@ -112,14 +112,14 @@ pub fn host_gui_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 89: pump GUI event loop once (loopback).
+/// Ladder 89: pump GUI event loop once (loopback).
 pub fn host_gui_event_pump(stack: &mut Vec<Value>) -> SyxResult<()> {
     let _win = pop_str(stack);
     stack.push(Value::Str("event:idle".into()));
     Ok(())
 }
 
-/// Phase 89: canvas clear/draw stub.
+/// Ladder 89: canvas clear/draw stub.
 pub fn host_gui_canvas_draw(stack: &mut Vec<Value>) -> SyxResult<()> {
     let _color = pop_str(stack);
     let _win = pop_str(stack);

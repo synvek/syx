@@ -21,7 +21,7 @@ function requireArtifacts() {
   const wasmPath = path.join(__dirname, 'compiler.wasm');
   if (!fs.existsSync(indexPath) || !fs.existsSync(wasmPath)) {
     throw new Error(
-      'Phase 99 hard gate: index.html or compiler.wasm missing (build syx-compiler-wasm first)'
+      'Ladder 99 hard gate: index.html or compiler.wasm missing (build syx-compiler-wasm first)'
     );
   }
   return { indexPath, wasmPath };

@@ -1,4 +1,4 @@
-//! Phase 94: L11 pure protobuf, ORM rusqlite bind execution, winit real routing, GC churn stdout.
+//! Ladder 94: L11 pure protobuf, ORM rusqlite bind execution, winit real routing, GC churn stdout.
 
 use std::sync::{LazyLock, Mutex};
 
@@ -40,7 +40,7 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
 
 static GC_CHURN_STDOUT: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 
-/// Reset Phase 94 state between tests.
+/// Reset Ladder 94 state between tests.
 pub(crate) fn reset_layer94_state() {
     super::layer93::reset_layer93_state();
     #[cfg(all(feature = "sql", not(target_arch = "wasm32")))]
@@ -52,7 +52,7 @@ pub(crate) fn reset_layer94_state() {
     reset_gui_winit_real();
 }
 
-/// Phase 94: GC churn with stable stdout line `gc:churn:{reason}`.
+/// Ladder 94: GC churn with stable stdout line `gc:churn:{reason}`.
 pub fn host_gc_churn_stdout(stack: &mut Vec<Value>) -> SyxResult<()> {
     let label = pop_str(stack);
     let line = format!("gc:churn:{label}");
@@ -70,7 +70,7 @@ pub fn gc_churn_stdout_lines() -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Phase 94: route winit window create to real backend when visible requested.
+/// Ladder 94: route winit window create to real backend when visible requested.
 pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-winit")]
     if gui_visible_requested() {
@@ -79,7 +79,7 @@ pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     hashmap_window_create(stack)
 }
 
-/// Phase 94: route canvas draw.
+/// Ladder 94: route canvas draw.
 pub(super) fn host_gui_winit_canvas_draw_layer94(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-winit")]
     if gui_visible_requested() {
@@ -88,7 +88,7 @@ pub(super) fn host_gui_winit_canvas_draw_layer94(stack: &mut Vec<Value>) -> SyxR
     hashmap_canvas_draw(stack)
 }
 
-/// Phase 94: route event pump.
+/// Ladder 94: route event pump.
 pub(super) fn host_gui_winit_event_pump_layer94(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-winit")]
     if gui_visible_requested() {
@@ -97,7 +97,7 @@ pub(super) fn host_gui_winit_event_pump_layer94(stack: &mut Vec<Value>) -> SyxRe
     hashmap_event_pump(stack)
 }
 
-/// Phase 94: route run loop once.
+/// Ladder 94: route run loop once.
 pub(super) fn host_gui_winit_run_loop_once_layer94(stack: &mut Vec<Value>) -> SyxResult<()> {
     #[cfg(feature = "gui-winit")]
     if gui_visible_requested() {

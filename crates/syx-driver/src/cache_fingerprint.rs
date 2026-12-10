@@ -14,7 +14,7 @@ use std::path::Path;
 use syx_diagnostics::SyxResult;
 use syx_pkg::SyxManifest;
 
-/// Phase 80 (+ folded v3/v4/v48–v51): generational-gc + inkwell-llvm-v6 + earlier invalidation bytes.
+/// Ladder 80 (+ folded v3/v4/v48–v51): generational-gc + inkwell-llvm-v6 + earlier invalidation bytes.
 pub(crate) fn driver_options_with_deps(
     root: &Path,
     manifest: &SyxManifest,

@@ -46,7 +46,7 @@ fn dist_multi_region_cdn_bgp_multi_region_mesh_failover_mvp() {
     assert!(cdn_bgp_mesh_regions().contains(&"eu-west".to_string()));
     assert!(cdn_bgp_cross_region_failover_ready());
     assert!(cdn_bgp_multi_region_mesh_ready());
-    // Phase 123+ GA requires ≥3 PoPs / weighted anycast — mesh alone is not GA.
+    // Ladder 123+ GA requires ≥3 PoPs / weighted anycast — mesh alone is not GA.
     assert!(!cdn_bgp_ga_ready());
     assert_eq!(cdn_doctor_mode(), "cdn-bgp-multi-region-mesh");
 

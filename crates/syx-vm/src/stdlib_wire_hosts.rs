@@ -1,4 +1,4 @@
-//! Phase 88: KVO observe/fire, Codable L5 length-prefixed wire, gRPC streaming loopback,
+//! Ladder 88: KVO observe/fire, Codable L5 length-prefixed wire, gRPC streaming loopback,
 //! in-memory SQL MVP, simple XML pull parser.
 
 use std::collections::HashMap;
@@ -43,7 +43,7 @@ pub fn reset_kvo_events() {
     }
 }
 
-/// Phase 88: register KVO observation for `(object, key)`.
+/// Ladder 88: register KVO observation for `(object, key)`.
 pub fn host_kvo_observe(stack: &mut Vec<Value>) -> SyxResult<()> {
     let key = pop_str(stack);
     let object = stack.pop().unwrap_or(Value::Nil);
@@ -56,7 +56,7 @@ pub fn host_kvo_observe(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 88: fire KVO `willSet` → `didSet` → `didChange` for `(object, key)`.
+/// Ladder 88: fire KVO `willSet` → `didSet` → `didChange` for `(object, key)`.
 pub fn host_kvo_fire(stack: &mut Vec<Value>) -> SyxResult<()> {
     let new_val = stack.pop().unwrap_or(Value::Nil);
     let old_val = stack.pop().unwrap_or(Value::Nil);
@@ -187,7 +187,7 @@ fn grpc_unary_chunk(method: &str, body: &str) -> String {
         .unwrap_or_else(|| format!("grpc-ok:{method}:{body}"))
 }
 
-/// Phase 88: gRPC client streaming MVP — unary loopback per message, `|` joined.
+/// Ladder 88: gRPC client streaming MVP — unary loopback per message, `|` joined.
 pub fn host_grpc_stream_client(stack: &mut Vec<Value>) -> SyxResult<()> {
     let messages = stack.pop().unwrap_or(Value::Array(vec![]));
     let method = pop_str(stack);
@@ -203,7 +203,7 @@ pub fn host_grpc_stream_client(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 88: register gRPC streaming loopback handler prefix for `method`.
+/// Ladder 88: register gRPC streaming loopback handler prefix for `method`.
 pub fn host_grpc_stream_server(stack: &mut Vec<Value>) -> SyxResult<()> {
     let prefix = pop_str(stack);
     let method = pop_str(stack);
@@ -284,7 +284,7 @@ fn row_from_values(table: &SqlTable, values: &[Value]) -> HashMap<String, Value>
     row
 }
 
-/// Phase 88: in-memory SQL exec (`CREATE TABLE` / `INSERT INTO`).
+/// Ladder 88: in-memory SQL exec (`CREATE TABLE` / `INSERT INTO`).
 pub fn host_sql_exec(stack: &mut Vec<Value>) -> SyxResult<()> {
     let sql = pop_str(stack);
     let mut store = sql_store();
@@ -306,7 +306,7 @@ pub fn host_sql_exec(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 88: in-memory SQL query (`SELECT * FROM table`).
+/// Ladder 88: in-memory SQL query (`SELECT * FROM table`).
 pub fn host_sql_query(stack: &mut Vec<Value>) -> SyxResult<()> {
     let sql = pop_str(stack);
     let table_name = parse_select(&sql).unwrap_or_default();
@@ -428,7 +428,7 @@ fn xml_element_value(tag: &str, inner: &str, attrs: HashMap<String, Value>) -> V
     Value::Object(map)
 }
 
-/// Phase 88: simple pull XML parser for `<tag>text</tag>` (nested subset).
+/// Ladder 88: simple pull XML parser for `<tag>text</tag>` (nested subset).
 pub fn host_xml_parse(stack: &mut Vec<Value>) -> SyxResult<()> {
     let xml = pop_str(stack);
     if let Some((tag, inner, _tail, attrs)) = parse_xml_element(&xml) {

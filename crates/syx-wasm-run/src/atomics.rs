@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-/// Phase 21 CT1 / Phase 22 CY1: MVP SharedArrayBuffer + Atomics host hook (single-threaded host simulation).
+/// Ladder 21 CT1 / Ladder 22 CY1: MVP SharedArrayBuffer + Atomics host hook (single-threaded host simulation).
 pub struct SharedAtomicsBuffer {
     pub cells: Vec<AtomicI32>,
 }
@@ -23,7 +23,7 @@ impl SharedAtomicsBuffer {
     }
 }
 
-/// Phase 22 CY1: worker message queue entry (host-side MVP).
+/// Ladder 22 CY1: worker message queue entry (host-side MVP).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkerMessage {
     pub worker_id: i32,
@@ -60,29 +60,29 @@ pub fn wasm_threads_mvp_enabled() -> bool {
     }
 }
 
-/// Phase 26 DS3: WASM threads release default on (opt-out via `SYX_WASM_THREADS=0`).
+/// Ladder 26 DS3: WASM threads release default on (opt-out via `SYX_WASM_THREADS=0`).
 pub fn wasm_threads_release_default() -> bool {
     std::env::var("SYX_WASM_THREADS_RELEASE_DEFAULT")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(true)
 }
 
-/// Phase 23 DD1: nightly builds default WASM threads on unless explicitly disabled.
+/// Ladder 23 DD1: nightly builds default WASM threads on unless explicitly disabled.
 pub fn wasm_threads_nightly_default_enabled() -> bool {
     std::env::var("SYX_NIGHTLY")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 22 CY1: production opt-in path — same gate as MVP (`SYX_WASM_THREADS=1`).
+/// Ladder 22 CY1: production opt-in path — same gate as MVP (`SYX_WASM_THREADS=1`).
 pub fn wasm_threads_prod_enabled() -> bool {
     wasm_threads_mvp_enabled()
 }
 
 pub const WASM_THREADS_MVP: &str =
-    "SharedArrayBuffer+Atomics MVP (Phase 21; Phase 22 prod opt-in via SYX_WASM_THREADS=1)";
+    "SharedArrayBuffer+Atomics MVP (Ladder 21; Ladder 22 prod opt-in via SYX_WASM_THREADS=1)";
 
-/// Phase 24 DI1: release production hardening — worker fuel/timeout isolation when threads enabled.
+/// Ladder 24 DI1: release production hardening — worker fuel/timeout isolation when threads enabled.
 pub fn wasm_threads_release_prod_hardened() -> bool {
     wasm_threads_mvp_enabled()
         && std::env::var("SYX_WASM_THREADS_RELEASE_PROD")
@@ -108,7 +108,7 @@ pub fn wasm_thread_worker_consume_fuel(amount: i32) -> bool {
     true
 }
 
-/// Phase 25 DN3: evaluate release default for WASM threads (documented; still env-gated).
+/// Ladder 25 DN3: evaluate release default for WASM threads (documented; still env-gated).
 pub fn wasm_threads_release_default_evaluated() -> bool {
     wasm_threads_release_default() || wasm_threads_mvp_enabled()
 }

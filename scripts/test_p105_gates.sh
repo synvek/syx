@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 105 gate runner — avoids OOM from `cargo test -p syx-driver p105_` which
+# Ladder 105 gate runner — avoids OOM from `cargo test -p syx-driver p105_` which
 # compiles ALL integration binaries (runtime/farm/wasm/gui/platform/…) in parallel
 # and can exceed tens of GB RSS.
 #
@@ -30,4 +30,4 @@ cargo test -p syx-lsp p105_ -- --test-threads="$THREADS"
 # S2-I261: syx-gui is workspace-excluded; test via manifest-path.
 cargo test --manifest-path crates/syx-gui/Cargo.toml p105_ -- --test-threads="$THREADS"
 bash scripts/audit_behavioral_tests.sh
-echo "OK: Phase 105 gates finished"
+echo "OK: Ladder 105 gates finished"

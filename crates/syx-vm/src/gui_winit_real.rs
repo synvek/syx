@@ -1,4 +1,4 @@
-//! Phase 94: real winit + softbuffer GUI backend (`SYX_GUI_VISIBLE=1`).
+//! Ladder 94: real winit + softbuffer GUI backend (`SYX_GUI_VISIBLE=1`).
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};

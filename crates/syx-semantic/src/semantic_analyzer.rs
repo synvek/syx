@@ -77,14 +77,14 @@ pub struct SemanticAnalyzer {
     /// `@Service` / `@Component` types for typed `__syx_service_resolve`.
     pub(crate) service_class_names: HashSet<SmolStr>,
     pub(crate) class_methods: IndexMap<SmolStr, Vec<(SmolStr, TypeId)>>,
-    /// Phase 65: child class -> direct superclass.
+    /// Ladder 65: child class -> direct superclass.
     pub(crate) class_superclasses: IndexMap<SmolStr, SmolStr>,
-    /// Phase 65: (class, method) marked `final`.
+    /// Ladder 65: (class, method) marked `final`.
     pub(crate) final_methods: HashSet<(SmolStr, SmolStr)>,
-    /// Phase 65: analyzing inside class/actor member.
+    /// Ladder 65: analyzing inside class/actor member.
     pub(crate) current_class_context: Option<SmolStr>,
     pub(crate) type_extension_methods: IndexMap<SmolStr, Vec<(SmolStr, TypeId)>>,
-    /// Phase 41: extension method where-clauses keyed by (extended type, method name).
+    /// Ladder 41: extension method where-clauses keyed by (extended type, method name).
     pub(crate) extension_method_where: IndexMap<(SmolStr, SmolStr), Vec<syx_ast::WherePred>>,
     pub(crate) actor_types: HashSet<SmolStr>,
     pub(crate) actor_fields: IndexMap<SmolStr, HashSet<SmolStr>>,
@@ -94,16 +94,16 @@ pub struct SemanticAnalyzer {
     pub(crate) throwing_functions: IndexMap<SmolStr, Option<TypeId>>,
     pub(crate) try_depth: u32,
     pub strict_concurrency: bool,
-    /// Phase 11 AV3: module default isolation from `syx.toml`.
+    /// Ladder 11 AV3: module default isolation from `syx.toml`.
     pub module_default_isolation: Option<SmolStr>,
     pub(crate) sendable_types: HashSet<SmolStr>,
-    /// Phase 23: types marked `@unchecked` Sendable (v5 boundary).
+    /// Ladder 23: types marked `@unchecked` Sendable (v5 boundary).
     pub(crate) unchecked_sendable_types: HashSet<SmolStr>,
     pub(crate) main_actor_functions: HashSet<SmolStr>,
     pub(crate) global_actor_names: HashSet<SmolStr>,
     pub(crate) function_global_actor: IndexMap<SmolStr, SmolStr>,
     pub(crate) nonisolated_functions: HashSet<SmolStr>,
-    /// Phase 12: `@nonisolated(nonsending)` functions.
+    /// Ladder 12: `@nonisolated(nonsending)` functions.
     pub(crate) nonsending_functions: HashSet<SmolStr>,
     pub(crate) concurrent_functions: HashSet<SmolStr>,
     pub(crate) function_params: IndexMap<SmolStr, Vec<TypeId>>,
@@ -118,17 +118,17 @@ pub struct SemanticAnalyzer {
     pub(crate) actor_method_sending: IndexMap<(SmolStr, SmolStr), Vec<bool>>,
     pub(crate) mut_borrows: HashSet<SmolStr>,
     pub(crate) moved_bindings: HashSet<SmolStr>,
-    /// Phase 13: `@MainActor` isolated types.
+    /// Ladder 13: `@MainActor` isolated types.
     pub(crate) main_actor_types: HashSet<SmolStr>,
-    /// Phase 13: function being analyzed (for isolation checks).
+    /// Ladder 13: function being analyzed (for isolation checks).
     pub(crate) current_function: Option<SmolStr>,
-    /// Phase 16: lifetime param on reference bindings in the current function.
+    /// Ladder 16: lifetime param on reference bindings in the current function.
     pub(crate) binding_lifetimes: IndexMap<SmolStr, SmolStr>,
-    /// Phase 16: expected lifetime on function return reference type.
+    /// Ladder 16: expected lifetime on function return reference type.
     pub(crate) current_return_lifetime: Option<SmolStr>,
-    /// Phase 17: active local reference bindings that cannot cross `await`.
+    /// Ladder 17: active local reference bindings that cannot cross `await`.
     pub(crate) local_ref_bindings: HashSet<SmolStr>,
-    /// Phase 17: analyzing an `async` function body.
+    /// Ladder 17: analyzing an `async` function body.
     pub(crate) current_function_is_async: bool,
     /// U-19: analyzing a `throws` function body (`throw` legal only when true → else S028).
     pub(crate) current_function_is_throws: bool,
@@ -142,38 +142,38 @@ pub struct SemanticAnalyzer {
     pub(crate) current_untyped_params: HashSet<SmolStr>,
     /// P0d: contextual types for untyped closure params (e.g. `Array.map` element).
     pub(crate) closure_param_tys: Option<Vec<TypeId>>,
-    /// Phase 20: `@MainActor` async mutable locals in scope.
+    /// Ladder 20: `@MainActor` async mutable locals in scope.
     pub(crate) main_actor_mutable_locals: HashSet<SmolStr>,
-    /// Phase 20: snapshot of mutable locals at the last `await` in `@MainActor` async fn.
+    /// Ladder 20: snapshot of mutable locals at the last `await` in `@MainActor` async fn.
     pub(crate) main_actor_frozen_at_await: HashSet<SmolStr>,
-    /// Phase 20: crossed an `await` in the current `@MainActor` async function.
+    /// Ladder 20: crossed an `await` in the current `@MainActor` async function.
     pub(crate) main_actor_await_crossed: bool,
-    /// Phase 20: protocol associated type requirements keyed by protocol name.
+    /// Ladder 20: protocol associated type requirements keyed by protocol name.
     pub(crate) protocol_assoc_types: IndexMap<SmolStr, IndexMap<SmolStr, TypeExpr>>,
-    /// Phase 20: associated type bindings for conforming types.
+    /// Ladder 20: associated type bindings for conforming types.
     pub(crate) type_assoc_bindings: IndexMap<SmolStr, IndexMap<SmolStr, SmolStr>>,
-    /// Phase 20: nested borrow region depth for multi-region tracking.
+    /// Ladder 20: nested borrow region depth for multi-region tracking.
     pub(crate) borrow_region_depth: u32,
-    /// Phase 40: top-level type aliases.
+    /// Ladder 40: top-level type aliases.
     pub(crate) type_aliases: IndexMap<SmolStr, TypeExpr>,
     /// Dotted nested path → mangled type (`Outer.Inner` → `Outer_Inner`).
     pub(crate) nested_type_dotted: IndexMap<SmolStr, SmolStr>,
-    /// Phase 40: types with user subscript getters.
+    /// Ladder 40: types with user subscript getters.
     pub(crate) subscript_types: HashSet<SmolStr>,
-    /// Phase 41: types with user subscript setters.
+    /// Ladder 41: types with user subscript setters.
     pub(crate) subscript_set_types: HashSet<SmolStr>,
-    /// Phase 40: subscript return types.
+    /// Ladder 40: subscript return types.
     pub(crate) subscript_return_types: IndexMap<SmolStr, TypeId>,
     pub(crate) immutable_ref_bindings: HashSet<SmolStr>,
-    /// Phase 23 DE2: active lifetime labels (`'a`, `'b`) in nested borrow regions.
+    /// Ladder 23 DE2: active lifetime labels (`'a`, `'b`) in nested borrow regions.
     pub(crate) active_lifetime_labels: HashSet<SmolStr>,
-    /// Phase 20: skip S020 when analyzing async-lowering output.
+    /// Ladder 20: skip S020 when analyzing async-lowering output.
     pub(crate) skip_main_actor_await_check: bool,
     /// R-35: while typing an `await` operand, do not S020 that operand's name.
     pub(crate) await_operand_depth: u32,
-    /// Phase 42: skip S023 when analyzing embedded stdlib prelude modules (`class Math`, …).
+    /// Ladder 42: skip S023 when analyzing embedded stdlib prelude modules (`class Math`, …).
     pub(crate) skip_prelude_name_shadow: bool,
-    /// Phase 22: imported `(module, function)` → required global actor.
+    /// Ladder 22: imported `(module, function)` → required global actor.
     pub(crate) import_member_actors: IndexMap<(SmolStr, SmolStr), SmolStr>,
     /// Source file for attaching diagnostic spans (line/column/filename).
     pub(crate) source: Option<SourceFile>,
@@ -190,7 +190,7 @@ impl SemanticAnalyzer {
         Self::analyze_with_imports(module, &[])
     }
 
-    /// Phase 87: register analyzed dataclass field metadata for reflect/codable L4.
+    /// Ladder 87: register analyzed dataclass field metadata for reflect/codable L4.
     /// ADR-231: also register field type names (Optional as `T?`) for recursive JSONEncoder.
     /// P0c D9: also write `parent` from `class_superclasses` for runtime `is`/`as?` upcast.
     pub fn register_reflect_types(&self) {

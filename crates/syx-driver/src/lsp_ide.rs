@@ -167,7 +167,7 @@ pub struct LspDocument {
     pub source: SourceFile,
     pub module: syx_ast::Module,
     pub semantic: SemanticAnalyzer,
-    /// Phase 59 LSP v51: true when macro expansion changed the module AST.
+    /// Ladder 59 LSP v51: true when macro expansion changed the module AST.
     pub macro_expanded: bool,
 }
 
@@ -365,7 +365,7 @@ pub fn parse_for_lsp_completion(
     (source, module)
 }
 
-/// Phase 52 LSP: preview macro expansion for `syx.macro.expand` command.
+/// Ladder 52 LSP: preview macro expansion for `syx.macro.expand` command.
 pub fn macro_expand_preview(source: &str) -> SyxResult<String> {
     let file = SourceFile::new("macro_preview.sy", source.to_string());
     let expanded = expand_macros(Parser::parse(file)?)?;
@@ -981,7 +981,7 @@ pub fn definition_for_qualified_symbol(
     definition_for_symbol(uri, path, doc, member, options)
 }
 
-/// Phase 18 LSP v10: resolve the type definition for a symbol (not its value binding).
+/// Ladder 18 LSP v10: resolve the type definition for a symbol (not its value binding).
 pub fn go_to_type_for_symbol(
     uri: &str,
     path: Option<&Path>,

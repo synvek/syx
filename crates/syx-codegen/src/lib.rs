@@ -390,9 +390,9 @@ pub enum Instruction {
     // Calls
     Call(u32),
     CallHost(u32),
-    /// Phase 66: static super-class call (no virtual dispatch).
+    /// Ladder 66: static super-class call (no virtual dispatch).
     CallSuper(u32),
-    /// Phase 66: indirect call via fn index on stack (vtable dispatch).
+    /// Ladder 66: indirect call via fn index on stack (vtable dispatch).
     CallIndirect(u32),
     MakeClosure(u32, u32),
     CallClosure,
@@ -405,13 +405,13 @@ pub enum Instruction {
     ArrayNew,
     ArrayGet,
     ArraySet,
-    /// Phase 68: homogeneous array sort via Comparable witness compare loop.
+    /// Ladder 68: homogeneous array sort via Comparable witness compare loop.
     ArrSorted,
     // GC
     GcCollect,
     GcPin,
     GcUnpin,
-    /// Phase 75: compact unified managed heap.
+    /// Ladder 75: compact unified managed heap.
     HeapCompact,
     // Exceptions
     BeginTry(usize),
@@ -510,13 +510,13 @@ pub struct CompiledProgram {
     pub host_fn_names: Vec<String>,
     /// Entry function name; defaults to `main`, or `@Main`-annotated function.
     pub entry_point: SmolStr,
-    /// Phase 12: MIR bodies for tier-0.5 JIT fastpath (`SYX_JIT_FASTPATH=1`).
+    /// Ladder 12: MIR bodies for tier-0.5 JIT fastpath (`SYX_JIT_FASTPATH=1`).
     #[serde(skip)]
     pub mir_functions: indexmap::IndexMap<SmolStr, syx_mir::MirFunction>,
-    /// Phase 36: full MIR module for tier-2 Cranelift JIT.
+    /// Ladder 36: full MIR module for tier-2 Cranelift JIT.
     #[serde(skip)]
     pub mir_module: Option<syx_mir::MirModule>,
-    /// Phase 13: opaque return witness table (`func` → protocol name).
+    /// Ladder 13: opaque return witness table (`func` → protocol name).
     // S3-I53: always encode for bincode — `skip_serializing_if` breaks disk cache roundtrip.
     #[serde(default)]
     pub opaque_witnesses: indexmap::IndexMap<SmolStr, SmolStr>,
@@ -557,11 +557,11 @@ pub struct CodeGenerator {
     enum_classes: indexmap::IndexMap<SmolStr, Vec<(SmolStr, Option<i64>)>>,
     extension_methods: indexmap::IndexSet<(SmolStr, SmolStr)>,
     class_types: indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
-    /// Phase 65: single inheritance superclass map (child -> parent).
+    /// Ladder 65: single inheritance superclass map (child -> parent).
     class_superclasses: indexmap::IndexMap<SmolStr, SmolStr>,
-    /// Phase 65: vtable slot map (class -> method -> mangled fn).
+    /// Ladder 65: vtable slot map (class -> method -> mangled fn).
     class_vtables: indexmap::IndexMap<SmolStr, indexmap::IndexMap<SmolStr, SmolStr>>,
-    /// Phase 65: methods marked `final` (class, method).
+    /// Ladder 65: methods marked `final` (class, method).
     final_methods: indexmap::IndexSet<(SmolStr, SmolStr)>,
     property_observers: indexmap::IndexMap<
         (SmolStr, SmolStr),
@@ -2829,7 +2829,7 @@ impl CodeGenerator {
                                 out.push(Instruction::ConstNil);
                                 return Ok(());
                             }
-                            // Phase 46: no HasherCombine fallback for arbitrary types.
+                            // Ladder 46: no HasherCombine fallback for arbitrary types.
                             return Err(codegen_error_at(format!(
                                     "type '{type_name}' has no hash(into:) implementation; use a Core Hashable extension, data class + @Hashable, or define func hash(into:)"
                                 ), None, Span::DUMMY, "C020"));
@@ -5124,7 +5124,7 @@ impl CodeGenerator {
     }
 }
 
-/// Phase 16: builtin witness for opaque `==` via CallWitness (falls back to ValueEq inside).
+/// Ladder 16: builtin witness for opaque `==` via CallWitness (falls back to ValueEq inside).
 fn ensure_opaque_equatable_witness(program: &mut CompiledProgram) {
     const WITNESS: &str = "__syx_opaque_equatable_eq";
     if program.functions.iter().any(|f| f.name == WITNESS) {

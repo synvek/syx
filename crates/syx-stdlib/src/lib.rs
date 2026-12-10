@@ -156,7 +156,7 @@ pub fn is_builtin_type(name: &str) -> bool {
     BUILTIN_TYPES.contains_key(name)
 }
 
-/// Phase 65: numeric builtin types that cannot declare operator overloads.
+/// Ladder 65: numeric builtin types that cannot declare operator overloads.
 pub fn is_numeric_builtin_type(name: &str) -> bool {
     matches!(
         name,
@@ -181,22 +181,22 @@ pub fn is_numeric_builtin_type(name: &str) -> bool {
     )
 }
 
-/// Phase 65: collection / text builtin types that cannot declare operator overloads.
+/// Ladder 65: collection / text builtin types that cannot declare operator overloads.
 pub fn is_collection_builtin_type(name: &str) -> bool {
     matches!(name, "Array" | "Set" | "Dictionary" | "String" | "Object")
 }
 
-/// Phase 65: scalar text builtins (operator S044).
+/// Ladder 65: scalar text builtins (operator S044).
 pub fn is_text_builtin_type(name: &str) -> bool {
     matches!(name, "String" | "Character")
 }
 
-/// Phase 65: types that must not define `operator func` (S043–S048).
+/// Ladder 65: types that must not define `operator func` (S043–S048).
 pub fn operator_overload_forbidden_type(name: &str) -> bool {
     is_numeric_builtin_type(name) || is_collection_builtin_type(name)
 }
 
-/// Phase 42: type names for `lib/internal/manifest.json` sync (single source: `BUILTIN_TYPES`).
+/// Ladder 42: type names for `lib/internal/manifest.json` sync (single source: `BUILTIN_TYPES`).
 pub fn manifest_type_names() -> Vec<&'static str> {
     BUILTIN_TYPES.keys().copied().collect()
 }

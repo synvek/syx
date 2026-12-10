@@ -331,7 +331,7 @@ fn imported_class_type_names(
     out
 }
 
-/// Phase 45/46: merge Core extension witnesses (`Int8_hash`, `Array_map`, …) from prelude modules.
+/// Ladder 45/46: merge Core extension witnesses (`Int8_hash`, `Array_map`, …) from prelude modules.
 pub(crate) fn mir_merge_stdlib_function(
     module_stem: &str,
     func_name: &str,

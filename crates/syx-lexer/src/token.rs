@@ -77,7 +77,7 @@ pub enum TokenKind {
     Mutating,
     // Literals
     Integer(i128, Option<SmolStr>),
-    /// Wide decimal integer with `n` suffix (Phase 48).
+    /// Wide decimal integer with `n` suffix (Ladder 48).
     BigIntLiteral(String),
     Double(f64, Option<SmolStr>),
     String(String),
@@ -87,7 +87,7 @@ pub enum TokenKind {
     Nil,
     // Identifiers
     Identifier(SmolStr),
-    /// Lifetime annotation (`'a`) for reference types (Phase 15 MVP).
+    /// Lifetime annotation (`'a`) for reference types (Ladder 15 MVP).
     Lifetime(SmolStr),
     // Operators
     Plus,
@@ -144,9 +144,9 @@ pub enum TokenKind {
     Hash,
     Amp,
     Backslash,
-    /// Phase 43: cast keyword (`as` / `as?`).
+    /// Ladder 43: cast keyword (`as` / `as?`).
     As,
-    /// Phase 60: type check keyword (`is`).
+    /// Ladder 60: type check keyword (`is`).
     Is,
     // Special
     Eof,

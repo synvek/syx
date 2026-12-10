@@ -756,7 +756,7 @@ pub fn desugar_property_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
     module.decls.extend(hoisted);
     Ok(())
 }
-/// Phase 60: wrap top-level executable statements into `__syx_main_top_level()` (main file only).
+/// Ladder 60: wrap top-level executable statements into `__syx_main_top_level()` (main file only).
 /// S1-I9: if the top-level body uses `await`, mark the wrapper (and `main`) `async` and await the call.
 pub fn desugar_top_level_stmts(module: &mut syx_ast::Module) -> SyxResult<()> {
     use syx_ast::{AccessLevel, Decl, Expr, Stmt};

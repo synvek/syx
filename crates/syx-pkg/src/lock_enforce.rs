@@ -1,4 +1,4 @@
-//! Phase 78: lock v12 marketplace + plugin epoch enforcement on install.
+//! Ladder 78: lock v12 marketplace + plugin epoch enforcement on install.
 
 use syx_diagnostics::{Span, SyxResult};
 
@@ -28,7 +28,7 @@ pub fn enforce_plugin_epoch(lock: &SyxLockfile) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 78: marketplace CDN base must be present when lock records one.
+/// Ladder 78: marketplace CDN base must be present when lock records one.
 pub fn enforce_marketplace_cdn(lock: &SyxLockfile) -> SyxResult<()> {
     if let Some(ref cdn) = lock.marketplace_cdn_base {
         if cdn.is_empty() {
@@ -53,7 +53,7 @@ pub fn enforce_lock_v12(lock: &SyxLockfile) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 79: reject install when tenant env mismatches lockfile.
+/// Ladder 79: reject install when tenant env mismatches lockfile.
 pub fn enforce_tenant(lock: &SyxLockfile) -> SyxResult<()> {
     if let Some(ref tenant) = lock.tenant_id {
         if tenant.is_empty() {
@@ -72,7 +72,7 @@ pub fn enforce_tenant(lock: &SyxLockfile) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 79: rotation cron spec must be acknowledged when set.
+/// Ladder 79: rotation cron spec must be acknowledged when set.
 pub fn enforce_rotation_cron(lock: &SyxLockfile) -> SyxResult<()> {
     if let Some(ref spec) = lock.rotation_cron_spec {
         if spec.is_empty() {
@@ -98,7 +98,7 @@ pub fn enforce_lock_v13(lock: &SyxLockfile) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 80: reject install when HSM key ref env mismatches lockfile.
+/// Ladder 80: reject install when HSM key ref env mismatches lockfile.
 pub fn enforce_hsm_key_ref(lock: &SyxLockfile) -> SyxResult<()> {
     if let Some(ref hsm) = lock.hsm_key_ref {
         if hsm.is_empty() {
@@ -117,7 +117,7 @@ pub fn enforce_hsm_key_ref(lock: &SyxLockfile) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 80: billing meter id must be acknowledged when set.
+/// Ladder 80: billing meter id must be acknowledged when set.
 pub fn enforce_billing_meter(lock: &SyxLockfile) -> SyxResult<()> {
     if let Some(ref meter) = lock.billing_meter_id {
         if meter.is_empty() {
@@ -143,7 +143,7 @@ pub fn enforce_lock_v14(lock: &SyxLockfile) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 81: HSM rotation cron job must be acknowledged when set.
+/// Ladder 81: HSM rotation cron job must be acknowledged when set.
 pub fn enforce_hsm_rotation_cron(lock: &SyxLockfile) -> SyxResult<()> {
     if let Some(ref job) = lock.hsm_rotation_cron_job {
         if job.is_empty() {
@@ -162,7 +162,7 @@ pub fn enforce_hsm_rotation_cron(lock: &SyxLockfile) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 81: billing settlement id must match env when lock records one.
+/// Ladder 81: billing settlement id must match env when lock records one.
 pub fn enforce_billing_settlement(lock: &SyxLockfile) -> SyxResult<()> {
     if let Some(ref settlement) = lock.billing_settlement_id {
         if settlement.is_empty() {
@@ -181,7 +181,7 @@ pub fn enforce_billing_settlement(lock: &SyxLockfile) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 81: marketplace plugin epoch must be current.
+/// Ladder 81: marketplace plugin epoch must be current.
 pub fn enforce_marketplace_plugin_epoch(lock: &SyxLockfile) -> SyxResult<()> {
     if lock.marketplace_plugin_epoch == 0 {
         return Ok(());
@@ -212,7 +212,7 @@ pub fn enforce_lock_v15(lock: &SyxLockfile) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 82: marketplace publish epoch must be current.
+/// Ladder 82: marketplace publish epoch must be current.
 pub fn enforce_marketplace_publish_epoch(lock: &SyxLockfile) -> SyxResult<()> {
     if lock.marketplace_publish_epoch == 0 {
         return Ok(());

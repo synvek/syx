@@ -1,4 +1,4 @@
-//! Phase 96: gui dlopen routing, GC churn SYX host.
+//! Ladder 96: gui dlopen routing, GC churn SYX host.
 
 use syx_diagnostics::SyxResult;
 use syx_runtime_core::Value;
@@ -20,7 +20,7 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
     stack.pop().unwrap_or(Value::Str(String::new())).as_str()
 }
 
-/// Reset Phase 96 state between tests.
+/// Reset Ladder 96 state between tests.
 pub(crate) fn reset_layer96_state() {
     super::layer95::reset_layer95_state();
     #[cfg(feature = "gui-dlopen")]
@@ -114,7 +114,7 @@ pub fn gui_dlopen_loaded() -> bool {
     }
 }
 
-/// Phase 96: run compact loops and return `gc:churn:{label}` **Host label echo**
+/// Ladder 96: run compact loops and return `gc:churn:{label}` **Host label echo**
 /// for program `print`. This string is **≠ GC health KPI**.
 /// OS user stdout telemetry still requires `SYX_GC_CHURN_STDOUT=1` (gate);
 /// `record_gc_churn_stdout` always appends the in-memory buffer for tests.

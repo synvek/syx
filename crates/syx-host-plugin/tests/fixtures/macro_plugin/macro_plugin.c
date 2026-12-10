@@ -39,7 +39,7 @@ SYX_PLUGIN_EXPORT const char* syx_macro_expand(const char* request_json) {
             "{\"stmts\":[\"func externalMember() { print(\\\"plugin:Point\\\") }\"],\"decls\":[],\"expr\":null}");
         return macro_resp_buf;
     }
-    /* Phase 119: production JSON-protocol cdylib type (not Smoke/Codable-only). */
+    /* Ladder 119: production JSON-protocol cdylib type (not Smoke/Codable-only). */
     if (strstr(request_json, "JsonPluginMacro") != NULL
         || strstr(request_json, "ProdMemberMacro") != NULL) {
         snprintf(

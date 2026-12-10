@@ -236,7 +236,7 @@ pub struct SyxManifest {
     /// M3-E02 / ADR-311: permission sandbox grants (`[permissions]`).
     #[serde(default)]
     pub permissions: PermissionsConfig,
-    /// Phase 52/120: exported macro names (`macros = [...]` or `[macros].exports`).
+    /// Ladder 52/120: exported macro names (`macros = [...]` or `[macros].exports`).
     #[serde(default)]
     pub macros: MacrosField,
     #[serde(default)]
@@ -304,7 +304,7 @@ pub fn default_registry_url(manifest: &SyxManifest) -> String {
         .unwrap_or_else(|| "https://packages.sy.dev".into())
 }
 
-/// Phase 12 BD2: primary → CDN staging → mirror failover chain.
+/// Ladder 12 BD2: primary → CDN staging → mirror failover chain.
 pub fn registry_url_chain(manifest: &SyxManifest) -> Vec<String> {
     let mut urls = Vec::new();
     if let Some(url) = &manifest.registry.default {
@@ -331,7 +331,7 @@ pub fn registry_url_chain(manifest: &SyxManifest) -> Vec<String> {
             urls.push(mirror);
         }
     }
-    // Phase 18 CH3: staging→prod promotion moves staging to head of failover chain.
+    // Ladder 18 CH3: staging→prod promotion moves staging to head of failover chain.
     if std::env::var("SYX_REGISTRY_PROMOTE_STAGING")
         .ok()
         .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))

@@ -338,7 +338,7 @@ pub fn value_equals(a: &Value, b: &Value) -> bool {
     }
 }
 
-/// Phase 58: total order for numeric/compare Host ops.
+/// Ladder 58: total order for numeric/compare Host ops.
 pub fn value_compare(a: &Value, b: &Value) -> std::cmp::Ordering {
     // Materialize HeapSlot (string literals often land as HeapSlot::String) so
     // bare `Value::Str` from hosts (e.g. select miss index) compare correctly.
@@ -377,7 +377,7 @@ pub fn value_compare(a: &Value, b: &Value) -> std::cmp::Ordering {
     }
 }
 
-/// Phase 65: Comparable witness total order as signed Int (-1, 0, 1).
+/// Ladder 65: Comparable witness total order as signed Int (-1, 0, 1).
 pub fn value_compare_int(a: &Value, b: &Value) -> i32 {
     match value_compare(a, b) {
         std::cmp::Ordering::Less => -1,

@@ -407,7 +407,7 @@ mod tests {
         let doc = include_str!("../../../docs/wasm_native_opcode_matrix.md");
         assert!(
             !doc.contains("| partial |"),
-            "Phase 71 matrix must not list Native partial rows"
+            "Ladder 71 matrix must not list Native partial rows"
         );
     }
 }

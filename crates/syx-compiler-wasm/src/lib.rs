@@ -89,12 +89,12 @@ fn browser_runtime_config() -> SyxRuntimeConfig {
 
 const BROWSER_PRELUDE: &str = include_str!(concat!(env!("OUT_DIR"), "/browser_prelude.sy"));
 
-/// Phase 69: embedded browser prelude (driver protocol graph + Iterator `next() -> T?`).
+/// Ladder 69: embedded browser prelude (driver protocol graph + Iterator `next() -> T?`).
 pub fn browser_prelude_source() -> &'static str {
     BROWSER_PRELUDE
 }
 
-/// Phase 72: SHA-256 fingerprint of embedded browser prelude (cache v44 / CI parity).
+/// Ladder 72: SHA-256 fingerprint of embedded browser prelude (cache v44 / CI parity).
 pub fn browser_prelude_graph_hash() -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
@@ -106,7 +106,7 @@ fn with_browser_prelude(source: &str) -> String {
     format!("{BROWSER_PRELUDE}\n{source}")
 }
 
-/// Phase 68: compile with embedded prelude unified graph (class + Comparable + sorted).
+/// Ladder 68: compile with embedded prelude unified graph (class + Comparable + sorted).
 pub fn compile_source_with_prelude_diagnostics(name: &str, source: &str) -> CompileResult {
     compile_source_with_diagnostics(name, &with_browser_prelude(source))
 }

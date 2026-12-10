@@ -10,11 +10,11 @@ fn borrow_mandatory_coq_lean_compile_hook() {
     std::env::set_var("SYX_BORROW_COQ_LEAN", "1");
     let coq = borrow_prover_docker_exec(&[(
         "p98_smoke.v".into(),
-        "(* Phase 91 coq compile smoke *)".into(),
+        "(* Ladder 91 coq compile smoke *)".into(),
     )]);
     let lean = borrow_prover_docker_exec(&[(
         "p98_smoke.lean".into(),
-        "-- Phase 91 lean compile smoke".into(),
+        "-- Ladder 91 lean compile smoke".into(),
     )]);
     assert!(
         coq || lean,

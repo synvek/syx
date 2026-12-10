@@ -62,7 +62,7 @@ pub struct MirSuspendFrame {
 pub struct MirRuntime {
     pub stack: Vec<Value>,
     pub locals: Vec<Value>,
-    /// Phase 98: caller locals frames for LLVM Call/Return ABI.
+    /// Ladder 98: caller locals frames for LLVM Call/Return ABI.
     pub locals_frames: Vec<Vec<Value>>,
     pub globals: Vec<Value>,
     pub host_fn_names: Vec<String>,
@@ -78,14 +78,14 @@ pub struct MirRuntime {
     pub printed: Vec<String>,
     pub block_pos_by_fn: Vec<HashMap<u32, usize>>,
     pub current_fn: usize,
-    /// Phase 14: SSA virtual registers keyed by `MirInstr.dest`.
+    /// Ladder 14: SSA virtual registers keyed by `MirInstr.dest`.
     pub ssa_regs: Vec<Value>,
-    /// Phase 39: low/high halves for pending `ConstNumeric128` literal.
+    /// Ladder 39: low/high halves for pending `ConstNumeric128` literal.
     pub pending_const128_lo: u64,
     pub pending_const128_hi: u64,
-    /// Phase 74: managed heap slot indices mirrored from ObjectRef wraps.
+    /// Ladder 74: managed heap slot indices mirrored from ObjectRef wraps.
     pub heap_slots: Vec<usize>,
-    /// Phase 87: native async suspend/resume driver state.
+    /// Ladder 87: native async suspend/resume driver state.
     pub suspended: bool,
     pub async_resume_fn: u32,
     pub async_state: u32,
@@ -222,7 +222,7 @@ impl MirRuntime {
         }
     }
 
-    /// Phase 75 ADR-051 + W487 / ADR-831: collect + compact + rewrite live root slot indices.
+    /// Ladder 75 ADR-051 + W487 / ADR-831: collect + compact + rewrite live root slot indices.
     pub fn heap_compact(&mut self) {
         let mut roots = self.collect_live_roots();
         // Compact path also tracks HeapSlot indices as roots (rewrite targets).
@@ -529,7 +529,7 @@ impl MirRuntime {
     }
 
     /// Pop `param_count` call arguments from the value stack into locals, then resize locals.
-    /// Phase 98: push caller locals onto `locals_frames` before clobbering (LLVM Call/Return ABI).
+    /// Ladder 98: push caller locals onto `locals_frames` before clobbering (LLVM Call/Return ABI).
     pub fn begin_function_from_call_stack(&mut self, param_count: u32, local_count: u32) {
         let saved = std::mem::take(&mut self.locals);
         self.locals_frames.push(saved);
@@ -547,7 +547,7 @@ impl MirRuntime {
         }
     }
 
-    /// Phase 98: restore caller locals and publish callee return value onto the MIR stack.
+    /// Ladder 98: restore caller locals and publish callee return value onto the MIR stack.
     pub fn end_function(&mut self) {
         let result = self.stack.pop().unwrap_or(Value::Nil);
         if let Some(saved) = self.locals_frames.pop() {
@@ -1214,7 +1214,7 @@ impl MirRuntime {
                     rt.record_print(text.clone());
                 }
                 println!("{text}");
-                // Phase 86: keep printed value on stack so AOT `main` can GET_RETURN after print(expr).
+                // Ladder 86: keep printed value on stack so AOT `main` can GET_RETURN after print(expr).
                 self.stack.push(v);
             }
             op::CONCAT_STR => {
@@ -2650,7 +2650,7 @@ impl MirRuntime {
         Ok(())
     }
 
-    /// Phase 55: class deinit on function return (default on).
+    /// Ladder 55: class deinit on function return (default on).
     pub fn run_class_deinits(&mut self, _memory: &mut [u8]) -> SyxResult<()> {
         // Wave A W526 / ADR-870: run_class_deinits ObjectRef ManagedHeap +
         // heap_slots unroot (death-path first-slice; VM parity).
@@ -3168,7 +3168,7 @@ pub fn simd_tag_decode(tag: i32) -> (u8, u8) {
     ((tag & 0xFF) as u8, ((tag >> 8) & 0xFF) as u8)
 }
 
-// Phase 88: thread-local active MIR runtime for HOF host closure execution (driver/MIR/WASM parity).
+// Ladder 88: thread-local active MIR runtime for HOF host closure execution (driver/MIR/WASM parity).
 std::thread_local! {
     static ACTIVE_MIR_RT: std::cell::RefCell<Option<*mut MirRuntime>> = const { std::cell::RefCell::new(None) };
 }

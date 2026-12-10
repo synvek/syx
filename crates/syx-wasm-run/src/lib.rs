@@ -14,7 +14,7 @@ use syx_wasm_emit::host;
 pub(crate) use wasm_run_diag::wasm_run_error_at;
 use wasmtime::{Caller, Config, Engine, Linker, Module, Store};
 
-// Phase 21 CT1 / Phase 22 CY1: WASM threads MVP + prod opt-in worker queue.
+// Ladder 21 CT1 / Ladder 22 CY1: WASM threads MVP + prod opt-in worker queue.
 pub const WASM_THREADS_MVP: &str = atomics::WASM_THREADS_MVP;
 pub use atomics::{
     get_message, post_message, wasm_thread_worker_consume_fuel, wasm_thread_worker_fuel_remaining,
@@ -24,15 +24,15 @@ pub use atomics::{
     SharedAtomicsBuffer, WorkerMessage,
 };
 
-// Phase 20 CO4 R&D spike retained for reference.
-pub const WASM_THREADS_RD_SPIKE: &str = "SharedArrayBuffer+Atomics research only (Phase 20)";
+// Ladder 20 CO4 R&D spike retained for reference.
+pub const WASM_THREADS_RD_SPIKE: &str = "SharedArrayBuffer+Atomics research only (Ladder 20)";
 
 pub use bridge::{
     install_mir_module, install_wasm_task_hosts, wasm_vm_runtime_for, WasmRunContext,
 };
 pub use mir_runtime::MirRuntime;
 
-/// Phase 56: WASM guest can proxy dynamic host plugins through the WASI host.
+/// Ladder 56: WASM guest can proxy dynamic host plugins through the WASI host.
 pub fn wasm_guest_plugin_proxy_enabled() -> bool {
     true
 }
@@ -491,7 +491,7 @@ fn link_wasi_preview1(linker: &mut Linker<WasmStore>) -> SyxResult<()> {
              _protocol: i32,
              _fd_out: i32|
              -> i32 {
-                52 // ENOSYS-style stub for Phase 20 Top-10 parity
+                52 // ENOSYS-style stub for Ladder 20 Top-10 parity
             },
         )
         .map_err(|e| {
@@ -546,10 +546,10 @@ fn link_wasi_preview1(linker: &mut Linker<WasmStore>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 21: WASM GC intrinsics stub (docs/10 remaining ❌ — graded no-op for parity).
-/// When [`wasi_gc_phase22_enabled`], `alloc` uses [`gc_alloc_noop`] host hook.
-pub fn wasi_gc_phase22_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE22")
+/// Ladder 21: WASM GC intrinsics stub (docs/10 remaining ❌ — graded no-op for parity).
+/// When [`wasi_gc_gate22_enabled`], `alloc` uses [`gc_alloc_noop`] host hook.
+pub fn wasi_gc_gate22_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE22")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
@@ -562,8 +562,8 @@ pub fn gc_alloc_noop(_size: i32) -> i32 {
 /// DG2: bump arena alloc scaffold (monotonic slot counter).
 static GC_BUMP_NEXT: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
 
-pub fn wasi_gc_phase23_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE23")
+pub fn wasi_gc_gate23_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE23")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
@@ -581,8 +581,8 @@ pub fn gc_collect_mark_smoke() -> i32 {
 /// DL1: incremental mark-sweep scaffold (returns swept slot count).
 static GC_SWEEP_COUNT: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
 
-pub fn wasi_gc_phase24_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE24")
+pub fn wasi_gc_gate24_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE24")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
@@ -599,55 +599,55 @@ pub fn gc_sweep_count() -> i32 {
     GC_SWEEP_COUNT.load(std::sync::atomic::Ordering::SeqCst)
 }
 
-/// DQ2: unified MirRuntime heap scaffold (`SYX_WASI_GC_PHASE25=1`).
-pub fn wasi_gc_phase25_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE25")
+/// DQ2: unified MirRuntime heap scaffold (`SYX_WASI_GC_GATE25=1`).
+pub fn wasi_gc_gate25_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE25")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// DV2: guest `syx_gc` wiring + unified heap (`SYX_WASI_GC_PHASE26=1`).
-pub fn wasi_gc_phase26_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE26")
+/// DV2: guest `syx_gc` wiring + unified heap (`SYX_WASI_GC_GATE26=1`).
+pub fn wasi_gc_gate26_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE26")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// EA2: guest GC default-on evaluation (`SYX_WASI_GC_PHASE27=1` prod gate).
-pub fn wasi_gc_phase27_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE27")
+/// EA2: guest GC default-on evaluation (`SYX_WASI_GC_GATE27=1` prod gate).
+pub fn wasi_gc_gate27_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE27")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(wasi_gc_phase27_default_eval())
+        .unwrap_or(wasi_gc_gate27_default_eval())
 }
 
-pub fn wasi_gc_phase27_default_eval() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE27_EVAL")
-        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(false)
-}
-
-/// EF2: guest GC prod default on (`SYX_WASI_GC_PHASE28=1`).
-pub fn wasi_gc_phase28_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE28")
-        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(wasi_gc_phase28_prod_default())
-}
-
-pub fn wasi_gc_phase28_prod_default() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE28_PROD")
+pub fn wasi_gc_gate27_default_eval() -> bool {
+    std::env::var("SYX_WASI_GC_GATE27_EVAL")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// EH1/EK3: relocating GC MVP (`SYX_WASI_GC_PHASE29=1` or prod default).
-pub fn wasi_gc_phase29_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE29")
+/// EF2: guest GC prod default on (`SYX_WASI_GC_GATE28=1`).
+pub fn wasi_gc_gate28_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE28")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(wasi_gc_phase29_prod_default())
+        .unwrap_or(wasi_gc_gate28_prod_default())
 }
 
-pub fn wasi_gc_phase29_prod_default() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE29_PROD")
+pub fn wasi_gc_gate28_prod_default() -> bool {
+    std::env::var("SYX_WASI_GC_GATE28_PROD")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false)
+}
+
+/// EH1/EK3: relocating GC MVP (`SYX_WASI_GC_GATE29=1` or prod default).
+pub fn wasi_gc_gate29_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE29")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(wasi_gc_gate29_prod_default())
+}
+
+pub fn wasi_gc_gate29_prod_default() -> bool {
+    std::env::var("SYX_WASI_GC_GATE29_PROD")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
@@ -664,8 +664,8 @@ static GC_RELOCATING_ACTIVE: std::sync::atomic::AtomicBool =
 
 pub fn gc_relocating_enabled() -> bool {
     GC_RELOCATING_ACTIVE.load(std::sync::atomic::Ordering::SeqCst)
-        || wasi_gc_phase29_enabled()
-        || wasi_gc_phase30_enabled()
+        || wasi_gc_gate29_enabled()
+        || wasi_gc_gate30_enabled()
 }
 
 pub fn gc_relocating_mark_active() {
@@ -679,14 +679,14 @@ pub fn gc_relocating_collect() -> i32 {
 }
 
 /// EM1: relocating GC prod — write-barrier scaffold + compaction.
-pub fn wasi_gc_phase30_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE30")
+pub fn wasi_gc_gate30_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE30")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(wasi_gc_phase30_prod_default())
+        .unwrap_or(wasi_gc_gate30_prod_default())
 }
 
-pub fn wasi_gc_phase30_prod_default() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE30_PROD")
+pub fn wasi_gc_gate30_prod_default() -> bool {
+    std::env::var("SYX_WASI_GC_GATE30_PROD")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
@@ -710,14 +710,14 @@ pub fn gc_relocating_prod_collect() -> i32 {
 }
 
 /// ER1: generational relocating GC — young/old heaps + write-barrier deepening.
-pub fn wasi_gc_phase31_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE31")
+pub fn wasi_gc_gate31_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE31")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(wasi_gc_phase31_prod_default())
+        .unwrap_or(wasi_gc_gate31_prod_default())
 }
 
-pub fn wasi_gc_phase31_prod_default() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE31_PROD")
+pub fn wasi_gc_gate31_prod_default() -> bool {
+    std::env::var("SYX_WASI_GC_GATE31_PROD")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
@@ -763,27 +763,27 @@ pub fn gc_generational_prod_collect() -> i32 {
 }
 
 /// EW1: remembered set + card table generational GC (ADR-041).
-pub fn wasi_gc_phase32_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE32")
+pub fn wasi_gc_gate32_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE32")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(wasi_gc_phase32_prod_default())
+        .unwrap_or(wasi_gc_gate32_prod_default())
 }
 
-pub fn wasi_gc_phase32_prod_default() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE32_PROD")
+pub fn wasi_gc_gate32_prod_default() -> bool {
+    std::env::var("SYX_WASI_GC_GATE32_PROD")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
 /// FB1: WASI GC guest prod default on + VM/native generational GC linkage (ADR-043).
-pub fn wasi_gc_phase33_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE33")
+pub fn wasi_gc_gate33_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE33")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(wasi_gc_phase33_prod_default())
+        .unwrap_or(wasi_gc_gate33_prod_default())
 }
 
-pub fn wasi_gc_phase33_prod_default() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE33_PROD")
+pub fn wasi_gc_gate33_prod_default() -> bool {
+    std::env::var("SYX_WASI_GC_GATE33_PROD")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
         .map(|off| !off)
         .unwrap_or(true)
@@ -793,7 +793,7 @@ pub fn wasi_gc_phase33_prod_default() -> bool {
 pub fn vm_native_gc_enabled() -> bool {
     std::env::var("SYX_VM_NATIVE_GC")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
-        .unwrap_or(wasi_gc_phase33_enabled())
+        .unwrap_or(wasi_gc_gate33_enabled())
 }
 
 static VM_NATIVE_GC_REMEMBERED_SET: std::sync::atomic::AtomicI32 =
@@ -859,35 +859,35 @@ pub fn unified_gc_promotion_prod_default() -> bool {
 }
 
 /// FG1: WASI GC unified barrier with native GC (MIR v23 LICM).
-pub fn wasi_gc_phase34_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE34")
+pub fn wasi_gc_gate34_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE34")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(wasi_gc_phase34_prod_default())
+        .unwrap_or(wasi_gc_gate34_prod_default())
 }
 
-pub fn wasi_gc_phase34_prod_default() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE34_PROD")
+pub fn wasi_gc_gate34_prod_default() -> bool {
+    std::env::var("SYX_WASI_GC_GATE34_PROD")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
         .map(|off| !off)
         .unwrap_or(unified_gc_prod_default())
 }
 
 /// FL1: WASI GC unified GC promotion barrier (MIR v24 LICM).
-pub fn wasi_gc_phase35_enabled() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE35")
+pub fn wasi_gc_gate35_enabled() -> bool {
+    std::env::var("SYX_WASI_GC_GATE35")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(wasi_gc_phase35_prod_default())
+        .unwrap_or(wasi_gc_gate35_prod_default())
 }
 
-pub fn wasi_gc_phase35_prod_default() -> bool {
-    std::env::var("SYX_WASI_GC_PHASE35_PROD")
+pub fn wasi_gc_gate35_prod_default() -> bool {
+    std::env::var("SYX_WASI_GC_GATE35_PROD")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
         .map(|off| !off)
         .unwrap_or(unified_gc_promotion_prod_default())
 }
 
 pub fn unified_gc_promote(slot: i32) -> i32 {
-    if !wasi_gc_phase35_enabled() && !unified_gc_enabled() {
+    if !wasi_gc_gate35_enabled() && !unified_gc_enabled() {
         return slot.max(0);
     }
     gc_remembered_set_mark(slot)
@@ -898,7 +898,7 @@ pub fn unified_gc_promote_count() -> i32 {
 }
 
 pub fn unified_gc_promotion_collect() -> i32 {
-    if !wasi_gc_phase35_enabled() {
+    if !wasi_gc_gate35_enabled() {
         return unified_gc_remembered_set_collect();
     }
     unified_gc_remembered_set_collect() + unified_gc_promote_count()
@@ -2087,42 +2087,42 @@ fn link_wasm_gc_stub(linker: &mut Linker<WasmStore>) -> SyxResult<()> {
             "syx_gc",
             "alloc",
             |_caller: Caller<'_, WasmStore>, size: i32| -> i32 {
-                if wasi_gc_phase33_enabled() {
+                if wasi_gc_gate33_enabled() {
                     gc_guest_wire_mark();
                     gc_relocating_mark_active();
                     gc_remembered_set_mark(size);
                     gc_unified_heap_alloc(size)
-                } else if wasi_gc_phase32_enabled() {
+                } else if wasi_gc_gate32_enabled() {
                     gc_guest_wire_mark();
                     gc_relocating_mark_active();
                     gc_remembered_set_mark(size);
                     gc_unified_heap_alloc(size)
-                } else if wasi_gc_phase31_enabled() {
+                } else if wasi_gc_gate31_enabled() {
                     gc_guest_wire_mark();
                     gc_generational_young_alloc(size)
-                } else if wasi_gc_phase30_enabled() {
+                } else if wasi_gc_gate30_enabled() {
                     gc_guest_wire_mark();
                     gc_relocating_mark_active();
                     gc_write_barrier_mark(size);
                     gc_unified_heap_alloc(size)
-                } else if wasi_gc_phase29_enabled() {
+                } else if wasi_gc_gate29_enabled() {
                     gc_guest_wire_mark();
                     gc_relocating_mark_active();
                     gc_unified_heap_alloc(size)
-                } else if wasi_gc_phase28_enabled() {
+                } else if wasi_gc_gate28_enabled() {
                     gc_guest_wire_mark();
                     gc_unified_heap_alloc(size)
-                } else if wasi_gc_phase27_enabled() {
+                } else if wasi_gc_gate27_enabled() {
                     gc_guest_wire_mark();
                     gc_unified_heap_alloc(size)
-                } else if wasi_gc_phase26_enabled() {
+                } else if wasi_gc_gate26_enabled() {
                     gc_guest_wire_mark();
                     gc_unified_heap_alloc(size)
-                } else if wasi_gc_phase25_enabled() {
+                } else if wasi_gc_gate25_enabled() {
                     gc_unified_heap_alloc(size)
-                } else if wasi_gc_phase24_enabled() || wasi_gc_phase23_enabled() {
+                } else if wasi_gc_gate24_enabled() || wasi_gc_gate23_enabled() {
                     gc_alloc_bump(size)
-                } else if wasi_gc_phase22_enabled() {
+                } else if wasi_gc_gate22_enabled() {
                     gc_alloc_noop(size)
                 } else {
                     size.max(0)
@@ -2142,36 +2142,36 @@ fn link_wasm_gc_stub(linker: &mut Linker<WasmStore>) -> SyxResult<()> {
             "syx_gc",
             "collect",
             |_caller: Caller<'_, WasmStore>| -> i32 {
-                if wasi_gc_phase33_enabled() {
+                if wasi_gc_gate33_enabled() {
                     gc_guest_wire_mark();
                     gc_remembered_set_prod_collect()
-                } else if wasi_gc_phase32_enabled() {
+                } else if wasi_gc_gate32_enabled() {
                     gc_guest_wire_mark();
                     gc_remembered_set_prod_collect()
-                } else if wasi_gc_phase31_enabled() {
+                } else if wasi_gc_gate31_enabled() {
                     gc_guest_wire_mark();
                     gc_generational_prod_collect()
-                } else if wasi_gc_phase30_enabled() {
+                } else if wasi_gc_gate30_enabled() {
                     gc_guest_wire_mark();
                     gc_relocating_prod_collect()
-                } else if wasi_gc_phase29_enabled() {
+                } else if wasi_gc_gate29_enabled() {
                     gc_guest_wire_mark();
                     gc_relocating_collect()
-                } else if wasi_gc_phase28_enabled() {
+                } else if wasi_gc_gate28_enabled() {
                     gc_guest_wire_mark();
                     let budget = gc_sweep_incremental_budget();
                     gc_unified_heap_collect() + budget
-                } else if wasi_gc_phase27_enabled() {
+                } else if wasi_gc_gate27_enabled() {
                     gc_guest_wire_mark();
                     gc_unified_heap_collect()
-                } else if wasi_gc_phase26_enabled() {
+                } else if wasi_gc_gate26_enabled() {
                     gc_guest_wire_mark();
                     gc_unified_heap_collect()
-                } else if wasi_gc_phase25_enabled() {
+                } else if wasi_gc_gate25_enabled() {
                     gc_unified_heap_collect()
-                } else if wasi_gc_phase24_enabled() {
+                } else if wasi_gc_gate24_enabled() {
                     gc_collect_incremental_sweep()
-                } else if wasi_gc_phase23_enabled() {
+                } else if wasi_gc_gate23_enabled() {
                     gc_collect_mark_smoke()
                 } else {
                     0
@@ -3008,17 +3008,17 @@ func main() {
 
     #[test]
     fn wasi_gc_alloc_noop() {
-        std::env::set_var("SYX_WASI_GC_PHASE22", "1");
-        assert!(wasi_gc_phase22_enabled());
+        std::env::set_var("SYX_WASI_GC_GATE22", "1");
+        assert!(wasi_gc_gate22_enabled());
         assert_eq!(gc_alloc_noop(128), 0);
         assert_eq!(gc_alloc_noop(-1), 0);
-        std::env::remove_var("SYX_WASI_GC_PHASE22");
+        std::env::remove_var("SYX_WASI_GC_GATE22");
     }
 
     #[test]
     fn wasi_gc_run_smoke() {
         std::env::set_var("SYX_WASI", "1");
-        std::env::set_var("SYX_WASI_GC_PHASE22", "1");
+        std::env::set_var("SYX_WASI_GC_GATE22", "1");
         let module = simple_main(vec![
             MirInstr {
                 dest: Some(0),
@@ -3034,7 +3034,7 @@ func main() {
         let wasm = emit_wasm(&module).unwrap();
         let code = run_wasm_with_module(&wasm, "main", Some(&module));
         std::env::remove_var("SYX_WASI");
-        std::env::remove_var("SYX_WASI_GC_PHASE22");
+        std::env::remove_var("SYX_WASI_GC_GATE22");
         assert_eq!(code.unwrap(), 0);
     }
 

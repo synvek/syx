@@ -763,7 +763,7 @@ fn run() -> miette::Result<()> {
         } => {
             let path = resolve_path(path);
             let mut fmt = syx_driver::TestOutputFormat::parse(&format).unwrap_or_default();
-            // Preserve Phase 84 env: SYX_TEST_TAP=1 with default human → TAP.
+            // Preserve Ladder 84 env: SYX_TEST_TAP=1 with default human → TAP.
             if matches!(fmt, syx_driver::TestOutputFormat::Human) {
                 let tap_env = std::env::var("SYX_TEST_TAP")
                     .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))

@@ -3420,15 +3420,15 @@ mod tests {
     }
 }
 
-/// Phase 33 FB1: VM/native generational GC remembered set prod (`SYX_VM_NATIVE_GC=0` opt-out).
+/// Ladder 33 FB1: VM/native generational GC remembered set prod (`SYX_VM_NATIVE_GC=0` opt-out).
 pub fn vm_native_gc_enabled() -> bool {
     std::env::var("SYX_VM_NATIVE_GC")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(
-            std::env::var("SYX_WASI_GC_PHASE33")
+            std::env::var("SYX_WASI_GC_GATE33")
                 .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
                 .unwrap_or(
-                    std::env::var("SYX_WASI_GC_PHASE33_PROD")
+                    std::env::var("SYX_WASI_GC_GATE33_PROD")
                         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
                         .map(|off| !off)
                         .unwrap_or(true),
@@ -3483,7 +3483,7 @@ pub fn gc_native_card_table_mark(card: i32) -> i32 {
     card.max(0)
 }
 
-/// Phase 34 FG1: unified tri-backend generational GC prod default on (ADR-045).
+/// Ladder 34 FG1: unified tri-backend generational GC prod default on (ADR-045).
 pub fn unified_gc_prod_default() -> bool {
     std::env::var("SYX_UNIFIED_GC_PROD")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
@@ -3518,7 +3518,7 @@ pub fn unified_gc_remembered_set_collect() -> i32 {
 static UNIFIED_GC_PROMOTE_COUNT: std::sync::atomic::AtomicI32 =
     std::sync::atomic::AtomicI32::new(0);
 
-/// Phase 35 FL1: unified GC promotion prod default on.
+/// Ladder 35 FL1: unified GC promotion prod default on.
 pub fn unified_gc_promotion_prod_default() -> bool {
     std::env::var("SYX_UNIFIED_GC_PROMOTION_PROD")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))

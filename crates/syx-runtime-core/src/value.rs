@@ -67,7 +67,7 @@ pub enum Value {
     Set(Vec<Value>),
     Dict(HashMap<String, Value>),
     Object(HashMap<String, Value>),
-    /// Phase 55/56: class instance reference (`mutable` allows field writes).
+    /// Ladder 55/56: class instance reference (`mutable` allows field writes).
     /// Wave A W537 / ADR-881: ObjectRef rc storage stripped; lifetime via SharedCell Arc
     /// + ManagedHeap dual-track (handle-drop Arc death; collect Type_deinit).
     ObjectRef {
@@ -75,7 +75,7 @@ pub enum Value {
         mutable: bool,
         deiniting: bool,
     },
-    /// Phase 75: unified heap slot backing Array/String/Dict/ObjectRef in ManagedHeap v4.
+    /// Ladder 75: unified heap slot backing Array/String/Dict/ObjectRef in ManagedHeap v4.
     HeapSlot {
         idx: usize,
         kind: HeapSlotKind,
@@ -311,7 +311,7 @@ impl Value {
         v.clone()
     }
 
-    /// Phase 82: unwrap HeapSlot before host/collection operations (four-end parity).
+    /// Ladder 82: unwrap HeapSlot before host/collection operations (four-end parity).
     pub fn materialize_receiver(v: Value) -> Value {
         match v {
             Value::HeapSlot { .. } => Self::resolve_heap_slot(&v),
@@ -319,19 +319,19 @@ impl Value {
         }
     }
 
-    /// Phase 82: write mutated value back to HeapSlot (four-end parity).
+    /// Ladder 82: write mutated value back to HeapSlot (four-end parity).
     pub fn write_back_receiver(outer: Value, inner: Value) -> Value {
         Self::write_back_heap_slot(outer, inner)
     }
 
-    /// Phase 82: String complete offheap (default on with heap v11).
+    /// Ladder 82: String complete offheap (default on with heap v11).
     pub fn heap_v11_string_offheap_full_enabled() -> bool {
         std::env::var("SYX_HEAP_V11_STRING_OFFHEAP_FULL")
             .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
             .unwrap_or(Self::heap_v10_string_offheap_enabled())
     }
 
-    /// Phase 82: long string offheap threshold in bytes (default 64).
+    /// Ladder 82: long string offheap threshold in bytes (default 64).
     pub fn string_offheap_threshold() -> usize {
         std::env::var("SYX_STRING_OFFHEAP_THRESHOLD")
             .ok()
@@ -339,7 +339,7 @@ impl Value {
             .unwrap_or(64)
     }
 
-    /// Unwrap inline `Array` or heap-backed `HeapSlot` array (Phase 76).
+    /// Unwrap inline `Array` or heap-backed `HeapSlot` array (Ladder 76).
     pub fn materialize_array(v: Value) -> Option<Vec<Value>> {
         let v = match v {
             Value::HeapSlot { .. } => Self::resolve_heap_slot(&v),
@@ -351,7 +351,7 @@ impl Value {
         }
     }
 
-    /// Unwrap inline `Dict` or heap-backed `HeapSlot` dict (Phase 77).
+    /// Unwrap inline `Dict` or heap-backed `HeapSlot` dict (Ladder 77).
     pub fn materialize_dict(v: Value) -> Option<std::collections::HashMap<String, Value>> {
         let v = match v {
             Value::HeapSlot { .. } => Self::resolve_heap_slot(&v),
@@ -363,7 +363,7 @@ impl Value {
         }
     }
 
-    /// Phase 79: unwrap heap-backed short strings (inline in slot when enabled).
+    /// Ladder 79: unwrap heap-backed short strings (inline in slot when enabled).
     pub fn materialize_str(v: Value) -> Option<String> {
         let v = match v {
             Value::HeapSlot { .. } => Self::resolve_heap_slot(&v),
@@ -375,28 +375,28 @@ impl Value {
         }
     }
 
-    /// Phase 79: when heap v8 inline strings enabled, small strings stay as Str without extra copy.
+    /// Ladder 79: when heap v8 inline strings enabled, small strings stay as Str without extra copy.
     pub fn heap_v8_string_inline_enabled() -> bool {
         std::env::var("SYX_HEAP_V8_STRING_INLINE")
             .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
             .unwrap_or(true)
     }
 
-    /// Phase 80: String full inline GA (extends heap v8).
+    /// Ladder 80: String full inline GA (extends heap v8).
     pub fn heap_v9_string_full_inline_enabled() -> bool {
         std::env::var("SYX_HEAP_V9_STRING_FULL_INLINE")
             .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
             .unwrap_or(Self::heap_v8_string_inline_enabled())
     }
 
-    /// Phase 81: long String offheap MVP (short strings stay inline).
+    /// Ladder 81: long String offheap MVP (short strings stay inline).
     pub fn heap_v10_string_offheap_enabled() -> bool {
         std::env::var("SYX_HEAP_V10_STRING_OFFHEAP")
             .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
             .unwrap_or(true)
     }
 
-    /// Phase 81: offload long strings to offheap slot; short strings inline.
+    /// Ladder 81: offload long strings to offheap slot; short strings inline.
     pub fn maybe_offheap_string(value: Value, kind: HeapSlotKind) -> Value {
         if Self::heap_v11_string_offheap_full_enabled() || Self::heap_v10_string_offheap_enabled() {
             if let Value::Str(ref s) = value {
@@ -483,7 +483,7 @@ impl Value {
         }
     }
 
-    /// Write value back to heap slot if `outer` is HeapSlot (Phase 77).
+    /// Write value back to heap slot if `outer` is HeapSlot (Ladder 77).
     pub fn write_back_heap_slot(outer: Value, inner: Value) -> Value {
         if let Value::HeapSlot { idx, kind } = outer {
             if let Ok(mut heap) = crate::global_heap().lock() {

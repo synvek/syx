@@ -121,7 +121,7 @@ fn c8d_ch10_mutating_swift_diff_partial() {
     let zh = ch10_zh();
     let en_row = en
         .lines()
-        .find(|l| l.contains("`mutating func`") && l.contains('|') && !l.contains("Phase 60 起"))
+        .find(|l| l.contains("`mutating func`") && l.contains('|') && !l.contains("Ladder 60 起"))
         .or_else(|| {
             // Prefer Differences-from-Swift table row (after feature table).
             en.lines()

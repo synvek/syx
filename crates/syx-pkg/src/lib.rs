@@ -51,10 +51,10 @@ fn encode_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Phase 20: registry CDN ed25519 package signature verification.
-/// Phase 21: when `SYX_REGISTRY_REQUIRE_SIGNATURE=1`, missing/invalid signatures fail install.
-/// Phase 22: `syx1:stub` rejected when signature required unless `SYX_REGISTRY_ALLOW_STUB=1`.
-/// Phase 69: lock v8 mandatory sign — signatures required by default; opt out with `SYX_REGISTRY_ALLOW_UNSIGNED=1`.
+/// Ladder 20: registry CDN ed25519 package signature verification.
+/// Ladder 21: when `SYX_REGISTRY_REQUIRE_SIGNATURE=1`, missing/invalid signatures fail install.
+/// Ladder 22: `syx1:stub` rejected when signature required unless `SYX_REGISTRY_ALLOW_STUB=1`.
+/// Ladder 69: lock v8 mandatory sign — signatures required by default; opt out with `SYX_REGISTRY_ALLOW_UNSIGNED=1`.
 /// (W678): ed25519 verify requires `SYX_REGISTRY_VERIFY_KEY`; embedded pubkey must match pin.
 pub fn registry_require_signature() -> bool {
     if registry_allow_unsigned() {
@@ -112,33 +112,33 @@ pub fn registry_allow_stub() -> bool {
         .unwrap_or(false)
 }
 
-/// Phase 23 DG1: staging CDN Phase 6 signed URL install path.
+/// Ladder 23 DG1: staging CDN Ladder 6 signed URL install path.
 pub fn registry_cdn_phase6_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE6")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 26 DV1: single-region production CDN (`SYX_REGISTRY_CDN_PHASE7=1`).
+/// Ladder 26 DV1: single-region production CDN (`SYX_REGISTRY_CDN_PHASE7=1`).
 pub fn registry_cdn_phase7_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE7")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 26: production CDN base URL when Phase 7 enabled.
+/// Ladder 26: production CDN base URL when Ladder 7 enabled.
 pub fn registry_cdn_phase7_prod_url() -> &'static str {
     "https://cdn.sy-lang.org/prod/v1"
 }
 
-/// Phase 27 EA1: multi-region CDN + failover (`SYX_REGISTRY_CDN_PHASE8=1`).
+/// Ladder 27 EA1: multi-region CDN + failover (`SYX_REGISTRY_CDN_PHASE8=1`).
 pub fn registry_cdn_phase8_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE8")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 27: primary + secondary region URLs when Phase 8 enabled.
+/// Ladder 27: primary + secondary region URLs when Ladder 8 enabled.
 pub fn registry_cdn_phase8_regions() -> &'static [&'static str] {
     &[
         "https://cdn-us.sy-lang.org/prod/v1",
@@ -154,7 +154,7 @@ pub fn registry_cdn_phase8_failover_url(region_index: usize) -> Option<&'static 
     registry_cdn_phase8_regions().get(region_index).copied()
 }
 
-/// Phase 28 EF1: CDN failover retry + health probe (`SYX_REGISTRY_CDN_PHASE9=1`).
+/// Ladder 28 EF1: CDN failover retry + health probe (`SYX_REGISTRY_CDN_PHASE9=1`).
 pub fn registry_cdn_phase9_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE9")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -184,7 +184,7 @@ pub fn registry_cdn_phase9_health_probe_ok(region_index: usize) -> bool {
     region_index < registry_cdn_phase8_regions().len()
 }
 
-/// Phase 29 EK1: Registry Phase 10 signed download E2E + multi-region auto failover.
+/// Ladder 29 EK1: Registry Ladder 10 signed download E2E + multi-region auto failover.
 pub fn registry_cdn_phase10_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE10")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -210,7 +210,7 @@ pub fn registry_cdn_phase10_failover_regions() -> &'static [&'static str] {
     registry_cdn_phase8_regions()
 }
 
-/// Phase 30 EP1: Registry Phase 11 driver-integrated auto signed download + multi-region failover.
+/// Ladder 30 EP1: Registry Ladder 11 driver-integrated auto signed download + multi-region failover.
 pub fn registry_cdn_phase11_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE11")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -242,7 +242,7 @@ pub fn registry_cdn_phase11_auto_download_url(
         .map(|base| registry_signed_download_url(base, name, version, signature))
 }
 
-/// Phase 31 EU1: Registry Phase 12 driver `syx install` path signature verify + multi-region retry E2E.
+/// Ladder 31 EU1: Registry Ladder 12 driver `syx install` path signature verify + multi-region retry E2E.
 pub fn registry_cdn_phase12_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE12")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -276,7 +276,7 @@ pub fn registry_cdn_phase12_install_download_url(
     None
 }
 
-/// Phase 32 EZ1: Registry Phase 13 driver `syx install --offline` cache + ed25519 verify E2E.
+/// Ladder 32 EZ1: Registry Ladder 13 driver `syx install --offline` cache + ed25519 verify E2E.
 pub fn registry_cdn_phase13_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE13")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -305,7 +305,7 @@ pub fn registry_cdn_phase13_offline_install_path(
     ))
 }
 
-/// Phase 33 FE1: Registry Phase 14 CDN edge cache + offline verify E2E prod.
+/// Ladder 33 FE1: Registry Ladder 14 CDN edge cache + offline verify E2E prod.
 pub fn registry_cdn_phase14_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE14")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -342,7 +342,7 @@ pub fn registry_cdn_phase14_offline_install_path(
     registry_cdn_phase14_offline_verify_path(name, version, signature)
 }
 
-/// Phase 34 FJ1: Registry Phase 15 global CDN multi-active write + edge verify E2E prod.
+/// Ladder 34 FJ1: Registry Ladder 15 global CDN multi-active write + edge verify E2E prod.
 pub fn registry_cdn_phase15_enabled() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE15")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -374,7 +374,7 @@ pub fn registry_cdn_phase15_offline_verify_path(
     registry_cdn_phase15_global_write_path(name, version, signature)
 }
 
-/// Phase 36 FT1: Registry Phase 17 CRDT prod default on.
+/// Ladder 36 FT1: Registry Ladder 17 CRDT prod default on.
 pub fn registry_cdn_phase17_prod_default() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE17_PROD")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
@@ -382,7 +382,7 @@ pub fn registry_cdn_phase17_prod_default() -> bool {
         .unwrap_or(true)
 }
 
-/// Phase 35 FO1 / Phase 36: Phase 16 prod default follows Phase 17 flip.
+/// Ladder 35 FO1 / Ladder 36: Ladder 16 prod default follows Ladder 17 flip.
 pub fn registry_cdn_phase16_prod_default() -> bool {
     std::env::var("SYX_REGISTRY_CDN_PHASE16_PROD")
         .map(|v| v == "0" || v.eq_ignore_ascii_case("false"))
@@ -603,7 +603,7 @@ pub fn publish_package(root: &Path, registry: &str) -> SyxResult<()> {
     package::publish_package(root, registry, None, None)
 }
 
-/// Publish with an explicit ed25519 signing key (Phase 69 lock v8 mandatory sign).
+/// Publish with an explicit ed25519 signing key (Ladder 69 lock v8 mandatory sign).
 pub fn publish_package_signed(
     root: &Path,
     registry: &str,

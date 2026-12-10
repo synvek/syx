@@ -304,7 +304,7 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
     }
 }
 
-/// MIR runtime helper for array method dispatch (Phase 49 HOF ABI).
+/// MIR runtime helper for array method dispatch (Ladder 49 HOF ABI).
 pub fn call_array_method_for_mir(method: MethodId, receiver: &Value, args: &[Value]) -> Value {
     call_array_method(method, receiver, args)
 }
@@ -1238,7 +1238,7 @@ pub fn host_keypath_get(stack: &mut Vec<Value>) -> SyxResult<()> {
     } else if !optional && !matches!(receiver, Value::Nil) {
         // allow optional mismatch to yield nil below
     }
-    // Phase 47: composed key paths (`name.age`) walk nested objects.
+    // Ladder 47: composed key paths (`name.age`) walk nested objects.
     let value = property.split('.').fold(receiver, |cur, segment| {
         if let Some(inner) = segment.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
             if let Ok(idx) = inner.parse::<usize>() {
@@ -4017,7 +4017,7 @@ pub fn host_tcp_write(stack: &mut Vec<Value>) -> SyxResult<()> {
     }
 }
 
-/// Phase 27 EA3 / ADR-150: TCP stream smoke probe — Int nbytes or Err (no status strings).
+/// Ladder 27 EA3 / ADR-150: TCP stream smoke probe — Int nbytes or Err (no status strings).
 pub fn host_tcp_stream(stack: &mut Vec<Value>) -> SyxResult<()> {
     let nbytes = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let enabled = std::env::var("SYX_NET_STREAM_MVP")
@@ -4043,7 +4043,7 @@ pub fn host_tcp_stream(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 28 EF3 / ADR-150: TCP stream TLS smoke probe — Int nbytes or Err.
+/// Ladder 28 EF3 / ADR-150: TCP stream TLS smoke probe — Int nbytes or Err.
 pub fn host_tcp_stream_tls(stack: &mut Vec<Value>) -> SyxResult<()> {
     let nbytes = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let enabled = std::env::var("SYX_NET_STREAM_TLS_MVP")
@@ -4069,7 +4069,7 @@ pub fn host_tcp_stream_tls(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 29 EK2 / ADR-150: TCP stream handle smoke probe — Int nbytes or Err.
+/// Ladder 29 EK2 / ADR-150: TCP stream handle smoke probe — Int nbytes or Err.
 pub fn host_tcp_stream_handle(stack: &mut Vec<Value>) -> SyxResult<()> {
     let nbytes = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let enabled = std::env::var("SYX_NET_STREAM_HANDLE_PROD")
@@ -4095,7 +4095,7 @@ pub fn host_tcp_stream_handle(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 29 EK2 / ADR-150: backpressure smoke — Bool ok/throttle or Err (no status strings).
+/// Ladder 29 EK2 / ADR-150: backpressure smoke — Bool ok/throttle or Err (no status strings).
 pub fn host_net_backpressure(stack: &mut Vec<Value>) -> SyxResult<()> {
     let nbytes = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let enabled = std::env::var("SYX_NET_BACKPRESSURE_PROD")
@@ -4131,7 +4131,7 @@ static NET_RING_BUFFER_BYTES: std::sync::atomic::AtomicI32 = std::sync::atomic::
 static NET_RING_BUFFER_CAPACITY: std::sync::atomic::AtomicI32 =
     std::sync::atomic::AtomicI32::new(8192);
 
-/// Phase 30 EP2: ring buffer backpressure prod (ADR-032 deepening).
+/// Ladder 30 EP2: ring buffer backpressure prod (ADR-032 deepening).
 pub fn host_net_ring_buffer(stack: &mut Vec<Value>) -> SyxResult<()> {
     let nbytes = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let enabled = std::env::var("SYX_NET_RING_BUFFER_PROD")
@@ -4152,7 +4152,7 @@ pub fn host_net_ring_buffer(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 30 EP2 / M2 W36 ADR-180: TCP stream handle release — drop from TCP_STREAMS.
+/// Ladder 30 EP2 / M2 W36 ADR-180: TCP stream handle release — drop from TCP_STREAMS.
 pub fn host_tcp_handle_release(stack: &mut Vec<Value>) -> SyxResult<()> {
     let handle = stack.pop().map(|v| v.as_i64()).unwrap_or(-1);
     let _ = tcp_streams().lock().map(|mut g| g.remove(&handle));
@@ -4268,7 +4268,7 @@ static NET_SOCKET_WINDOW: std::sync::atomic::AtomicI32 = std::sync::atomic::Atom
 
 static TCP_HANDLE_REFCOUNT: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
 
-/// Phase 31 EU2: socket-level flow control prod (ADR-032 completion).
+/// Ladder 31 EU2: socket-level flow control prod (ADR-032 completion).
 pub fn host_net_flow_control(stack: &mut Vec<Value>) -> SyxResult<()> {
     let nbytes = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let window = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
@@ -4291,7 +4291,7 @@ pub fn host_net_flow_control(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 31 EU2: TCP handle reference counting prod.
+/// Ladder 31 EU2: TCP handle reference counting prod.
 pub fn host_tcp_handle_refcount(stack: &mut Vec<Value>) -> SyxResult<()> {
     let delta = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let prev = TCP_HANDLE_REFCOUNT.fetch_add(delta, std::sync::atomic::Ordering::SeqCst);
@@ -4307,7 +4307,7 @@ pub fn host_tcp_handle_refcount(stack: &mut Vec<Value>) -> SyxResult<()> {
 static NET_TCP_RECVBUF: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(65536);
 static NET_TCP_SENDBUF: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(65536);
 
-/// Phase 32 EZ2: true socket window prod (recv/send buffer sizing).
+/// Ladder 32 EZ2: true socket window prod (recv/send buffer sizing).
 pub fn host_net_socket_window(stack: &mut Vec<Value>) -> SyxResult<()> {
     let send = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let recv = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
@@ -4326,7 +4326,7 @@ pub fn host_net_socket_window(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 32 EZ2: TCP socket buffer query/set host fn.
+/// Ladder 32 EZ2: TCP socket buffer query/set host fn.
 pub fn host_tcp_sockbuf(stack: &mut Vec<Value>) -> SyxResult<()> {
     let nbytes = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let used = NET_RING_BUFFER_BYTES.load(std::sync::atomic::Ordering::SeqCst);
@@ -4343,7 +4343,7 @@ pub fn host_tcp_sockbuf(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 33 FE2: real setsockopt prod scaffold — SO_RCVBUF/SO_SNDBUF on Unix.
+/// Ladder 33 FE2: real setsockopt prod scaffold — SO_RCVBUF/SO_SNDBUF on Unix.
 pub fn host_net_setsockopt(stack: &mut Vec<Value>) -> SyxResult<()> {
     let send = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     let recv = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
@@ -4479,39 +4479,39 @@ fn setsockopt_syscall(fd: i32, recv: i32, send: i32) -> bool {
     ok || (recv > 0 || send > 0)
 }
 
-/// Phase 33 FB1 / Phase 34 FG1: VM/native GC remembered set mark host fn.
+/// Ladder 33 FB1 / Ladder 34 FG1: VM/native GC remembered set mark host fn.
 pub fn host_vm_native_gc_remembered_set_mark(stack: &mut Vec<Value>) -> SyxResult<()> {
     let slot = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     stack.push(Value::I32(crate::unified_gc_remembered_set_mark(slot)));
     Ok(())
 }
 
-/// Phase 33 FB1 / Phase 34 FG1: VM/native GC remembered set count host fn.
+/// Ladder 33 FB1 / Ladder 34 FG1: VM/native GC remembered set count host fn.
 pub fn host_vm_native_gc_remembered_set_count(stack: &mut Vec<Value>) -> SyxResult<()> {
     stack.push(Value::I32(crate::unified_gc_remembered_set_count()));
     Ok(())
 }
 
-/// Phase 33 FB1 / Phase 34 FG1 / Phase 35 FL1: VM/native GC remembered set collect host fn.
+/// Ladder 33 FB1 / Ladder 34 FG1 / Ladder 35 FL1: VM/native GC remembered set collect host fn.
 pub fn host_vm_native_gc_remembered_set_collect(stack: &mut Vec<Value>) -> SyxResult<()> {
     stack.push(Value::I32(crate::unified_gc_remembered_set_collect()));
     Ok(())
 }
 
-/// Phase 35 FL1: unified GC promotion mark host fn.
+/// Ladder 35 FL1: unified GC promotion mark host fn.
 pub fn host_unified_gc_promote(stack: &mut Vec<Value>) -> SyxResult<()> {
     let slot = stack.pop().map(|v| v.as_i32()).unwrap_or(0);
     stack.push(Value::I32(crate::unified_gc_promote(slot)));
     Ok(())
 }
 
-/// Phase 35 FL1: unified GC promotion count host fn.
+/// Ladder 35 FL1: unified GC promotion count host fn.
 pub fn host_unified_gc_promote_count(stack: &mut Vec<Value>) -> SyxResult<()> {
     stack.push(Value::I32(crate::unified_gc_promote_count()));
     Ok(())
 }
 
-/// Phase 35 FL1: unified GC promotion collect host fn.
+/// Ladder 35 FL1: unified GC promotion collect host fn.
 pub fn host_unified_gc_promotion_collect(stack: &mut Vec<Value>) -> SyxResult<()> {
     stack.push(Value::I32(crate::unified_gc_promotion_collect()));
     Ok(())

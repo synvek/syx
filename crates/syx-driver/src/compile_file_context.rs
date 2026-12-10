@@ -267,7 +267,7 @@ fn dep_decl_has_attr(attrs: &[syx_ast::Attribute], name: &str) -> bool {
     attrs.iter().any(|a| a.name.as_str() == name)
 }
 
-/// Phase 22 CY2: collect public function isolation from a dependency module (attrs + default isolation).
+/// Ladder 22 CY2: collect public function isolation from a dependency module (attrs + default isolation).
 fn collect_dep_function_actors(
     dep_source: &SourceFile,
     dep_manifest: &SyxManifest,

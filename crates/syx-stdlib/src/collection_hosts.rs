@@ -1,4 +1,4 @@
-//! Phase 46/47: collection HostFn registry (`__syx_array_*`, `__syx_set_*`, `__syx_dict_*`).
+//! Ladder 46/47: collection HostFn registry (`__syx_array_*`, `__syx_set_*`, `__syx_dict_*`).
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CollectionHostOp {

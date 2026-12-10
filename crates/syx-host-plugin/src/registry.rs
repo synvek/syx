@@ -210,7 +210,7 @@ pub fn validate_plugin_lock() -> Result<(), String> {
     Ok(())
 }
 
-/// Phase 51: compile-time lock vs registered plugin hosts (H002).
+/// Ladder 51: compile-time lock vs registered plugin hosts (H002).
 pub fn validate_compile_plugin_lock() -> Result<(), String> {
     validate_plugin_lock()?;
     let Some(lock) = plugin_lock() else {
@@ -339,12 +339,12 @@ static POISONED_PLUGINS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(V
 
 static PLUGIN_UNLOAD_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Phase 78: current plugin unload epoch (written to lockfile on poison).
+/// Ladder 78: current plugin unload epoch (written to lockfile on poison).
 pub fn plugin_unload_epoch() -> u64 {
     PLUGIN_UNLOAD_EPOCH.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// Phase 57 H005: mark plugin/macro slot poison after hot-unload.
+/// Ladder 57 H005: mark plugin/macro slot poison after hot-unload.
 pub fn poison_plugin_slot(name: &str) {
     if let Ok(mut g) = POISONED_PLUGINS.lock() {
         g.push(name.to_string());

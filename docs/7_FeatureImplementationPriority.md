@@ -656,7 +656,7 @@ Toolchain & backends
 | LLVM AOT | Ladder 7 guest/WASM GC | Ladder 8 VM/native GC **direct IR** | `SYX_LLVM_AOT_PHASE8` |
 | Cranelift GC | **⚡** | **GC intrinsics ✅** | `syx_rt_cranelift_gc_parity` |
 | LLVM perf | `p32_llvm_perf_gate` CI candidate | **`p33_llvm_perf_gate` parity-gate formal** | `llvm_perf_green_seasons()≥4` |
-| WASI GC | remembered set guest prod opt-in | **guest prod default on** + VM `--run` linkage | `SYX_WASI_GC_PHASE33=1` (ADR-043) |
+| WASI GC | remembered set guest prod opt-in | **guest prod default on** + VM `--run` linkage | `SYX_WASI_GC_GATE33=1` (ADR-043) |
 | VM/native GC | **none** | **remembered set prod** | `SYX_VM_NATIVE_GC_PHASE33=1` |
 | Net stream | socket window memory counts | **setsockopt real path** prod | ADR-032 Ladder 33 |
 | Registry CDN | Ladder 13 offline install scaffold | Ladder 14 **CDN edge cache** E2E | `registry_cdn_phase14_enabled()` |
@@ -672,7 +672,7 @@ Toolchain & backends
 | LLVM release | ADR-038 perf candidate | **ADR-040 release blocker GA** | `SYX_LLVM_STRICT_GREEN_WEEKS≥65` |
 | LLVM AOT | Ladder 6 + exec_op **→ 0%** | Ladder 7 GC intrinsics all paths | `SYX_LLVM_AOT_PHASE7` |
 | LLVM perf | nightly bench not gated | **`p32_llvm_perf_gate` CI gate candidate** | `llvm_perf_green_seasons()≥3` |
-| WASI GC | generational relocating | **remembered set full generational** | `SYX_WASI_GC_PHASE32=1` (ADR-041) |
+| WASI GC | generational relocating | **remembered set full generational** | `SYX_WASI_GC_GATE32=1` (ADR-041) |
 | Net stream | flow control counts | **true socket window** prod | ADR-032 Ladder 32 |
 | Registry CDN | Ladder 12 install signing | Ladder 13 **offline install** E2E | `registry_cdn_phase13_enabled()` |
 | GlobalActor | v11 weighted LB | v12 **dynamic weights** + cross-region probes | `syx_rt_global_actor_v12` |
@@ -686,7 +686,7 @@ Toolchain & backends
 |------|----------|---------------|----------|
 | LLVM AOT | Ladder 5; GC intrinsics ❌ | Ladder 6 + exec_op **→ 0%** | `SYX_LLVM_AOT_PHASE6` |
 | LLVM perf | nightly bench not gated | ADR-038 **perf release candidate** | `SYX_LLVM_STRICT_GREEN_WEEKS≥52` |
-| WASI GC | relocating prod | **generational relocating** | `SYX_WASI_GC_PHASE31=1` (ADR-039) |
+| WASI GC | relocating prod | **generational relocating** | `SYX_WASI_GC_GATE31=1` (ADR-039) |
 | Net stream | ring buffer counts | socket flow control prod | ADR-032 Ladder 31 |
 | Registry CDN | Ladder 11 auto URL | Ladder 12 install signing E2E | `registry_cdn_phase12_enabled()` |
 | GlobalActor | v10 three regions | v11 weighted LB + failover | `syx_rt_global_actor_v11` |
@@ -699,7 +699,7 @@ Toolchain & backends
 |------|----------|---------------|----------|
 | LLVM AOT | Ladder 4; Host I/O/JSON ❌ | Ladder 5 + exec_op **< 1%** | `SYX_LLVM_AOT_PHASE5` |
 | LLVM CLI default | ADR-034 parity-gate only | ADR-036 CLI **default llvm** | `SYX_LLVM_STRICT_GREEN_WEEKS≥39` |
-| WASI GC | relocating MVP | **relocating prod** | `SYX_WASI_GC_PHASE30=1` (ADR-037) |
+| WASI GC | relocating MVP | **relocating prod** | `SYX_WASI_GC_GATE30=1` (ADR-037) |
 | Net stream | handle + string backpressure | ring buffer real backpressure prod | ADR-032 Ladder 30 |
 | Registry CDN | Ladder 10 signed URL | Ladder 11 auto failover | `registry_cdn_phase11_enabled()` |
 | GlobalActor | v9 dual region | v10 global multi-active LB | `syx_rt_global_actor_v10` |
@@ -712,7 +712,7 @@ Toolchain & backends
 |------|----------|---------------|----------|
 | LLVM AOT | Ladder 3; enum/witness ❌ | Ladder 4 + exec_op **< 5%** | `SYX_LLVM_AOT_PHASE4` |
 | LLVM default backend | ADR-033 candidate | ADR-034 parity-gate **formally on** | `SYX_LLVM_STRICT_GREEN_WEEKS≥26` |
-| WASI GC | incremental sweep | **relocating MVP** | `SYX_WASI_GC_PHASE29=1` |
+| WASI GC | incremental sweep | **relocating MVP** | `SYX_WASI_GC_GATE29=1` |
 | Net stream | backpressure/handle scaffold | handle + real backpressure prod | ADR-032 Ladder 29 |
 | Registry CDN | Ladder 9 failover | Ladder 10 signing E2E | `registry_cdn_phase10_enabled()` |
 | GlobalActor | v8 single region | v9 cross-region multi-active | `syx_rt_global_actor_v9` |
@@ -725,7 +725,7 @@ Toolchain & backends
 | Area | Ladder 27 | Ladder 28 target | Env gate |
 |------|----------|---------------|----------|
 | dist Actor | UDS gate + TLS in-memory queue | UDS prod + real TLS connections | `SYX_DIST_ACTOR_UDS=1` / `SYX_DIST_ACTOR_TLS=1` |
-| WASI GC | Ladder 27 evaluation gate | guest **default on** prod | `SYX_WASI_GC_PHASE28=1` |
+| WASI GC | Ladder 27 evaluation gate | guest **default on** prod | `SYX_WASI_GC_GATE28=1` |
 | Registry CDN | Ladder 8 static URL list | Ladder 9 failover + health probe | `registry_cdn_phase9_enabled()` |
 | LLVM AOT | AOT Ladder 2 + mixed exec_op | AOT Ladder 3 + ADR-033 default backend | `SYX_LLVM_AOT_PHASE3` |
 | Net/WSS | stream smoke + WSS mock | backpressure + TLS + WSS prod | `SYX_NET_STREAM_TLS=1` |
@@ -737,7 +737,7 @@ Toolchain & backends
 | Area | Ladder 26 | Ladder 27 target | Env gate |
 |------|----------|---------------|----------|
 | dist Actor | in-process `DIST_PROCESS_ROUTES` scaffold | real UDS/pipe + TLS MVP | `dist_actor_uds_enabled()` / `dist_actor_tls_enabled()` |
-| WASI GC | Ladder 26 guest default off | default on **evaluation** | `SYX_WASI_GC_PHASE27=1` |
+| WASI GC | Ladder 26 guest default off | default on **evaluation** | `SYX_WASI_GC_GATE27=1` |
 | Registry CDN | Ladder 7 single region | Ladder 8 multi-region failover | `SYX_REGISTRY_CDN_PHASE8=1` |
 | LLVM AOT | ADR-028 MVP | AOT Ladder 2 + ADR-029 release default on | `SYX_LLVM_AOT_PHASE2` |
 | Net | read/write smoke | stream MVP (ADR-030) | `SYX_NET_TCP_MVP=1` |

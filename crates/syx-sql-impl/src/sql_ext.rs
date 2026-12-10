@@ -1,4 +1,4 @@
-//! Phase 90–95 rusqlite SQL/ORM hosts that call `rusqlite_conn` or `host_sql_query_rusqlite`.
+//! Ladder 90–95 rusqlite SQL/ORM hosts that call `rusqlite_conn` or `host_sql_query_rusqlite`.
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
@@ -46,7 +46,7 @@ pub fn reset_orm_prepared_rows() {
     }
 }
 
-/// Phase 90: apply SQL migration script and bump schema version.
+/// Ladder 90: apply SQL migration script and bump schema version.
 pub fn host_sql_migrate(stack: &mut Vec<Value>) -> SyxResult<()> {
     let sql = pop_str(stack);
     let mut guard =
@@ -72,7 +72,7 @@ pub fn host_sql_migrate(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 90: prepare + bind + step — returns row count changed.
+/// Ladder 90: prepare + bind + step — returns row count changed.
 pub fn host_sql_bind_step(stack: &mut Vec<Value>) -> SyxResult<()> {
     let bind_val = pop_str(stack);
     let sql = pop_str(stack);
@@ -86,7 +86,7 @@ pub fn host_sql_bind_step(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 90: ORM findWhere — SELECT with simple `col = val` WHERE.
+/// Ladder 90: ORM findWhere — SELECT with simple `col = val` WHERE.
 pub fn host_orm_find_where_l90(stack: &mut Vec<Value>) -> SyxResult<()> {
     let val = pop_str(stack);
     let col = pop_str(stack);
@@ -99,7 +99,7 @@ pub fn host_orm_find_where_l90(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 90: ORM updateWhere.
+/// Ladder 90: ORM updateWhere.
 pub fn host_orm_update_where(stack: &mut Vec<Value>) -> SyxResult<()> {
     let new_val = pop_str(stack);
     let new_col = pop_str(stack);
@@ -117,7 +117,7 @@ pub fn host_orm_update_where(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 90: ORM deleteWhere.
+/// Ladder 90: ORM deleteWhere.
 pub fn host_orm_delete_where(stack: &mut Vec<Value>) -> SyxResult<()> {
     let val = pop_str(stack);
     let col = pop_str(stack);
@@ -131,7 +131,7 @@ pub fn host_orm_delete_where(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 91: BEGIN TRANSACTION on rusqlite connection.
+/// Ladder 91: BEGIN TRANSACTION on rusqlite connection.
 pub fn host_sql_begin_transaction(stack: &mut Vec<Value>) -> SyxResult<()> {
     let mut guard =
         rusqlite_conn().map_err(|e| vm_error_at(e.to_string(), None, Span::DUMMY, "R003"))?;
@@ -145,7 +145,7 @@ pub fn host_sql_begin_transaction(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 91: COMMIT active rusqlite transaction.
+/// Ladder 91: COMMIT active rusqlite transaction.
 pub fn host_sql_commit_transaction(stack: &mut Vec<Value>) -> SyxResult<()> {
     let mut guard =
         rusqlite_conn().map_err(|e| vm_error_at(e.to_string(), None, Span::DUMMY, "R003"))?;
@@ -159,7 +159,7 @@ pub fn host_sql_commit_transaction(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 91: ORM findWhere — simple `col = val` or reflect compound AND from env `SYX_ORM_REFLECT`.
+/// Ladder 91: ORM findWhere — simple `col = val` or reflect compound AND from env `SYX_ORM_REFLECT`.
 pub fn host_orm_find_where_l91(stack: &mut Vec<Value>) -> SyxResult<()> {
     let val = pop_str(stack);
     let col = pop_str(stack);
@@ -178,7 +178,7 @@ pub fn host_orm_find_where_l91(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 92: ORM findWhereDict compound AND with parameterized reflect SQL.
+/// Ladder 92: ORM findWhereDict compound AND with parameterized reflect SQL.
 pub fn host_orm_find_where_dict(stack: &mut Vec<Value>) -> SyxResult<()> {
     let dict_val = stack.pop().unwrap_or(Value::Dict(HashMap::new()));
     let table = pop_str(stack);
@@ -200,7 +200,7 @@ pub fn host_orm_find_where_dict(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 92: ORM findWhere — delegate to L91 or compound dict path via env.
+/// Ladder 92: ORM findWhere — delegate to L91 or compound dict path via env.
 pub fn host_orm_find_where(stack: &mut Vec<Value>) -> SyxResult<()> {
     let compound = std::env::var("SYX_ORM_COMPOUND")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -217,7 +217,7 @@ pub fn host_orm_find_where(stack: &mut Vec<Value>) -> SyxResult<()> {
     host_orm_find_where_l91(stack)
 }
 
-/// Phase 92: SQL multi-param bind — comma-separated values bound to last prepare.
+/// Ladder 92: SQL multi-param bind — comma-separated values bound to last prepare.
 pub fn host_sql_bind_multi(stack: &mut Vec<Value>) -> SyxResult<()> {
     let params = pop_str(stack);
     for p in params.split(',') {
@@ -228,7 +228,7 @@ pub fn host_sql_bind_multi(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 92: ROLLBACK active rusqlite transaction.
+/// Ladder 92: ROLLBACK active rusqlite transaction.
 pub fn host_sql_rollback_transaction(stack: &mut Vec<Value>) -> SyxResult<()> {
     let mut guard =
         rusqlite_conn().map_err(|e| vm_error_at(e.to_string(), None, Span::DUMMY, "R003"))?;
@@ -239,7 +239,7 @@ pub fn host_sql_rollback_transaction(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 94: ORM findWhereDict with rusqlite execution record.
+/// Ladder 94: ORM findWhereDict with rusqlite execution record.
 pub fn host_orm_find_where_dict_rusqlite(stack: &mut Vec<Value>) -> SyxResult<()> {
     let dict_val = stack.pop().unwrap_or(Value::Dict(HashMap::new()));
     let table = pop_str(stack);
@@ -274,7 +274,7 @@ pub fn orm_last_executed_sql() -> Option<String> {
     ORM_EXECUTED_SQL.lock().ok().and_then(|g| g.last().cloned())
 }
 
-/// Phase 95: ORM findWhere with rusqlite prepare + bind + row match.
+/// Ladder 95: ORM findWhere with rusqlite prepare + bind + row match.
 pub fn host_orm_find_where_dict_prepare(stack: &mut Vec<Value>) -> SyxResult<()> {
     let dict_val = stack.pop().unwrap_or(Value::Dict(HashMap::new()));
     let table = pop_str(stack);

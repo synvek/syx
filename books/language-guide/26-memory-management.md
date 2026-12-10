@@ -74,7 +74,7 @@ func makeLargeArray() -> Array<Int> {
 |------|------|
 | `SYX_UNIFIED_GC_LTS=1` | Enables Unified GC LTS (prod by default) |
 | `SYX_UNIFIED_GC_LTS_PROD=1` | Forces prod mode |
-| `SYX_WASI_GC_PHASE33=1` | Enables WASI generational GC |
+| `SYX_WASI_GC_GATE33=1` | Enables WASI generational GC |
 | `SYX_VM_NATIVE_GC_PHASE33=1` | Enables VM/native generational GC |
 | `SYX_GC_NURSERY=1048576` | Nursery size (bytes, default 1 MB) |
 

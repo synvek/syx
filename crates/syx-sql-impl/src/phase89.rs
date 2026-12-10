@@ -548,7 +548,7 @@ static NEXT_STMT_ID: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32
 static PREPARED_SQL: LazyLock<Mutex<HashMap<i32, (i32, String)>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
-/// Phase 89: rusqlite-backed SQL exec.
+/// Ladder 89: rusqlite-backed SQL exec.
 pub fn host_sql_exec_rusqlite(stack: &mut Vec<Value>) -> SyxResult<()> {
     let sql = pop_str(stack);
     let mut guard =
@@ -562,7 +562,7 @@ pub fn host_sql_exec_rusqlite(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 89: rusqlite-backed SQL query — returns array of row objects.
+/// Ladder 89: rusqlite-backed SQL query — returns array of row objects.
 pub fn host_sql_query_rusqlite(stack: &mut Vec<Value>) -> SyxResult<()> {
     let sql = pop_str(stack);
     let mut guard =
@@ -606,7 +606,7 @@ pub fn host_sql_query_rusqlite(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 89 / ADR-148: SQL prepare — validate via rusqlite; return Int stmt id (never `prep:`).
+/// Ladder 89 / ADR-148: SQL prepare — validate via rusqlite; return Int stmt id (never `prep:`).
 pub fn host_sql_prepare(stack: &mut Vec<Value>) -> SyxResult<()> {
     let sql = pop_str(stack);
     let mut guard =
@@ -785,7 +785,7 @@ pub fn host_sql_rollback_transaction_on(stack: &mut Vec<Value>) -> SyxResult<()>
     Ok(())
 }
 
-/// Phase 89: ORM save — reflect fields into INSERT.
+/// Ladder 89: ORM save — reflect fields into INSERT.
 pub fn host_orm_save(stack: &mut Vec<Value>) -> SyxResult<()> {
     let record = stack.pop().unwrap_or(Value::Nil);
     let table = pop_str(stack);
@@ -1004,7 +1004,7 @@ pub fn host_orm_delete_where_on(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 89: ORM find — SELECT * FROM table.
+/// Ladder 89: ORM find — SELECT * FROM table.
 pub fn host_orm_find(stack: &mut Vec<Value>) -> SyxResult<()> {
     let table = pop_str(stack);
     let mut inner = vec![Value::Str(format!("SELECT * FROM {table}"))];

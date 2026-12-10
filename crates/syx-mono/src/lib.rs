@@ -445,7 +445,7 @@ fn decl_name(d: &Decl) -> Option<&str> {
     }
 }
 
-/// Phase 22: substitute generic type parameters in where-clause predicates during monomorphization.
+/// Ladder 22: substitute generic type parameters in where-clause predicates during monomorphization.
 pub fn substitute_where_clause(
     where_clause: &[WherePred],
     type_params: &[SmolStr],
@@ -465,7 +465,7 @@ pub fn substitute_where_clause(
         .collect()
 }
 
-/// Phase 23 DE3: default associated type name for witness v6 monomorphization.
+/// Ladder 23 DE3: default associated type name for witness v6 monomorphization.
 pub fn default_assoc_type_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     match (protocol, assoc) {
         ("Sequence", "Element") | ("Collection", "Element") => Some("Int"),
@@ -476,7 +476,7 @@ pub fn default_assoc_type_for(protocol: &str, assoc: &str) -> Option<&'static st
     }
 }
 
-/// Phase 25 DO4: witness v8 higher-order associated type default propagation.
+/// Ladder 25 DO4: witness v8 higher-order associated type default propagation.
 pub fn default_higher_order_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_assoc_type_for(protocol, assoc).or(match (protocol, assoc) {
         ("Comparable", "Compared") => Some("Bool"),
@@ -485,7 +485,7 @@ pub fn default_higher_order_assoc_for(protocol: &str, assoc: &str) -> Option<&'s
     })
 }
 
-/// Phase 26 DT2: witness v9 — nested protocol associated type defaults.
+/// Ladder 26 DT2: witness v9 — nested protocol associated type defaults.
 pub fn default_witness_v9_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_higher_order_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("Hashable", "HashValue") => Some("Int"),
@@ -495,7 +495,7 @@ pub fn default_witness_v9_assoc_for(protocol: &str, assoc: &str) -> Option<&'sta
     })
 }
 
-/// Phase 27 DY3: witness v10 — stream/GC/TLS protocol associated type defaults.
+/// Ladder 27 DY3: witness v10 — stream/GC/TLS protocol associated type defaults.
 pub fn default_witness_v10_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v9_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("Streamable", "Element") => Some("Int"),
@@ -505,7 +505,7 @@ pub fn default_witness_v10_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 28 ED3: witness v11 — Result generic + GC phase28 + registry failover assoc defaults.
+/// Ladder 28 ED3: witness v11 — Result generic + GC phase28 + registry failover assoc defaults.
 pub fn default_witness_v11_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v10_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("ResultGeneric", "Ok") => Some("Int"),
@@ -516,7 +516,7 @@ pub fn default_witness_v11_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 29 EI3: witness v12 — relocating GC + multi-region GlobalActor protocol assoc defaults.
+/// Ladder 29 EI3: witness v12 — relocating GC + multi-region GlobalActor protocol assoc defaults.
 pub fn default_witness_v12_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v11_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("GcRelocating", "HeapSlot") => Some("Int"),
@@ -528,7 +528,7 @@ pub fn default_witness_v12_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 30 EN2: witness v13 — Host I/O AOT / write-barrier / global LB protocol assoc defaults.
+/// Ladder 30 EN2: witness v13 — Host I/O AOT / write-barrier / global LB protocol assoc defaults.
 pub fn default_witness_v13_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v12_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("HostIoAot", "Buffer") => Some("String"),
@@ -540,7 +540,7 @@ pub fn default_witness_v13_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 31 ES2: witness v14 — generational GC / perf release / global LB failover protocol assoc defaults.
+/// Ladder 31 ES2: witness v14 — generational GC / perf release / global LB failover protocol assoc defaults.
 pub fn default_witness_v14_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v13_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("GcGenerational", "YoungHeap") => Some("Int"),
@@ -556,7 +556,7 @@ pub fn default_witness_v14_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 32 EX2: witness v15 — remembered set / release blocker GA / v12 dynamic LB protocol assoc defaults.
+/// Ladder 32 EX2: witness v15 — remembered set / release blocker GA / v12 dynamic LB protocol assoc defaults.
 pub fn default_witness_v15_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v14_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("GcRememberedSet", "CardTable") => Some("Int"),
@@ -572,7 +572,7 @@ pub fn default_witness_v15_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 33 FC2: witness v16 — native GC / inkwell default / v13 org failover protocol assoc defaults.
+/// Ladder 33 FC2: witness v16 — native GC / inkwell default / v13 org failover protocol assoc defaults.
 pub fn default_witness_v16_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v15_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("VmNativeGc", "RememberedSet") | ("NativeGc", "RememberedSet") => Some("Int"),
@@ -595,7 +595,7 @@ pub fn default_witness_v16_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 34 FH2: witness v17 — unified GC / inkwell prod / v14 global CDN protocol assoc defaults.
+/// Ladder 34 FH2: witness v17 — unified GC / inkwell prod / v14 global CDN protocol assoc defaults.
 pub fn default_witness_v17_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v16_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("UnifiedGc", "RememberedSet") | ("UnifiedGc", "CollectCount") => Some("Int"),
@@ -616,7 +616,7 @@ pub fn default_witness_v17_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 35 FM4: witness v18 — inkwell object / GC promotion / formal borrow CI protocol assoc defaults.
+/// Ladder 35 FM4: witness v18 — inkwell object / GC promotion / formal borrow CI protocol assoc defaults.
 pub fn default_witness_v18_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v17_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("InkwellObject", "GaReady") => Some("Bool"),
@@ -634,7 +634,7 @@ pub fn default_witness_v18_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 36 FR4: witness v19 — JIT tier-2 / GC compaction / typealias GA protocol assoc defaults.
+/// Ladder 36 FR4: witness v19 — JIT tier-2 / GC compaction / typealias GA protocol assoc defaults.
 pub fn default_witness_v19_assoc_for(protocol: &str, assoc: &str) -> Option<&'static str> {
     default_witness_v18_assoc_for(protocol, assoc).or(match (protocol, assoc) {
         ("InkwellCrate", "GaReady") => Some("Bool"),
@@ -652,7 +652,7 @@ pub fn default_witness_v19_assoc_for(protocol: &str, assoc: &str) -> Option<&'st
     })
 }
 
-/// Phase 24 DJ4 / Phase 25 v8: parameterized associated type default for witness monomorphization.
+/// Ladder 24 DJ4 / Ladder 25 v8: parameterized associated type default for witness monomorphization.
 pub fn default_param_assoc_type_for(
     protocol: &str,
     assoc: &str,
@@ -679,7 +679,7 @@ pub fn default_param_assoc_type_for(
     }
 }
 
-/// Phase 22: propagate higher-order witness where constraints to concrete type names.
+/// Ladder 22: propagate higher-order witness where constraints to concrete type names.
 pub fn propagate_witness_where(
     constraint: &SmolStr,
     type_args: &[SmolStr],
@@ -705,7 +705,7 @@ pub fn propagate_witness_where(
     constraint.clone()
 }
 
-/// Phase 21: substitute associated types and generic witness type parameters during monomorphization.
+/// Ladder 21: substitute associated types and generic witness type parameters during monomorphization.
 pub fn substitute_assoc_types(
     ty: &TypeExpr,
     bindings: &indexmap::IndexMap<SmolStr, SmolStr>,
@@ -785,7 +785,7 @@ pub fn substitute_assoc_types_with_params(
     }
 }
 
-/// Phase 56: macro witness constraint matrix — map type params to protocol requirements.
+/// Ladder 56: macro witness constraint matrix — map type params to protocol requirements.
 pub fn witness_constraint_matrix(
     type_params: &[smol_str::SmolStr],
     protocols: &[&str],

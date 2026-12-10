@@ -87,11 +87,11 @@ func main() {
 | `Int8.min` / `Int8.max` | 类型上下界（`static let` / computed get；非 Host） |
 | `Math.min(a, b)` / `Math.max(a, b)` | 二元比较便利层 → `__syx_int_min` / `__syx_int_max` |
 | `Int8.clamp` / `Math.clamp` | → `__syx_*_min` / `__syx_*_max` |
-| `Math.gcd` / `lcm` / `clamp` / `sign` | 纯 SYX（W902 Math Phase-1） |
+| `Math.gcd` / `lcm` / `clamp` / `sign` | 纯 SYX（W902 Math Ladder-1） |
 | `Math.pi` / `e` / `tau` / … | 常量 static getter（字面量；W902） |
 | `Math.fabs` / `fmin` / `fmax` / `fclamp` | Float64 便利 → `__syx_f64_*` |
-| `Math.sinh` / `cosh` / `tanh` / `fmod` / `copysign` / `expm1` / `log1p` | Phase-2 → `__syx_f64_*`（W903） |
-| `Math.isNaN` / `isInfinite` / `isFinite` | Phase-2 Bool 分类 → `__syx_f64_isnan|isinf|isfinite` |
+| `Math.sinh` / `cosh` / `tanh` / `fmod` / `copysign` / `expm1` / `log1p` | Ladder-2 → `__syx_f64_*`（W903） |
+| `Math.isNaN` / `isInfinite` / `isFinite` | Ladder-2 Bool 分类 → `__syx_f64_isnan|isinf|isfinite` |
 | `Math.asinh` / `acosh` / `atanh` / `remainder` / `nextUp` / `nextDown` / `mulAdd` | Soft → `__syx_f64_*`（W904；remainder ≠ fmod） |
 | `Math.erf` / `erfc` / `tgamma` / `lgamma` | Soft special → `__syx_f64_*` via libm（W905） |
 | `Math.sqrtf` / `sinf` / `cosf` / `tanf` / `expf` / `logf` / `fabsf` / `floorf` | F32 → `__syx_f32_*`（W906；*f 后缀） |
@@ -102,13 +102,13 @@ func main() {
 | `Math.nextDownf` / `mulAddf` | F32 Soft 收官 → `__syx_f32_*`（W911） |
 | `Float64.sqrt/sin/cos/tan/exp/log/floor/ceil` | F64 实例方法首片 → CallHost `MathFloat*`（W912） |
 | `Float64.abs/trunc/round/asin/acos/atan/exp2/cbrt` | F64 实例方法第二片 → CallHost（W913；abs≡fabs） |
-| `Float64.log2/log10/pow/atan2/hypot/sinh/cosh/tanh` | F64 实例方法第三片 → CallHost（W914；Phase-1 收口 + Soft 双曲首片） |
+| `Float64.log2/log10/pow/atan2/hypot/sinh/cosh/tanh` | F64 实例方法第三片 → CallHost（W914；Ladder-1 收口 + Soft 双曲首片） |
 | `Float64.expm1/log1p/asinh/acosh/atanh/remainder/nextUp/nextDown` | F64 Soft 余项实例首片 → CallHost（W915） |
 | `Float64.fmod/copysign/mulAdd/erf/erfc/tgamma/lgamma/isNaN` | F64 Soft 收口 + special 首片 + isNaN → CallHost（W916） |
 | `Float64.isInfinite/isFinite` | F64 classify 收口 → CallHost（W917） |
 | `Float32.sqrt/sin/cos/tan/exp/log` | F32 实例方法首片 → CallHost（W917） |
 | `Float32.floor/ceil/abs/trunc/round/asin/acos/atan` | F32 实例方法第二片 → CallHost（W918；abs≡fabsf） |
-| `Float32.log2/log10/pow/atan2/hypot/sinh/cosh/tanh` | F32 实例方法第三片 → CallHost（W919；Phase-1 收口 + Soft 双曲首片） |
+| `Float32.log2/log10/pow/atan2/hypot/sinh/cosh/tanh` | F32 实例方法第三片 → CallHost（W919；Ladder-1 收口 + Soft 双曲首片） |
 | `Float32.expm1/log1p/asinh/acosh/atanh/remainder/nextUp/nextDown` | F32 Soft 余项实例首片 → CallHost（W920） |
 | `Float32.fmod/copysign/mulAdd/erf/erfc/tgamma/lgamma/isNaN` | F32 Soft 收口+special+isNaN → CallHost（W921） |
 | `Float32.exp2/cbrt/isInfinite/isFinite` | F32 实例收官 → CallHost（W922；与 F64×42 parity） |

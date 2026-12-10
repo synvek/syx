@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 70: WASM AOT direct emit ratio gate (strict 99% / full main 100%).
+# Ladder 70: WASM AOT direct emit ratio gate (strict 99% / full main 100%).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

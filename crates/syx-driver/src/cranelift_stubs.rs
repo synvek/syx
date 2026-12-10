@@ -4,7 +4,7 @@
 use crate::driver_error_at;
 use syx_diagnostics::{Span, SyxDiagnostic, SyxResult};
 
-/// Phase 59: Cranelift backend physically removed; LLVM is the sole native backend.
+/// Ladder 59: Cranelift backend physically removed; LLVM is the sole native backend.
 pub fn cranelift_backend_retired() -> bool {
     true
 }
@@ -28,7 +28,7 @@ pub fn cranelift_unified_gc_promotion_codegen_enabled() -> bool {
 
 pub fn compile_module_to_object(_module: &syx_mir::MirModule) -> SyxResult<Vec<u8>> {
     Err(driver_error_at(
-        "Cranelift backend removed in Phase 59; use LLVM (--backend llvm)",
+        "Cranelift backend removed in Ladder 59; use LLVM (--backend llvm)",
         None,
         Span::DUMMY,
         "B001",
@@ -36,7 +36,7 @@ pub fn compile_module_to_object(_module: &syx_mir::MirModule) -> SyxResult<Vec<u
 }
 
 pub fn emit_clif_module_text(_module: &syx_mir::MirModule) -> String {
-    "; Cranelift backend retired (Phase 59)\n".into()
+    "; Cranelift backend retired (Ladder 59)\n".into()
 }
 
 pub fn take_macro_warnings() -> Vec<SyxDiagnostic> {

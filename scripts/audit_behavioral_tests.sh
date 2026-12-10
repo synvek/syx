@@ -62,4 +62,4 @@ fi
 if [[ "$fail" -ne 0 ]]; then
   exit 1
 fi
-echo "OK: behavioral test counts meet Phase 139 feature-preserving audit gates"
+echo "OK: behavioral test counts meet Ladder 139 feature-preserving audit gates"

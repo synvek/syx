@@ -1,4 +1,4 @@
-//! Phase 47: Result algebraic HostFn registry.
+//! Ladder 47: Result algebraic HostFn registry.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ResultHostOp {

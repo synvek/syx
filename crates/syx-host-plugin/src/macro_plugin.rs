@@ -1,4 +1,4 @@
-//! Phase 53: cdylib JSON RPC macro expansion (ADR-070 M4 + ADR-071).
+//! Ladder 53: cdylib JSON RPC macro expansion (ADR-070 M4 + ADR-071).
 
 pub fn macro_plugin_path_from_env() -> Option<std::path::PathBuf> {
     std::env::var("SYX_MACRO_PLUGIN_PATH")

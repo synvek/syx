@@ -21,8 +21,8 @@ Fingerprint: `eight-hundred-and-eighth` / `A-W958`（prior Soft：`eight-hundred
 
 | Prior | Status |
 |-------|--------|
-| Phase-1 llvm first-slice | **partial met**（W955；×21） |
-| Phase-2 llvm first-slice | **partial met**（W956；×10） |
+| Ladder-1 llvm first-slice | **partial met**（W955；×21） |
+| Ladder-2 llvm first-slice | **partial met**（W956；×10） |
 | Soft llvm first-slice | **partial met**（W957；×7） |
 | Special HostFn (W905) | **met**（vm/mir/wasm） |
 | Special llvm first-slice | **partial met**（W958；×4） |
@@ -47,7 +47,7 @@ Fingerprint: `eight-hundred-and-eighth` / `A-W958`（prior Soft：`eight-hundred
 | Flags | `soft_llvm_floor_ok=true`; `special_llvm_raised=true`; `native_llvm_special_smoke_present=true`; **`math_llvm_ga=false`**; **`syx_math_llvm_special_first_slice_signed=true`** |
 | Raised | Special `MathFloatErf`…`MathFloatLgamma`（×4）`llvm=real` |
 | Forbidden claim | llvm Math GA / QS1 Math / F32 llvm / `math_llvm_ga=true` / F-08 / HostFn+1 |
-| Honesty | Phase-1+2+Soft+Special llvm **partial met**（42/84 at W958；现累计见 F32 页）≠ llvm Math GA |
+| Honesty | Ladder-1+2+Soft+Special llvm **partial met**（42/84 at W958；现累计见 F32 页）≠ llvm Math GA |
 
 ## Evidence
 
@@ -66,4 +66,4 @@ Fingerprint: `eight-hundred-and-eighth` / `A-W958`（prior Soft：`eight-hundred
 
 ## Next
 
-W958 Math llvm Special first-slice **已交**（ADR-1302）→ W959 Math llvm F32 first-slice **已交**（ADR-1303）→ W960 Math llvm F32 slice2 first-slice **已交**（ADR-1304）→ W961 Math llvm F32 slice3 first-slice **已交**（ADR-1305）→ W962 Math llvm F32 slice4 first-slice **已交**（ADR-1306）→ W963 Math llvm F32 slice5 first-slice **已交**（ADR-1307）→ W964 Math llvm F32 soft-close first-slice **已交**（ADR-1308）→ W965 Math llvm GA exit first-slice **已交**（ADR-1309）→ W966 QS1 Math first-slice **已交**（ADR-1310）→ W967 QS1 Math slice2 first-slice **已交**（ADR-1311）→ W968 QS1 Math Phase-2 first-slice **已交**（ADR-1312）→ W969 QS1 Math Soft first-slice **已交**（ADR-1313）→ W970 QS1 Math Special first-slice **已交**（ADR-1314）→ W971 QS1 Math Phase-1 gap first-slice **已交**（ADR-1315）→ W972 QS1 Math F32 first-slice **已交**（ADR-1316）→ W973 QS1 Math F32 slice2 first-slice **已交**（ADR-1317）→ W974 QS1 Math F32 slice3 first-slice **已交**（ADR-1318）→ W975+（`MATH_F32_SLICE4_SMOKE`×8 QS1 或 F-08 / D/E 仍需显式 ADR）
+W958 Math llvm Special first-slice **已交**（ADR-1302）→ W959 Math llvm F32 first-slice **已交**（ADR-1303）→ W960 Math llvm F32 slice2 first-slice **已交**（ADR-1304）→ W961 Math llvm F32 slice3 first-slice **已交**（ADR-1305）→ W962 Math llvm F32 slice4 first-slice **已交**（ADR-1306）→ W963 Math llvm F32 slice5 first-slice **已交**（ADR-1307）→ W964 Math llvm F32 soft-close first-slice **已交**（ADR-1308）→ W965 Math llvm GA exit first-slice **已交**（ADR-1309）→ W966 QS1 Math first-slice **已交**（ADR-1310）→ W967 QS1 Math slice2 first-slice **已交**（ADR-1311）→ W968 QS1 Math Ladder-2 first-slice **已交**（ADR-1312）→ W969 QS1 Math Soft first-slice **已交**（ADR-1313）→ W970 QS1 Math Special first-slice **已交**（ADR-1314）→ W971 QS1 Math Ladder-1 gap first-slice **已交**（ADR-1315）→ W972 QS1 Math F32 first-slice **已交**（ADR-1316）→ W973 QS1 Math F32 slice2 first-slice **已交**（ADR-1317）→ W974 QS1 Math F32 slice3 first-slice **已交**（ADR-1318）→ W975+（`MATH_F32_SLICE4_SMOKE`×8 QS1 或 F-08 / D/E 仍需显式 ADR）

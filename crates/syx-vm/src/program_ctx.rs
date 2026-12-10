@@ -49,7 +49,7 @@ pub fn with_active_vm<R>(f: impl FnOnce(&mut crate::VmInstance) -> R) -> Option<
     ptr.map(|ptr| unsafe { f(&mut *ptr) })
 }
 
-/// Phase 88: register MIR-native closure runner (HOF parity on native strict).
+/// Ladder 88: register MIR-native closure runner (HOF parity on native strict).
 pub fn set_mir_closure_executor(exec: MirClosureExecutor) {
     MIR_CLOSURE_EXECUTOR.with(|c| *c.borrow_mut() = Some(exec));
 }

@@ -44,7 +44,7 @@ fn load_or_init_gate(slot: &AtomicU8, compute: impl FnOnce() -> bool) -> bool {
     }
 }
 
-/// Phase 36 / ADR-140: tier-2 native entry metadata.
+/// Ladder 36 / ADR-140: tier-2 native entry metadata.
 #[derive(Debug, Clone)]
 pub struct JitNativeMeta {
     pub code_len: usize,
@@ -239,7 +239,7 @@ impl JitCompiler {
         Ok(None)
     }
 
-    /// Phase 36 / ADR-140: deopt to interpreter (unsupported op / GC / await / host).
+    /// Ladder 36 / ADR-140: deopt to interpreter (unsupported op / GC / await / host).
     pub fn deopt(&mut self, func: &str) {
         self.deopt_with_reason(func, "Deopt");
     }
@@ -348,7 +348,7 @@ pub fn run_with_jit(program: &CompiledProgram, entry: &str) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 36 FQ6: global JIT cache invalidation (GC safepoint).
+/// Ladder 36 FQ6: global JIT cache invalidation (GC safepoint).
 pub fn invalidate_all_jit_caches() {
     #[cfg(feature = "jit-tier2")]
     syx_cranelift_jit::invalidate_jit_cache();

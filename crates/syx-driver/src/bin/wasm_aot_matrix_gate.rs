@@ -1,4 +1,4 @@
-//! Driver-level WASM AOT matrix gate (Phase 69).
+//! Driver-level WASM AOT matrix gate (Ladder 69).
 
 use std::env;
 

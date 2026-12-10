@@ -1,4 +1,4 @@
-//! Phase 44/45: regenerate Core numeric builtins + manifest from taxonomy.
+//! Ladder 44/45: regenerate Core numeric builtins + manifest from taxonomy.
 //!
 //! Hand-authored authority (do **not** overwrite from this script):
 //! - `packages/core/builtins/{scalar,special,collections,text,reference,algebraic}/*.sy`

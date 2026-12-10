@@ -27,8 +27,8 @@ Fingerprint: `eight-hundred-and-fourth` / `A-W954`（prior Math：`eight-hundred
 | Maintenance chain closeout | **met**（W954；`maintenance_chain_closeout_ga=false`） |
 | F-08 RT ABI 全清 | **still frozen** |
 | Wave D/E | **still frozen** |
-| Math llvm Phase-1 first-slice | **partial met**（W955 / ADR-1299） |
-| Math llvm Phase-2 first-slice | **partial met**（W956 / ADR-1300） |
+| Math llvm Ladder-1 first-slice | **partial met**（W955 / ADR-1299） |
+| Math llvm Ladder-2 first-slice | **partial met**（W956 / ADR-1300） |
 | Math llvm Soft first-slice | **partial met**（W957 / ADR-1301；38/84） |
 | llvm Math GA / HostFn+1 | **still unmet / frozen** |
 
@@ -59,4 +59,4 @@ Fingerprint: `eight-hundred-and-fourth` / `A-W954`（prior Math：`eight-hundred
 
 ## Next
 
-W954 maintenance chain closeout **已交**（ADR-1298）→ W955 Math llvm Phase-1 first-slice **已交**（ADR-1299）→ W956 Math llvm Phase-2 first-slice **已交**（ADR-1300）→ W957 Math llvm Soft first-slice **已交**（ADR-1301）→ W958 Math llvm Special first-slice **已交**（ADR-1302）→ W959 Math llvm F32 first-slice **已交**（ADR-1303）→ W960 Math llvm F32 slice2 first-slice **已交**（ADR-1304）→ W961 Math llvm F32 slice3 first-slice **已交**（ADR-1305）→ W962 Math llvm F32 slice4 first-slice **已交**（ADR-1306）→ W963 Math llvm F32 slice5 first-slice **已交**（ADR-1307）→ W964 Math llvm F32 soft-close first-slice **已交**（ADR-1308）→ W965 Math llvm GA exit first-slice **已交**（ADR-1309）→ W966 QS1 Math first-slice **已交**（ADR-1310）→ W967 QS1 Math slice2 first-slice **已交**（ADR-1311）→ W968 QS1 Math Phase-2 first-slice **已交**（ADR-1312）→ W969 QS1 Math Soft first-slice **已交**（ADR-1313）→ W970 QS1 Math Special first-slice **已交**（ADR-1314）→ W971+（剩余 Phase-1×11 或 F32 QS1 切片或 F-08 / D/E 仍需显式 ADR）
+W954 maintenance chain closeout **已交**（ADR-1298）→ W955 Math llvm Ladder-1 first-slice **已交**（ADR-1299）→ W956 Math llvm Ladder-2 first-slice **已交**（ADR-1300）→ W957 Math llvm Soft first-slice **已交**（ADR-1301）→ W958 Math llvm Special first-slice **已交**（ADR-1302）→ W959 Math llvm F32 first-slice **已交**（ADR-1303）→ W960 Math llvm F32 slice2 first-slice **已交**（ADR-1304）→ W961 Math llvm F32 slice3 first-slice **已交**（ADR-1305）→ W962 Math llvm F32 slice4 first-slice **已交**（ADR-1306）→ W963 Math llvm F32 slice5 first-slice **已交**（ADR-1307）→ W964 Math llvm F32 soft-close first-slice **已交**（ADR-1308）→ W965 Math llvm GA exit first-slice **已交**（ADR-1309）→ W966 QS1 Math first-slice **已交**（ADR-1310）→ W967 QS1 Math slice2 first-slice **已交**（ADR-1311）→ W968 QS1 Math Ladder-2 first-slice **已交**（ADR-1312）→ W969 QS1 Math Soft first-slice **已交**（ADR-1313）→ W970 QS1 Math Special first-slice **已交**（ADR-1314）→ W971+（剩余 Ladder-1×11 或 F32 QS1 切片或 F-08 / D/E 仍需显式 ADR）

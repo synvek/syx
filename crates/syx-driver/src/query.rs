@@ -1,4 +1,4 @@
-//! Module-level and decl-level query cache (Phase 8 AH1 → Phase 9 AM1 v2 → Phase 10 AR1 v3 → Phase 11 AW2 v4).
+//! Module-level and decl-level query cache (Ladder 8 AH1 → Ladder 9 AM1 v2 → Ladder 10 AR1 v3 → Ladder 11 AW2 v4).
 //!
 //! Keys compile results by source hash + dependency tree fingerprint so
 //! `compile_linked_with_options` can skip disk re-read on repeated hits.

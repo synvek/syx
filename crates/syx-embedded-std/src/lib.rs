@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-/// Core prelude modules — Phase 83 SYX 61.0 (Core Authority; type names as prelude modules).
+/// Core prelude modules — Ladder 83 SYX 61.0 (Core Authority; type names as prelude modules).
 const CORE: &[(&str, &str)] = &[
     (
         "Hasher",
@@ -593,7 +593,7 @@ pub fn lookup_core(module_name: &str) -> Option<(&'static str, &'static str)> {
         .map(|(name, source)| (*name, *source))
 }
 
-/// Phase 44: resolve builtin type/protocol surface name to Core authority source.
+/// Ladder 44: resolve builtin type/protocol surface name to Core authority source.
 pub fn lookup_core_builtin(surface: &str) -> Option<&'static str> {
     if let Some((_, src)) = CORE.iter().find(|(n, _)| *n == surface) {
         return Some(src);
@@ -738,23 +738,23 @@ pub fn virtual_internal_types_path() -> PathBuf {
     PathBuf::from("<stdlib>/internal/types.sy")
 }
 
-/// Phase 42+: modules that must not appear in user `import` statements.
+/// Ladder 42+: modules that must not appear in user `import` statements.
 pub fn is_forbidden_import(name: &str) -> bool {
     matches!(name, "Internal" | "_Builtin" | "_Internal" | "internal")
 }
 
-/// Phase 44: reserved core prelude module names (shadow guard S023).
+/// Ladder 44: reserved core prelude module names (shadow guard S023).
 pub fn is_prelude_module_name(name: &str) -> bool {
     syx_config::CORE_PRELUDE_MODULES.iter().any(|m| *m == name)
 }
 
-/// Phase 44: retired Phase 43 *Ops / Arrays module names (clean break).
+/// Ladder 44: retired Ladder 43 *Ops / Arrays module names (clean break).
 /// SA-0-03: live `import Text` is importable — not retired.
 pub fn is_retired_prelude_name(name: &str) -> bool {
     syx_stdlib::retired_ops_module_names().contains(&name)
 }
 
-/// Phase 44: parse `@builtin(id)` internal_id from embedded Core builtin source.
+/// Ladder 44: parse `@builtin(id)` internal_id from embedded Core builtin source.
 pub fn builtin_internal_id_from_source(source: &str) -> Option<&str> {
     for line in source.lines() {
         let trimmed = line.trim();

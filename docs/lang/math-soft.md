@@ -1,6 +1,6 @@
 # Math Soft（W904 / ADR-1248）
 
-续 [math-phase2.md](math-phase2.md)。Phase-2「非本窗」长尾首片：反双曲、IEEE remainder、相邻浮点、FMA。
+续 [math-phase2.md](math-phase2.md)。Ladder-2「非本窗」长尾首片：反双曲、IEEE remainder、相邻浮点、FMA。
 
 ## 本窗交付
 

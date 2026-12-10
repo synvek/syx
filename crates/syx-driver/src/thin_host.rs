@@ -8,7 +8,7 @@ use syx_diagnostics::SyxResult;
 use syx_meta::{reflect_type, TypeMetadata};
 use syx_pkg::{default_registry_url, load_manifest, SyxManifest};
 
-/// Phase 96: dlopen `libsyx_gui` before visible GUI run.
+/// Ladder 96: dlopen `libsyx_gui` before visible GUI run.
 pub fn ensure_gui_loaded() -> bool {
     syx_vm::ensure_gui_loaded()
 }
@@ -41,7 +41,7 @@ pub fn reflect_type_info(name: &str) -> Option<TypeMetadata> {
     reflect_type(name)
 }
 
-/// Phase 77: query generic specialization signature.
+/// Ladder 77: query generic specialization signature.
 pub fn reflect_specialization_info(
     fn_name: &str,
     type_args: &[&str],

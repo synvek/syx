@@ -60,7 +60,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// Phase 22: partial `'a` inference for elided reference lifetimes.
+    /// Ladder 22: partial `'a` inference for elided reference lifetimes.
     pub(crate) fn infer_elided_lifetime(ty: &TypeExpr) -> Option<SmolStr> {
         if let TypeExpr::Reference(_, _, lt) = ty {
             Some(lt.clone().unwrap_or_else(|| SmolStr::new("'a")))

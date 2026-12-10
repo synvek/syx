@@ -1,4 +1,4 @@
-//! Phase 73–75: unified MirRuntime managed heap (mark-sweep + compact slot pool).
+//! Ladder 73–75: unified MirRuntime managed heap (mark-sweep + compact slot pool).
 
 use std::collections::HashSet;
 use std::io::Write;
@@ -14,11 +14,11 @@ pub struct ManagedHeap {
     collect_cycles: u32,
     compact_cycles: u32,
     bytes_reclaimed: u64,
-    /// Phase 80 Heap v9: young generation slot values.
+    /// Ladder 80 Heap v9: young generation slot values.
     young_gen: Vec<Value>,
-    /// Phase 80 Heap v9: old generation slot values.
+    /// Ladder 80 Heap v9: old generation slot values.
     old_gen: Vec<Value>,
-    /// Phase 81 Heap v10: card table for write barrier.
+    /// Ladder 81 Heap v10: card table for write barrier.
     card_table: Vec<bool>,
     write_barrier_hits: u64,
     young_promotions: u32,
@@ -40,28 +40,28 @@ impl ManagedHeap {
             .unwrap_or(false)
     }
 
-    /// Phase 80: Heap v9 young/old generational GC (: opt-in; was default on).
+    /// Ladder 80: Heap v9 young/old generational GC (: opt-in; was default on).
     pub fn heap_v9_generational_enabled() -> bool {
         std::env::var("SYX_HEAP_V9_GENERATIONAL")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
             .unwrap_or(false)
     }
 
-    /// Phase 81: Heap v10 true promotion + cross-process bridge (opt-in; follows v9 when unset).
+    /// Ladder 81: Heap v10 true promotion + cross-process bridge (opt-in; follows v9 when unset).
     pub fn heap_v10_enabled() -> bool {
         std::env::var("SYX_HEAP_V10")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
             .unwrap_or(Self::heap_v9_generational_enabled())
     }
 
-    /// Phase 82: Heap v11 prod bridge + complete string offheap (opt-in; follows v10 when unset).
+    /// Ladder 82: Heap v11 prod bridge + complete string offheap (opt-in; follows v10 when unset).
     pub fn heap_v11_enabled() -> bool {
         std::env::var("SYX_HEAP_V11")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
             .unwrap_or(Self::heap_v10_enabled())
     }
 
-    /// Phase 82: cross-process shared arena bridge (opt-in; follows v11 when unset).
+    /// Ladder 82: cross-process shared arena bridge (opt-in; follows v11 when unset).
     pub fn heap_v11_bridge_prod_enabled() -> bool {
         std::env::var("SYX_HEAP_V11_BRIDGE_PROD")
             .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
@@ -300,7 +300,7 @@ impl ManagedHeap {
         swept
     }
 
-    /// Phase 75: slide live slots to front; returns old_index -> new_index map.
+    /// Ladder 75: slide live slots to front; returns old_index -> new_index map.
     pub fn compact(&mut self) -> Vec<(usize, usize)> {
         self.compact_internal()
     }
@@ -372,7 +372,7 @@ static RELOCATE_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU
 
 static GC_CHURN_STDOUT: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 
-/// Phase 95 / : record GC churn telemetry.
+/// Ladder 95 / : record GC churn telemetry.
 /// User stdout only when `SYX_GC_CHURN_STDOUT=1`; in-memory lines always for tests.
 /// Presence of `gc:churn:` in Host/`print` label echo is **≠ GC health KPI**.
 pub fn record_gc_churn_stdout(reason: &str) {
@@ -405,7 +405,7 @@ pub fn reset_gc_churn_stdout() {
     }
 }
 
-/// Phase 78: compact + rewrite extern refs / slot indices (Heap v7 relocating GC).
+/// Ladder 78: compact + rewrite extern refs / slot indices (Heap v7 relocating GC).
 pub fn relocate_global(roots: &mut [Value]) {
     if !ManagedHeap::enabled() {
         return;
@@ -426,17 +426,17 @@ pub fn reset_relocate_count() {
     RELOCATE_COUNT.store(0, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// Phase 80: Heap v9 generational GC enabled (doctor / CI gate).
+/// Ladder 80: Heap v9 generational GC enabled (doctor / CI gate).
 pub fn heap_v9_generational() -> bool {
     ManagedHeap::heap_v9_generational_enabled()
 }
 
-/// Phase 81: Heap v10 bridge enabled (doctor / CI gate).
+/// Ladder 81: Heap v10 bridge enabled (doctor / CI gate).
 pub fn heap_v10() -> bool {
     ManagedHeap::heap_v10_enabled()
 }
 
-/// Phase 82: Heap v11 enabled (doctor / CI gate).
+/// Ladder 82: Heap v11 enabled (doctor / CI gate).
 pub fn heap_v11() -> bool {
     ManagedHeap::heap_v11_enabled()
 }
@@ -448,7 +448,7 @@ fn heap_root_bridge_store() -> &'static std::sync::Mutex<Vec<Value>> {
     HEAP_ROOT_BRIDGE.get_or_init(|| std::sync::Mutex::new(Vec::new()))
 }
 
-/// Phase 81: publish heap root across process boundary (shared arena stub).
+/// Ladder 81: publish heap root across process boundary (shared arena stub).
 pub fn heap_root_bridge_publish(root: Value) {
     if let Ok(mut store) = heap_root_bridge_store().lock() {
         store.push(root);
@@ -461,7 +461,7 @@ pub fn heap_root_bridge_publish(root: Value) {
     }
 }
 
-/// Phase 82: subscribe to bridged heap roots (cross-process prod).
+/// Ladder 82: subscribe to bridged heap roots (cross-process prod).
 pub fn heap_root_bridge_subscribe() -> usize {
     heap_root_bridge_store()
         .lock()
@@ -471,17 +471,17 @@ pub fn heap_root_bridge_subscribe() -> usize {
 
 static BRIDGE_ATTACH_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Phase 82: bridge attach/detach count for doctor report.
+/// Ladder 82: bridge attach/detach count for doctor report.
 pub fn heap_root_bridge_attach_count() -> u64 {
     BRIDGE_ATTACH_COUNT.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// Phase 82: Heap v11 cross-process bridge (opt-in).
+/// Ladder 82: Heap v11 cross-process bridge (opt-in).
 pub fn heap_v11_bridge_prod_enabled() -> bool {
     ManagedHeap::heap_v11_bridge_prod_enabled()
 }
 
-/// Phase 81: peek latest bridged heap root (cross-process actor extern ref).
+/// Ladder 81: peek latest bridged heap root (cross-process actor extern ref).
 pub fn heap_root_bridge_peek() -> Option<Value> {
     heap_root_bridge_store()
         .lock()
@@ -489,19 +489,19 @@ pub fn heap_root_bridge_peek() -> Option<Value> {
         .and_then(|store| store.last().cloned())
 }
 
-/// Phase 81: cross-process heap root bridge active when v10 enabled.
+/// Ladder 81: cross-process heap root bridge active when v10 enabled.
 pub fn heap_root_bridge_enabled() -> bool {
     ManagedHeap::heap_v10_enabled()
 }
 
-/// Phase 90: Heap v13 young/old generational compact (opt-in; was default on).
+/// Ladder 90: Heap v13 young/old generational compact (opt-in; was default on).
 pub fn heap_v13_generational() -> bool {
     std::env::var("SYX_HEAP_V13_GENERATIONAL")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
 }
 
-/// Phase 90: generational compact cycle count for doctor `--gc-gen-report`.
+/// Ladder 90: generational compact cycle count for doctor `--gc-gen-report`.
 static GC_GEN_COMPACT_CYCLES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 pub fn gc_gen_compact_cycles() -> u64 {

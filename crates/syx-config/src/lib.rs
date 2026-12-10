@@ -2,7 +2,7 @@
 
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
-/// Core prelude module names auto-visible when stdlib is enabled (ADR-064, Phase 44 SYX 22.0).
+/// Core prelude module names auto-visible when stdlib is enabled (ADR-064, Ladder 44 SYX 22.0).
 /// SA-1: modules left prelude (explicit import).
 pub const CORE_PRELUDE_MODULES: &[&str] = &[
     "Int8",
@@ -157,21 +157,21 @@ impl PermissionGrants {
     }
 }
 
-/// Unified runtime configuration (Phase 37 GB).
+/// Unified runtime configuration (Ladder 37 GB).
 #[derive(Debug, Clone)]
 pub struct SyxRuntimeConfig {
     pub jit_tier2: bool,
     pub jit_fastpath: bool,
     pub enable_std: bool,
-    /// Phase 38: digest/HMAC Host functions (`import Crypto`).
+    /// Ladder 38: digest/HMAC Host functions (`import Crypto`).
     pub enable_crypto: bool,
-    /// Phase 38: SIMD types and ops.
+    /// Ladder 38: SIMD types and ops.
     pub enable_simd: bool,
-    /// Phase 40: property wrapper parser/desugar GA (`--no-property-wrapper` opt-out).
+    /// Ladder 40: property wrapper parser/desugar GA (`--no-property-wrapper` opt-out).
     pub enable_property_wrapper: bool,
-    /// Phase 41: user `#macro` param gensym hygiene (`--no-macro-hygiene` opt-out).
+    /// Ladder 41: user `#macro` param gensym hygiene (`--no-macro-hygiene` opt-out).
     pub enable_macro_hygiene: bool,
-    /// Phase 41: WASM guest simd128 pilot for `SIMD4<Int32> +` (`SYX_WASM_SIMD128=1`).
+    /// Ladder 41: WASM guest simd128 pilot for `SIMD4<Int32> +` (`SYX_WASM_SIMD128=1`).
     pub enable_wasm_simd128: bool,
     pub embed: EmbedConfig,
     pub wasm: WasmConfig,
@@ -334,7 +334,7 @@ pub fn wasm_mir_exec_only() -> bool {
     runtime_lock().wasm.mir_exec_only
 }
 
-/// Phase 90: WASM AOT tier-3 — zero `__syx_aot_exec_op` fallback (`SYX_WASM_AOT_TIER3=0` opt-out).
+/// Ladder 90: WASM AOT tier-3 — zero `__syx_aot_exec_op` fallback (`SYX_WASM_AOT_TIER3=0` opt-out).
 pub fn wasm_aot_tier3_enabled() -> bool {
     std::env::var("SYX_WASM_AOT_TIER3")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -350,14 +350,14 @@ pub fn wasm_ga_production_wasm_path() -> bool {
     !mir_exec_only && wasm_aot_tier3_enabled()
 }
 
-/// Phase 91: sync WASM uses `__syx_aot_run_op` instead of `mir_exec` import (`SYX_WASM_ZERO_MIR_EXEC=0` opt-out).
+/// Ladder 91: sync WASM uses `__syx_aot_run_op` instead of `mir_exec` import (`SYX_WASM_ZERO_MIR_EXEC=0` opt-out).
 pub fn wasm_aot_zero_mir_exec_enabled() -> bool {
     std::env::var("SYX_WASM_ZERO_MIR_EXEC")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(true)
 }
 
-/// Phase 92: sync WASM AOT must have zero `__syx_aot_run_op` fallback calls (`SYX_WASM_ZERO_RUN_OP=0` opt-out).
+/// Ladder 92: sync WASM AOT must have zero `__syx_aot_run_op` fallback calls (`SYX_WASM_ZERO_RUN_OP=0` opt-out).
 pub fn wasm_aot_zero_run_op_enabled() -> bool {
     std::env::var("SYX_WASM_ZERO_RUN_OP")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -422,19 +422,19 @@ fn jit_tier2_from_env() -> bool {
 
 fn llvm_aot_from_env() -> bool {
     if std::env::var("SYX_LLVM_AOT").is_ok() {
-        eprintln!("warning: SYX_LLVM_AOT is deprecated; use `syx --llvm-aot` (Phase 37)");
+        eprintln!("warning: SYX_LLVM_AOT is deprecated; use `syx --llvm-aot` (Ladder 37)");
     }
-    // Phase 63: LLVM AOT on by default; opt out with SYX_LLVM_AOT=0.
+    // Ladder 63: LLVM AOT on by default; opt out with SYX_LLVM_AOT=0.
     env_falsey_opt_out("SYX_LLVM_AOT", true)
 }
 
 fn cranelift_p20_from_env() -> bool {
-    // Phase 37 GD: P20 replaces P19 as prod CI gate default.
+    // Ladder 37 GD: P20 replaces P19 as prod CI gate default.
     if std::env::var("SYX_CRANELIFT_P19").is_ok() {
-        eprintln!("warning: SYX_CRANELIFT_P19 is deprecated; P20 is CI default (Phase 37)");
+        eprintln!("warning: SYX_CRANELIFT_P19 is deprecated; P20 is CI default (Ladder 37)");
     }
     if std::env::var("SYX_CRANELIFT_P20").is_ok() {
-        eprintln!("warning: SYX_CRANELIFT_P20 is deprecated; use CLI config (Phase 37)");
+        eprintln!("warning: SYX_CRANELIFT_P20 is deprecated; use CLI config (Ladder 37)");
     }
     env_falsey_opt_out("SYX_CRANELIFT_P20", true) || env_truthy("SYX_CRANELIFT_P19")
 }

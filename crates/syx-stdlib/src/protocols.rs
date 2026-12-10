@@ -141,7 +141,7 @@ pub fn known_protocol(name: &str) -> bool {
         )
 }
 
-/// Phase 18: protocol-associated type names for generic where-clause validation.
+/// Ladder 18: protocol-associated type names for generic where-clause validation.
 pub fn protocol_associated_types(protocol: &str) -> Option<&'static [&'static str]> {
     match protocol {
         "Iterator" => Some(&["Element"]),

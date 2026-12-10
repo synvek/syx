@@ -1,4 +1,4 @@
-//! Phase 97: L14 prost schema evolution, GUI dlopen default, GC churn re-export.
+//! Ladder 97: L14 prost schema evolution, GUI dlopen default, GC churn re-export.
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
@@ -17,7 +17,7 @@ use super::layer91::{
     host_gui_text_field_create as hashmap_text_field_create,
     host_gui_winit_canvas_draw as hashmap_canvas_draw,
 };
-// Phase 99: use Phase 93 create so VISIBLE_WINDOWS is updated (Phase 91 alone does not).
+// Ladder 99: use Ladder 93 create so VISIBLE_WINDOWS is updated (Ladder 91 alone does not).
 use super::layer93::host_gui_winit_window_create as hashmap_window_create;
 
 static CODABLE_L14_SCHEMA: LazyLock<Mutex<HashMap<String, Vec<String>>>> =

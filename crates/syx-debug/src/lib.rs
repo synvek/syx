@@ -65,9 +65,9 @@ pub struct DebugSession {
     pub vm: Option<syx_vm::WasmVM>,
     pub watch_expressions: Vec<String>,
     pub async_stack_label: Option<String>,
-    /// Phase 13: TaskGroup child task labels for DAP threads tree.
+    /// Ladder 13: TaskGroup child task labels for DAP threads tree.
     pub task_children: Vec<String>,
-    /// Phase 22: monomorphized generic type params visible in the current frame (`T` → `Int`).
+    /// Ladder 22: monomorphized generic type params visible in the current frame (`T` → `Int`).
     pub generic_type_params: Vec<(String, String)>,
     /// Index into `vm.printed` — lines already sent to the DAP debug console.
     printed_flush_start: usize,
@@ -1012,7 +1012,7 @@ impl DebugSession {
         self.next_variable_handle = 2;
     }
 
-    /// Phase 18: run the VM until a source-line breakpoint; locals come from real execution.
+    /// Ladder 18: run the VM until a source-line breakpoint; locals come from real execution.
     pub fn run_to_source_breakpoint(&mut self, line: usize) -> SyxResult<bool> {
         self.breakpoints.breakpoints.clear();
         for delta in 0..=5 {
@@ -1038,7 +1038,7 @@ impl DebugSession {
         run_until_break(self, None)
     }
 
-    /// Phase 18: run until the next `Print` instruction without executing it.
+    /// Ladder 18: run until the next `Print` instruction without executing it.
     pub fn run_to_print_breakpoint(&mut self) -> SyxResult<bool> {
         if self.vm.is_none() {
             self.vm = Some(syx_vm::WasmVM::default());
@@ -5197,7 +5197,7 @@ func main() {
         assert!(129 <= 150, "DAP v32 target >=129 tests");
     }
 
-    /// Phase 41 DAP v33: Character string scalar + subscript index display.
+    /// Ladder 41 DAP v33: Character string scalar + subscript index display.
     #[test]
     fn dap_v33_character_subscript_display() {
         use syx_vm::Value;
@@ -5214,7 +5214,7 @@ func main() {
         assert!(131 <= 155, "DAP v33 target >=131 tests");
     }
 
-    /// Phase 42 DAP v34: UInt8 byte array hex preview for IO binary watch.
+    /// Ladder 42 DAP v34: UInt8 byte array hex preview for IO binary watch.
     #[test]
     fn dap_v34_u8_array_hex_preview() {
         use syx_vm::Value;

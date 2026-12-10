@@ -659,7 +659,7 @@ func load() -> String requires IO {
 | LLVM AOT | Ladder 7 guest/WASM GC | Ladder 8 VM/native GC **直出 IR** | `SYX_LLVM_AOT_PHASE8` |
 | Cranelift GC | **⚡** | **GC intrinsics ✅** | `syx_rt_cranelift_gc_parity` |
 | LLVM 性能 | `p32_llvm_perf_gate` CI gate 候选 | **`p33_llvm_perf_gate` parity-gate 正式 gate** | `llvm_perf_green_seasons()≥4` |
-| WASI GC | remembered set guest prod opt-in | **guest prod 默认 on** + VM `--run` 联动 | `SYX_WASI_GC_PHASE33=1`（ADR-043） |
+| WASI GC | remembered set guest prod opt-in | **guest prod 默认 on** + VM `--run` 联动 | `SYX_WASI_GC_GATE33=1`（ADR-043） |
 | VM/native GC | **无** | **remembered set prod** | `SYX_VM_NATIVE_GC_PHASE33=1` |
 | Net stream | socket window 内存计数 | **setsockopt 真路径** prod | ADR-032 Ladder 33 |
 | Registry CDN | Ladder 13 offline install scaffold | Ladder 14 **CDN 边缘缓存** E2E | `registry_cdn_phase14_enabled()` |
@@ -675,7 +675,7 @@ func load() -> String requires IO {
 | LLVM release | ADR-038 perf 候选 | **ADR-040 release blocker GA** | `SYX_LLVM_STRICT_GREEN_WEEKS≥65` |
 | LLVM AOT | Ladder 6 + exec_op **→ 0%** | Ladder 7 GC intrinsics 全路径 | `SYX_LLVM_AOT_PHASE7` |
 | LLVM 性能 | nightly bench 非 gate | **`p32_llvm_perf_gate` CI gate 候选** | `llvm_perf_green_seasons()≥3` |
-| WASI GC | generational relocating | **remembered set full generational** | `SYX_WASI_GC_PHASE32=1`（ADR-041） |
+| WASI GC | generational relocating | **remembered set full generational** | `SYX_WASI_GC_GATE32=1`（ADR-041） |
 | Net stream | flow control 计数 | **true socket window** prod | ADR-032 Ladder 32 |
 | Registry CDN | Ladder 12 install 签名 | Ladder 13 **offline install** E2E | `registry_cdn_phase13_enabled()` |
 | GlobalActor | v11 加权 LB | v12 **动态权重** + 跨 region 探针 | `syx_rt_global_actor_v12` |
@@ -689,7 +689,7 @@ func load() -> String requires IO {
 |------|----------|---------------|----------|
 | LLVM AOT | Ladder 5；GC intrinsics ❌ | Ladder 6 + exec_op **→ 0%** | `SYX_LLVM_AOT_PHASE6` |
 | LLVM 性能 | nightly bench 非 gate | ADR-038 **perf release 候选** | `SYX_LLVM_STRICT_GREEN_WEEKS≥52` |
-| WASI GC | relocating prod | **generational relocating** | `SYX_WASI_GC_PHASE31=1`（ADR-039） |
+| WASI GC | relocating prod | **generational relocating** | `SYX_WASI_GC_GATE31=1`（ADR-039） |
 | Net stream | ring buffer 计数 | socket flow control prod | ADR-032 Ladder 31 |
 | Registry CDN | Ladder 11 自动 URL | Ladder 12 install 签名 E2E | `registry_cdn_phase12_enabled()` |
 | GlobalActor | v10 三区域 | v11 加权 LB + failover | `syx_rt_global_actor_v11` |
@@ -702,7 +702,7 @@ func load() -> String requires IO {
 |------|----------|---------------|----------|
 | LLVM AOT | Ladder 4；Host I/O/JSON ❌ | Ladder 5 + exec_op **< 1%** | `SYX_LLVM_AOT_PHASE5` |
 | LLVM CLI 默认 | ADR-034 parity-gate only | ADR-036 CLI **默认 llvm** | `SYX_LLVM_STRICT_GREEN_WEEKS≥39` |
-| WASI GC | relocating MVP | **relocating prod** | `SYX_WASI_GC_PHASE30=1`（ADR-037） |
+| WASI GC | relocating MVP | **relocating prod** | `SYX_WASI_GC_GATE30=1`（ADR-037） |
 | Net stream | handle + 字符串 backpressure | ring buffer 真背压 prod | ADR-032 Ladder 30 |
 | Registry CDN | Ladder 10 签名 URL | Ladder 11 自动 failover | `registry_cdn_phase11_enabled()` |
 | GlobalActor | v9 双区域 | v10 全球多活 LB | `syx_rt_global_actor_v10` |
@@ -715,7 +715,7 @@ func load() -> String requires IO {
 |------|----------|---------------|----------|
 | LLVM AOT | Ladder 3；enum/witness ❌ | Ladder 4 + exec_op **< 5%** | `SYX_LLVM_AOT_PHASE4` |
 | LLVM 默认后端 | ADR-033 候选 | ADR-034 parity-gate **正式 on** | `SYX_LLVM_STRICT_GREEN_WEEKS≥26` |
-| WASI GC | 增量 sweep | **relocating MVP** | `SYX_WASI_GC_PHASE29=1` |
+| WASI GC | 增量 sweep | **relocating MVP** | `SYX_WASI_GC_GATE29=1` |
 | Net stream | 背压/handle scaffold | handle + 真 backpressure prod | ADR-032 Ladder 29 |
 | Registry CDN | Ladder 9 failover | Ladder 10 签名 E2E | `registry_cdn_phase10_enabled()` |
 | GlobalActor | v8 单区域 | v9 跨区域多活 | `syx_rt_global_actor_v9` |
@@ -728,7 +728,7 @@ func load() -> String requires IO {
 | 领域 | Ladder 27 | Ladder 28 目标 | 环境门控 |
 |------|----------|---------------|----------|
 | dist Actor | UDS gate + TLS 内存队列 | UDS prod + TLS 真连接 | `SYX_DIST_ACTOR_UDS=1` / `SYX_DIST_ACTOR_TLS=1` |
-| WASI GC | Ladder 27 评估 gate | guest **默认 on** prod | `SYX_WASI_GC_PHASE28=1` |
+| WASI GC | Ladder 27 评估 gate | guest **默认 on** prod | `SYX_WASI_GC_GATE28=1` |
 | Registry CDN | Ladder 8 静态 URL 列表 | Ladder 9 failover + health probe | `registry_cdn_phase9_enabled()` |
 | LLVM AOT | AOT Ladder 2 + exec_op 混合 | AOT Ladder 3 + ADR-033 默认后端 | `SYX_LLVM_AOT_PHASE3` |
 | Net/WSS | stream smoke + WSS mock | 背压 + TLS + WSS prod | `SYX_NET_STREAM_TLS=1` |
@@ -740,7 +740,7 @@ func load() -> String requires IO {
 | 领域 | Ladder 26 | Ladder 27 目标 | 环境门控 |
 |------|----------|---------------|----------|
 | dist Actor | 进程内 `DIST_PROCESS_ROUTES` scaffold | 真 UDS/pipe + TLS MVP | `dist_actor_uds_enabled()` / `dist_actor_tls_enabled()` |
-| WASI GC | Ladder 26 guest 默认 off | 默认 on **评估** | `SYX_WASI_GC_PHASE27=1` |
+| WASI GC | Ladder 26 guest 默认 off | 默认 on **评估** | `SYX_WASI_GC_GATE27=1` |
 | Registry CDN | Ladder 7 单区域 | Ladder 8 多区域 failover | `SYX_REGISTRY_CDN_PHASE8=1` |
 | LLVM AOT | ADR-028 MVP | AOT Ladder 2 + ADR-029 release 默认 on | `SYX_LLVM_AOT_PHASE2` |
 | Net | read/write smoke | stream MVP（ADR-030） | `SYX_NET_TCP_MVP=1` |

@@ -1,4 +1,4 @@
-//! Phase 46/48: BigInt MVP — i128 fast path + decimal limb strings beyond i128.
+//! Ladder 46/48: BigInt MVP — i128 fast path + decimal limb strings beyond i128.
 
 use std::collections::HashMap;
 

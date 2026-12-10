@@ -1,4 +1,4 @@
-//! Phase 63 unified compile pipeline — single `build_unified_mir` for VM bytecode and emit paths.
+//! Ladder 63 unified compile pipeline — single `build_unified_mir` for VM bytecode and emit paths.
 
 use std::path::Path;
 

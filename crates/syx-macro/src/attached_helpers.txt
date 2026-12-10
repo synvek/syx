@@ -53,7 +53,7 @@ fn attached_custom_names(attrs: &[syx_ast::Attribute]) -> Vec<smol_str::SmolStr>
     attached_kind_names(attrs, "custom")
 }
 
-/// Phase 20: `@attached(peer, named, PeerImpl)` peer metadata table entries.
+/// Ladder 20: `@attached(peer, named, PeerImpl)` peer metadata table entries.
 fn attached_peer_names(attrs: &[syx_ast::Attribute]) -> Vec<(smol_str::SmolStr, smol_str::SmolStr)> {
     attached_kind_names(attrs, "peer")
         .into_iter()

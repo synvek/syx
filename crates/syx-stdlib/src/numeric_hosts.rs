@@ -1,4 +1,4 @@
-//! Phase 45: per-type numeric HostFn registry (`__syx_i8_min`, …).
+//! Ladder 45: per-type numeric HostFn registry (`__syx_i8_min`, …).
 
 use crate::collection_hosts::lookup_collection_host;
 use crate::numeric::NumericKind;

@@ -43,7 +43,7 @@ fn main() {
         parse_elapsed / iterations as u32
     );
 
-    // Phase 11 AW1: MIR is default; SYX_USE_MIR=0 opts out to AST codegen.
+    // Ladder 11 AW1: MIR is default; SYX_USE_MIR=0 opts out to AST codegen.
     std::env::remove_var("SYX_USE_MIR");
     let default_start = Instant::now();
     for _ in 0..iterations {
@@ -105,7 +105,7 @@ fn main() {
         run_elapsed / 10
     );
 
-    // Phase 11 AW1: ±20% warn / ±30% fail vs baseline (MIR-default path).
+    // Ladder 11 AW1: ±20% warn / ±30% fail vs baseline (MIR-default path).
     // Set SYX_COMPILE_BENCH_BASELINE_MS to the median compile ms from a green nightly run.
     if let Ok(base) = std::env::var("SYX_COMPILE_BENCH_BASELINE_MS") {
         if let Ok(base_ms) = base.parse::<u128>() {
@@ -125,7 +125,7 @@ fn main() {
         }
     }
 
-    // Phase 18 CD3: ADR-007 LICM v7 fixture compile timing baseline.
+    // Ladder 18 CD3: ADR-007 LICM v7 fixture compile timing baseline.
     let licm = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/p17_mir_licm_print_order.sy");
     if licm.exists() {
         let licm_start = Instant::now();

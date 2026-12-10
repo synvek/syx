@@ -1,4 +1,4 @@
-# Math Phase-2（W903 / ADR-1247）
+# Math Ladder-2（W903 / ADR-1247）
 
 续 [math-phase1.md](math-phase1.md)。对标 Java `Math` / Rust `f64` 的双曲、余数/符号、分类、近 1 指数对数。
 
@@ -8,7 +8,7 @@
 - **余数 / 符号：** `fmod` `copysign`
 - **分类（Bool）：** `isNaN` `isInfinite` `isFinite`
 - **近 1：** `expm1` `log1p`
-- **HostFn +10 → 576**；capability `vm/mir/wasm=real`，`llvm=unsupported`（**W956 / ADR-1300：** Phase-2×10 `llvm→real`；见 [`math-llvm-phase2-first-slice.md`](math-llvm-phase2-first-slice.md)；≠ llvm Math GA）
+- **HostFn +10 → 576**；capability `vm/mir/wasm=real`，`llvm=unsupported`（**W956 / ADR-1300：** Ladder-2×10 `llvm→real`；见 [`math-llvm-phase2-first-slice.md`](math-llvm-phase2-first-slice.md)；≠ llvm Math GA）
 
 ## 非本窗
 

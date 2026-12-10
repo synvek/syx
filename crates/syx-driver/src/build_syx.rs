@@ -60,11 +60,11 @@ pub struct BuildPlan {
     pub features: IndexMap<String, bool>,
     pub compile_options: CompileOptions,
     pub tasks: Vec<BuildTask>,
-    /// Phase 76: build farm URL for remote compile task.
+    /// Ladder 76: build farm URL for remote compile task.
     pub farm_url: Option<String>,
-    /// Phase 77: build farm queue URL.
+    /// Ladder 77: build farm queue URL.
     pub farm_queue_url: Option<String>,
-    /// Phase 78: farm worker id for queue lease.
+    /// Ladder 78: farm worker id for queue lease.
     pub farm_worker_id: Option<String>,
 }
 
@@ -255,7 +255,7 @@ pub fn load_build_plan(
     Ok(Some(parse_build_syx(&path)?))
 }
 
-/// Phase 67: go-to-def for build.syb task names and dependsOn references.
+/// Ladder 67: go-to-def for build.syb task names and dependsOn references.
 pub fn definition_for_build_syx(
     text: &str,
     line: usize,
@@ -303,7 +303,7 @@ pub fn definition_for_build_syx(
     None
 }
 
-/// Phase 64: topological task order; cycle → S4xx diagnostic.
+/// Ladder 64: topological task order; cycle → S4xx diagnostic.
 pub fn order_build_tasks(plan: &BuildPlan) -> syx_diagnostics::SyxResult<Vec<String>> {
     use std::collections::{HashMap, HashSet, VecDeque};
     let names: HashSet<&str> = plan.tasks.iter().map(|t| t.name.as_str()).collect();
@@ -445,7 +445,7 @@ fn execute_build_target(
     })
 }
 
-/// Phase 65: execute build.syb tasks in topological order (mir → wasm → native → link → test).
+/// Ladder 65: execute build.syb tasks in topological order (mir → wasm → native → link → test).
 pub fn run_build_tasks(
     plan: &BuildPlan,
     ctx: &mut BuildTaskContext<'_>,
@@ -483,7 +483,7 @@ pub fn prepare_build_plan(
     Ok(order)
 }
 
-/// Phase 65: prepare + execute build.syb task DAG.
+/// Ladder 65: prepare + execute build.syb task DAG.
 pub fn execute_build_plan(
     plan: &BuildPlan,
     options: &mut DriverOptions,
@@ -509,12 +509,12 @@ const KNOWN_TARGETS: &[&str] = &[
 
 static LAST_FARM_WORKER_HIT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
-/// Phase 78: last farm worker dequeue hit for doctor report.
+/// Ladder 78: last farm worker dequeue hit for doctor report.
 pub fn farm_worker_last_hit() -> Option<String> {
     LAST_FARM_WORKER_HIT.lock().ok().and_then(|g| g.clone())
 }
 
-/// Phase 78: dequeue `.bin` from queue dir into farm cache dir.
+/// Ladder 78: dequeue `.bin` from queue dir into farm cache dir.
 pub fn farm_worker_dequeue(
     queue_dir: &std::path::Path,
     farm_dir: &std::path::Path,
@@ -544,7 +544,7 @@ fn farm_worker_urls_need_lease(queue_url: &str, farm_url: &str) -> bool {
     queue_url.starts_with("tcp://") || farm_url.starts_with("tcp://")
 }
 
-/// Phase 78: run one farm worker cycle (queue → farm cache dir).
+/// Ladder 78: run one farm worker cycle (queue → farm cache dir).
 pub fn farm_worker_run_cycle(queue_url: &str, farm_url: &str) -> Result<Option<String>, String> {
     if farm_worker_urls_need_lease(queue_url, farm_url) {
         syx_farm::farm_lease_require_active()
@@ -560,7 +560,7 @@ pub fn farm_worker_run_cycle(queue_url: &str, farm_url: &str) -> Result<Option<S
             return Err("billing farm path: settlement ack missing (exit!=0)".into());
         }
     }
-    // Phase 99: queue must participate — TCP queue fetch then farm put/write.
+    // Ladder 99: queue must participate — TCP queue fetch then farm put/write.
     if queue_url.starts_with("tcp://") {
         let bytes = crate::fetch_cache_remote_hardened(queue_url)?;
         let name = queue_url
@@ -636,12 +636,12 @@ pub fn farm_lease_reset() {
 
 static LAST_FARM_QUEUE_HIT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
-/// Phase 77: last farm queue hit for doctor report.
+/// Ladder 77: last farm queue hit for doctor report.
 pub fn farm_queue_last_hit() -> Option<String> {
     LAST_FARM_QUEUE_HIT.lock().ok().and_then(|g| g.clone())
 }
 
-/// Phase 77: enqueue cache artifact to farm queue dir and record hit.
+/// Ladder 77: enqueue cache artifact to farm queue dir and record hit.
 fn execute_farm_queue_task(
     task_name: &str,
     ctx: &mut BuildTaskContext<'_>,
@@ -671,7 +671,7 @@ fn execute_farm_queue_task(
     Ok(())
 }
 
-/// Phase 78: farm worker target — dequeue queue artifacts into farm cache dir.
+/// Ladder 78: farm worker target — dequeue queue artifacts into farm cache dir.
 fn execute_farm_worker_task(
     task_name: &str,
     ctx: &mut BuildTaskContext<'_>,
@@ -712,7 +712,7 @@ fn execute_farm_worker_task(
     Ok(())
 }
 
-/// Phase 76: upload compiled cache artifact to build farm stub (`file://` or env URL).
+/// Ladder 76: upload compiled cache artifact to build farm stub (`file://` or env URL).
 fn execute_remote_farm_task(
     task_name: &str,
     ctx: &mut BuildTaskContext<'_>,
@@ -776,7 +776,7 @@ fn execute_remote_farm_task(
     Ok(())
 }
 
-/// Phase 66: collect build.syb diagnostics for LSP / analyze (unknown dep, cycle, unknown target).
+/// Ladder 66: collect build.syb diagnostics for LSP / analyze (unknown dep, cycle, unknown target).
 pub fn diagnose_build_syx(
     source: &syx_diagnostics::SourceFile,
 ) -> Vec<syx_diagnostics::SyxDiagnostic> {

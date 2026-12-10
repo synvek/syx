@@ -13,8 +13,8 @@ crate-type = ["rlib", "cdylib"]
 
 [features]
 default = ["skia-glyph"]
-# Phase 111+ GA: HB/emoji glyphs raster via skia-safe atlas (not fontdue-by-char overlay).
-# Phase 113: textlayout enables real ParagraphBuilder (not unicode-bidi greedy wrap).
+# Ladder 111+ GA: HB/emoji glyphs raster via skia-safe atlas (not fontdue-by-char overlay).
+# Ladder 113: textlayout enables real ParagraphBuilder (not unicode-bidi greedy wrap).
 skia-glyph = ["dep:skia-safe"]
 
 [dependencies]

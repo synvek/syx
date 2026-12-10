@@ -6,9 +6,9 @@
 
 | 轨 | 状态 |
 | --- | --- |
-| Float64 static (`Math.*`) | Phase-1/2 + Soft + special 齐 |
+| Float64 static (`Math.*`) | Ladder-1/2 + Soft + special 齐 |
 | Float32 static | 六片 **42** Soft 对称齐 |
-| Float64 实例方法 | 六片共 **42**（W912–W917）；Phase-1/Soft/special/classify 齐 |
+| Float64 实例方法 | 六片共 **42**（W912–W917）；Ladder-1/Soft/special/classify 齐 |
 | Float32 实例方法 | 六片共 **42**（W917–W922）；与 F64 实例 **parity** |
 
 ## 已交付

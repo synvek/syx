@@ -6,7 +6,7 @@
 
 | 轨 | 状态 |
 | --- | --- |
-| Float64 | Phase-1/2 + Soft + special 齐；实例方法见 [math-f64-methods.md](math-f64-methods.md) |
+| Float64 | Ladder-1/2 + Soft + special 齐；实例方法见 [math-f64-methods.md](math-f64-methods.md) |
 | Float32 | 六片共 **42** API（W906–W911）；Soft 对称收官；实例方法见 [math-f32-methods.md](math-f32-methods.md)（W917–W922 共×42；与 F64 parity） |
 
 ## 已交付

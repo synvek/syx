@@ -691,7 +691,7 @@ function getActorRoutingGraphHtml(graph, federated = false) {
 </head>
 <body>
   <h2>SYX Actor Routing Graph (${modeLabel}, phase ${phaseLabel}, ${biLabel}, ${mpLabel}, ${fedLabel}, ${repoLabel}, ${orgLabel}, ${regionLabel})</h2>
-  <p class="note">Phase 34: ${federated ? "federated multi-region CDN feed from LSP <code>syx.actorRoutesFederated</code>" : "multiprocess live feed from LSP <code>syx.actorRoutesMultiprocess</code>"}; session <code>${sessionLabel}</code> (persistence ${persistLabel}); workspaces: <code>${wsRoots}</code>; persistent breakpoint↔edge mapping via <strong>SYX: Sync Federated Routes</strong>.</p>
+  <p class="note">Ladder 34: ${federated ? "federated multi-region CDN feed from LSP <code>syx.actorRoutesFederated</code>" : "multiprocess live feed from LSP <code>syx.actorRoutesMultiprocess</code>"}; session <code>${sessionLabel}</code> (persistence ${persistLabel}); workspaces: <code>${wsRoots}</code>; persistent breakpoint↔edge mapping via <strong>SYX: Sync Federated Routes</strong>.</p>
   <h2>Processes &amp; Actors</h2>
   <table>
     <thead><tr><th>ID</th><th>Label</th><th>Kind</th><th>Process</th></tr></thead>

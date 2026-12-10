@@ -1,4 +1,4 @@
-//! Phase 93: L10 protobuf wire, ORM compound bind, visible winit GUI, mobile touch, GC churn.
+//! Ladder 93: L10 protobuf wire, ORM compound bind, visible winit GUI, mobile touch, GC churn.
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
@@ -38,7 +38,7 @@ static GC_CHURN_EVENTS: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::n
 static VISIBLE_WINDOWS: LazyLock<Mutex<HashMap<String, bool>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
-/// Reset Phase 93 state between tests.
+/// Reset Ladder 93 state between tests.
 pub(crate) fn reset_layer93_state() {
     reset_layer92_state();
     if let Ok(mut g) = ORM_BOUND_VALUES.lock() {
@@ -52,7 +52,7 @@ pub(crate) fn reset_layer93_state() {
     }
 }
 
-/// Phase 93: ORM findWhereDict with real parameter binding.
+/// Ladder 93: ORM findWhereDict with real parameter binding.
 pub fn host_orm_find_where_dict_bound(stack: &mut Vec<Value>) -> SyxResult<()> {
     let dict_val = stack.pop().unwrap_or(Value::Dict(HashMap::new()));
     let table = pop_str(stack);
@@ -83,7 +83,7 @@ pub fn orm_bound_value_count() -> usize {
     ORM_BOUND_VALUES.lock().map(|g| g.len()).unwrap_or(0)
 }
 
-/// Phase 93: winit window create + visible flag for softbuffer readback CI.
+/// Ladder 93: winit window create + visible flag for softbuffer readback CI.
 pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     host_gui_winit_window_create_inner(stack)?;
     if let Value::Str(id) = stack.last().cloned().unwrap_or(Value::Str(String::new())) {
@@ -110,7 +110,7 @@ pub fn visible_window_count() -> usize {
         .unwrap_or(0)
 }
 
-/// Phase 93: GC churn event record for quad stdout gates.
+/// Ladder 93: GC churn event record for quad stdout gates.
 pub fn host_gc_churn_event(stack: &mut Vec<Value>) -> SyxResult<()> {
     let label = pop_str(stack);
     if let Ok(mut g) = GC_CHURN_EVENTS.lock() {
@@ -124,7 +124,7 @@ pub fn gc_churn_event_count() -> usize {
     GC_CHURN_EVENTS.lock().map(|g| g.len()).unwrap_or(0)
 }
 
-/// Phase 93: mobile touch with injection queue (non-stub path).
+/// Ladder 93: mobile touch with injection queue (non-stub path).
 pub fn host_gui_touch_inject(stack: &mut Vec<Value>) -> SyxResult<()> {
     let y = stack.pop().unwrap_or(Value::I32(0)).as_i64();
     let x = stack.pop().unwrap_or(Value::I32(0)).as_i64();

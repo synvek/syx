@@ -74,7 +74,7 @@ func makeLargeArray() -> Array<Int> {
 |------|------|
 | `SYX_UNIFIED_GC_LTS=1` | 启用 Unified GC LTS（默认 prod） |
 | `SYX_UNIFIED_GC_LTS_PROD=1` | 强制 prod 模式 |
-| `SYX_WASI_GC_PHASE33=1` | 启用 WASI 分代 GC |
+| `SYX_WASI_GC_GATE33=1` | 启用 WASI 分代 GC |
 | `SYX_VM_NATIVE_GC_PHASE33=1` | 启用 VM/native 分代 GC |
 | `SYX_GC_NURSERY=1048576` | nursery 大小（字节，默认 1 MB） |
 

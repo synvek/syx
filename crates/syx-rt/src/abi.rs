@@ -18,7 +18,7 @@ static LOADED_NATIVE_CTX: OnceLock<Arc<crate::bridge::NativeRunContext>> = OnceL
 
 static RT_INTERNAL_EXEC: AtomicU64 = AtomicU64::new(0);
 
-/// Phase 76: count of RT-internal `mir.exec` fallbacks (doctor / CI gate).
+/// Ladder 76: count of RT-internal `mir.exec` fallbacks (doctor / CI gate).
 pub fn rt_internal_exec_count() -> u64 {
     RT_INTERNAL_EXEC.load(Ordering::Relaxed)
 }
@@ -32,16 +32,16 @@ fn record_rt_internal_exec() {
     RT_INTERNAL_EXEC.fetch_add(1, Ordering::Relaxed);
 }
 
-/// Phase 79: RT hot-path dispatch table marker (ADR-061).
+/// Ladder 79: RT hot-path dispatch table marker (ADR-061).
 pub const RT_DISPATCH_TABLE: &str = "rt-dispatch-table-v4";
 
-/// Phase 80: native stack/register dispatch v5 (ADR-065).
+/// Ladder 80: native stack/register dispatch v5 (ADR-065).
 pub const NATIVE_STACK_DISPATCH: &str = "native-stack-dispatch-v5";
 
-/// Phase 81: full 88-opcode native stack dispatch v6 (ADR-069).
+/// Ladder 81: full 88-opcode native stack dispatch v6 (ADR-069).
 pub const NATIVE_STACK_DISPATCH_V6: &str = "native-stack-dispatch-v6-full";
 
-/// Phase 82: full 88-opcode native stack dispatch v7 — zero internal exec counter (ADR-072).
+/// Ladder 82: full 88-opcode native stack dispatch v7 — zero internal exec counter (ADR-072).
 pub const NATIVE_STACK_DISPATCH_V7: &str = "native-stack-dispatch-v7-real";
 
 /// Fail-closed: surface runtime diagnostics (e.g. Array/String OOB R003) instead of
@@ -85,7 +85,7 @@ fn push_i32(rt: &mut MirRuntime, n: i32) {
     rt.stack.push(Value::I32(n));
 }
 
-/// Phase 80: operate directly on MIR stack/locals without `MirRuntime.exec` on hot path.
+/// Ladder 80: operate directly on MIR stack/locals without `MirRuntime.exec` on hot path.
 pub fn native_stack_dispatch(rt: &mut MirRuntime, op: u32, a: i32, b: i32) -> i32 {
     use syx_mir_run::{
         ACTOR_CALL, ACTOR_REGISTER, ACTOR_SEND, ADD, AND, ARRAY_BUILD, ARRAY_GET, ARRAY_SET,
@@ -243,7 +243,7 @@ fn rt_dispatch_table_exec(rt: &mut MirRuntime, op: u32, a: i32, b: i32) -> i32 {
     native_stack_dispatch(rt, op, a, b)
 }
 
-/// Phase 79: direct MIR dispatch via RT_DISPATCH_TABLE (no `mir.exec` in hot path).
+/// Ladder 79: direct MIR dispatch via RT_DISPATCH_TABLE (no `mir.exec` in hot path).
 pub fn rt_direct_exec(op: u32, a: i32, b: i32) -> i32 {
     NativeRt::with(|rt| rt_dispatch_table_exec(&mut rt.mir, op, a, b))
 }
@@ -637,7 +637,7 @@ pub fn load_mir_module(module: &MirModule) {
     syx_vm::set_mir_closure_preferred(true);
 }
 
-/// Phase 88 / W416: invoke registered native closure bodies for HOF hosts.
+/// Ladder 88 / W416: invoke registered native closure bodies for HOF hosts.
 ///
 /// Production AOT installs only sidecar Return stubs — MIR-interpret CallClosure
 /// would pop the caller's leftover stack arg as the "return" (identity bug). Always
@@ -820,7 +820,7 @@ pub extern "C" fn syx_rt_frame_local_bits(_slot: i32) -> i64 {
     locals_v10_hard_fail_legacy_local_bits("syx_rt_frame_local_bits");
 }
 
-/// Phase 95: pop MIR stack slot (LLVM `MirOp::Pop` direct emit).
+/// Ladder 95: pop MIR stack slot (LLVM `MirOp::Pop` direct emit).
 #[no_mangle]
 pub extern "C" fn syx_rt_pop_stack() {
     let _ = rt_direct_exec(syx_mir_run::POP, 0, 0);
@@ -874,7 +874,7 @@ pub extern "C" fn syx_rt_adopt_init_self(self_slot: i32) -> i32 {
     })
 }
 
-/// Phase 98: restore caller locals and leave return value on the MIR stack (LLVM `Return`).
+/// Ladder 98: restore caller locals and leave return value on the MIR stack (LLVM `Return`).
 #[no_mangle]
 pub extern "C" fn syx_rt_end_function() {
     NativeRt::with(|rt| {
@@ -946,7 +946,7 @@ fn value_to_display_string(v: &syx_vm::Value) -> String {
     syx_runtime_core::value_description(v)
 }
 
-/// Phase 93: concat top two stack strings (LLVM direct emit).
+/// Ladder 93: concat top two stack strings (LLVM direct emit).
 #[no_mangle]
 pub extern "C" fn syx_rt_concat_str() {
     NativeRt::with(|rt| {
@@ -961,7 +961,7 @@ pub extern "C" fn syx_rt_concat_str() {
     });
 }
 
-/// Phase 93: convert top stack value to string (LLVM ToStr / interpolation).
+/// Ladder 93: convert top stack value to string (LLVM ToStr / interpolation).
 #[no_mangle]
 pub extern "C" fn syx_rt_to_str() {
     NativeRt::with(|rt| {
@@ -1461,7 +1461,7 @@ pub extern "C" fn syx_rt_is_suspended() -> i32 {
     NativeRt::with(|rt| i32::from(rt.mir.suspended))
 }
 
-/// Phase 87: poll async resume; returns 1 when a suspended frame may continue.
+/// Ladder 87: poll async resume; returns 1 when a suspended frame may continue.
 #[no_mangle]
 pub extern "C" fn syx_rt_async_resume(_state: i32) -> i32 {
     NativeRt::with(|rt| {

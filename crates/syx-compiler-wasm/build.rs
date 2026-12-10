@@ -1,4 +1,4 @@
-//! Phase 69: browser prelude aligned with driver protocol graph + Iterator `next() -> T?`.
+//! Ladder 69: browser prelude aligned with driver protocol graph + Iterator `next() -> T?`.
 
 use std::env;
 use std::fs;
@@ -24,7 +24,7 @@ fn main() {
         );
     }
 
-    let mut prelude = String::from("// Generated browser unified prelude (Phase 69)\n");
+    let mut prelude = String::from("// Generated browser unified prelude (Ladder 69)\n");
     prelude.push_str(
         "public protocol Equatable {\n}\n\n\
          public protocol Hashable {\n}\n\n\

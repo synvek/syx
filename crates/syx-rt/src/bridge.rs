@@ -146,7 +146,7 @@ impl NativeRunContext {
             .clone()
     }
 
-    /// Phase 35 FL1: run unified GC promotion + collect cycle (syx-rt bridge prod default).
+    /// Ladder 35 FL1: run unified GC promotion + collect cycle (syx-rt bridge prod default).
     pub fn run_unified_gc_promotion_cycle(&self) -> i32 {
         if !syx_rt_unified_gc_bridge_enabled() {
             return 0;
@@ -161,7 +161,7 @@ impl NativeRunContext {
         *self.gc_promotion_cycles.lock().expect("native ctx gc lock")
     }
 
-    /// Phase 36 FQ6: JIT safepoint — invalidate tier-2 cache before GC promotion cycle.
+    /// Ladder 36 FQ6: JIT safepoint — invalidate tier-2 cache before GC promotion cycle.
     pub fn run_jit_safepoint_gc_cycle(&self) -> i32 {
         if !syx_rt_jit_safepoint_enabled() {
             return self.run_unified_gc_promotion_cycle();
@@ -171,14 +171,14 @@ impl NativeRunContext {
     }
 }
 
-/// Phase 36 FQ6: JIT safepoint registration prod default on.
+/// Ladder 36 FQ6: JIT safepoint registration prod default on.
 pub fn syx_rt_jit_safepoint_enabled() -> bool {
     std::env::var("SYX_SYX_RT_JIT_SAFEPOINT")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
         .unwrap_or(syx_rt_unified_gc_bridge_enabled())
 }
 
-/// Phase 35 FL1: syx-rt unified GC bridge prod default on.
+/// Ladder 35 FL1: syx-rt unified GC bridge prod default on.
 pub fn syx_rt_unified_gc_bridge_enabled() -> bool {
     std::env::var("SYX_SYX_RT_UNIFIED_GC_BRIDGE")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -809,7 +809,7 @@ fn native_host_unified_gc_promotion_collect(stack: &mut Vec<Value>) -> SyxResult
     Ok(())
 }
 
-/// Phase 35 FL1: wire unified GC promotion host fns into native MIR bridge.
+/// Ladder 35 FL1: wire unified GC promotion host fns into native MIR bridge.
 pub fn install_native_unified_gc_bridge() {
     NATIVE_UNIFIED_GC_HOSTS.call_once(|| {
         if syx_rt_unified_gc_bridge_enabled() {

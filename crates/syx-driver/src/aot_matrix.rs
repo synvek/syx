@@ -117,7 +117,7 @@ pub fn run_aot_matrix(breakdown: bool) -> AotMatrixReport {
 }
 
 pub fn print_doctor_summary(report: &AotMatrixReport) {
-    println!("SYX WASM AOT matrix (Phase 70)");
+    println!("SYX WASM AOT matrix (Ladder 70)");
     println!("strict fixtures min: {:.6}", report.strict_min);
     if let Some(main) = report.main_ratio {
         println!("full hello.sy:      {:.6}", main);

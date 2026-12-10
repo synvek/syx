@@ -1814,7 +1814,7 @@ fn workspace_symbols(query: &str, roots: &[PathBuf], options: &DriverOptions) ->
     Value::Array(symbols)
 }
 
-/// Phase 23 LSP v15: semantic token legend (13 types + 5 modifiers, cross-crate generic linkage).
+/// Ladder 23 LSP v15: semantic token legend (13 types + 5 modifiers, cross-crate generic linkage).
 fn semantic_tokens_legend() -> Value {
     json!({
         "tokenTypes": [
@@ -2283,7 +2283,7 @@ pub fn semantic_tokens_for_document(uri: &str, text: &str, options: &DriverOptio
     json!({ "data": data })
 }
 
-/// Phase 59 LSP v51: highlight symbols visible after macro expansion.
+/// Ladder 59 LSP v51: highlight symbols visible after macro expansion.
 fn overlay_macro_expanded_semantic_tokens(
     doc: &syx_driver::LspDocument,
     text: &str,
@@ -2325,7 +2325,7 @@ fn overlay_macro_expanded_semantic_tokens(
     }
 }
 
-/// Phase 16 LSP v8: resolve module path for a single-candidate export.
+/// Ladder 16 LSP v8: resolve module path for a single-candidate export.
 fn resolve_import_line_for_symbol(
     semantic: &syx_semantic::SemanticAnalyzer,
     symbol: &str,
@@ -2561,7 +2561,7 @@ pub fn inlay_hints_for_document(
     Value::Array(hints)
 }
 
-/// Phase 28 EE1: Actor routing graph nodes/edges for LSP `syx.actorRoutes` and VS Code webview.
+/// Ladder 28 EE1: Actor routing graph nodes/edges for LSP `syx.actorRoutes` and VS Code webview.
 pub fn actor_routes_for_source(source: &str, path: &str) -> Value {
     let proc_id = "proc-main";
     let proc_label = std::path::Path::new(path)
@@ -2725,7 +2725,7 @@ fn stable_route_session_id(path: &str, source: &str) -> String {
     format!("syx-mp-{hash:016x}")
 }
 
-/// Phase 30 EO3 / Phase 32: multiprocess actor routing with persistent DAP session mapping.
+/// Ladder 30 EO3 / Ladder 32: multiprocess actor routing with persistent DAP session mapping.
 pub fn actor_routes_multiprocess_for_source(source: &str, path: &str) -> Value {
     let session_id = stable_route_session_id(path, source);
     let graph = actor_routes_for_source(source, path);
@@ -2786,7 +2786,7 @@ fn stable_federated_session_id(path: &str, source: &str, workspace_roots: &[&str
     format!("syx-fed-{hash:016x}")
 }
 
-/// Phase 35 FN3 / Phase 34 FI3: federated multi-region actor routing with DAP session persistence v6/v5.
+/// Ladder 35 FN3 / Ladder 34 FI3: federated multi-region actor routing with DAP session persistence v6/v5.
 pub fn actor_routes_federated_for_source(
     source: &str,
     path: &str,
@@ -2950,7 +2950,7 @@ pub fn actor_routes_federated_for_source(
     out
 }
 
-/// Phase 29 EJ3: map DAP breakpoint line to nearest routing edge for bidirectional sync.
+/// Ladder 29 EJ3: map DAP breakpoint line to nearest routing edge for bidirectional sync.
 pub fn actor_routes_edge_for_breakpoint(source: &str, path: &str, line: usize) -> Option<Value> {
     let graph = actor_routes_for_source(source, path);
     graph["edges"]
@@ -7366,7 +7366,7 @@ func main() {
         );
     }
 
-    /// Phase 39 LSP v30: Int128 / Random / Crypto / SIMD prelude completion.
+    /// Ladder 39 LSP v30: Int128 / Random / Crypto / SIMD prelude completion.
     #[test]
     fn lsp_v30_int128_random_crypto_simd() {
         // Import surface still lists Random / Crypto / SIMD4 (explicit packages).
@@ -7845,7 +7845,7 @@ func main() {
         assert!(src.contains("expand_attached_deinit"));
     }
 
-    /// Phase 54 LSP v46: conformance + builtInMacro + enum Codable.
+    /// Ladder 54 LSP v46: conformance + builtInMacro + enum Codable.
 
     #[test]
     fn lsp_v46_attached_conformance_parse() {
@@ -7892,7 +7892,7 @@ func main() {
         assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
-    /// Phase 55 LSP v47: MemberCallKind, ObjectRef, freestanding declaration.
+    /// Ladder 55 LSP v47: MemberCallKind, ObjectRef, freestanding declaration.
 
     #[test]
     fn lsp_member_call_kind_doc() {
@@ -7934,7 +7934,7 @@ func main() {
         assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
-    /// Phase 56 LSP v48: Macro M5 engine, freestanding roles, enum Codable v2.
+    /// Ladder 56 LSP v48: Macro M5 engine, freestanding roles, enum Codable v2.
 
     #[test]
     fn lsp_macro_engine_doc() {
@@ -7966,7 +7966,7 @@ func main() {
         assert!(adr.contains("P2-4") && adr.contains("current.md"));
     }
 
-    /// Phase 57 LSP v49: Macro M6 external, import macro, trust chain.
+    /// Ladder 57 LSP v49: Macro M6 external, import macro, trust chain.
 
     #[test]
     fn lsp_external_macro_doc() {
@@ -7985,7 +7985,7 @@ func main() {
             .exists());
     }
 
-    /// Phase 59 LSP v51: Macro M8 GA, post-expansion semantic tokens.
+    /// Ladder 59 LSP v51: Macro M8 GA, post-expansion semantic tokens.
     #[test]
     fn lsp_phase59_test_count_marker() {
         assert!(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

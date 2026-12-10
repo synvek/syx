@@ -668,7 +668,7 @@ pub fn make_http_request_awaitable(id: i64) -> Value {
     Value::Object(obj)
 }
 
-/// Phase 18 / ADR-278: non-blocking HTTP — request runs on blocking_pool; await polls the result.
+/// Ladder 18 / ADR-278: non-blocking HTTP — request runs on blocking_pool; await polls the result.
 pub fn host_http_request_async(stack: &mut Vec<Value>) -> SyxResult<()> {
     let options = stack.pop().unwrap_or(Value::Nil);
     let url = stack

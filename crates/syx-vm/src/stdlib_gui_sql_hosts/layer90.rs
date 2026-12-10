@@ -1,4 +1,4 @@
-//! Phase 90: winit-style headless GUI, SQL migrations, ORM query GA+, Codable L7.
+//! Ladder 90: winit-style headless GUI, SQL migrations, ORM query GA+, Codable L7.
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
@@ -23,7 +23,7 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
     stack.pop().unwrap_or(Value::Str(String::new())).as_str()
 }
 
-/// Reset Phase 90 SQL/GUI state between tests.
+/// Reset Ladder 90 SQL/GUI state between tests.
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn reset_layer90_state() {}
 
@@ -39,7 +39,7 @@ pub(crate) fn reset_layer90_state() {
     reset_winit_gui_state();
 }
 
-// --- winit-style headless GUI (Phase 90) ---
+// --- winit-style headless GUI (Ladder 90) ---
 
 #[derive(Debug, Clone)]
 struct WinitWindow {
@@ -63,7 +63,7 @@ fn window_id(title: &str) -> String {
     format!("winit-{title}")
 }
 
-/// Phase 90: winit headless window create.
+/// Ladder 90: winit headless window create.
 pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     let title = pop_str(stack);
     let id = window_id(&title);
@@ -83,7 +83,7 @@ pub fn host_gui_winit_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 90: winit event pump once.
+/// Ladder 90: winit event pump once.
 pub fn host_gui_winit_event_pump(stack: &mut Vec<Value>) -> SyxResult<()> {
     let win_id = pop_str(stack);
     if let Ok(mut g) = WINIT_WINDOWS.lock() {
@@ -103,7 +103,7 @@ pub fn host_gui_winit_event_pump(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 90: winit canvas draw (softbuffer stub).
+/// Ladder 90: winit canvas draw (softbuffer stub).
 pub fn host_gui_winit_canvas_draw(stack: &mut Vec<Value>) -> SyxResult<()> {
     let color = pop_str(stack);
     let win_id = pop_str(stack);
@@ -118,7 +118,7 @@ pub fn host_gui_winit_canvas_draw(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 90: create button on window.
+/// Ladder 90: create button on window.
 pub fn host_gui_button_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     let label = pop_str(stack);
     let win_id = pop_str(stack);
@@ -134,7 +134,7 @@ pub fn host_gui_button_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 90: create label on window.
+/// Ladder 90: create label on window.
 pub fn host_gui_label_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     let text = pop_str(stack);
     let win_id = pop_str(stack);
@@ -150,7 +150,7 @@ pub fn host_gui_label_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 90: register onClick handler name.
+/// Ladder 90: register onClick handler name.
 pub fn host_gui_on_click(stack: &mut Vec<Value>) -> SyxResult<()> {
     let handler = pop_str(stack);
     let btn_id = pop_str(stack);

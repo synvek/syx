@@ -30,9 +30,9 @@ pub enum TypeExpr {
         elements: Vec<(Option<SmolStr>, TypeExpr)>,
     },
     Reference(Box<TypeExpr>, bool, Option<SmolStr>),
-    /// `some Protocol` — opaque result type (Phase 11).
+    /// `some Protocol` — opaque result type (Ladder 11).
     OpaqueSome(Box<TypeExpr>),
-    /// `any Protocol` — existential type (Phase 11).
+    /// `any Protocol` — existential type (Ladder 11).
     OpaqueAny(Box<TypeExpr>),
     Void,
 }
@@ -43,7 +43,7 @@ pub enum Literal {
         value: i128,
         suffix: Option<SmolStr>,
     },
-    /// Decimal string for `n` suffix literals exceeding `i128` (Phase 48).
+    /// Decimal string for `n` suffix literals exceeding `i128` (Ladder 48).
     BigInt(String),
     Double {
         value: f64,
@@ -121,7 +121,7 @@ pub enum Expr {
         span: Span,
         name: SmolStr,
     },
-    /// Phase 65: `super` reference for superclass dispatch.
+    /// Ladder 65: `super` reference for superclass dispatch.
     Super {
         span: Span,
     },
@@ -252,37 +252,37 @@ pub enum Expr {
         expr: Box<Expr>,
         mutable: bool,
     },
-    /// Phase 43: read-only key path literal (`\Person.name`, `\Person?.name`).
+    /// Ladder 43: read-only key path literal (`\Person.name`, `\Person?.name`).
     KeyPath {
         span: Span,
         root_type: SmolStr,
         property: SmolStr,
         optional: bool,
     },
-    /// Phase 43: optional cast (`expr as? Type`).
+    /// Ladder 43: optional cast (`expr as? Type`).
     OptionalCast {
         span: Span,
         expr: Box<Expr>,
         target: TypeExpr,
     },
-    /// Phase 60: runtime type check (`expr is Type`) → `Bool`.
+    /// Ladder 60: runtime type check (`expr is Type`) → `Bool`.
     Is {
         span: Span,
         expr: Box<Expr>,
         target: TypeExpr,
     },
-    /// Phase 60: hard cast (`expr as Type`); fails at runtime when incompatible.
+    /// Ladder 60: hard cast (`expr as Type`); fails at runtime when incompatible.
     Cast {
         span: Span,
         expr: Box<Expr>,
         target: TypeExpr,
     },
-    /// Phase 86: type metatype literal (`Point.self`) for `reflect(T.self)`.
+    /// Ladder 86: type metatype literal (`Point.self`) for `reflect(T.self)`.
     TypeSelf {
         span: Span,
         type_name: SmolStr,
     },
-    /// Phase 50 ADR-070 M2: freestanding macro invocation in expression position.
+    /// Ladder 50 ADR-070 M2: freestanding macro invocation in expression position.
     MacroInvoke {
         span: Span,
         name: SmolStr,
@@ -344,7 +344,7 @@ pub enum Stmt {
         name: SmolStr,
         iterable: Expr,
         body: Vec<Stmt>,
-        /// `for await x in …` async sequence iteration (Phase 9 AL3).
+        /// `for await x in …` async sequence iteration (Ladder 9 AL3).
         is_async_iter: bool,
         /// S1-I8: optional loop label (`outer: for …`).
         label: Option<SmolStr>,
@@ -452,9 +452,9 @@ pub struct Param {
     pub external_label: ParamLabel,
     pub ty: Option<TypeExpr>,
     pub default: Option<Expr>,
-    /// Phase 10 AQ4: `isolated` parameter for actor isolation.
+    /// Ladder 10 AQ4: `isolated` parameter for actor isolation.
     pub isolated: bool,
-    /// Phase 11 AV1: `sending` parameter ownership transfer at isolation boundary.
+    /// Ladder 11 AV1: `sending` parameter ownership transfer at isolation boundary.
     pub sending: bool,
     /// Parameter attributes (e.g. `@Inject` for Service DI ctor inject).
     pub attrs: Vec<Attribute>,
@@ -495,14 +495,14 @@ pub enum MacroImplementation {
     User {
         params: Vec<SmolStr>,
         body: Vec<Stmt>,
-        /// Phase 56/58: `@freestanding(declaration)` body decls.
+        /// Ladder 56/58: `@freestanding(declaration)` body decls.
         decl_body: Vec<Decl>,
     },
     External {
         module: String,
         type_name: String,
     },
-    /// Phase 54: `#builtInMacro("tracked_accessor")` etc.
+    /// Ladder 54: `#builtInMacro("tracked_accessor")` etc.
     BuiltIn {
         id: String,
     },
@@ -523,12 +523,12 @@ pub enum Decl {
         where_clause: Vec<WherePred>,
         body: Vec<Stmt>,
         is_async: bool,
-        /// Phase 64: marks intentional override of superclass method.
+        /// Ladder 64: marks intentional override of superclass method.
         is_override: bool,
-        /// Phase 65: marks method as non-overridable in subclasses.
+        /// Ladder 65: marks method as non-overridable in subclasses.
         is_final: bool,
     },
-    /// Phase 64: user-defined operator overload (`operator func +(a: T, b: T) -> T`).
+    /// Ladder 64: user-defined operator overload (`operator func +(a: T, b: T) -> T`).
     OperatorFunc {
         span: Span,
         access: AccessLevel,
@@ -558,7 +558,7 @@ pub enum Decl {
         type_params: Vec<SmolStr>,
         /// S1-I6: default type args parallel to `type_params` (`T = Int` → `Some(Int)`).
         type_param_defaults: Vec<Option<TypeExpr>>,
-        /// Phase 64: single inheritance superclass (`class Dog: Animal`).
+        /// Ladder 64: single inheritance superclass (`class Dog: Animal`).
         superclass: Option<SmolStr>,
         conformances: Vec<SmolStr>,
         members: Vec<Decl>,
@@ -588,7 +588,7 @@ pub enum Decl {
         name: SmolStr,
         /// W687: `protocol Codable: Encodable, Decodable` inherited list.
         inherited: Vec<SmolStr>,
-        /// Phase 20: `associatedtype Element: Constraint` declarations.
+        /// Ladder 20: `associatedtype Element: Constraint` declarations.
         associated_types: Vec<(SmolStr, TypeExpr)>,
         methods: Vec<Decl>,
     },
@@ -600,7 +600,7 @@ pub enum Decl {
         name: SmolStr,
         ty: Option<TypeExpr>,
         init: Option<Expr>,
-        /// Phase 64: property observer blocks on stored properties.
+        /// Ladder 64: property observer blocks on stored properties.
         will_set: Option<Vec<Stmt>>,
         did_set: Option<Vec<Stmt>>,
         /// Class computed property `{ get { … } }` (mutually exclusive with init/observers).
@@ -646,7 +646,7 @@ pub enum Decl {
         conformances: Vec<SmolStr>,
         members: Vec<Decl>,
     },
-    /// `global actor MyActor { }` — custom GlobalActor declaration (Phase 10 AQ4).
+    /// `global actor MyActor { }` — custom GlobalActor declaration (Ladder 10 AQ4).
     GlobalActor {
         span: Span,
         access: AccessLevel,
@@ -677,22 +677,22 @@ pub enum Decl {
         access: AccessLevel,
         body: Vec<Stmt>,
     },
-    /// `typealias Foo = Bar` — Phase 40 GA.
+    /// `typealias Foo = Bar` — Ladder 40 GA.
     TypeAlias {
         span: Span,
         access: AccessLevel,
         name: SmolStr,
         ty: TypeExpr,
     },
-    /// Phase 56: module-level `#name(args)` declaration macro invoke.
+    /// Ladder 56: module-level `#name(args)` declaration macro invoke.
     MacroSiteInvoke {
         span: Span,
         name: SmolStr,
         args: Vec<Expr>,
     },
-    /// Phase 60: executable statement at module top level (main file only).
+    /// Ladder 60: executable statement at module top level (main file only).
     TopLevelStmt { span: Span, stmt: Stmt },
-    /// Phase 51: unified macro declaration (ADR-070 M4).
+    /// Ladder 51: unified macro declaration (ADR-070 M4).
     MacroDecl {
         span: Span,
         access: AccessLevel,
@@ -700,7 +700,7 @@ pub enum Decl {
         name: SmolStr,
         implementation: MacroImplementation,
     },
-    /// `subscript(index: Int) -> T { get / set }` — Phase 40 MVP.
+    /// `subscript(index: Int) -> T { get / set }` — Ladder 40 MVP.
     Subscript {
         span: Span,
         type_name: SmolStr,

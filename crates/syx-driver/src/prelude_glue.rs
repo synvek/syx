@@ -447,7 +447,7 @@ pub(crate) fn inject_imported_public_structs(
     Ok(())
 }
 
-/// Phase 59: inject imported dependency data classes, public classes, and type
+/// Ladder 59: inject imported dependency data classes, public classes, and type
 /// extensions into the compiling module (so Core prelude Array helpers and
 /// OrderedSet, or `import Networking`, land in semantic / LSP scope).
 pub(crate) fn inject_imported_dataclass_decls(

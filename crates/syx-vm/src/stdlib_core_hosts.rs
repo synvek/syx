@@ -1,4 +1,4 @@
-//! Phase 83: stdlib GA host functions (Fmt, Encoding, Math float, Process, File+, UDP/DNS, Crypto, Mutex, WsRecv, Log, Testing).
+//! Ladder 83: stdlib GA host functions (Fmt, Encoding, Math float, Process, File+, UDP/DNS, Crypto, Mutex, WsRecv, Log, Testing).
 
 use std::collections::HashMap;
 use std::io::{self, Write};
@@ -1997,7 +1997,7 @@ pub fn host_ws_close(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-// --- Array algorithm extensions (Phase 83) ---
+// --- Array algorithm extensions (Ladder 83) ---
 
 fn pop_array(stack: &mut Vec<Value>) -> Vec<Value> {
     match stack.pop() {

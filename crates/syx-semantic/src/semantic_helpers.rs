@@ -6,11 +6,11 @@ use smol_str::SmolStr;
 use syx_ast::{Decl, Expr, Module, Stmt};
 use syx_stdlib::{is_manifest_host_op, lookup_array_method, lookup_dict_method, lookup_set_method};
 
-// Phase 87/88: optional downcast (`as?`) semantic surface (AsOptional).
+// Ladder 87/88: optional downcast (`as?`) semantic surface (AsOptional).
 #[allow(dead_code)]
 pub(crate) fn as_optional_surface() {}
 
-// Phase 86/87/88: `select { case ... }` lowers via __syx_channel_select / __syx_channel_select_default.
+// Ladder 86/87/88: `select { case ... }` lowers via __syx_channel_select / __syx_channel_select_default.
 #[allow(dead_code)]
 pub(crate) const CHANNEL_SELECT_SURFACE: &str = "__syx_channel_select";
 
@@ -30,7 +30,7 @@ pub(crate) fn type_collection_surface(ty: &TypeId) -> Option<&'static str> {
     }
 }
 
-/// Phase 50 (S025): collection methods that still resolve only via legacy `MethodCall`.
+/// Ladder 50 (S025): collection methods that still resolve only via legacy `MethodCall`.
 pub(crate) fn is_retired_collection_methodcall(surface: &str, method: &str) -> bool {
     // sorted → MirOp::ArrSorted; flatMap → CallHost `__syx_array_flat_map` (MethodId).
     if surface == "Array" && matches!(method, "sorted" | "flatMap") {

@@ -90,11 +90,11 @@ func main() {
 | `Int8.min` / `Int8.max` | Type bounds (`static let` / computed get; not Host) |
 | `Math.min(a, b)` / `Math.max(a, b)` | Binary comparison convenience layer → `__syx_int_min` / `__syx_int_max` |
 | `Int8.clamp` / `Math.clamp` | → `__syx_*_min` / `__syx_*_max` |
-| `Math.gcd` / `lcm` / `clamp` / `sign` | Pure SYX (W902 Math Phase-1) |
+| `Math.gcd` / `lcm` / `clamp` / `sign` | Pure SYX (W902 Math Ladder-1) |
 | `Math.pi` / `e` / `tau` / … | Constant static getters (literals; W902) |
 | `Math.fabs` / `fmin` / `fmax` / `fclamp` | Float64 convenience → `__syx_f64_*` |
-| `Math.sinh` / `cosh` / `tanh` / `fmod` / `copysign` / `expm1` / `log1p` | Phase-2 → `__syx_f64_*` (W903) |
-| `Math.isNaN` / `isInfinite` / `isFinite` | Phase-2 Bool classification → `__syx_f64_isnan|isinf|isfinite` |
+| `Math.sinh` / `cosh` / `tanh` / `fmod` / `copysign` / `expm1` / `log1p` | Ladder-2 → `__syx_f64_*` (W903) |
+| `Math.isNaN` / `isInfinite` / `isFinite` | Ladder-2 Bool classification → `__syx_f64_isnan|isinf|isfinite` |
 | `Math.asinh` / `acosh` / `atanh` / `remainder` / `nextUp` / `nextDown` / `mulAdd` | Soft → `__syx_f64_*` (W904; remainder ≠ fmod) |
 | `Math.erf` / `erfc` / `tgamma` / `lgamma` | Soft special → `__syx_f64_*` via libm (W905) |
 | `Math.sqrtf` / `sinf` / `cosf` / `tanf` / `expf` / `logf` / `fabsf` / `floorf` | F32 → `__syx_f32_*` (W906; *f suffix) |
@@ -105,13 +105,13 @@ func main() {
 | `Math.nextDownf` / `mulAddf` | F32 Soft closeout → `__syx_f32_*` (W911) |
 | `Float64.sqrt/sin/cos/tan/exp/log/floor/ceil` | F64 instance methods first slice → CallHost `MathFloat*` (W912) |
 | `Float64.abs/trunc/round/asin/acos/atan/exp2/cbrt` | F64 instance methods second slice → CallHost (W913; abs≡fabs) |
-| `Float64.log2/log10/pow/atan2/hypot/sinh/cosh/tanh` | F64 instance methods third slice → CallHost (W914; Phase-1 closeout + Soft hyperbolic first slice) |
+| `Float64.log2/log10/pow/atan2/hypot/sinh/cosh/tanh` | F64 instance methods third slice → CallHost (W914; Ladder-1 closeout + Soft hyperbolic first slice) |
 | `Float64.expm1/log1p/asinh/acosh/atanh/remainder/nextUp/nextDown` | F64 Soft remainder instance first slice → CallHost (W915) |
 | `Float64.fmod/copysign/mulAdd/erf/erfc/tgamma/lgamma/isNaN` | F64 Soft closeout + special first slice + isNaN → CallHost (W916) |
 | `Float64.isInfinite/isFinite` | F64 classify closeout → CallHost (W917) |
 | `Float32.sqrt/sin/cos/tan/exp/log` | F32 instance methods first slice → CallHost (W917) |
 | `Float32.floor/ceil/abs/trunc/round/asin/acos/atan` | F32 instance methods second slice → CallHost (W918; abs≡fabsf) |
-| `Float32.log2/log10/pow/atan2/hypot/sinh/cosh/tanh` | F32 instance methods third slice → CallHost (W919; Phase-1 closeout + Soft hyperbolic first slice) |
+| `Float32.log2/log10/pow/atan2/hypot/sinh/cosh/tanh` | F32 instance methods third slice → CallHost (W919; Ladder-1 closeout + Soft hyperbolic first slice) |
 | `Float32.expm1/log1p/asinh/acosh/atanh/remainder/nextUp/nextDown` | F32 Soft remainder instance first slice → CallHost (W920) |
 | `Float32.fmod/copysign/mulAdd/erf/erfc/tgamma/lgamma/isNaN` | F32 Soft closeout + special + isNaN → CallHost (W921) |
 | `Float32.exp2/cbrt/isInfinite/isFinite` | F32 instance closeout → CallHost (W922; parity with F64×42) |

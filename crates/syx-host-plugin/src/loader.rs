@@ -125,7 +125,7 @@ pub fn load_from_exe_plugin_dirs() -> Result<(), String> {
 }
 
 /// Load plugins from env paths. Each path may be a `.so`/`.dylib`/`.dll` or `plugin.json`.
-/// Phase 84: when `SYX_HOST_PLUGIN_PATH` is unset, auto-load from `syx-plugin-lock.json` / `syx.lock`.
+/// Ladder 84: when `SYX_HOST_PLUGIN_PATH` is unset, auto-load from `syx-plugin-lock.json` / `syx.lock`.
 /// Also loads install-prefix plugins from `bin/` (system) and `bin/plugins/` (user).
 /// S3-I52: OnceLock — hello warm path must not re-probe plugin dirs on every call.
 pub fn load_from_env() -> Result<(), String> {
@@ -150,7 +150,7 @@ fn load_from_env_inner() -> Result<(), String> {
     Ok(())
 }
 
-/// Phase 84: load plugins declared in project lock files (default-on when plugins enabled).
+/// Ladder 84: load plugins declared in project lock files (default-on when plugins enabled).
 pub fn load_from_project_lock(project_root: &Path) -> Result<(), String> {
     let json_lock = project_root.join("syx-plugin-lock.json");
     if json_lock.exists() {
@@ -567,7 +567,7 @@ pub fn unload_plugin(plugin_id: &str) -> Result<(), String> {
     crate::registry::unload_plugin_library(plugin_id)
 }
 
-/// In-process mycrypto host for tests (Phase 54 real sha256).
+/// In-process mycrypto host for tests (Ladder 54 real sha256).
 pub fn register_mycrypto_plugin_in_process() {
     use sha2::{Digest, Sha256};
     let name = "__syx_plugin_mycrypto_sha256";
@@ -935,7 +935,7 @@ pub fn register_faer_to_in_process() {
     );
 }
 
-/// Phase 52: install plugin manifest + library into `.syx/plugins/<id>/`.
+/// Ladder 52: install plugin manifest + library into `.syx/plugins/<id>/`.
 pub fn install_plugin(src: &Path, project_root: &Path) -> Result<String, String> {
     use crate::manifest::PluginManifest;
     let manifest = PluginManifest::from_path(src)?;

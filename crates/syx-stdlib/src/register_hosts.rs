@@ -1,4 +1,4 @@
-//! Phase 47: central Host manifest — single audit point for manifest `host_ops` parity.
+//! Ladder 47: central Host manifest — single audit point for manifest `host_ops` parity.
 
 use crate::bigint_hosts::BIGINT_HOST_TABLE;
 use crate::collection_hosts::COLLECTION_HOST_TABLE;
@@ -68,7 +68,7 @@ pub fn all_registered_host_names() -> Vec<&'static str> {
     names
 }
 
-/// Verify every manifest `host_ops` entry has a registered host (Phase 47 gate).
+/// Verify every manifest `host_ops` entry has a registered host (Ladder 47 gate).
 pub fn manifest_host_ops_parity() -> Vec<String> {
     let mut missing = Vec::new();
     let registered: std::collections::HashSet<&str> =

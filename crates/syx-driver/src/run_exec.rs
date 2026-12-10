@@ -24,7 +24,7 @@ pub fn run_project_with_options(root: &Path, options: &DriverOptions) -> SyxResu
     run_compiled_program_with_strict(project.entry.program, project.manifest.concurrency.strict)
 }
 
-/// Result of embedding SYX source in a Rust host (Phase 11 AY2 / ADR-003).
+/// Result of embedding SYX source in a Rust host (Ladder 11 AY2 / ADR-003).
 #[derive(Debug, Clone)]
 pub struct EmbedResult {
     pub exit_code: i32,
@@ -70,7 +70,7 @@ pub fn compile_file_from_source(name: &str, source: &str) -> SyxResult<ModuleUni
     })
 }
 
-/// Compile embedded SYX source without executing (Phase 80 borrow compile-fail gates).
+/// Compile embedded SYX source without executing (Ladder 80 borrow compile-fail gates).
 pub fn compile_embedded(source: &str, options: &DriverOptions) -> SyxResult<()> {
     syx_meta::service_di_clear();
     syx_vm::reset_service_container();
@@ -201,7 +201,7 @@ pub(crate) fn ensure_vm_plugin_dispatch() {
     });
 }
 
-/// Phase 18 ADR-008: VM interpreter vs mir-run tier-2 wall-time ratio for `func_name`.
+/// Ladder 18 ADR-008: VM interpreter vs mir-run tier-2 wall-time ratio for `func_name`.
 pub fn measure_tier2_bench_ratio(program: &CompiledProgram, func_name: &str, outer: u32) -> f64 {
     use std::time::Instant;
     let Some(func) = program.functions.iter().find(|f| f.name == func_name) else {

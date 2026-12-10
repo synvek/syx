@@ -44,4 +44,4 @@ Audit of `SYX_*` variables after GB config LTS. Status: **cli** (replaced by fla
 | `SYX_USE_MIR` | ci | MIR pipeline tests |
 | `SYX_LLVM_PARITY_GATE` | ci | strict parity in CI |
 
-Target: ≤40 read sites post-Phase-37 (down from ~200+).
+Target: ≤40 read sites post-Ladder-37 (down from ~200+).

@@ -1,4 +1,4 @@
-//! Phase 92: L9 Codable protobuf wire, ORM compound reflect, mobile touch GUI, SQL rollback/multi-bind.
+//! Ladder 92: L9 Codable protobuf wire, ORM compound reflect, mobile touch GUI, SQL rollback/multi-bind.
 
 use std::sync::{LazyLock, Mutex};
 
@@ -30,7 +30,7 @@ fn pop_str(stack: &mut Vec<Value>) -> String {
     stack.pop().unwrap_or(Value::Str(String::new())).as_str()
 }
 
-/// Reset Phase 92 SQL/GUI/Codable state between tests.
+/// Reset Ladder 92 SQL/GUI/Codable state between tests.
 pub(crate) fn reset_layer92_state() {
     reset_layer91_state();
     if let Ok(mut g) = MOBILE_TOUCH_EVENTS.lock() {
@@ -40,7 +40,7 @@ pub(crate) fn reset_layer92_state() {
 
 static MOBILE_TOUCH_EVENTS: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 
-/// Phase 92: mobile touch event stub (records touch for readback).
+/// Ladder 92: mobile touch event stub (records touch for readback).
 pub fn host_gui_touch_event(stack: &mut Vec<Value>) -> SyxResult<()> {
     let y = stack.pop().unwrap_or(Value::I32(0)).as_i64();
     let x = stack.pop().unwrap_or(Value::I32(0)).as_i64();
@@ -53,7 +53,7 @@ pub fn host_gui_touch_event(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 92: mobile window create — winit window + mobile tag.
+/// Ladder 92: mobile window create — winit window + mobile tag.
 pub fn host_gui_mobile_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     host_gui_winit_window_create(stack)?;
     if let Value::Str(id) = stack.last().cloned().unwrap_or(Value::Str(String::new())) {
@@ -63,7 +63,7 @@ pub fn host_gui_mobile_window_create(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 92: mobile event pump — touch-aware winit pump.
+/// Ladder 92: mobile event pump — touch-aware winit pump.
 pub fn host_gui_mobile_event_pump(stack: &mut Vec<Value>) -> SyxResult<()> {
     let win_id = pop_str(stack);
     let mut inner = vec![Value::Str(win_id.clone())];
@@ -73,17 +73,17 @@ pub fn host_gui_mobile_event_pump(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
-/// Phase 92: mobile canvas draw — softbuffer pixel fill.
+/// Ladder 92: mobile canvas draw — softbuffer pixel fill.
 pub fn host_gui_mobile_canvas_draw(stack: &mut Vec<Value>) -> SyxResult<()> {
     host_gui_winit_canvas_draw(stack)
 }
 
-/// Phase 92: mobile run loop once.
+/// Ladder 92: mobile run loop once.
 pub fn host_gui_mobile_run_loop_once(stack: &mut Vec<Value>) -> SyxResult<()> {
     host_gui_run_loop_once(stack)
 }
 
-/// Phase 92: mobile pixel readback.
+/// Ladder 92: mobile pixel readback.
 pub fn host_gui_mobile_pixel_read(stack: &mut Vec<Value>) -> SyxResult<()> {
     host_gui_pixel_read(stack)
 }

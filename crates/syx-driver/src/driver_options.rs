@@ -37,7 +37,7 @@ impl NativeBackend {
     pub fn parse(value: &str) -> SyxResult<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
             "cranelift" | "cf" => Err(driver_error_at(
-                "Cranelift backend removed in SYX 37.0 (Phase 59); use --backend llvm",
+                "Cranelift backend removed in SYX 37.0 (Ladder 59); use --backend llvm",
                 None,
                 Span::DUMMY,
                 "B001",
@@ -56,7 +56,7 @@ impl NativeBackend {
         "llvm"
     }
 
-    /// Phase 59: LLVM is the sole production native backend.
+    /// Ladder 59: LLVM is the sole production native backend.
     pub fn default_for_env() -> Self {
         Self::Llvm
     }

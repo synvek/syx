@@ -1,4 +1,4 @@
-//! Phase 96: dynamic load `libsyx_gui` — keeps winit/softbuffer out of `libsyx_rt`.
+//! Ladder 96: dynamic load `libsyx_gui` — keeps winit/softbuffer out of `libsyx_rt`.
 
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;

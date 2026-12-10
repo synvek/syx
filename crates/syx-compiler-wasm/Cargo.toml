@@ -3,7 +3,7 @@ name = "syx-compiler-wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "SYX compiler subset for wasm32 browser embedding (Phase 65)"
+description = "SYX compiler subset for wasm32 browser embedding (Ladder 65)"
 build = "build.rs"
 
 [lib]

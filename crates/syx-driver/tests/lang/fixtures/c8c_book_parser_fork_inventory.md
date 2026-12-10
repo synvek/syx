@@ -68,7 +68,7 @@
 | F19 | ADR unmarked mutating | Ch10 Compatibility (C-8e): book `mutating func`; unmarked legacy / S060 U-30 | unmarked mutating still accepted (compat cycle) | parked_honest | `10-structures-and-classes.md` (C-8e); `docs/adr/language-book-ssot.md` | park |
 | F20 | Ch06 status vs labeled break | status + mid-table + Swift-diff: labeled break/continue **Partially**; Honesty (C-8d) ≠ full Implemented | nested OK; cross-fn/closure evolving | parked_honest | `06-control-flow.md` (C-8d) | park |
 | F21 | Ch15/Ch14 convenience | Ch15 status + Ch14 Swift-diff: `convenience`/`required` **Not implemented** | no convenience keyword GA | parked_honest | `15-initialization.md`; `14-inheritance.md` (C-8d) | park |
-| F22 | Ch10 `mutating func` | feature + Swift-diff: **Partially**; Honesty (C-8d) ≠ GA | Phase 60+ usable; deep-copy edges evolve | parked_honest | `10-structures-and-classes.md` (C-8d) | park |
+| F22 | Ch10 `mutating func` | feature + Swift-diff: **Partially**; Honesty (C-8d) ≠ GA | Ladder 60+ usable; deep-copy edges evolve | parked_honest | `10-structures-and-classes.md` (C-8d) | park |
 | F23 | Ch17 typed throws | Partial + Honesty (C-8d): residual ≠ GA; rethrows Not implemented | typed-throws residual; rethrows park | parked_honest | `17-error-handling.md` (C-8d) | park |
 | F24 | `02` §3 true CallSuper | park: thick semantics / separate ADR | no CallSuper impl (same as F01 toolchain) | parked_honest | `plan/02-improvement-roadmap.md` §3 | park |
 

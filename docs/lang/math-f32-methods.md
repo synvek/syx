@@ -25,7 +25,7 @@
 
 ### 第三片（W919 / ADR-1263）
 
-- Phase-1 收口：**`log2` `log10` `pow` `atan2` `hypot`**
+- Ladder-1 收口：**`log2` `log10` `pow` `atan2` `hypot`**
 - Soft 双曲首片：**`sinh` `cosh` `tanh`**
 - 栈序同 F64：`base.pow(exp)` / `y.atan2(x)` / `x.hypot(y)`
 - **HostFn 维持 629**；`math_f32_methods`

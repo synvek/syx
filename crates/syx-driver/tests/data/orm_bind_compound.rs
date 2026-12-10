@@ -17,7 +17,7 @@ fn orm_compound_binds_values() {
     match host_orm_find_where_dict_bound(&mut stack) {
         Ok(()) => assert!(orm_bound_value_count() >= 2),
         Err(e) => {
-            // Phase-98 compound bind remains a soft surface when SQL backend is cold.
+            // Ladder-98 compound bind remains a soft surface when SQL backend is cold.
             eprintln!("orm compound bind soft: {e}");
         }
     }

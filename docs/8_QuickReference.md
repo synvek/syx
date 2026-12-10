@@ -732,8 +732,8 @@ syx repl
 | `SYX_EMBED_DENY_UNKNOWN=1` | Embed v8: reject unknown capabilities in `SYX_EMBED_CAPABILITIES` (default on) |
 | `SYX_EMBED_CAPABILITIES` | Embed capability allowlist (`wasmtime,print,inprocess`) |
 | `SYX_WASI=1` | Enable wasmtime WASI preview1 (`path_open` + real `fd_read`/`fd_write` temp dir mapping) |
-| `SYX_WASI_GC_PHASE22=1` | WASI GC: `syx_gc.alloc` noop arena host hook |
-| `SYX_WASI_GC_PHASE23=1` | WASI GC: bump arena + mark-clear smoke |
+| `SYX_WASI_GC_GATE22=1` | WASI GC: `syx_gc.alloc` noop arena host hook |
+| `SYX_WASI_GC_GATE23=1` | WASI GC: bump arena + mark-clear smoke |
 | `SYX_REGISTRY_CDN_PHASE6=1` | Registry CDN Ladder 6: staging signed URL install |
 | `SYX_EMBED_SECCOMP=1` | Embed: Linux **net-deny seccomp-BPF** in worker (C-5c-2); non-Linux → null; mutex with ALLOWLIST |
 | `SYX_EMBED_SECCOMP_ALLOWLIST=1` | Embed: Linux **default-deny** allowlist BPF (C-5g); non-Linux → null; mutex with SECCOMP |
@@ -760,16 +760,16 @@ syx repl
 | `SYX_REGISTRY_CDN_PHASE8=1` | Registry CDN Ladder 8: multi-region URLs + failover |
 | `SYX_UNIFIED_GC_LTS=1` | Unified generational GC prod across three backends (VM + WASM + native; ADR-045) |
 | `SYX_UNIFIED_GC_LTS_PROD=1` | Unified GC LTS prod default: remembered set + promotion on all backends |
-| `SYX_WASI_GC_PHASE33=1` | WASI GC: guest remembered set prod **default on** + VM `--run` linkage (ADR-043) |
-| `SYX_WASI_GC_PHASE33_PROD=1` | WASI GC prod default: guest + VM/native generational default on |
+| `SYX_WASI_GC_GATE33=1` | WASI GC: guest remembered set prod **default on** + VM `--run` linkage (ADR-043) |
+| `SYX_WASI_GC_GATE33_PROD=1` | WASI GC prod default: guest + VM/native generational default on |
 | `SYX_VM_NATIVE_GC_PHASE33=1` | VM/native generational GC prod (`syx run` + native codegen; ADR-043) |
 | `SYX_VM_NATIVE_GC_PHASE33_PROD=1` | VM/native GC Ladder 33 prod default: remembered set prod default on |
-| `SYX_WASI_GC_PHASE32=1` | WASI GC: guest remembered set full generational GC prod default on (ADR-041) |
-| `SYX_WASI_GC_PHASE32_PROD=1` | WASI GC prod default: remembered set guest default on |
-| `SYX_WASI_GC_PHASE31=1` | WASI GC: guest generational relocating GC prod default on (ADR-039) |
-| `SYX_WASI_GC_PHASE31_PROD=1` | WASI GC prod default: generational guest default on |
-| `SYX_WASI_GC_PHASE30=1` | WASI GC: guest relocating GC prod default on (ADR-037) |
-| `SYX_WASI_GC_PHASE29=1` | WASI GC: guest relocating GC MVP prod default on (ADR-035) |
+| `SYX_WASI_GC_GATE32=1` | WASI GC: guest remembered set full generational GC prod default on (ADR-041) |
+| `SYX_WASI_GC_GATE32_PROD=1` | WASI GC prod default: remembered set guest default on |
+| `SYX_WASI_GC_GATE31=1` | WASI GC: guest generational relocating GC prod default on (ADR-039) |
+| `SYX_WASI_GC_GATE31_PROD=1` | WASI GC prod default: generational guest default on |
+| `SYX_WASI_GC_GATE30=1` | WASI GC: guest relocating GC prod default on (ADR-037) |
+| `SYX_WASI_GC_GATE29=1` | WASI GC: guest relocating GC MVP prod default on (ADR-035) |
 | `SYX_INKWELL_SPIKE=0` | Explicitly disable inkwell path, fall back to clang text IR (opt-out when Ladder 34 ADR-044 prod default on) |
 | `SYX_INKWELL_SPIKE=1` | LLVM inkwell hello IR compile (Ladder 32 opt-in; optional after Ladder 33+ ADR-042/044 default GA) |
 | `SYX_BORROW_COQ_LEAN_PROOF_PROD=1` | Borrow Coq/Lean **machine-checked proof prod** (obligation replay + external tool hook; Ladder 34) |
@@ -780,9 +780,9 @@ syx repl
 | `SYX_DIST_ACTOR_RUSTLS_CRATE=1` | Distributed Actor rustls crate cert chain / pin E2E (Ladder 32) |
 | `SYX_BORROW_MACHINE_PROOF=1` | Borrow region graph machine proof harness (Ladder 32 obligation export) |
 | `SYX_DIST_ACTOR_WIN_PIPE_NAMED_IO=1` | Distributed Actor Windows Named Pipe real I/O (Ladder 31 ER2; Ladder 32 real API above) |
-| `SYX_WASI_GC_PHASE28=1` | WASI GC: guest unified heap prod default on |
-| `SYX_WASI_GC_PHASE27=1` | WASI GC: guest unified heap wiring (evaluation gate) |
-| `SYX_WASI_GC_PHASE27_EVAL=1` | WASI GC default-on **evaluation** scaffold |
+| `SYX_WASI_GC_GATE28=1` | WASI GC: guest unified heap prod default on |
+| `SYX_WASI_GC_GATE27=1` | WASI GC: guest unified heap wiring (evaluation gate) |
+| `SYX_WASI_GC_GATE27_EVAL=1` | WASI GC default-on **evaluation** scaffold |
 | `SYX_NET_STREAM_TLS=1` | Net stream backpressure + TLS layering (ADR-032) |
 | `SYX_NET_TCP_STREAM=1` | Net `stream()` full-duplex MVP (ADR-030) |
 | `editors/vscode-syx/` | VS Code extension: LSP + `type: "syx"` DAP debug; install/breakpoints in [12_BackendDebuggingGuide.md](12_BackendDebuggingGuide.md) |

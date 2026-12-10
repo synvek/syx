@@ -64,7 +64,7 @@ fn normalize_pump_digits(s: &str) -> String {
 }
 
 fn lines_compatible(vm: &str, native: &str) -> bool {
-    // Phase 99: line-equal; only `pump:\d+` digits may differ.
+    // Ladder 99: line-equal; only `pump:\d+` digits may differ.
     normalize_pump_digits(vm) == normalize_pump_digits(native)
 }
 
