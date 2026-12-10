@@ -2015,7 +2015,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2028,7 +2028,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2041,7 +2041,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2054,7 +2054,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2067,7 +2067,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2080,7 +2080,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2093,7 +2093,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2106,7 +2106,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2119,7 +2119,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2132,7 +2132,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2145,7 +2145,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2158,7 +2158,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2171,7 +2171,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2184,7 +2184,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2197,7 +2197,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2210,7 +2210,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2223,7 +2223,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2236,7 +2236,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2249,7 +2249,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2262,7 +2262,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2275,7 +2275,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2288,7 +2288,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2301,7 +2301,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2314,7 +2314,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2327,7 +2327,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2340,7 +2340,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2353,7 +2353,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2366,7 +2366,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2379,7 +2379,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2392,7 +2392,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {
@@ -2405,7 +2405,7 @@
         "wasm": "real",
         "cranelift": "unsupported"
       },
-      "notes": "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
+      "notes": "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1",
       "pilot": ""
     },
     {

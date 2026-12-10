@@ -1003,195 +1003,195 @@ status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
 notes = "ADR-1364 / W1020: Profiler family ×9 status → implemented (four-backend-real rule; ≠ all HostFn status / ≠ F-08); ADR-1363 / W1019: Profiler family ×9 wasm → real (four-backend-real met; status still partial by charter); ADR-1362 / W1018: Profiler rest ×5 mir+llvm → real (family ×9 mir+llvm met; wasm still host-assisted; ≠ status=implemented under four-backend-real rule); ADR-302 / M3-D04 Profiler.cpuElapsed; ≠ sampling / ≠ pprof；Profiler 全族 mir+llvm 后端 met / ≠ Profiler status / ≠ 全量 HostFn status / ≠ F-08 / ≠ HostFn+1；Profiler status met / ≠ 全量 HostFn status / ≠ F-08 / ≠ HostFn+1；Profiler 四后端 met / ≠ Profiler status / ≠ 全量 HostFn status / ≠ F-08 / ≠ HostFn+1"
 
-# --- W902 / ADR-1246: Math float libm (VM+MIR+wasm CallHost; llvm Phase-1 claimed W955 / ADR-1299) ---
+# --- W902 / ADR-1246: Math float libm (VM+MIR+wasm CallHost; llvm Ladder-1 claimed W955 / ADR-1299) ---
 
 [[host]]
 name = "MathFloatSin"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatCos"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatTan"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatSqrt"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatPow"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatFloor"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatCeil"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatRound"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatLog"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatAsin"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatAcos"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatAtan"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatAtan2"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatExp"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatExp2"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1328 / W984: status→implemented Phase-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Phase-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1328 / W984: status→implemented Ladder-1 gap first-slice (Sin…Exp2); ADR-1315 / W971 QS1 Math Ladder-1 gap first-slice; ADR-1299 W955; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatLog2"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatLog10"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatHypot"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatCbrt"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1324 / W980: status→implemented slice2 first-slice (Log2/Hypot/Cbrt/Atan2/Asin/Acos); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatTrunc"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatAbs"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Phase-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1323 / W979: status→implemented first-slice (pilot Abs/Trunc/Exp/Log10); ADR-1299 / W955 Math llvm Ladder-1 first-slice; ADR-1246 W902; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
-# --- W903 / ADR-1247: Math Phase-2 (llvm Phase-2 claimed W956 / ADR-1300) ---
+# --- W903 / ADR-1247: Math Ladder-2 (llvm Ladder-2 claimed W956 / ADR-1300) ---
 
 [[host]]
 name = "MathFloatSinh"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatCosh"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatTanh"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatFmod"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatCopysign"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatIsNan"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatIsInfinite"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatIsFinite"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatExpm1"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatLog1p"
 status = "implemented"
 backends = { vm = "real", mir = "real", llvm = "real", wasm = "real", cranelift = "unsupported" }
-notes = "ADR-1325 / W981: status→implemented Phase-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Phase-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
+notes = "ADR-1325 / W981: status→implemented Ladder-2 first-slice (Sinh…Log1p); ADR-1300 / W956 Math llvm Ladder-2 first-slice; ADR-1247 W903; ≠ all 84 MathFloat* status / ≠ F-08 / ≠ HostFn+1"
 
 [[host]]
 name = "MathFloatAsinh"

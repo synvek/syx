@@ -161,70 +161,70 @@ host = "MathFloatSinh"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.sinh success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.sinh success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatCosh"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.cosh success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.cosh success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatTanh"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.tanh success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.tanh success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatFmod"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.fmod success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.fmod success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatCopysign"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.copysign success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.copysign success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatIsNan"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.isNaN success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.isNaN success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatIsInfinite"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.isInfinite success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.isInfinite success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatIsFinite"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.isFinite success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.isFinite success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatExpm1"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.expm1 success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.expm1 success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatLog1p"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P2_SMOKE mir/wasm/llvm)"
-notes = "ADR-1312 / W968 QS1 Math Phase-2; Math.log1p success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1312 / W968 QS1 Math Ladder-2; Math.log1p success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatAsinh"
@@ -308,77 +308,77 @@ host = "MathFloatSin"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.sin success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.sin success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatCos"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.cos success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.cos success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatTan"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.tan success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.tan success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatSqrt"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.sqrt success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.sqrt success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatPow"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.pow success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.pow success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatFloor"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.floor success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.floor success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatCeil"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.ceil success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.ceil success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatRound"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.round success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.round success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatLog"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.log success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.log success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatAtan"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.atan success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.atan success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloatExp2"
 dims = ["success"]
 backends = { vm = "covered", mir = "covered", llvm = "covered", wasm = "covered" }
 evidence = "crates/syx-driver/tests/stdlib/math.rs (MATH_P1_GAP_SMOKE mir/wasm/llvm)"
-notes = "ADR-1315 / W971 QS1 Math Phase-1 gap; Math.exp2 success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
+notes = "ADR-1315 / W971 QS1 Math Ladder-1 gap; Math.exp2 success exact; ≠ full MathFloat* QS1 / ≠ status=implemented / ≠ F-08"
 
 [[row]]
 host = "MathFloat32Sqrt"
