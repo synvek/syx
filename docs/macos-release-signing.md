@@ -5,8 +5,13 @@ blocked by Gatekeeper (“Apple could not verify…”). Ad-hoc signing
 (`codesign -s -`) is **not** enough.
 
 The Release workflow signs `sdk-stage/syx/bin/syx` with a **Developer ID
-Application** certificate, submits it to Apple notarization (`notarytool`),
-staples the ticket, then packs `syx-sdk-*-macos-aarch64.tar.gz`.
+Application** certificate, submits a zip to Apple notarization (`notarytool`),
+then packs `syx-sdk-*-macos-aarch64.tar.gz`.
+
+**Stapling is skipped** for the bare CLI Mach-O: Apple only staples `.app` /
+`.pkg` / `.dmg` / `.xip`. After status `Accepted`, Gatekeeper looks up the
+ticket online on first launch (Error 73 from `stapler staple bin/syx` is
+expected and must not fail the job).
 
 ## Maintainer setup (once)
 
@@ -53,7 +58,13 @@ tar -xzf syx-sdk-*-macos-aarch64.tar.gz
 # xattr -d com.apple.quarantine syx/bin/syx   # troubleshooting only
 ./syx/bin/syx --version
 codesign -dv --verbose=4 syx/bin/syx
-stapler validate syx/bin/syx
+# stapler validate will fail on bare CLI (not supported) — ignore Error 73
+```
+
+Confirm notarization by submission id (from CI logs) if needed:
+
+```bash
+xcrun notarytool info <submission-id> --key … --key-id … --issuer …
 ```
 
 ## Out of scope

@@ -137,14 +137,26 @@ xcrun notarytool submit "$NOTARY_ZIP" \
   --issuer "$APPLE_API_ISSUER_ID" \
   --wait
 
-echo "-- staple --"
-xcrun stapler staple "$BIN"
-xcrun stapler validate "$BIN"
+# Stapling only applies to .app / .pkg / .dmg / .xip — not bare Mach-O CLI tools.
+# Notarization Accepted is enough: Gatekeeper fetches the ticket online on first run.
+# Forcing `stapler staple` on `bin/syx` yields Error 73 after a successful notary.
+echo "-- staple (skip for bare Mach-O) --"
+case "$BIN" in
+  *.app|*.pkg|*.dmg|*.xip)
+    xcrun stapler staple "$BIN"
+    xcrun stapler validate "$BIN"
+    ;;
+  *)
+    echo "INFO: skipping stapler for standalone executable (Apple does not staple CLI Mach-O)."
+    echo "INFO: notarization status Accepted is sufficient; Gatekeeper checks the ticket online."
+    ;;
+esac
 
 echo "-- gatekeeper assess --"
 # -t exec assesses a command-line tool / Mach-O executable.
+# May warn on CI without full Gatekeeper path; do not fail the release.
 spctl --assess --type exec -vv "$BIN" 2>&1 || {
-  echo "WARN: spctl assess failed (sometimes flaky on CI runners); codesign+stapler already verified" >&2
+  echo "WARN: spctl assess failed on runner (common); codesign + notarization Accepted already verified" >&2
 }
 
 echo "macos_sign_ok=1 path=$BIN"

@@ -85,16 +85,16 @@ do **not** ship or require a separate `syx_rt` DLL/dylib.
 
 ## macOS Gatekeeper
 
-Official GitHub Release macOS archives ship `bin/syx` **Developer ID–signed**,
-**notarized**, and **stapled**. After download you should be able to run
-`./bin/syx` without right-click → Open.
+Official GitHub Release macOS archives ship `bin/syx` **Developer ID–signed**
+and **notarized** (CLI Mach-O is not stapled — Apple only staples `.app` /
+`.pkg` / `.dmg`). After download, Gatekeeper should accept `./bin/syx` once it
+can reach Apple’s ticket service (usually automatic).
 
-If a browser or mirror still blocks the binary, confirm the ticket and clear
+If a browser or mirror still blocks the binary, confirm the signature and clear
 quarantine only for troubleshooting:
 
 ```bash
 codesign -dv --verbose=4 bin/syx
-xcrun stapler validate bin/syx
 xattr -d com.apple.quarantine bin/syx   # last resort; not needed for notarized builds
 ```
 
