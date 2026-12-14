@@ -1,3 +1,7 @@
+### SYX 0.4.4
+
+- feat: Code sign for Macos
+ 
 ### SYX 0.4.3
 
 #### Known issues (0.4.3)

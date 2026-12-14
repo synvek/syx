@@ -591,6 +591,43 @@ jobs:
           # import .lib redistrib concerns). Native link falls back to host VS/Xcode/CLT.
           # collect-sysroot.{sh,ps1} kept for a future self-built import-lib approach.
 
+          # Stage only here; macOS Developer ID sign + notarize runs before Archive.
+          find sdk-stage/syx -type f | sort
+
+          # Native SDK layout smoke (static rt; single-file contract — no sysroot yet).
+          SDK_BIN="sdk-stage/syx/bin/syx${{ matrix.exe_ext }}"
+          if [ -x "${SDK_BIN}" ] || [ -f "${SDK_BIN}" ]; then
+            "${SDK_BIN}" doctor --native-sdk
+            test ! -d "sdk-stage/syx/lib/sysroot"
+          fi
+      # Gatekeeper: sign + notarize + staple bin/syx before shipping the archive.
+      # Requires repo secrets listed in docs/macos-release-signing.md (hard-fail if missing).
+      - name: Sign and notarize macOS CLI
+        if: runner.os == 'macOS'
+        env:
+          APPLE_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          APPLE_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          APPLE_CODESIGN_IDENTITY: ${{ secrets.APPLE_CODESIGN_IDENTITY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: bash scripts/macos_sign_and_notarize.sh "sdk-stage/syx/bin/syx"
+      - name: Archive syx-sdk
+        run: |
+          set -euo pipefail
+          EXE_EXT="${{ matrix.exe_ext }}"
+          ARTIFACT="${{ matrix.artifact }}"
+          VERSION_LABEL="${{ needs.meta.outputs.version_label }}"
+          if [ -z "${VERSION_LABEL}" ]; then
+            echo "ERROR: empty version_label from meta job" >&2
+            exit 1
+          fi
+          SDK_BIN="sdk-stage/syx/bin/syx${EXE_EXT}"
+          if [ ! -f "${SDK_BIN}" ]; then
+            echo "ERROR: missing staged CLI ${SDK_BIN}" >&2
+            exit 1
+          fi
           mkdir -p dist
           # matrix.artifact is syx-<platform-arch>;
           # archive is syx-sdk-<version_label>-<platform-arch>.{zip|tar.gz}
@@ -610,17 +647,8 @@ jobs:
               tar -czf "${ARCHIVE}" -C sdk-stage syx
               ;;
           esac
-
           echo "Packaged ${ARCHIVE}"
-          find sdk-stage/syx -type f | sort
           ls -la dist/
-
-          # Native SDK layout smoke (static rt; single-file contract — no sysroot yet).
-          SDK_BIN="sdk-stage/syx/bin/syx${{ matrix.exe_ext }}"
-          if [ -x "${SDK_BIN}" ] || [ -f "${SDK_BIN}" ]; then
-            "${SDK_BIN}" doctor --native-sdk
-            test ! -d "sdk-stage/syx/lib/sysroot"
-          fi
       # Wall-clock hello on the *packaged* SDK binary (what users download).
       # Cold+warm times surface Windows bincode-fallback stalls that check_prelude
       # alone can miss when rkyv embed is empty but bincode still hits.

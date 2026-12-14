@@ -83,6 +83,24 @@ Override with:
 Single-file native builds **statically** link `syx_rt` into your executable. They
 do **not** ship or require a separate `syx_rt` DLL/dylib.
 
+## macOS Gatekeeper
+
+Official GitHub Release macOS archives ship `bin/syx` **Developer ID–signed**,
+**notarized**, and **stapled**. After download you should be able to run
+`./bin/syx` without right-click → Open.
+
+If a browser or mirror still blocks the binary, confirm the ticket and clear
+quarantine only for troubleshooting:
+
+```bash
+codesign -dv --verbose=4 bin/syx
+xcrun stapler validate bin/syx
+xattr -d com.apple.quarantine bin/syx   # last resort; not needed for notarized builds
+```
+
+Maintainer setup (certs / App Store Connect API / GitHub secrets):
+[`docs/macos-release-signing.md`](../../docs/macos-release-signing.md).
+
 ## License
 
 See `LICENSE` in this directory (Apache-2.0).
