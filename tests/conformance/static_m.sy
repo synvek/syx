@@ -1,0 +1,4 @@
+struct S {
+  static func z() -> Int { return 8 }
+}
+func main() { print(S.z()) }

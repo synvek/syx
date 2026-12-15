@@ -180,9 +180,17 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     ctx.local_types.insert(name.clone(), SmolStr::new(ty));
                 }
                 if let Expr::Call { callee, args, .. } = expr {
-                    if let Some(type_name) = infer_service_resolve_type_name(callee, args) {
-                        ctx.local_types.insert(name.clone(), type_name);
-                    }
+                    // Di.resolve("T") / resolve("T"): keep concrete T. Do not let
+                    // Di.resolve's declared Object return overwrite it (else
+                    // `g.hello()` falls through to ObjectGet / MIR090).
+                    let service_bound =
+                        if let Some(type_name) = infer_service_resolve_type_name(callee, args) {
+                            ctx.local_types.insert(name.clone(), type_name);
+                            true
+                        } else {
+                            false
+                        };
+                    if !service_bound {
                     if let Expr::Member {
                         object,
                         name: method,
@@ -232,6 +240,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                                 }
                             }
                         }
+                    }
                     }
                     if let Expr::Ident {
                         name: type_name, ..

@@ -1,0 +1,2 @@
+func id<T>(_ x: T) -> T { return x }
+func main() { print(id(7)) }

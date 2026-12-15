@@ -1,0 +1,3 @@
+# Paths that ICE with MIR090 under default SYX_MIR_STRICT (monotonic shrink only).
+# One path per line. Empty = tutorial/examples entry corpus clear under STRICT.
+# Escape hatch: SYX_MIR_STRICT=0.

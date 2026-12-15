@@ -8,8 +8,8 @@ use crate::mir_module_index::FieldDefaultLit;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::{
     expr_as_i32_literal, expr_is_string_like, infer_generic_arg_type_name,
-    infer_service_resolve_type_name, infer_simd_element_from_array_arg,
-    infer_simd_element_from_reduce_arg, simd_reduce_add_shape,
+    infer_service_resolve_type_name, simd_element_from_array_arg,
+    simd_element_from_reduce_arg, simd_reduce_add_shape,
 };
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr};
@@ -409,7 +409,7 @@ pub(crate) fn lower_expr_call_ident(
         if host_id == HostFnId::SimdReduceAdd && args.len() == 1 {
             lower_expr(&args[0].value, ctx.fresh_reg(), ctx, block);
             let (lanes, mut element) = simd_reduce_add_shape(callee, ctx.func_name.as_str());
-            if let Some(inferred) = infer_simd_element_from_reduce_arg(&args[0].value, ctx) {
+            if let Some(inferred) = simd_element_from_reduce_arg(&args[0].value, ctx) {
                 element = inferred;
             }
             ctx.emit(
@@ -428,7 +428,7 @@ pub(crate) fn lower_expr_call_ident(
                 .get(2)
                 .and_then(|a| expr_as_i32_literal(&a.value))
                 .unwrap_or(4) as u8;
-            let element = infer_simd_element_from_array_arg(args, ctx);
+            let element = simd_element_from_array_arg(args, ctx);
             let element = if lanes == 2 && element == syx_stdlib::NumericKind::I32.to_byte() {
                 // Bare SIMD2 defaults to f64 when element cannot be inferred.
                 syx_stdlib::NumericKind::F64.to_byte()
@@ -459,7 +459,7 @@ pub(crate) fn lower_expr_call_ident(
                 .map(|n| n as u8)
                 .unwrap_or(4);
             let element = if lanes == 2 {
-                let inferred = infer_simd_element_from_array_arg(args, ctx);
+                let inferred = simd_element_from_array_arg(args, ctx);
                 if inferred == syx_stdlib::NumericKind::I32.to_byte() {
                     syx_stdlib::NumericKind::F64.to_byte()
                 } else {
@@ -470,7 +470,7 @@ pub(crate) fn lower_expr_call_ident(
             } else if lanes == 16 {
                 syx_stdlib::NumericKind::I8.to_byte()
             } else {
-                infer_simd_element_from_array_arg(args, ctx)
+                simd_element_from_array_arg(args, ctx)
             };
             ctx.emit(
                 block,

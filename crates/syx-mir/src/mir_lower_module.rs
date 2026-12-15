@@ -53,6 +53,7 @@ pub fn lower_module_with_extra_extensions_and_kinds(
         imported_class_types,
         contextual_numeric_kinds,
         None,
+        &IndexMap::new(),
     )
 }
 
@@ -64,9 +65,11 @@ pub fn lower_module_with_extra_extensions_kinds_and_source(
     imported_class_types: &IndexSet<SmolStr>,
     contextual_numeric_kinds: &IndexMap<u32, NumericKind>,
     source: Option<&SourceFile>,
+    expr_type_names: &IndexMap<u32, SmolStr>,
 ) -> SyxResult<MirModule> {
     let mut module_idx = ModuleIndex::from_module(module);
     module_idx.contextual_numeric_kinds = contextual_numeric_kinds.clone();
+    module_idx.expr_type_names = expr_type_names.clone();
     module_idx.source = source.cloned();
     for ty in imported_class_types {
         module_idx
@@ -203,13 +206,19 @@ pub fn lower_module_with_extra_extensions_kinds_and_source(
                 )?;
             }
             // S1-I2: Struct methods (e.g. Counter.increment) via same member lower as Class.
-            Decl::Struct { name, members, .. } => {
+            // Pass AST conformances so `struct X: P` installs `__witness_P_*` (E3).
+            Decl::Struct {
+                name,
+                members,
+                conformances,
+                ..
+            } => {
                 lower_type_members(
                     &mut mir,
                     name,
                     members,
                     false,
-                    &[],
+                    conformances,
                     &module_idx,
                     &imports,
                     &globals,

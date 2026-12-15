@@ -69,3 +69,7 @@ target-linux/
 crates/syx-driver/assets/prelude_snapshot.bin
 crates/syx-driver/assets/prelude_vm_image.rkyv
 crates/syx-driver/assets/prelude_stdlib_mir.bin
+
+# Conformance / probe artifacts
+tests/conformance/out/
+tests/feature_probes/target/

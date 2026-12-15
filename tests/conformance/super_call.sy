@@ -1,0 +1,3 @@
+class B { func f() { print("b") } }
+class D: B { override func f() { super.f(); print("d") } }
+func main() { D().f() }

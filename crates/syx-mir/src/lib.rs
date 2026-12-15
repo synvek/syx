@@ -206,7 +206,7 @@ pub(crate) use mir_host_cast_helpers::{
 pub(crate) use mir_type_infer_helpers::{
     binop_operator_symbol, class_name_from_mangled, expr_is_array_like, expr_is_dict_like,
     expr_is_float32_like, expr_is_float64_like, expr_is_set_like, expr_is_string_like,
-    extension_or_hosted_return_type, infer_expr_init_type, infer_expr_type_name,
+    extension_or_hosted_return_type, infer_expr_init_type, literal_expr_type_name,
     infer_for_in_elem_type, infer_generic_arg_type_name, infer_object_type_name,
     infer_service_resolve_type_name, infer_static_method_type_args, instance_self_mut_ref_method,
     is_platform_value_type, is_static_type_member_call, syx_host_method_return_type,
@@ -222,8 +222,8 @@ pub(crate) use mir_member_call_dispatch::{
     classify_member_call, expr_as_i32_literal, method_id_mir_op, MemberCallKind,
 };
 pub(crate) use mir_simd_helpers::{
-    host_simd_lowers_own_args, infer_expr_simd_type, infer_simd_element_from_array_arg,
-    infer_simd_element_from_reduce_arg, member_host_simd_lowers_own_args,
+    host_simd_lowers_own_args, expr_simd_type, simd_element_from_array_arg,
+    simd_element_from_reduce_arg, member_host_simd_lowers_own_args,
     simd_member_lanes_element, simd_reduce_add_shape,
 };
 

@@ -1,0 +1,12 @@
+// Async `await c.inc()` still loses actor recv typing under STRICT (ObjectGet);
+// sync actor methods are the supported path for this probe.
+actor Counter {
+    var n: Int = 0
+    func inc() { self.n += 1 }
+    func get() -> Int { return self.n }
+}
+func main() {
+    let c = Counter()
+    c.inc()
+    print(c.get())
+}

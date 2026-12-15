@@ -40,13 +40,14 @@ scripts/verify_corpus.sh
   ├── // syx-run-args: …
   ├── corpus-known-failures.txt   # 只减不增
   ├── corpus-skip.txt             # 须写原因
-  └── corpus-backend-divergences.txt  # VM≠WASM 已知分叉；只减不增（P0-5）
+  ├── corpus-backend-divergences.txt  # VM≠WASM 已知分叉；只减不增（P0-5）
+  └── corpus-mir090-triggers.txt  # 默认 STRICT 下 MIR090；只减不增（现空）
 ```
 
 | 规则 | 说明 |
 |------|------|
 | CI | **required** job `corpus`（已有） |
-| 清单单调 | known-failures / backend-divergences 只能删不能增（skip 另册） |
+| 清单单调 | known-failures / backend-divergences / mir090-triggers 只能删不能增（skip 另册） |
 | 版本 | `syx --version` = workspace |
 | 权限 | 文件头声明；公开 API 默认受沙箱约束（P0-1 后） |
 | stdout 金标 | **人工编写/确认**；脚本**不得**自动生成或覆盖；mismatch → 失败 |

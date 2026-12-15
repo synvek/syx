@@ -52,15 +52,43 @@ pub(crate) fn mir_shell_fn(
 /// Dataclass/Struct init/copy/describe/hash shells for native/WASM
 /// (mirrors codegen type shells; W467 / ADR-811: Struct joined DataClass on MIR path).
 pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
+    let mut protocol_methods: indexmap::IndexMap<SmolStr, Vec<SmolStr>> =
+        indexmap::IndexMap::new();
+    for decl in &module.decls {
+        if let Decl::Protocol {
+            name,
+            methods: proto_methods,
+            ..
+        } = decl
+        {
+            let methods: Vec<SmolStr> = proto_methods
+                .iter()
+                .filter_map(|m| match m {
+                    Decl::Function { name, .. } => Some(name.clone()),
+                    _ => None,
+                })
+                .collect();
+            protocol_methods.insert(name.clone(), methods);
+        }
+    }
     let mut out = Vec::new();
     for decl in &module.decls {
-        let (name, fields) = match decl {
-            Decl::DataClass { name, fields, .. } | Decl::Struct { name, fields, .. } => {
-                (name, fields)
-            }
+        let (name, fields, conformances): (&SmolStr, &[(SmolStr, _)], &[SmolStr]) = match decl {
+            Decl::DataClass { name, fields, .. } => (name, fields, &[]),
+            Decl::Struct {
+                name,
+                fields,
+                conformances,
+                ..
+            } => (name, fields, conformances.as_slice()),
             _ => continue,
         };
-        out.push(lower_dataclass_init_shell(name, fields));
+        out.push(lower_dataclass_init_shell(
+            name,
+            fields,
+            conformances,
+            &protocol_methods,
+        ));
         out.push(lower_dataclass_copy_shell(name, fields));
         out.push(lower_dataclass_describe_shell(name, fields));
         out.push(lower_dataclass_hash_into_shell(name, fields));
@@ -271,6 +299,8 @@ pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
 pub(crate) fn lower_dataclass_init_shell(
     name: &SmolStr,
     fields: &[(SmolStr, syx_ast::TypeExpr)],
+    conformances: &[SmolStr],
+    protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
 ) -> MirFunction {
     let mut ins = Vec::new();
     for (slot, (field, _)) in fields.iter().enumerate() {
@@ -280,11 +310,33 @@ pub(crate) fn lower_dataclass_init_shell(
     ins.push(mir_op(MirOp::ConstStr(name.to_string())));
     ins.push(mir_op(MirOp::ConstStr("__type".to_string())));
     ins.push(mir_op(MirOp::DictBuild((fields.len() + 1) as u32)));
+    // E3: `struct X: P` memberwise shell must install protocol witnesses; otherwise
+    // `s.a()` on `[P]` does ObjectGet(`__witness_P_a`) → nil / wrong-value 0.
+    let self_slot = fields.len() as u32;
+    let mut local_count = fields.len() as u32;
+    if !conformances.is_empty() {
+        ins.push(mir_op(MirOp::StoreLocal(self_slot)));
+        local_count = self_slot + 1;
+        for protocol in conformances {
+            let methods = protocol_methods.get(protocol).cloned().unwrap_or_default();
+            for method in methods {
+                let fn_name = format!("{name}_{method}");
+                ins.push(mir_op(MirOp::LoadLocal(self_slot)));
+                ins.push(mir_op(MirOp::ConstFnIndex(fn_name)));
+                ins.push(mir_op(MirOp::ConstStr(format!(
+                    "__witness_{protocol}_{method}"
+                ))));
+                ins.push(mir_op(MirOp::ObjectSet));
+                ins.push(mir_op(MirOp::StoreLocal(self_slot)));
+            }
+        }
+        ins.push(mir_op(MirOp::LoadLocal(self_slot)));
+    }
     ins.push(mir_op(MirOp::Return));
     mir_shell_fn(
         SmolStr::new(format!("{name}_init")),
         fields.len() as u32,
-        fields.len() as u32,
+        local_count,
         ins,
     )
 }

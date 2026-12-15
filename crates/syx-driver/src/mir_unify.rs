@@ -946,6 +946,7 @@ pub(crate) fn build_mir_from_graph(
     };
     let imported_classes = imported_class_type_names(&import_symbols);
     let int_kinds = contextual_numeric_kinds_from_semantic(&semantic);
+    let expr_types = crate::compile_to_program::expr_type_names_from_semantic(&semantic);
     let entry_mir = syx_mir::lower_module_with_extra_extensions_kinds_and_source(
         &mono_module,
         &prelude_extensions,
@@ -953,6 +954,7 @@ pub(crate) fn build_mir_from_graph(
         &imported_classes,
         &int_kinds,
         Some(&entry.source),
+        &expr_types,
     )?;
     absorb_fragment_global_count(&mut mir, &entry_mir);
     let entry_owner = owner_module_for_path(&mir, &entry.path);

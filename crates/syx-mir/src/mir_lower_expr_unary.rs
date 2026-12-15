@@ -1,7 +1,7 @@
 //! SYX MIR `Expr::Unary` lowering.
 //! Extracted in S2-I179 (zero semantics; crate-private).
 
-use crate::infer_expr_simd_type;
+use crate::expr_simd_type;
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_types::{MirInstr, MirOp};
@@ -118,7 +118,7 @@ pub(crate) fn lower_expr_unary(
     }
     lower_expr(expr, dest, ctx, block);
     let unary_kind = unary_numeric_kind(expr, ctx);
-    let mir_op = if matches!(op, UnaryOp::Not) && infer_expr_simd_type(expr, ctx).is_some() {
+    let mir_op = if matches!(op, UnaryOp::Not) && expr_simd_type(expr, ctx).is_some() {
         MirOp::SimdNot
     } else {
         match op {

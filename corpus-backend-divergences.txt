@@ -1,12 +1,12 @@
 # VM vs `syx run --wasm` stdout mismatches (monotonic shrink only).
 # One path per line. Register until backends align.
-# Initial census (2026-12-15): many WASM empty/fail vs VM gold.
+# 2026-12-15 M6 窗 E：Dup AOT mapping 批次消 tutorial/01 + examples/test（18→16）。
+# 余量根因批次（未清零）：stdout 微差 / W001 validation / stack underflow / ec=101。
+# 目标 ≤9 继续收缩；≠ 本窗阻断 0.5.0。
 examples/class_demo.sy
 examples/codable_associated_enum/main.sy
 examples/concurrency_control/main.sy
 examples/module_demo.sy
-examples/test.sy
-tutorial/01-getting-started.sy
 tutorial/03-basic-operators.sy
 tutorial/06-control-flow.sy
 tutorial/07-functions.sy

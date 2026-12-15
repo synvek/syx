@@ -9,7 +9,7 @@ use crate::mir_types::{MirInstr, MirOp};
 use crate::{
     emit_hosted_collection_call, expr_as_i32_literal, expr_is_array_like, expr_is_dict_like,
     expr_is_float32_like, expr_is_float64_like, expr_is_set_like, expr_is_string_like,
-    infer_object_type_name, infer_simd_element_from_array_arg, infer_simd_element_from_reduce_arg,
+    infer_object_type_name, simd_element_from_array_arg, simd_element_from_reduce_arg,
     infer_static_method_type_args, is_hosted_collection_method, is_platform_value_type,
     member_host_simd_lowers_own_args, method_id_mir_op, resolve_host_call,
     simd_member_lanes_element, type_name_dispatch_base, MemberCallKind,
@@ -536,7 +536,7 @@ pub(crate) fn lower_expr_call_member(
         if host_id == HostFnId::SimdReduceAdd && args.len() == 1 {
             lower_expr(&args[0].value, dest, ctx, block);
             let (lanes, mut element) = simd_member_lanes_element(object);
-            if let Some(inferred) = infer_simd_element_from_reduce_arg(&args[0].value, ctx) {
+            if let Some(inferred) = simd_element_from_reduce_arg(&args[0].value, ctx) {
                 element = inferred;
             }
             ctx.emit(
@@ -554,7 +554,7 @@ pub(crate) fn lower_expr_call_member(
                 lower_expr(&args[0].value, ctx.fresh_reg(), ctx, block);
             }
             let (lanes, mut element) = simd_member_lanes_element(object);
-            let inferred = infer_simd_element_from_array_arg(args, ctx);
+            let inferred = simd_element_from_array_arg(args, ctx);
             // SIMD2 defaults to F64 only when array element is the I32 fallback.
             if lanes != 2 || inferred != syx_stdlib::NumericKind::I32.to_byte() {
                 element = inferred;
@@ -582,7 +582,7 @@ pub(crate) fn lower_expr_call_member(
                 lower_expr(&args[2].value, ctx.fresh_reg(), ctx, block);
             }
             let (lanes, mut element) = simd_member_lanes_element(object);
-            let inferred = infer_simd_element_from_array_arg(args, ctx);
+            let inferred = simd_element_from_array_arg(args, ctx);
             if lanes != 2 || inferred != syx_stdlib::NumericKind::I32.to_byte() {
                 element = inferred;
             }
@@ -815,6 +815,113 @@ pub(crate) fn lower_expr_call_member(
         }
     }
     if let Some(type_name) = infer_object_type_name(object, ctx) {
+        // E19: `x.map { … }` on `T?` / `Optional<T>` — do not peel to `T` then Call `T_map`.
+        let is_optional_recv = type_name.as_str().ends_with('?')
+            || type_name.as_str().starts_with("Optional<");
+        if is_optional_recv && name.as_str() == "map" && args.len() == 1 {
+            lower_expr(object, dest, ctx, block);
+            let cur = ctx.active_block;
+            let nil_block = ctx.fresh_block();
+            let end = ctx.fresh_block();
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Dup,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::JumpIfNil(nil_block),
+                    span: None,
+                },
+            );
+            // Non-nil: stack has value; push transform, CallClosure(1).
+            lower_expr(&args[0].value, ctx.fresh_reg(), ctx, cur);
+            // CallClosure expects [arg…, closure]; swap via temps.
+            let clo_slot = ctx.alloc_local(&SmolStr::new(format!("__opt_map_clo_{}", ctx.next_reg)));
+            let val_slot = ctx.alloc_local(&SmolStr::new(format!("__opt_map_val_{}", ctx.next_reg)));
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::StoreLocal(clo_slot),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::StoreLocal(val_slot),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(val_slot),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(clo_slot),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::CallClosure,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(end),
+                    span: None,
+                },
+            );
+            ctx.link(cur, nil_block);
+            ctx.link(cur, end);
+            ctx.emit(
+                nil_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Pop,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                nil_block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::ConstNil,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                nil_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(end),
+                    span: None,
+                },
+            );
+            ctx.link(nil_block, end);
+            ctx.active_block = end;
+            return;
+        }
         let base = type_name_dispatch_base(&type_name);
         let is_type_name_call = matches!(
             object.as_ref(),

@@ -5,8 +5,8 @@ use crate::binary_numeric_kind;
 use crate::binop_operator_symbol;
 use crate::expr_is_opaque_operand;
 use crate::expr_is_string_like;
-use crate::infer_expr_simd_type;
-use crate::infer_expr_type_name;
+use crate::expr_simd_type;
+use crate::literal_expr_type_name;
 use crate::infer_object_type_name;
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
@@ -191,7 +191,7 @@ pub(crate) fn lower_expr_binary(
     lower_expr(right, dest + 1, ctx, after_left);
     let cur = ctx.active_block;
     let opaque_eq = expr_is_opaque_operand(left, ctx) || expr_is_opaque_operand(right, ctx);
-    let left_ty = infer_object_type_name(left, ctx).unwrap_or_else(|| infer_expr_type_name(left));
+    let left_ty = infer_object_type_name(left, ctx).unwrap_or_else(|| literal_expr_type_name(left));
     if let Some(op_sym) = binop_operator_symbol(*op) {
         let ty_smol = left_ty.clone();
         // Enum namespaces (e.g. SyxHost) may appear in `imported_class_types` →
@@ -216,8 +216,8 @@ pub(crate) fn lower_expr_binary(
         }
     }
     if let (Some((la, ea)), Some((lb, eb))) = (
-        infer_expr_simd_type(left, ctx),
-        infer_expr_simd_type(right, ctx),
+        expr_simd_type(left, ctx),
+        expr_simd_type(right, ctx),
     ) {
         if la == lb && ea == eb {
             let mir_op = match op {

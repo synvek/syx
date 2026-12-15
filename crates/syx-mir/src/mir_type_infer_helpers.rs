@@ -5,10 +5,54 @@ use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_module_index::ModuleIndex;
 use smol_str::SmolStr;
 use syx_ast::{BinOp, CallArg, ClosureBody, Expr, Literal, Stmt, UnaryOp};
+use syx_diagnostics::Span;
 use syx_stdlib::{
     host_fn_id_by_name, host_fn_return_type, lookup_array_method, lookup_dict_method,
     lookup_set_method, lookup_type_method, method_return_type,
 };
+
+/// Span-start key matching semantic `expr_types` / transitional ExprId.
+fn expr_span_start(expr: &Expr) -> u32 {
+    mir_expr_span(expr).start as u32
+}
+
+fn mir_expr_span(expr: &Expr) -> Span {
+    match expr {
+        Expr::Literal { span, .. }
+        | Expr::Ident { span, .. }
+        | Expr::Binary { span, .. }
+        | Expr::Ternary { span, .. }
+        | Expr::Unary { span, .. }
+        | Expr::Call { span, .. }
+        | Expr::Member { span, .. }
+        | Expr::Index { span, .. }
+        | Expr::Assign { span, .. }
+        | Expr::CompoundAssign { span, .. }
+        | Expr::MemberAssign { span, .. }
+        | Expr::IndexAssign { span, .. }
+        | Expr::Group { span, .. }
+        | Expr::Tuple { span, .. }
+        | Expr::Array { span, .. }
+        | Expr::Await { span, .. }
+        | Expr::OptionalChain { span, .. }
+        | Expr::ForceUnwrap { span, .. }
+        | Expr::HalfOpenRange { span, .. }
+        | Expr::ClosedRange { span, .. }
+        | Expr::RangeDyn { span, .. }
+        | Expr::Closure { span, .. }
+        | Expr::Borrow { span, .. }
+        | Expr::OptionalCast { span, .. }
+        | Expr::Cast { span, .. }
+        | Expr::Is { span, .. }
+        | Expr::Super { span, .. }
+        | Expr::TypeSelf { span, .. }
+        | Expr::TaskBlock { span, .. }
+        | Expr::KeyPath { span, .. }
+        | Expr::MacroInvoke { span, .. }
+        | Expr::VariantPattern { span, .. }
+        | Expr::TuplePattern { span, .. } => *span,
+    }
+}
 
 pub(crate) fn type_name_is_array(name: &str) -> bool {
     name == "Array" || name.starts_with("Array<")
@@ -191,7 +235,26 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
         }
     }
     match expr {
-        Expr::Array { .. } => Some(SmolStr::new("Array")),
+        Expr::Array { elements, .. } => {
+            // `let xs = [S(...), …]` → Array<S> so `xs[i].m()` resolves (E2).
+            let elem = elements.first().and_then(|el| match el {
+                Expr::Call { callee, .. } => match callee.as_ref() {
+                    Expr::Ident { name, .. }
+                        if ctx.module.dataclass_names.contains(name)
+                            || ctx.module.class_types.contains_key(name)
+                            || ctx.module.actor_types.contains(name) =>
+                    {
+                        Some(name.clone())
+                    }
+                    _ => None,
+                },
+                _ => infer_object_type_name(el, ctx),
+            });
+            Some(match elem {
+                Some(t) => SmolStr::new(format!("Array<{t}>")),
+                None => SmolStr::new("Array"),
+            })
+        }
         Expr::Ident { name, .. } => ctx.local_types.get(name).cloned(),
         Expr::Literal {
             value: Literal::String(_) | Literal::Interpolated(_),
@@ -478,7 +541,13 @@ pub(crate) fn instance_self_mut_ref_method(name: &SmolStr, module: &ModuleIndex)
 }
 
 pub(crate) fn type_name_dispatch_base(name: &SmolStr) -> SmolStr {
-    SmolStr::new(name.split('<').next().unwrap_or(name.as_str()))
+    // Peel `Optional<T>` / `T?` and generic args so method dispatch sees the nominal type.
+    let mut s = name.as_str();
+    if let Some(inner) = s.strip_prefix("Optional<").and_then(|r| r.strip_suffix('>')) {
+        s = inner;
+    }
+    s = s.trim_end_matches('?');
+    SmolStr::new(s.split('<').next().unwrap_or(s))
 }
 
 pub(crate) fn is_static_type_member_call(object: &Expr, ctx: &LowerCtx) -> bool {
@@ -500,7 +569,7 @@ pub(crate) fn class_name_from_mangled(func_name: &str) -> Option<SmolStr> {
     syx_ast::parse_mangled_instance_method(func_name).map(|(class, _)| class)
 }
 
-fn infer_member_field_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
+fn member_field_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
     let class_name = match object {
         Expr::Ident { name, .. } if name == "self" => {
             class_name_from_mangled(ctx.func_name.as_str())?
@@ -516,7 +585,7 @@ fn infer_member_field_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Op
 }
 
 pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
-    match object {
+    let shaped = match object {
         Expr::Member { object, name, .. } => {
             // E9: `E.case` is an enum value of type `E` (not a class field).
             if let Expr::Ident {
@@ -532,19 +601,24 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
                     return Some(type_name.clone());
                 }
             }
-            infer_member_field_type(object, name, ctx)
+            member_field_type(object, name, ctx)
         }
-        Expr::Ident { name, .. } => ctx.local_types.get(name).cloned().or_else(|| {
-            if ctx.module.dataclass_names.contains(name)
-                || ctx.module.class_types.contains_key(name)
-                || ctx.module.actor_types.contains(name)
-                || ctx.module.enum_classes.contains(name)
-            {
-                Some(name.clone())
-            } else {
-                None
-            }
-        }),
+        Expr::Ident { name, .. } => ctx
+            .local_types
+            .get(name)
+            .cloned()
+            .or_else(|| ctx.receiver_class_type(name))
+            .or_else(|| {
+                if ctx.module.dataclass_names.contains(name)
+                    || ctx.module.class_types.contains_key(name)
+                    || ctx.module.actor_types.contains(name)
+                    || ctx.module.enum_classes.contains(name)
+                {
+                    Some(name.clone())
+                } else {
+                    None
+                }
+            }),
         // `xs[i].m()` — recover element Named type from local Array annotations.
         Expr::Index { object, .. } => match object.as_ref() {
             Expr::Ident { name, .. } => ctx
@@ -560,10 +634,10 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
         },
         Expr::OptionalChain { object, name, .. } => {
             // `a?.f` field access; method calls go through call_member.
-            infer_member_field_type(object, name, ctx)
+            member_field_type(object, name, ctx)
                 .or_else(|| infer_object_type_name(object, ctx))
         }
-        Expr::Literal { value: _, .. } => Some(infer_expr_type_name(object)),
+        Expr::Literal { value: _, .. } => Some(literal_expr_type_name(object)),
         Expr::Call { callee, args, .. } => {
             if let Some(type_name) = infer_service_resolve_type_name(callee, args) {
                 return Some(type_name);
@@ -617,7 +691,14 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
             None
         }
         _ => None,
-    }
+    };
+    shaped.or_else(|| {
+        // Fallback only: semantic span→type (mono may shift spans; never override shape).
+        ctx.module
+            .expr_type_names
+            .get(&expr_span_start(object))
+            .cloned()
+    })
 }
 
 pub(crate) fn binop_operator_symbol(op: BinOp) -> Option<&'static str> {
@@ -641,7 +722,7 @@ pub(crate) fn binop_operator_symbol(op: BinOp) -> Option<&'static str> {
     }
 }
 
-pub(crate) fn infer_expr_type_name(expr: &Expr) -> SmolStr {
+pub(crate) fn literal_expr_type_name(expr: &Expr) -> SmolStr {
     match expr {
         Expr::Literal { value, .. } => match value {
             Literal::Integer { suffix, .. } if suffix.as_deref() == Some("n") => {
@@ -673,7 +754,7 @@ pub(crate) fn infer_expr_type_name(expr: &Expr) -> SmolStr {
         Expr::Array { elements, .. } => {
             let elem = elements
                 .first()
-                .map(infer_expr_type_name)
+                .map(literal_expr_type_name)
                 .unwrap_or_else(|| SmolStr::new("Unknown"));
             SmolStr::new(format!("Array<{elem}>"))
         }
@@ -701,7 +782,7 @@ pub(crate) fn infer_for_in_elem_type(iterable: &Expr, ctx: &LowerCtx) -> Option<
     unwrap_collection_elem_type_arg(&coll)
 }
 
-fn infer_closure_result_type_name(body: &ClosureBody, ctx: &LowerCtx) -> SmolStr {
+fn closure_result_type_name(body: &ClosureBody, ctx: &LowerCtx) -> SmolStr {
     match body {
         ClosureBody::Expr(e) => infer_generic_arg_type_name(e, ctx),
         ClosureBody::Block(stmts) => stmts
@@ -721,7 +802,7 @@ pub(crate) fn infer_generic_arg_type_name(expr: &Expr, ctx: &LowerCtx) -> SmolSt
     match expr {
         // S1-I8: zipMap/map U/C from closure body result (not always platform Int).
         Expr::Closure { body, .. } => {
-            let inferred = infer_closure_result_type_name(body, ctx);
+            let inferred = closure_result_type_name(body, ctx);
             if inferred.as_str() != "Unknown" {
                 return normalize_type_arg(inferred);
             }
@@ -753,7 +834,7 @@ pub(crate) fn infer_generic_arg_type_name(expr: &Expr, ctx: &LowerCtx) -> SmolSt
                 .unwrap_or_else(|| SmolStr::new("Unknown"));
             normalize_type_arg(elem)
         }
-        other => normalize_nested_type_arg(infer_expr_type_name(other)),
+        other => normalize_nested_type_arg(literal_expr_type_name(other)),
     }
 }
 

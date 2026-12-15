@@ -1,4 +1,8 @@
-protocol P { func f() -> Int }
-extension P { func f() -> Int { return 1 } }
+protocol P {
+    func f() -> Int
+}
+extension P {
+    func f() -> Int { return 1 }
+}
 struct S: P {}
 func main() { print(S().f()) }

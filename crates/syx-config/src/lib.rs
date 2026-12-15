@@ -189,7 +189,7 @@ pub struct SyxRuntimeConfig {
     /// M3-E03 / ADR-313: opt-in HostFn capability-table compile gate (`unsupported` → S026).
     pub ir_capability_gate: bool,
     /// MIR lowering refuses silent `ObjectGet`/`ConstNil` fallbacks (ICE instead).
-    /// Opt-in via `SYX_MIR_STRICT=1` until corpus MIR090 list is cleared; then default on.
+    /// Default **on**; escape with `SYX_MIR_STRICT=0` / `false`. See `corpus-mir090-triggers.txt`.
     pub mir_strict: bool,
 }
 
@@ -211,7 +211,7 @@ impl Default for SyxRuntimeConfig {
             native_backend: NativeBackendChoice::default(),
             permission: PermissionGrants::default(),
             ir_capability_gate: env_truthy("SYX_IR_CAPABILITY_GATE"),
-            mir_strict: env_truthy("SYX_MIR_STRICT"),
+            mir_strict: env_falsey_opt_out("SYX_MIR_STRICT", true),
         }
     }
 }

@@ -385,6 +385,89 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  # Book-promised conformance matrix (tests/conformance); M6: wrong-value=0, gate ≥95%.
+  test-conformance:
+    name: Conformance matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [fmt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release syx
+        run: cargo build -p syx-cli --release
+      - name: Run conformance matrix
+        run: |
+          set -euo pipefail
+          CONFORMANCE_MIN_PCT=95 SYX=./target/release/syx bash scripts/run_conformance.sh | tee /tmp/syx-conformance.out
+      - name: Summarize conformance
+        if: always()
+        run: |
+          {
+            echo "## Conformance matrix"
+            echo '```'
+            tail -20 /tmp/syx-conformance.out || true
+            echo '```'
+            if [[ -f tests/conformance/out/matrix.md ]]; then
+              echo
+              cat tests/conformance/out/matrix.md
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance-matrix
+          path: |
+            /tmp/syx-conformance.out
+            tests/conformance/out/matrix.json
+            tests/conformance/out/matrix.md
+          retention-days: 7
+          if-no-files-found: warn
+
+  # M6 窗 E: book-doctest promoted from nightly soft → PR required (≥80% check path).
+  book-doctest:
+    name: Book doctests (English)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [fmt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release CLI
+        run: cargo build -p syx-cli --release
+      - name: Language-guide pass rate (≥80%)
+        run: |
+          set -euo pipefail
+          OUT="${RUNNER_TEMP}/book_pass.json"
+          timeout 20m python3 scripts/book_pass_rate.py --syx ./target/release/syx --json "$OUT"
+          python3 - "$OUT" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          passed, total = d.get("passed"), d.get("total")
+          rate, parse_fail = d.get("rate_pct"), d.get("parse_fail_approx")
+          print(f"book_pass: {passed}/{total} rate_pct={rate} parse_fail_approx={parse_fail}")
+          ok = (
+              total is not None
+              and total > 0
+              and rate is not None
+              and rate >= 80.0
+              and (parse_fail or 0) == 0
+          )
+          if not ok:
+              print(f"::error title=book-gate::rate={rate} passed={passed}/{total}")
+              sys.exit(1)
+          print("book doctest gate PASS (≥80%)")
+          PY
+      - name: Upload book_pass JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: book-pass-en
+          path: ${{ runner.temp }}/book_pass.json
+          if-no-files-found: warn
+
   # Aggregator keeps the historical required check name "Core driver".
   test-driver:
     name: Core driver
@@ -395,9 +478,11 @@ jobs:
       - test-driver-mir-floor
       - test-driver-concurrency
       - test-corpus
+      - test-conformance
+      - book-doctest
     steps:
       - name: Required Core driver suites passed
-        run: echo "data+lang+mir_floor+concurrency+corpus green"
+        run: echo "data+lang+mir_floor+concurrency+corpus+conformance+book green"
 
   # ---------------------------------------------------------------------------
   # Required: WASM / browser compiler artifacts

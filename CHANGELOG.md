@@ -1,3 +1,21 @@
+### SYX 0.5.0
+
+#### Highlights (0.5.0 / M6 semantic correctness)
+
+- feat: `tests/conformance/` matrix + CI required; book-promised **36/36**, wrong-value **0**
+- feat: `SYX_MIR_STRICT` **default on** (`SYX_MIR_STRICT=0` escape); `corpus-mir090-triggers.txt` empty
+- feat: semantic span→type names into MIR; Index/`Array<T>` / protocol struct witnesses / `a?.f()` Call
+- feat: protocol extension default bodies; `Optional.map` trailing-closure; sync actor probe
+- fix(wasm): map MIR `Dup` through AOT `stack_op` (clears empty-output Dup batch)
+- chore: `corpus-backend-divergences.txt` **18→16**; book-doctest PR gate ≥80%; narrative **0.5.0**
+
+#### Known issues (0.5.0)
+
+- **E10**: `corpus-backend-divergences.txt` still **16** (stdout micro-diff / W001 / underflow) — shrink-only
+- **`infer_*` = 6** (M6 window target); M7 aims ≤3 with fuller typed HIR
+- **async `await` on actor methods** may still lose receiver typing under STRICT
+- Carry-forward from 0.4.4 Known issues where still open
+
 ### SYX 0.4.4
 
 #### Highlights (0.4.4 / semantic correctness)

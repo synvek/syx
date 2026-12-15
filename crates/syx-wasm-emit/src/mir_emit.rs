@@ -245,8 +245,8 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                         used.insert(aot::Import::ReturnErr);
                         used.insert(aot::Import::TakeCatchPc);
                     }
-                    MirOp::Pop => {
-                        // AOT Pop is RT stack_op(POP); guest Drop is handled by
+                    MirOp::Pop | MirOp::Dup => {
+                        // AOT Pop/Dup are RT stack_op; guest Drop is handled by
                         // drop_unused_guest_cond for Call stubs.
                         used.insert(aot::Import::StackOp);
                     }
@@ -3887,6 +3887,14 @@ fn emit_mir_instr(
             );
             return;
         }
+        if matches!(instr.op, MirOp::Dup) {
+            emit_wasm_instr(body, &WasmInstr::I32Const(op::DUP as i32));
+            emit_wasm_instr(
+                body,
+                &WasmInstr::Call(plan.aot_import(aot::Import::StackOp)),
+            );
+            return;
+        }
         if let MirOp::JumpIfNil(target) = &instr.op {
             // Peek RT top (LoadLocal / ConstNil leave value on RT, not guest i32).
             emit_wasm_instr(
@@ -6312,6 +6320,13 @@ fn emit_mir_instr(
         }
         MirOp::Pop => {
             emit_wasm_instr(body, &WasmInstr::I32Const(op::POP as i32));
+            emit_wasm_instr(
+                body,
+                &WasmInstr::Call(plan.aot_import(aot::Import::StackOp)),
+            );
+        }
+        MirOp::Dup => {
+            emit_wasm_instr(body, &WasmInstr::I32Const(op::DUP as i32));
             emit_wasm_instr(
                 body,
                 &WasmInstr::Call(plan.aot_import(aot::Import::StackOp)),

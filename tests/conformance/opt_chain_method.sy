@@ -1,0 +1,5 @@
+class A { func f() -> Int { return 7 } }
+func main() {
+  let a: A? = A()
+  print(a?.f())
+}

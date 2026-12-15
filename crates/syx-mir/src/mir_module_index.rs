@@ -174,6 +174,9 @@ pub(crate) struct ModuleIndex {
     /// Span-start → NumericKind from semantic contextual typing
     /// (`let x: Int8 = 8`, `let y: Double = 1`). Empty when unused.
     pub(crate) contextual_numeric_kinds: IndexMap<u32, NumericKind>,
+    /// Transitional ExprId SSOT: expr span-start → nominal type name from semantic.
+    /// Prefer over shape `infer_*` for member-call receivers (P1-2 / M6).
+    pub(crate) expr_type_names: IndexMap<u32, SmolStr>,
     /// Top-level `let`/`var` annotated types (`arr: Array<Int>` → for mono mangling).
     pub(crate) global_types: IndexMap<SmolStr, SmolStr>,
     /// R-36: optional source for MIR001/C020 Display `file:line:col`.
@@ -663,9 +666,30 @@ impl ModuleIndex {
                             name,
                             return_type,
                             attrs,
+                            params,
+                            body,
                             ..
                         } = method
                         {
+                            // E13: `extension P { func f() { … } }` is a protocol default body.
+                            if idx.protocol_names.contains(type_name) && !body.is_empty() {
+                                idx.protocol_default_methods.insert(
+                                    (type_name.clone(), name.clone()),
+                                    (params.clone(), body.clone()),
+                                );
+                                if !idx
+                                    .protocol_methods
+                                    .entry(type_name.clone())
+                                    .or_default()
+                                    .iter()
+                                    .any(|m| m == name)
+                                {
+                                    idx.protocol_methods
+                                        .entry(type_name.clone())
+                                        .or_default()
+                                        .push(name.clone());
+                                }
+                            }
                             // S1-I7: `extension Int` also answers `Int64`/`Int32` receivers.
                             for ty_alias in platform_int_extension_aliases(type_name) {
                                 idx.extension_methods
@@ -837,6 +861,10 @@ pub(crate) fn mir_type_expr_name(ty: &TypeExpr) -> Option<SmolStr> {
             "Array<{}>",
             mir_type_expr_name(inner)?.as_str()
         ))),
+        TypeExpr::Optional(inner) => {
+            let inner_name = mir_type_expr_name(inner)?;
+            Some(SmolStr::new(format!("{inner_name}?")))
+        }
         TypeExpr::Dictionary { key, value } => {
             match (mir_type_expr_name(key), mir_type_expr_name(value)) {
                 (Some(key_name), Some(value_name)) => Some(SmolStr::new(format!(

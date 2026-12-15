@@ -52,13 +52,13 @@ fn simd_lanes_element_from_type(type_name: &str) -> (u8, u8) {
     }
 }
 
-pub(crate) fn infer_simd_element_from_array_arg(args: &[CallArg], ctx: &LowerCtx) -> u8 {
+pub(crate) fn simd_element_from_array_arg(args: &[CallArg], ctx: &LowerCtx) -> u8 {
     let Some(first) = args.first() else {
         return syx_stdlib::NumericKind::I32.to_byte();
     };
     if let Expr::Array { elements, .. } = &first.value {
         if let Some(el) = elements.first() {
-            if let Some(element) = infer_simd_element_from_expr(el) {
+            if let Some(element) = simd_element_from_expr(el) {
                 return element;
             }
         }
@@ -80,12 +80,12 @@ pub(crate) fn infer_simd_element_from_array_arg(args: &[CallArg], ctx: &LowerCtx
     {
         if let Expr::Member { name, .. } = callee.as_ref() {
             if name.as_str() == "storeToArray" && !store_args.is_empty() {
-                let from_arr = infer_simd_element_from_array_arg(store_args, ctx);
+                let from_arr = simd_element_from_array_arg(store_args, ctx);
                 if from_arr != syx_stdlib::NumericKind::I32.to_byte() {
                     return from_arr;
                 }
                 if let Some(simd_arg) = store_args.get(2) {
-                    if let Some(el) = infer_simd_element_from_reduce_arg(&simd_arg.value, ctx) {
+                    if let Some(el) = simd_element_from_reduce_arg(&simd_arg.value, ctx) {
                         return el;
                     }
                 }
@@ -95,7 +95,7 @@ pub(crate) fn infer_simd_element_from_array_arg(args: &[CallArg], ctx: &LowerCtx
     syx_stdlib::NumericKind::I32.to_byte()
 }
 
-pub(crate) fn infer_simd_element_from_reduce_arg(arg: &Expr, ctx: &LowerCtx) -> Option<u8> {
+pub(crate) fn simd_element_from_reduce_arg(arg: &Expr, ctx: &LowerCtx) -> Option<u8> {
     match arg {
         Expr::Call { callee, args, .. } => {
             if let Expr::Member { object, name, .. } = callee.as_ref() {
@@ -122,10 +122,10 @@ pub(crate) fn infer_simd_element_from_reduce_arg(arg: &Expr, ctx: &LowerCtx) -> 
                         }
                     }
                     "loadFromArray" if !args.is_empty() => {
-                        return Some(infer_simd_element_from_array_arg(args, ctx));
+                        return Some(simd_element_from_array_arg(args, ctx));
                     }
                     "fromArray" if !args.is_empty() => {
-                        return Some(infer_simd_element_from_array_arg(args, ctx));
+                        return Some(simd_element_from_array_arg(args, ctx));
                     }
                     _ => {}
                 }
@@ -137,12 +137,12 @@ pub(crate) fn infer_simd_element_from_reduce_arg(arg: &Expr, ctx: &LowerCtx) -> 
             }
             None
         }
-        Expr::Ident { .. } => infer_expr_simd_type(arg, ctx).map(|(_, k)| k.to_byte()),
+        Expr::Ident { .. } => expr_simd_type(arg, ctx).map(|(_, k)| k.to_byte()),
         _ => None,
     }
 }
 
-fn infer_simd_element_from_expr(expr: &Expr) -> Option<u8> {
+fn simd_element_from_expr(expr: &Expr) -> Option<u8> {
     match expr {
         Expr::Literal {
             value: Literal::Double { suffix, .. },
@@ -334,7 +334,7 @@ fn parse_simd_type(type_name: &str) -> Option<(u8, syx_stdlib::NumericKind)> {
     from_type_name(elem).map(|k| (lanes, k))
 }
 
-pub(crate) fn infer_expr_simd_type(
+pub(crate) fn expr_simd_type(
     expr: &Expr,
     ctx: &LowerCtx,
 ) -> Option<(u8, syx_stdlib::NumericKind)> {

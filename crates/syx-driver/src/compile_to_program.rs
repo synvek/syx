@@ -37,6 +37,25 @@ pub(crate) fn contextual_numeric_kinds_from_semantic(
         .collect()
 }
 
+/// Span-start → nominal type name for MIR member dispatch (transitional ExprId SSOT).
+pub(crate) fn expr_type_names_from_semantic(
+    semantic: &SemanticAnalyzer,
+) -> indexmap::IndexMap<u32, SmolStr> {
+    use syx_semantic::type_id_to_name;
+    semantic
+        .expr_types
+        .iter()
+        .filter_map(|(span, ty)| {
+            let name = type_id_to_name(ty);
+            if name.as_str() == "_" || name.as_str() == "Unknown" || name.as_str().is_empty() {
+                None
+            } else {
+                Some((*span, name))
+            }
+        })
+        .collect()
+}
+
 pub(crate) fn compile_to_program(
     module: &syx_ast::Module,
     module_key: &Path,
@@ -57,6 +76,7 @@ pub(crate) fn compile_to_program(
         "W477 expects MIR pipeline for compile_to_program"
     );
     let int_kinds = contextual_numeric_kinds_from_semantic(semantic);
+    let expr_types = expr_type_names_from_semantic(semantic);
     let source = std::fs::read_to_string(source_name)
         .ok()
         .map(|text| SourceFile::new(source_name, text));
@@ -70,6 +90,7 @@ pub(crate) fn compile_to_program(
         &indexmap::IndexSet::new(),
         &int_kinds,
         source.as_ref(),
+        &expr_types,
     )?;
     // Prelude modules lower alone (Float.bitWidth → Call Float32_bitWidth);
     // Pull missing named callees from already-loaded stdlib graph before

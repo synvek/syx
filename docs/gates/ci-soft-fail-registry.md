@@ -29,7 +29,7 @@
 
 | ID | Nightly job | Root cause | Notes |
 |----|-------------|------------|-------|
-| `book-doctest` | `book-doctest` | Full language-guide pass-rate too slow/flaky for merge | R-37 book-pass; hard Format/build stay trunk |
+| ~~`book-doctest`~~ | — | **M6：** moved to PR **required** (`ci.yml` ≥80%); nightly may keep advisory 100% | — |
 | `browser-e2e` | `browser-e2e` | Playwright / Chromium wall; overlaps hard `browser_failed=0` | Nightly also has `browser-compile` |
 | `gui-xvfb` | `gui-xvfb` | SynUI/GUI xvfb unpaid; product SynUI frozen | ≠ SynUI GA |
 
@@ -37,7 +37,7 @@
 
 ## Required jobs (unchanged P1-5 minimum)
 
-`fmt` · `lint` (clippy) · `test-driver-lang` · `test-corpus` · `test-driver-mir-floor` · `fuzz-smoke`  
+`fmt` · `lint` (clippy) · `test-driver-lang` · `test-corpus` · `test-conformance` · `test-driver-mir-floor` · `fuzz-smoke`  
 (+ other hard jobs: Core driver shards, `full-native-linux`, wasm, …)
 
 ---

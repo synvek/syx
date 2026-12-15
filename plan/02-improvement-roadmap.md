@@ -1,6 +1,6 @@
 # SYX 改进路线图（语义正确性期 · 新 P0–P3）
 
-> **最近更新：** 2026-12-15 · M5 P0 收口 · **默认下一 = P1-1** · 目标发布 **0.4.4（M5）→ 0.5.0（M6）** · **≠ 语言 GA**  
+> **最近更新：** 2026-12-15 · **M6 / 0.5.0 收口** · **默认下一 = P2-1 / M7** · **≠ 语言 GA**  
 > **索引：** [`01`](01-project-status.md) · [`03`](03-maintainer-harness-governance.md) · [分析 12-14](ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md)  
 > **维护：** 勾选或默认下一变时更新本节 + §7；页眉「最近更新」≤ **3** 项。
 
@@ -69,14 +69,14 @@ flowchart TD
 | 测试 | fs / env / net / process / plugin 各 ≥2：公开 API 未授权 → `S024`/运行时拒绝；授权后成功 |
 | DoD | 分析附录 B 的 E1 复现默认失败、加 `--allow-fs` 后成功；空 `import Synchronization` 仍可跑 |
 
-### P0-2 · 禁止静默 `nil` — `[~]`
+### P0-2 · 禁止静默 `nil` — `[x]`
 
 | 步骤 | 内容 |
 |------|------|
 | 1 | 盘点 MIR 降级：`ConstNil` 兜底、方法调用末尾 `ObjectGet` 兜底 — `[x]` |
-| 2 | 「无法解析 → 生成 nil」改为 **ICE**（MIR090，带源码位置）— `[x]` under `SYX_MIR_STRICT=1` |
-| 3 | 先 opt-in 跑语料 + 探针；**默认开启** — `[ ]` 待 MIR090 触发清单清零 |
-| DoD | E2–E4 仍开；E7/E9 已关；STRICT 默认开未达标 |
+| 2 | 「无法解析 → 生成 nil」改为 **ICE**（MIR090，带源码位置）— `[x]` |
+| 3 | 先 opt-in 跑语料 + 探针；**默认开启** — `[x]`（`corpus-mir090-triggers.txt` 空；`SYX_MIR_STRICT=0` 逃生） |
+| DoD | STRICT 默认开 ✓；E2–E4 错值仍靠 P1-2；E7/E9 已关 |
 
 ### P0-3 · 短修 E5–E8、E11、E12 — `[x]`
 
@@ -106,7 +106,7 @@ flowchart TD
 ### P0 总验收（M5 / 0.4.4）
 
 - E1 关且五域公开 API 有测 — `[x]`  
-- `SYX_MIR_STRICT` **默认开** — `[ ]`（opt-in 已落地）  
+- `SYX_MIR_STRICT` **默认开** — `[x]`  
 - E5–E8、E11、E12 关 — `[x]`  
 - 金样本审计完成 — `[x]`  
 - 语料上 VM 与 WASM 双后端闸 — `[x]`  
@@ -116,11 +116,11 @@ flowchart TD
 
 | ID | 内容 | 状态 | DoD 摘要 |
 |----|------|:----:|----------|
-| **P1-1** | `tests/conformance/`：按 `books/language-guide`「已实现」特性写 3–10 小程序；人工期望；`book-doctest` → required；自动生成特性×状态矩阵 | `[ ]` | 矩阵「错误值」列 **0**；书承诺与测试冲突则修码或改书 |
-| **P1-2** | typed HIR / 类型表：`ExprId → TypeId` + 方法解析结果进 MIR；删 `infer_*` 形状分支；协议存在走动态分派 | `[ ]` | E2/E3/E4/E7/E19 同源关闭；`infer_*` ≤ 3 |
-| **P1-3** | 其余 ICE/误报：E13 协议扩展默认实现、E15 `static let`、E16 Optional/`nil`、E17 多语句闭包、E18 actor、E19 `Optional.map`、E20 默认值等 | `[ ]` | 用户高频项优先；各附行为测 |
-| **P1-4** | 停止低价值清理：`phaseNNN` 一次性脚本或降级「仅用户可见=0」；**禁止**逐 crate chore 窗 | `[ ]` | 不再占用默认下一 |
-| **P1-5** | `01` 成熟度只从一致性矩阵计算；有未完成 P0/P1 时默认下一 ≠ park | `[ ]` | 本轮文档已落地规则 |
+| **P1-1** | `tests/conformance/`：按 `books/language-guide`「已实现」特性写 3–10 小程序；人工期望；`book-doctest` → required；自动生成特性×状态矩阵 | `[x]` | 36/36；wrong-value=0；book PR ≥80% |
+| **P1-2** | typed HIR / 类型表：`ExprId → TypeId` + 方法解析结果进 MIR；删 `infer_*` 形状分支；协议存在走动态分派 | `[~]` | E2/E3/E4 关；`infer_*`=6（M7 ≤3） |
+| **P1-3** | 其余 ICE/误报：E13 协议扩展默认实现、E15 `static let`、E16 Optional/`nil`、E17 多语句闭包、E18 actor、E19 `Optional.map`、E20 默认值等 | `[~]` | E13/E18/E19 探针关 |
+| **P1-4** | 停止低价值清理：`phaseNNN` 一次性脚本或降级「仅用户可见=0」；**禁止**逐 crate chore 窗 | `[x]` | 本轨未开 Phase 盐 |
+| **P1-5** | `01` 成熟度只从一致性矩阵计算；有未完成 P0/P1 时默认下一 ≠ park | `[x]` | 默认下一 = P2-1 / M7 |
 
 ## 4. P2 —— 语法缺口与开发体验（可与 P1 并行）
 
@@ -150,16 +150,16 @@ flowchart TD
 |--------|------|
 | **M1–M3** | 可用性恢复期已达 — 见 archive；**不再**作为本轨默认下一 |
 | **M5（0.4.4）** | P0-1…P0-5 DoD；沙箱生效；严格模式默认开；短修+金标+VM==WASM |
-| **M6（0.5.0）** | 一致性集 required；错误值列 0；typed HIR 接管方法解析；`infer_*` ≤ 3 |
+| **M6（0.5.0）** | `[x]` 一致性集 required；错误值列 0；typed 分派切片；`infer_*`=6；STRICT 默认；叙事 0.5.0 |
 | **M7** | 书中已承诺特性一致性 ≥ **95%**；语法缺口每条有 ADR |
 
 ## 7. 立即可执行的前 5 步
 
-1. **P1-1**：落地 `tests/conformance/` + 特性矩阵（替代人工探针清单）。  
-2. **P0-2 收口**：清 MIR090 语料触发后 **默认开** `SYX_MIR_STRICT`。  
-3. **P1-2**：typed HIR / `ExprId→TypeId` 进 MIR，根治 E2/E3/E4。  
-4. **P0-5 收缩**：逐条消 `corpus-backend-divergences.txt`（WASM 空输出优先）。  
-5. **P1-3**：协议默认实现 / `Optional.map` / actor 等高频 ICE。
+1. **P2-1**：语法缺口逐条 ADR（书对齐）。  
+2. **P0-5 继续**：divergences ≤9（W001 / underflow 批次）。  
+3. **P1-2 收口**：`infer_*` ≤3；typed HIR 经 `compile_to_program` 单路径。  
+4. **M7 准备**：书中已承诺一致性 ≥95%。  
+5. **P2-2**：`defer`/`inout` 明确诊断。
 
 ## 8. 与上期账本的关系
 

@@ -116,6 +116,87 @@ pub(crate) fn lower_expr_call(
                 lower_args_early,
             );
         }
+        // E4: `a?.f()` is Call(OptionalChain) — must method-dispatch, not field ObjectGet.
+        Expr::OptionalChain { object, name, .. } => {
+            lower_expr(object, dest, ctx, block);
+            let cur = ctx.active_block;
+            let nil_block = ctx.fresh_block();
+            let end = ctx.fresh_block();
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Dup,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::JumpIfNil(nil_block),
+                    span: None,
+                },
+            );
+            // Non-nil: receiver is on stack; dispatch like a normal member call.
+            // Pop the Dup'd copy first — lower_expr_call_member re-lowers `object`.
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Pop,
+                    span: None,
+                },
+            );
+            lower_expr_call_member(
+                object,
+                name,
+                args,
+                dest,
+                ctx,
+                cur,
+                MemberCallKind::InstanceMethod,
+                false,
+            );
+            let after = ctx.active_block;
+            ctx.emit(
+                after,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(end),
+                    span: None,
+                },
+            );
+            ctx.link(cur, nil_block);
+            ctx.link(cur, end);
+            ctx.link(after, end);
+            ctx.emit(
+                nil_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Pop,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                nil_block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::ConstNil,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                nil_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(end),
+                    span: None,
+                },
+            );
+            ctx.link(nil_block, end);
+            ctx.active_block = end;
+        }
         _ => {
             if let Some((root_type, property, optional)) = keypath_from_callee(callee) {
                 if let Some(arg) = args.first() {
