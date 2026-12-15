@@ -2104,6 +2104,8 @@ pub enum MethodId {
     SqlRowColumnNames,
     /// Append-only: Array.flatMap → CallHost `__syx_array_flat_map`.
     ArrFlatMap,
+    /// Append-only: Array.popLast → CallHost `__syx_array_pop_last` (Optional; nil if empty).
+    ArrPopLast,
 }
 
 impl MethodId {
@@ -3747,6 +3749,7 @@ pub static ARRAY_METHODS: LazyLock<IndexMap<&'static str, MethodId>> = LazyLock:
         ("reverse", MethodId::ArrReverse),
         ("joined", MethodId::ArrJoined),
         ("flatMap", MethodId::ArrFlatMap),
+        ("popLast", MethodId::ArrPopLast),
     ])
 });
 
@@ -3944,7 +3947,7 @@ pub fn register_compile_plugin_hosts(entries: Vec<(&'static str, &'static str)>)
     }
 }
 
-fn compile_plugin_hosts() -> Vec<(&'static str, &'static str)> {
+pub(crate) fn compile_plugin_hosts() -> Vec<(&'static str, &'static str)> {
     COMPILE_PLUGIN_HOSTS
         .lock()
         .map(|g| g.clone())
@@ -3986,6 +3989,10 @@ pub fn host_fn_index_by_name(name: &str) -> Option<u32> {
         if *host_name == name {
             return Some(plugin_host_base_index() + i as u32);
         }
+    }
+    // After plugins so collection/bigint/result indices stay stable for prelude snapshots.
+    if name == "__syx_array_pop_last" {
+        return Some(plugin_host_base_index() + compile_plugin_hosts().len() as u32);
     }
     None
 }
@@ -4694,9 +4701,14 @@ pub fn host_fn_name_for_index(idx: u32) -> Option<&'static str> {
     }
     let idx = idx - RESULT_HOST_TABLE.len() as u32;
     let off = idx;
-    compile_plugin_hosts()
-        .get(off as usize)
-        .map(|(name, _)| *name)
+    let plugins = compile_plugin_hosts();
+    if let Some((name, _)) = plugins.get(off as usize) {
+        return Some(*name);
+    }
+    if off == plugins.len() as u32 {
+        return Some("__syx_array_pop_last");
+    }
+    None
 }
 
 pub fn method_return_type(method: MethodId) -> &'static str {
@@ -4717,6 +4729,7 @@ pub fn method_return_type(method: MethodId) -> &'static str {
         MethodId::ArrContains => "Bool",
         MethodId::ArrJoined => "String",
         MethodId::ArrReduce => "Unknown",
+        MethodId::ArrPopLast => "Optional",
         MethodId::HttpResponseJson => "Object",
         MethodId::HttpResponseStatus => "Int",
         MethodId::HttpResponseText | MethodId::HttpResponseBody => "String",
@@ -4767,7 +4780,7 @@ pub fn method_param_label(method: MethodId) -> &'static str {
         MethodId::StrCount => "",
         MethodId::ArrLen => "",
         MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrFlatMap => "transform: Function",
-        MethodId::ArrSorted | MethodId::ArrReverse => "",
+        MethodId::ArrSorted | MethodId::ArrReverse | MethodId::ArrPopLast => "",
         MethodId::ArrReduce => "initial: Int, combine: Function",
         MethodId::ArrContains => "item: Object",
         MethodId::ArrJoined => "sep: String",
@@ -5452,6 +5465,7 @@ pub fn method_from_index(id: u32) -> Option<MethodId> {
         39 => Some(SqlRowIsNull),
         40 => Some(SqlRowColumnNames),
         41 => Some(ArrFlatMap),
+        42 => Some(ArrPopLast),
         _ => None,
     }
 }
@@ -5474,6 +5488,7 @@ pub fn method_id_call_host_index(method: MethodId) -> Option<u32> {
         // ArrSorted: MirOp::ArrSorted witness compare loop
         MethodId::ArrContains => "__syx_array_contains",
         MethodId::ArrReverse => "__syx_array_reverse",
+        MethodId::ArrPopLast => "__syx_array_pop_last",
         MethodId::ArrJoined => "__syx_array_joined",
         MethodId::ArrFlatMap => "__syx_array_flat_map",
         MethodId::SetInsert => "__syx_set_insert",

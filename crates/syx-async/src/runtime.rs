@@ -1754,6 +1754,18 @@ impl syx_vm::RuntimeBridge for RuntimeBridgeAdapter {
             if let Some(v) = map.get("__await_value") {
                 return Some(Ok(v.clone()));
             }
+            if let Some(v) = map.get("__value") {
+                if map.get("__done").is_some_and(|d| d.as_bool()) {
+                    return Some(Ok(v.clone()));
+                }
+            }
+        }
+        // E6: sync-completed `async func` calls may yield the value directly (no task envelope).
+        if matches!(
+            task_value,
+            Value::I32(_) | Value::I64(_) | Value::Bool(_) | Value::Str(_)
+        ) {
+            return Some(Ok(task_value.clone()));
         }
         if let Some(result) = syx_vm::try_poll_channel_recv(task_value) {
             return Some(result);

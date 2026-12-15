@@ -8,6 +8,7 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+syx-config = { workspace = true }
 syx-diagnostics = { workspace = true }
 syx-ast = { workspace = true }
 syx-mir = { workspace = true }

@@ -6,6 +6,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+if [[ -n "${CORPUS_UPDATE_EXPECTED:-}" ]]; then
+  echo "FAIL: CORPUS_UPDATE_EXPECTED is forbidden; update .expected via explicit review" >&2
+  exit 1
+fi
+
 # Prefer explicit SYX=. CI should `cargo build -p syx-cli --release` then SYX=./target/release/syx.
 # Do not auto-pick a stale release binary over a newer debug build.
 SYX="${SYX:-}"
@@ -83,7 +88,12 @@ normalize_stdout_file() {
 import pathlib, sys
 p = pathlib.Path(sys.argv[1])
 data = p.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-text = data.decode("utf-8", errors="replace").rstrip("\n")
+text = data.decode("utf-8", errors="replace")
+# Allow `# audited-by:` headers in *.expected (strip #-comment lines only from gold).
+if p.name.endswith(".expected"):
+    lines = [ln for ln in text.split("\n") if not ln.startswith("#")]
+    text = "\n".join(lines)
+text = text.rstrip("\n")
 print(text, end="")
 PY
 }
@@ -194,7 +204,45 @@ if [[ -f "$KNOWN" ]]; then
   fi
 fi
 
-echo "passed=$passed failed=$failed unexpected=$unexpected stale=$stale stdout_mismatch=$stdout_mismatch"
+# E10: optional dual-backend compare (VM vs `syx run --wasm`); divergences list may only shrink.
+DIVERGENCES="${CORPUS_BACKEND_DIVERGENCES:-corpus-backend-divergences.txt}"
+backend_diverge=0
+backend_unlisted=0
+if [[ "${CORPUS_DUAL_BACKEND:-1}" == "1" ]]; then
+  echo "-- dual-backend (VM vs --wasm) --"
+  while IFS= read -r -d '' src; do
+    rel="${src#./}"
+    gold="${src}.expected"
+    [[ -f "$gold" ]] || continue
+    if is_skipped "$rel"; then
+      continue
+    fi
+    extra=$(read_args "$src")
+    perl -e 'alarm shift; exec @ARGV' "${CORPUS_TIMEOUT_SECS:-30}" \
+      "$SYX" run $extra "$src" >/tmp/syx-corpus-vm.txt 2>/dev/null </dev/null || true
+    perl -e 'alarm shift; exec @ARGV' "${CORPUS_TIMEOUT_SECS:-30}" \
+      "$SYX" run --wasm $extra "$src" >/tmp/syx-corpus-wasm.txt 2>/dev/null </dev/null || true
+    vm_out=$(normalize_stdout_file /tmp/syx-corpus-vm.txt)
+    wasm_out=$(normalize_stdout_file /tmp/syx-corpus-wasm.txt)
+    if [[ "$vm_out" == "$wasm_out" ]]; then
+      if [[ -f "$DIVERGENCES" ]] && grep -Fxq "$rel" "$DIVERGENCES"; then
+        echo "STALE_BACKEND_DIVERGENCE (now aligned; remove from $DIVERGENCES): $rel" >&2
+        fail=1
+      fi
+      continue
+    fi
+    backend_diverge=$((backend_diverge + 1))
+    if [[ -f "$DIVERGENCES" ]] && grep -Fxq "$rel" "$DIVERGENCES"; then
+      echo "REGISTERED_DIVERGENCE $rel"
+    else
+      echo "UNLISTED_BACKEND_DIVERGENCE $rel" >&2
+      backend_unlisted=$((backend_unlisted + 1))
+      fail=1
+    fi
+  done < <(find tutorial examples -name '*.sy' -print0 2>/dev/null | sort -z)
+fi
+
+echo "passed=$passed failed=$failed unexpected=$unexpected stale=$stale stdout_mismatch=$stdout_mismatch backend_diverge=$backend_diverge backend_unlisted=$backend_unlisted"
 if [[ "$fail" -ne 0 || "$unexpected" -ne 0 || "$stale" -ne 0 ]]; then
   echo "corpus_gate_ok=0"
   exit 1

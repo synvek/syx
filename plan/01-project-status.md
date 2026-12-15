@@ -1,139 +1,123 @@
 # SYX 项目整体状态
 
-> **最近更新：** 2026-12-11 · **P0-1-park-settle-stdout**（启发式稳定 `*.expected` 车道 closed @`stdout_pins=47`；闸门内未钉 keep-out；P1-4 仍 `[~]`；单窗上限仍 **~90**） · **P2 满** · **默认下一 = park** · **≠ 语言 GA**。  
-> **索引：** [`02`](02-improvement-roadmap.md) · [`03`](03-maintainer-harness-governance.md) · [分析](ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md)  
-> **维护：** 语料/成熟度变 → 改 §3 并附 `verify_corpus.sh` 摘要。
+> **最近更新：** 2026-12-15 · M5 / 0.4.4 P0 收口（E1/E5–E8/E11/E12 + 探针 83%）· **默认下一 = P1-1** · **≠ 语言 GA**  
+> **索引：** [`02`](02-improvement-roadmap.md) · [`03`](03-maintainer-harness-governance.md) · [分析 12-14](ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md)  
+> **维护：** 语料/一致性矩阵变 → 改 §3；成熟度**只**允许由 §3 一致性口径推导，禁止用 chore/注释清理勾选抬分。
 
 ## 1. 一句话现状
 
-**SYX 0.4.3 已达 M1 + M2 + M3：** tutorial **33/33** · examples 闸门内 **45/45** · corpus `passed=78` / `stdout_pins=47` / `corpus_gate_ok=1`；driver `src` **14,747**；soft≤5；版本 SSOT **0.4.3**。  
-综合成熟度约 **3.1/5**（以 §3 语料/硬 KPI 为据）。**不**宣称语言 GA。**P2 全勾**；**P1-4aj…by** + farm-p101 + **gate-p100-a…i** + **gui-wasm-p100** + **p99-a…b** + **p102-a…b** + **p115-p116** + **p103-p108to110** + **p106** + **p107** + **misc-tiny** + **reset-phase98** + **phase100-needles** + **phase97-hosts** + **phase94-96** + **phase90-93** + **smoke-pin-salt** + **driver-adr-needles** + **lsp-adr-needles** + **lsp-adr-product-needles** + **lsp-hover-adr-needles** + **phase124-ignore-scrub** + **lsp-p33-35-adr-phase-names** + **lsp-p33-rest-names** + **lsp-p34-rest-names** + **lsp-p35-rest-names** + **lsp-p36-rest-names** + **lsp-hint-adr-salt** + **adr-book-needles-ch26** + **adr-book-needles-ch27** + **adr-book-needles-ch10** + **adr-book-needles-ch13** + **adr-book-needles-ch04** + **adr-book-needles-ch05** + **adr-book-needles-ch32** + **adr-book-needles-ch02** + **adr-book-needles-ch22** + **adr-book-needles-ch14** + **adr-book-needles-ch29** + **adr-book-needles-ch33** + **adr-book-needles-ch31** + **adr-book-needles-appb** + **adr-book-needles-ch18** + **adr-book-needles-ch21** + **adr-book-needles-ch09** + **adr-book-needles-ch16** + **adr-book-needles-ch23** + **adr-book-needles-appa** + **adr-book-needles-ch24** + **adr-book-needles-ch28** + **adr-book-needles-ones** + **adr-book-needles-ch15** + **adr-book-needles-ch11a** + **adr-book-needles-ch11b** + **adr-book-needles-ch19a** + **adr-book-needles-ch19b** + **wasi-gc-periph-salt** + **wasi-gc-docs8-salt** + **docs7-headers-a** + **docs7-headers-b** + **docs7-body-a** + **docs7-body-b** + **docs7-status** + **docs6-headers-a** + **docs6-headers-b** + **docs6-body-a** + **docs6-body-b** + **docs6-other** + **docs9-salt** + **docs8-prose** + **docs8-env-a** + **docs8-env-b** + **docs-misc** + **ref-attr-a** + **ref-attr-b** + **ref-types** + **ref-decls** + **zh-ref-attr-a** + **zh-ref-attr-b** + **zh-ref-types** + **zh-ref-decls** + **shared-status-a** + **shared-status-b** + **shared-status-c** + **site-ref-attr-a** + **site-ref-attr-b** + **site-zh-ref-attr-a** + **site-zh-ref-attr-b** + **site-qr-a** + **site-qr-b** + **site-zh-qr** + **site-arch** + **site-macros-types** + **site-props-mem** + **site-structs-str** + **site-subext-qg** + **site-coll-ops-rte** + **site-basics-inh** + **site-init-comp** + **site-opaque-ops** + **editors-pack** + **crates-salt-a** + **crates-salt-b** + **crates-salt-c** + **crates-salt-d** + **crates-salt-e** + **crates-salt-f** + **crates-salt-g** + **llvm-salt-a** + **llvm-salt-b** + **wasi-ladder-a** + **wasi-ladder-b** + **wasi-ladder-c** + **crates-thin-salt** + **scripts-phase-headers** + **driver-test-phase-hyphen** + **docs-phase-hyphen-a** + **docs-phase-hyphen-b** + **books-site-phase-hyphen** + **park-settle** + **host-fn-phase-hyphen-a** + **host-fn-phase-hyphen-b** + **host-fn-park-settle** + **park-hold** + **internal-id-leak-accept** + **tests-comment-salt-a** + **tests-comment-salt-b** + **contract-comment-salt** + **tests-fn-window-rename-a** + **tests-fn-window-rename-b** + **c8-file-rename** + **c8-fixture-rename** + **census-c8-rename** + **census-c0-rename-a** + **census-c0-rename-b** + **census-c0-docs-drain** + **tests-fn-window-rename-c** + **tests-fn-window-rename-d** + **tests-comment-salt-c** + **park-settle-hygiene**；driver `^fn pNNN_`=**0**；`fn p33_`/`fn p34_`/`fn p35_`/`fn p36_`=**0**；**P1-4 `[~]`**（internal-id-leak = 永久合同闸已验收；Phase- 选修 closed；测 safe 注释 C-*=0（含合同类；含 salt-c）；`c-0*` 文档=0；`fn c*`=0；余 ADR 内容针 + leak keep；books/packages host-fn Phase-=0；docs/books/site Phase-=0；salt-a…g + llvm-a/b + wasi-ladder-a/b/c + crates-thin-salt + scripts-phase-headers + driver-test-phase-hyphen + docs-phase-hyphen-a/b + books-site + park-settle + host-fn-phase-hyphen-a/b + host-fn-park-settle + park-hold + internal-id-leak-accept + tests-comment-salt-a/b + contract-comment-salt + tests-fn-window-rename-a/b + c8-file-rename + c8-fixture-rename + census-c8-rename + census-c0-rename-a/b + census-c0-docs-drain + tests-fn-window-rename-c/d + tests-comment-salt-c + park-settle-hygiene 已关；crates/scripts 裸 Phase=0；driver tests Phase-=0；docs/窗外薄残已清；单窗上限 **~90**；**不**因本窗勾满母项）；默认下一 = **park**。
-
-对齐章程仍见 [stdlib-swift-alignment](../docs/adr/stdlib-swift-alignment.md)。C-* 收敛期详账已冻：[`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)。
+**SYX 0.4.4（M5）已把语义正确性期新 P0 主轴落地：** 公开 API 运行时沙箱、E5–E8/E11/E12 短修、金样本审计、`verify_corpus` 禁覆盖 + VM/WASM 双后端闸、书中已承诺特性探针 **30/36 ≈ 83%**。  
+**仍未完成：** `SYX_MIR_STRICT` **默认开**（现为 opt-in）、E2 族方法分派根治、typed HIR。综合成熟度约 **2.7/5**。**默认下一 = P1-1**。
 
 ## 2. 版本与冻结
 
 | 项 | 值 |
 |----|-----|
-| Crate / workspace | **0.4.3**（Cargo `[workspace.package].version` = 公开 SSOT） |
-| 对外 semver | **0.4.3**（P2-3：横幅/capability/CI 闸门对齐；历史 CHANGELOG 小节除外） |
-| 程序轨道 | 可信度 / SA / R / U / **收敛期 C-*** 账面已退出或冻结；**可用性恢复期（P0–P3）** — **P0/M1 + P1 结构主轴 + M3 + P2 全勾 + P1-4e…ai 生产侧 + P1-6 scoped 已验收**；默认下一 = **park** |
-| 架构 SSOT | [`docs/adr/current.md`](../docs/adr/current.md)（现行）；历史 stub [`architecture-decisions.md`](../docs/adr/architecture-decisions.md) → [`plan/archive/architecture-decisions-historical-ledger.md`](archive/architecture-decisions-historical-ledger.md) |
+| Crate / workspace | **0.4.4**（公开 SSOT） |
+| 程序轨道 | **语义正确性期（新 P0–P3）** — 对接分析 E1–E20 / M5–M7 |
+| 架构 SSOT | [`docs/adr/current.md`](../docs/adr/current.md) |
 | 语言面 SSOT | [`docs/adr/language-book-ssot.md`](../docs/adr/language-book-ssot.md) + `books/language-guide` |
 | 标准库机器清单 | [`packages/internal/manifest.json`](../packages/internal/manifest.json) |
 
-**默认冻结（恢复期仍保持，除非窗明确解冻）：**
+**默认冻结（除非窗明确解冻）：**
 
-- 新开 MIR floor、park-prep、HostFn arity expand、façade batch、MethodId GA 窗口  
+- 新开 MIR floor、park-prep、HostFn arity expand、façade batch、MethodId GA  
 - 产品伞 GA unpark（Farm / SynUI / marketplace）  
 - JIT Suite-1 扩面、真隐式 `CallSuper`、命名官方模块为 `Foundation`  
-- 把测试数量、HostFn 数量、C-* 勾选数解释为整语言成熟度  
+- 按 crate 逐个开「中和 Phase / 注释盐」chore  
+- 把语料通过数、floor 行数、注释清理勾选解释为整语言成熟度  
 
 品牌：产品名 **SYX**；源文件 **`.sy`**；工程清单 **`syx.toml`**。
 
-## 3. 语料与工程指标（指导成熟度）
+## 3. 指标（双口径）
 
-> 口径：2026-12-06 · `target/release/syx`（workspace **0.4.3**）。更新本页时**必须**附最新 `scripts/verify_corpus.sh` 摘要。
+> 口径：2026-12-15 · `target/release/syx` 自报 `0.4.4`。更新本页时附 `verify_corpus.sh` / `run_feature_probes.sh` 摘要。
 
-| 指标 | 现状 | 目标（M1 / M3） |
-|------|------|-------------------|
-| tutorial（corpus 默认沙箱口径） | **33 / 33** | **33 / 33** |
-| tutorial（默认沙箱、无 header） | 与 corpus 同口径（D10 已关） | **33 / 33** |
-| corpus known-failures | **0** | **0**（skip 除外） |
-| examples 入口（corpus 口径） | **45 / 45**（闸门内有 `main` 且未 skip；HTTP serve / GUI 等见 [`corpus-skip.txt`](../corpus-skip.txt)，约 22 条） | 入口全绿（skip 除外） |
-| 冷启动 `hello.sy` | **~0.08 s** | 不回退 |
-| wasm 行为套件 | **46 / 46** | 不破（硬 KPI） |
-| differential（语料闸门） | **非本闸门**；套件级 wasm **46/46**；语料级 VM/MIR/WASM 三后端 differential → **P3-1 / M4** | 见 P3-1 |
-| browser failed | **0** | 不破 |
-| CI soft（job 级 `continue-on-error: true` @ ci.yml） | **5**（P1-5 `[x]`；口径见 [`ci-soft-fail-registry`](../docs/gates/ci-soft-fail-registry.md)） | ≤5（M3） |
-| `syx-driver` `src` LOC | **14,747**（P1-3d；&lt;15k；无 crate `#![allow]`） | &lt;15k（M3） |
-| 版本 SSOT | **0.4.3**（P2-3 `[x]`；`scripts/verify_version_ssot.sh`） | = workspace（M3） |
-| `syx-mir` floor 文件 | **18**（~4.5k LOC；P1-1 `[x]`） | 维持 ≤5k；薄测守门 |
-| `syx-semantic` `#[test]` | **443**（P1-2 `[x]`） | 维持 ≥300；每发出码 ≥1 正 1 负 |
-| 用户诊断内部编号 | **无**（P1-4 用户可见 `[x]`；lint 钉；**P1-4e…ai** 生产侧 ≈0） | 全量注释/`phase` 盐 → 0（tests residual；P1-4 `[~]`） |
+### 3.1 工程闸门（已绿 · 不单独抬分）
 
-**硬 KPI（恢复期默认不破）：** wasm **46/46**；browser **0** failed；语料闸门清单**只减不增**。
+| 指标 | 现状 | 备注 |
+|------|------|------|
+| tutorial（corpus 默认沙箱） | **33 / 33** | 可用性恢复期成果 |
+| corpus known-failures | **0** | 只减不增 |
+| examples 入口（闸门内） | 以 `verify_corpus` `passed=` 为准 | 需 `--allow-*` 的文件用 `// syx-run-args:` |
+| wasm 行为套件 | **46 / 46** | 套件级；语料另有 VM==WASM |
+| CI soft（PR job） | **5** | 登记册见 `docs/gates/` |
+| `syx-driver` `src` LOC | **~14.7k** | M3 已达 |
+| `syx-mir` floor | **18 / ~4.5k** | 单一 verifier |
+| 用户可见 `C-*` | **0** | `phaseNNN` 源码仍有余量（非本轨主线） |
 
-**corpus 摘要（P0-1-park-settle-stdout · 承 expected-stdout-d · `CORPUS_TIMEOUT_SECS=60 SYX=./target/release/syx`）：** `known_failures=0 baseline_count=0` · `passed=78` · `failed=0` · `unexpected=0` · `stale=0` · `stdout_mismatch=0` · `stdout_pins=47` · `corpus_gate_ok=1`（tutorial **33** + examples **45**；启发式稳定金标车道 closed；闸门内未钉 keep-out）。
+**硬 KPI：** wasm 套件 **46/46**；browser **0** failed；known-failures **只减不增**。
 
-## 4. 阻断级已知回归（D1–D10）
+**corpus 摘要（2026-12-15）：** `passed=78 failed=0 unexpected=0 stale=0 stdout_mismatch=0 backend_diverge=18 backend_unlisted=0` · `corpus_gate_ok=1`（`SYX=./target/release/syx`）。
 
-| ID | 现象 | 用户影响 |
-|----|------|----------|
-| **D1** | `!` 强制解包 | **已关（P0a）** → nil 报 **R007** |
-| **D2** | `?.` 可选链 | **已关（P0a）** |
-| **D3** | `??` 空合并 | **已关（P0a）**；`tutorial/03` 绿 |
-| **D4** | data class 标签构造 → `S042` | **已关（P0b）**；合成 init = `Same` |
-| **D5** | 泛型构造未实例化 → `S004` | **已关（P0b2）**；`tutorial/24` 绿 |
-| **D6** | 闭包传参/返回 → `S004` | **已关短修（P0b）**；`07`/`08` 绿 |
-| **D7** | 带字段父类的子类空 init → `MIR004` | **已关（P0c）**；call-site `merged_class_fields` + `lookup_field_default`；`14` 绿 |
-| **D8** | 协议存在类型赋值拒收 | **已关（P0b2）**；struct `: Proto` → `type_conformances` |
-| **D9** | `is` / `as?` 向上转型仍为精确名比较 | **已关（P0c）**；`TypeMetadata.parent` + `runtime_subtype_of`；`20` 绿 |
-| **D10** | 权限沙箱误伤包内 env/fs；诊断 span 错位 | **已关（P0c）**；stdlib  façade 体豁免 S024；corpus 收回默认 nosandbox |
+### 3.2 语义正确性（指导成熟度）
 
-详复现与根因见分析文档 §4 / 附录 B–C。次要项 D11–D19 见 `02` P1/P2。
+| 指标 | 现状 | 目标（M5 / M6） |
+|------|------|-----------------|
+| 特性探针（书中已承诺 · 36 项） | **30 / 36 ≈ 83%** | M5 ≥ **80%** ✓；M6：错误值列 **0** |
+| 静默错误值 / 运行时崩溃 | 余 E2/E3/E4/E13/E18/E19 等 | **0**（禁止静默 `nil`） |
+| 合法代码被拒 / ICE | 余协议默认实现 / Optional.map / actor 等 | 优先关用户高频项 |
+| 权限沙箱（公开 API） | **运行时拒绝未授权（E1 关）** | 五域公开 API 未授权拒绝 ✓ |
+| VM vs WASM（语料） | 双后端闸已进 `verify_corpus`；分叉清单只减不增 | 清单趋空 |
+| 金样本审计 | **47** 文件头 `audited-by: synswx`；禁 `CORPUS_UPDATE_EXPECTED` | ✓；`tutorial/17` 四 `true` |
 
-## 5. 成熟度快照（诚实下调 · 锚定 §3）
+## 4. 阻断级已知缺陷（E1–E12 优先）
 
-| 领域 | /5 | 判断（须引用语料/硬 KPI，不以 C-* 勾选支撑） |
+| ID | 现象 | 状态 |
+|----|------|------|
+| **E1** | 权限沙箱：公开 API 未授权仍成功 | **关**（运行时 S024） |
+| **E2** | 推断接收者上方法调用 → 静默 `nil` | **开** → P0-2 默认 STRICT / P1-2 |
+| **E3** | 协议数组方法分派错误 | **开**（与 E2 同源） |
+| **E4** | `a?.f()` 可选链方法 → `nil` | **开** |
+| **E5** | `try?` 不捕获 | **关** |
+| **E6** | `async main` 中 `await` 结果丢失 | **关** |
+| **E7** | `sorted(by:)` → `<closure>` / 序反 | **关** |
+| **E8** | `Result.isOk`/`isErr` 返回负载 | **关** |
+| **E9** | 枚举 `rawValue` → `nil` | **关**（读 `tag`） |
+| **E10** | VM 与 WASM 输出分叉 | **部分** → 分叉清单 + 闸门 |
+| **E11** | 同函数两个 `for i` → `S001` | **关** |
+| **E12** | 结构体计算属性计入 memberwise 构造 | **关** |
+
+E13–E20 与语法缺口见 [`02`](02-improvement-roadmap.md)。
+
+## 5. 成熟度快照
+
+| 领域 | /5 | 判断 |
 |------|---:|------|
-| 语法 / 诊断 | **2.8** | tutorial **33/33** 覆盖主语法面；用户可见无 `C-*`/`Phase NNN`；多诊断未落地；注释盐余量 |
-| 语义 / 泛型 / 引用 | **2.8** | 语料含 `24`/`07`/`08` 等；P1-2 **443** 测；双向推断仍薄 |
-| MIR / VM | **3.1** | 单一 verifier；floor **18**/~4.5k；语料零 floor 误报（闸门绿） |
-| Wasm | **3.0** | 硬 KPI **46/46**；语料端到端未绑三后端 differential（→ P3-1） |
-| Native LLVM | 2.9 | paid 矩阵仍在；非语料默认路径 |
-| JIT | 1.5 | 非生产默认；扩面冻结 |
-| stdlib / HostFn | **2.6** / 2.2 | examples **45/45** 多依赖 stdlib 入口；D10 后空 import 默认可跑 |
-| package / security | **2.7** | 默认沙箱 + 用户调用点 S024；corpus 默认沙箱口径 |
-| CI / docs / release | **3.2** | soft **5** · LOC **14,747** · 版本 **0.4.3** · 语料 `passed=78`；**M3 `[x]`** |
-| LSP / DX | 3.5 | 编辑器面仍强；非语料闸门指标 |
+| 语法 / 诊断 | **2.6** | tutorial 覆盖主面；多诊断未落地 |
+| 语义 / 泛型 / 引用 | **2.5** | 探针 83%；E2 族仍靠 infer |
+| MIR / VM | **2.6** | STRICT opt-in；Result/try?/sorted 已修 |
+| Wasm | **2.5** | 套件 46/46；语料双后端闸已挂 |
+| Native LLVM | 2.9 | 非默认路径 |
+| JIT | 1.5 | 冻结 |
+| stdlib / HostFn | **2.4** | 沙箱运行时生效；popLast/min |
+| package / security | **2.5** | E1 关 |
+| CI / docs / release | **3.1** | 0.4.4 叙事 + 金样本审计 |
+| LSP / DX | 3.5 | 非本轨主指标 |
 
-**综合：约 3.1/5 — 研究型 beta；M1 + M2 + M3 已达（以 §3 语料为准）；P2 全勾；P1-4aj…by + farm-p101 + gate-p100… + misc-tiny + reset… + phase97/94-96/90-93 + smoke-pin-salt + driver-adr-needles + lsp-adr-needles + lsp-adr-product-needles + lsp-hover-adr-needles + phase124-ignore-scrub + lsp-p33-35-adr-phase-names + lsp-p33-rest-names + lsp-p34-rest-names + lsp-p35-rest-names + lsp-p36-rest-names + lsp-hint-adr-salt + adr-book-needles-ch26 + adr-book-needles-ch27 + adr-book-needles-ch10 + adr-book-needles-ch13 + adr-book-needles-ch04 + adr-book-needles-ch05 + adr-book-needles-ch32 + adr-book-needles-ch02 + adr-book-needles-ch22 + adr-book-needles-ch14 + adr-book-needles-ch29 + adr-book-needles-ch33 + adr-book-needles-ch31 + adr-book-needles-appb + adr-book-needles-ch18 + adr-book-needles-ch21 + adr-book-needles-ch09 + adr-book-needles-ch16 + adr-book-needles-ch23 + adr-book-needles-appa + adr-book-needles-ch24 + adr-book-needles-ch28 + adr-book-needles-ones + adr-book-needles-ch15 + adr-book-needles-ch11a + adr-book-needles-ch11b + adr-book-needles-ch19a + adr-book-needles-ch19b + wasi-gc-periph-salt + wasi-gc-docs8-salt + docs7-headers-a + docs7-headers-b + docs7-body-a + docs7-body-b + docs7-status + docs6-headers-a + docs6-headers-b + docs6-body-a + docs6-body-b + docs6-other + docs9-salt + docs8-prose + docs8-env-a + docs8-env-b + docs-misc + ref-attr-a + ref-attr-b + ref-types + ref-decls + zh-ref-attr-a + zh-ref-attr-b + zh-ref-types + zh-ref-decls + shared-status-a + shared-status-b + shared-status-c + site-ref-attr-a + site-ref-attr-b + site-zh-ref-attr-a + site-zh-ref-attr-b + site-qr-a + site-qr-b + site-zh-qr + site-arch + site-macros-types + site-props-mem + site-structs-str + site-subext-qg；默认下一 park；P1-4 其余 residual（collections、site 其它、books README、internal-id-leak；packages/host-fn keep + internal-id-leak）仍 `[~]`。**  
-不宣称语言 GA。
+**综合：约 2.7/5 — 研究型 beta；M5 P0 主轴已收，STRICT 默认与 typed HIR 仍属下一里程碑。** 不宣称语言 GA。
 
 ## 6. 开放债（对接 `02`）
 
-### P0 — 止血（M1）— **`[x]`**
+### 新 P0 — 正确性与安全（→ M5 / 0.4.4）— **基本收口**
 
-1. **P0-0** 冻结 floor / park-prep / façade 新窗 — `[~]`（恢复期仍保持）  
-2. **P0-1** 语料闸门进 CI — **`[x]`（P0a）**  
-3. **P0-2** 可选值三件套 — **`[x]`（P0a）**  
-4. **P0-3** 语义误报（D4/D5/D6/D8）— **`[x]`（P0b2）**  
-5. **P0-4** 继承 / `is` / 沙箱 — **`[x]`（P0c）**  
-6. **P0d** tutorial 余债 — **`[x]`**  
-7. **P0e** examples → M1 — **`[x]`**
+1. **P0-1** 沙箱在公开 API 生效（E1）— `[x]`  
+2. **P0-2** 禁止静默 `nil`（`SYX_MIR_STRICT`）— `[~]` opt-in；**默认开**待 MIR090 清零  
+3. **P0-3** E5–E8 / E11 / E12 短修 — `[x]`  
+4. **P0-4** 金样本人工审计 — `[x]`  
+5. **P0-5** 语料闸门 VM==WASM（E10）— `[x]` 闸门+清单；分叉继续收缩  
 
-### P1 — 结构收敛
+### 新 P1 — 验收口径与架构（→ M6 / 0.5.0）— **默认下一**
 
-1. **P1-1** 单一 MIR verifier — **`[x]`（P1-1c）**  
-2. **P1-2** `syx-semantic` 测 ≥ 300 — **`[x]`（443；每发出码正负成对）**  
-3. **P1-4** 用户可见清编号 + lint + ICE — **`[~]`**（用户可见子 DoD `[x]`；**P1-4e…ai** 生产侧 ≈0；测名至 **misc-tiny**；**reset…phase90-93**；**smoke-pin-salt**；**driver-adr-needles**；**lsp-adr-needles**；**lsp-adr-product-needles**；**lsp-hover-adr-needles**；**phase124-ignore-scrub**；**lsp-p33-35-adr-phase-names**；**lsp-p33-rest-names**；**lsp-p34-rest-names**；**lsp-p35-rest-names**；**lsp-p36-rest-names**；**lsp-hint-adr-salt**；**adr-book-needles-ch26**；**adr-book-needles-ch27**；**adr-book-needles-ch10**；**adr-book-needles-ch13**；**adr-book-needles-ch04**；**adr-book-needles-ch05**；**adr-book-needles-ch32**；**adr-book-needles-ch02**；**adr-book-needles-ch22**；**adr-book-needles-ch14**；**adr-book-needles-ch29**；**adr-book-needles-ch33**；**adr-book-needles-ch31**；**adr-book-needles-appb**；**adr-book-needles-ch18**；**adr-book-needles-ch21**；**adr-book-needles-ch09**；**adr-book-needles-ch16**；**adr-book-needles-ch23**；**adr-book-needles-appa**；**adr-book-needles-ch24**；**adr-book-needles-ch28**；**adr-book-needles-ones**；**adr-book-needles-ch15**；**adr-book-needles-ch11a**；**adr-book-needles-ch11b**；**adr-book-needles-ch19a**；**adr-book-needles-ch19b**；**wasi-gc-periph-salt**；**wasi-gc-docs8-salt**；**docs7-headers-a**；**docs7-headers-b**；**docs7-body-a**；**docs7-body-b**；**docs7-status**；**docs6-headers-a**；**docs6-headers-b**；**docs6-body-a**；**docs6-body-b**；**docs6-other**；**docs9-salt**；**docs8-prose**；**docs8-env-a**；**docs8-env-b**；**docs-misc**；**ref-attr-a**；**ref-attr-b**；**ref-types**；**ref-decls**；**zh-ref-attr-a**；**zh-ref-attr-b**；**zh-ref-types**；**zh-ref-decls**；**shared-status-a**；**shared-status-b**；**shared-status-c**；**site-ref-attr-a**；**site-ref-attr-b**；**site-zh-ref-attr-a**；**site-zh-ref-attr-b**；**site-qr-a**；**site-qr-b**；**site-zh-qr**；**site-arch**；**site-macros-types**；**site-props-mem**；**site-structs-str**；**site-subext-qg** + **site-coll-ops-rte** + **site-basics-inh** + **site-init-comp** + **site-opaque-ops** + **editors-pack** + **crates-salt-a** + **crates-salt-b** + **crates-salt-c** + **crates-salt-d** + **crates-salt-e** + **crates-salt-f** + **crates-salt-g** + **llvm-salt-a** + **llvm-salt-b** + **wasi-ladder-a** + **wasi-ladder-b** + **wasi-ladder-c** + **crates-thin-salt** + **scripts-phase-headers** + **driver-test-phase-hyphen** + **docs-phase-hyphen-a** + **docs-phase-hyphen-b** + **books-site-phase-hyphen** + **park-settle**；driver `^fn pNNN_`=**0**；单窗上限 **~90**；余量见 `02` §7：internal-id-leak + packages/host-fn keep；选修 Phase 盐轨 closed）  
-4. **P1-5** CI soft 治理 — **`[x]`**（登记册；PR job soft **5**）  
-5. **P1-3** 拆 `syx-driver` — **`[x]`**（P1-3a/b/c/d；driver **14,747**）  
-6. **P1-6** 整数溢出 — **`[x]` scoped**（默认 wrap / S1-07；≠ trap/`&+`/R011）
+1. **P1-1** `tests/conformance/` + 特性矩阵 — `[ ]` ← **默认下一**  
+2. **P1-2** typed HIR / 类型表进 MIR — `[ ]`  
+3. **P1-3** 其余 ICE / 误报（E13–E20）— `[ ]`  
+4. **P1-4** 停止低价值清理 chore — `[ ]`  
+5. **P1-5** 状态叙事只认一致性矩阵 — `[~]`（本页规则已生效）
 
-### P2 / P3（默认下一 = park）
+## 7. 相关入口
 
-**P2-1…P2-6 `[x]`**（P2 满）。默认下一 = **park**（P3 / P1-4 tests residual **择机**，不自动开）；M4 仍远；P1-4 生产侧注释/`phase` 盐已清；driver/pkg tests residual 仍 park（P1-4 `[~]`）。
-
-## 7. 文档边界
-
-| 位置 | 角色 |
-|------|------|
-| **`plan/01` + `plan/02` + `plan/03`** | 活：状态 + backlog + 维护者治理 |
-| **`plan/ProjectAnalysisAndImprovementPlan-2026-12.zh-CN.md`** | 本轮系统分析（缺陷表 / 附录复现） |
-| **`plan/archive/*-convergence-c-star-ledger.md`** | 冻：收敛期 C-* 全账 |
-| **`plan/archive/02-…-sa-r-u-ledger.md`** | 冻：SA/R/U 全账 |
-| **`docs/adr/`** | 架构决议 |
-| **`packages/internal/manifest.json`** | 包表面机器 SSOT |
-| **`.cursor/plans/`** | 当前窗施工草稿（引用 `02` 的 **P0-*** / **P1-*** / **P2-*** ID） |
-
-新工作默认：先改 `02` 勾选 → 必要时 ADR → 再开 `.cursor/plans`。
-
-## 8. 上期退出指针
-
-- 收敛期 C-* 状态/路线图快照：[`archive/01-project-status-convergence-c-star-ledger.md`](archive/01-project-status-convergence-c-star-ledger.md) · [`archive/02-improvement-roadmap-convergence-c-star-ledger.md`](archive/02-improvement-roadmap-convergence-c-star-ledger.md)  
-- C-9 证据链治理原稿：[`archive/03-maintainer-harness-governance-c9.md`](archive/03-maintainer-harness-governance-c9.md)  
-- SA 退出：[sa-exit](../docs/adr/sa-exit.md)  
-- U/R 详账：[`archive/02-improvement-roadmap-sa-r-u-ledger.md`](archive/02-improvement-roadmap-sa-r-u-ledger.md)  
-- 维护者 census：[`harness/census-docs/`](harness/census-docs/)（公开索引 [`docs/census/README.md`](../docs/census/README.md)）
+- 路线图：[`02-improvement-roadmap.md`](02-improvement-roadmap.md)  
+- 治理：[`03-maintainer-harness-governance.md`](03-maintainer-harness-governance.md)  
+- 探针：`tests/feature_probes/` · `scripts/run_feature_probes.sh`  
+- 语料：`scripts/verify_corpus.sh` · `corpus-backend-divergences.txt` · `corpus-expected-audit.txt`

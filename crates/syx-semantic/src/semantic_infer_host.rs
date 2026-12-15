@@ -188,40 +188,13 @@ impl SemanticAnalyzer {
                 "S022",
             ));
         }
-        // M3-E02 / ADR-310–311: permission sandbox default-on — net + fs domains.
+        // ADR-310–311 / E1: full HostFn domain map (SSOT in syx-config).
         // P0c D10: do not fire S024 for package-internal façade bodies.
         if !self.permission_sandbox_exempt() {
-            let net_host = matches!(id, HostFnId::TcpConnect | HostFnId::HttpGet);
-            if net_host && cfg.permission.sandbox && !cfg.permission.allow_net {
-                self.errors.push(self.error_at(
-                    "net Host functions require permission grant; pass --allow-net (or SYX_ALLOW_NET=1), or opt out with --no-permission-sandbox",
-                    span,
-                    "S024",
-                ));
-            }
-            let fs_host = matches!(id, HostFnId::FileRead | HostFnId::FileWrite);
-            if fs_host && cfg.permission.sandbox && !cfg.permission.allow_fs {
-                self.errors.push(self.error_at(
-                    "fs Host functions require permission grant; pass --allow-fs (or SYX_ALLOW_FS=1), or opt out with --no-permission-sandbox",
-                    span,
-                    "S024",
-                ));
-            }
-            let env_host = matches!(id, HostFnId::EnvGet | HostFnId::EnvSet);
-            if env_host && cfg.permission.sandbox && !cfg.permission.allow_env {
-                self.errors.push(self.error_at(
-                    "env Host functions require permission grant; pass --allow-env (or SYX_ALLOW_ENV=1), or opt out with --no-permission-sandbox",
-                    span,
-                    "S024",
-                ));
-            }
-            let process_host = matches!(id, HostFnId::ProcessExec | HostFnId::ProcessSpawn);
-            if process_host && cfg.permission.sandbox && !cfg.permission.allow_process {
-                self.errors.push(self.error_at(
-                    "process Host functions require permission grant; pass --allow-process (or SYX_ALLOW_PROCESS=1), or opt out with --no-permission-sandbox",
-                    span,
-                    "S024",
-                ));
+            if let Some(domain) = syx_config::permission_domain_for_host_name(id.name()) {
+                if let Err(msg) = syx_config::check_permission_grants(&cfg.permission, domain) {
+                    self.errors.push(self.error_at(msg, span, "S024"));
+                }
             }
         }
         // M3-E03 / ADR-313: opt-in capability-table gate — overall status unsupported → S026.

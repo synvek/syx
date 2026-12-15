@@ -875,6 +875,17 @@ impl CodeGenerator {
                         program, name, call_span,
                     )?));
                 }
+                MirOp::AwaitSuspend { state, .. } => {
+                    let resume_fn = program
+                        .functions
+                        .iter()
+                        .position(|f| f.name == func.name)
+                        .unwrap_or(0) as u32;
+                    instructions.push(Instruction::AwaitSuspend {
+                        resume_fn,
+                        state: *state,
+                    });
+                }
                 other => {
                     instructions.push(Self::mir_op_to_instruction(other, program)?);
                 }
@@ -2702,6 +2713,24 @@ impl CodeGenerator {
                     if name == "readLine" {
                         out.push(Instruction::CallHost(host_fn_index(HostFnId::ReadLine)));
                         return Ok(());
+                    }
+                    if matches!(name.as_str(), "min" | "max")
+                        && args.len() == 2
+                        && !self.function_param_types.contains_key(name)
+                        && !self.has_function(name)
+                    {
+                        let host = if name.as_str() == "min" {
+                            "__syx_int_min"
+                        } else {
+                            "__syx_int_max"
+                        };
+                        if let Some(idx) = host_fn_index_by_name(host) {
+                            for arg in args {
+                                self.compile_expr(&arg.value, out)?;
+                            }
+                            out.push(Instruction::CallHost(idx));
+                            return Ok(());
+                        }
                     }
                     if name == "reflect" {
                         if let Some(arg) = args.first() {

@@ -142,13 +142,20 @@ pub fn register_builtins() -> Vec<StdlibEntry> {
 }
 
 pub fn all_host_fn_names() -> Vec<&'static str> {
-    HostFnId::all()
+    let mut names: Vec<&'static str> = HostFnId::all()
         .iter()
         .map(|id| id.name())
         .chain(numeric_host_names())
         .chain(collection_host_names())
         .chain(bigint_host_names())
-        .collect()
+        .chain(result_host_names())
+        .collect();
+    for (name, _) in registry::compile_plugin_hosts() {
+        names.push(name);
+    }
+    // Same index as `host_fn_index_by_name("__syx_array_pop_last")` (after plugins).
+    names.push("__syx_array_pop_last");
+    names
 }
 
 /// Whether a type name is a builtin registered in the stdlib.

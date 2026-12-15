@@ -676,7 +676,7 @@ impl SemanticAnalyzer {
         }
         if matches!(
             name.as_str(),
-            "print" | "readLine" | "Ok" | "Err" | "reflect"
+            "print" | "readLine" | "Ok" | "Err" | "reflect" | "min" | "max"
         ) {
             return true;
         }
@@ -1037,6 +1037,14 @@ impl SemanticAnalyzer {
                 if let Some(rt) = self.function_return_types.get(name) {
                     return Ok(rt.clone());
                 }
+                // Free `min`/`max` (Int). User functions with the same name win above.
+                // Host is the existing `__syx_int_min` / `__syx_int_max` numeric path.
+                if matches!(name.as_str(), "min" | "max")
+                    && args.len() == 2
+                    && !self.function_params.contains_key(name)
+                {
+                    return Ok(TypeId::Numeric(NumericKind::Int));
+                }
                 if let Some((mod_name, member)) = name.split_once('_') {
                     if member.chars().next().is_some_and(|c| c.is_uppercase())
                         && self.import_exports.contains_key(&SmolStr::new(mod_name))
@@ -1046,12 +1054,11 @@ impl SemanticAnalyzer {
                 }
                 if name.as_str().starts_with("__syx_plugin_") {
                     let cfg = syx_config::runtime_config();
-                    if cfg.permission.sandbox && !cfg.permission.allow_plugin {
-                        return Err(self.error_at(
-                            "plugin Host functions require permission grant; pass --allow-plugin (or SYX_ALLOW_PLUGIN=1), or opt out with --no-permission-sandbox",
-                            *span,
-                            "S024",
-                        ));
+                    if let Err(msg) = syx_config::check_permission_grants(
+                        &cfg.permission,
+                        syx_config::PermissionDomain::Plugin,
+                    ) {
+                        return Err(self.error_at(msg, *span, "S024"));
                     }
                 }
                 // Local / param / global holding a closure or KeyPath: `f(1)` / `kp(root)`.

@@ -9,6 +9,15 @@ use syx_ast::Expr;
 pub(crate) fn lower_expr_await(expr: &Box<Expr>, dest: u32, ctx: &mut LowerCtx, block: u32) {
     if ctx.in_async {
         lower_expr(expr, dest, ctx, block);
+        // Operand must be on the VM stack (AwaitSuspend pops); Dup after expr evaluation.
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::Dup,
+                span: None,
+            },
+        );
         ctx.emit(
             block,
             MirInstr {

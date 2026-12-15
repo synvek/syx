@@ -1218,6 +1218,16 @@ pub(crate) fn lower_expr_call_member(
         );
         return;
     }
+    // E2: unresolved member call must not silently ObjectGet (drops args → nil).
+    if syx_config::mir_strict_enabled() {
+        ctx.set_error_with_code(
+            Some("MIR090"),
+            format!(
+                "internal compiler error: unresolved method call '.{name}(...)' (receiver type unknown under SYX_MIR_STRICT)"
+            ),
+        );
+        return;
+    }
     lower_expr(object, dest, ctx, block);
     ctx.emit(
         block,

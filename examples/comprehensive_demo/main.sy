@@ -1,3 +1,4 @@
+// syx-run-args: --allow-process --allow-fs --allow-env --allow-net
 // main.sy — 综合测试范例入口与调度器。
 // 同包所有 .sy 共享命名空间：harness.sy 提供 beginSuite/check/checkMsg/skipCase/endSuite，
 // 各 suite_*.sy 提供唯一入口 runXxx() -> (Int, Int, Int)。

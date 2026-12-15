@@ -1,3 +1,4 @@
+// syx-run-args: --allow-net
 import Networking
 
 /// M2 W47 / ADR-191: EC-M2-4 Tcp Instant micro-benchmark first tier.

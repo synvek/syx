@@ -1,7 +1,26 @@
 ### SYX 0.4.4
 
-- feat: Code sign for Macos
- 
+#### Highlights (0.4.4 / semantic correctness)
+
+- fix(E11): `for-in` loop vars use child scopes (same binder twice in one function)
+- fix(E12): struct computed properties excluded from memberwise init / `field_types`
+- fix(E8): VM/`mir-run` call `dispatch_result_host` for `Result.isOk`/`isErr`; `tutorial/17` gold four `true`
+- fix(E5): `try?` catches callee throws → `nil` (BeginTry/Catch/ConstNil)
+- fix(E6): async `await` result stays on stack for `print`/`let`
+- fix(E7): `sorted(by:)` consumes comparator closure (VM + mir-run); Bool areInIncreasingOrder polarity
+- fix(E1): runtime host permission gate (façade cannot bypass); five-domain public API tests
+- feat: `SYX_MIR_STRICT=1` → MIR090 ICE on unresolved method `ObjectGet`/`ConstNil` fallback (opt-in; default-on after MIR090 corpus clear)
+- feat: `Array.popLast()`, free `min`/`max`; enum `.rawValue` → discriminant; `print(struct)` → `Type(field: val)`
+- chore: forbid `CORPUS_UPDATE_EXPECTED`; `*.expected` audit headers; VM vs `--wasm` dual-backend gate + `corpus-backend-divergences.txt`
+- test: feature probes `tests/feature_probes` + `scripts/run_feature_probes.sh` (book-promised ≥80%)
+- feat: Code sign for macOS
+
+#### Known issues (0.4.4)
+
+- **`SYX_MIR_STRICT` still opt-in** — default-on deferred until MIR090 corpus triggers are cleared (E2/E3/E4 family)
+- **E10**: register remaining VM/WASM stdout forks in `corpus-backend-divergences.txt` (shrink-only)
+- Carry-forward from 0.4.3 Known issues where still open (GeBox, `@Lazy` cycles, multi-diag, …)
+
 ### SYX 0.4.3
 
 #### Known issues (0.4.3)

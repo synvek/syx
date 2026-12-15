@@ -28,8 +28,9 @@ pub(crate) fn lower_expr_unary(
             },
         );
         lower_expr(expr, dest, ctx, block);
+        let body_end = ctx.active_block;
         ctx.emit(
-            block,
+            body_end,
             MirInstr {
                 dest: None,
                 op: MirOp::EndTry,
@@ -37,30 +38,38 @@ pub(crate) fn lower_expr_unary(
             },
         );
         ctx.emit(
-            block,
-            MirInstr {
-                dest: None,
-                op: MirOp::BindResult(err_block),
-                span: None,
-            },
-        );
-        ctx.emit(
-            block,
+            body_end,
             MirInstr {
                 dest: None,
                 op: MirOp::Jump(after_block),
                 span: None,
             },
         );
-        // R-30: exception edge must be a CFG successor or remove_unreachable_blocks
-        // drops the ReturnErr pad (BeginTry target stays as a stale block id).
         ctx.link(block, err_block);
-        ctx.link(block, after_block);
+        ctx.link(body_end, err_block);
+        ctx.link(body_end, after_block);
+        ctx.active_block = err_block;
         ctx.emit(
             err_block,
             MirInstr {
                 dest: None,
-                op: MirOp::ReturnErr,
+                op: MirOp::Catch,
+                span: None,
+            },
+        );
+        ctx.emit(
+            err_block,
+            MirInstr {
+                dest: Some(dest),
+                op: MirOp::ConstNil,
+                span: None,
+            },
+        );
+        ctx.emit(
+            err_block,
+            MirInstr {
+                dest: None,
+                op: MirOp::Jump(after_block),
                 span: None,
             },
         );
@@ -116,9 +125,7 @@ pub(crate) fn lower_expr_unary(
             UnaryOp::Neg => MirOp::Neg { kind: unary_kind },
             UnaryOp::Not => MirOp::Not,
             UnaryOp::BitNot => MirOp::BitNot { kind: unary_kind },
-            UnaryOp::Try => MirOp::Neg {
-                kind: PLATFORM_INT.to_byte(),
-            },
+            UnaryOp::Try => unreachable!("Try handled above"),
         }
     };
     ctx.emit(

@@ -2036,7 +2036,7 @@ func main() {
 
 /// Assign paren Unary Neg wrong suffix → S004.
 #[test]
-fn 0e8_unary_paren_wrong_suffix_s004() {
+fn assign_unary_paren_wrong_suffix_s004() {
     let code = compile_fail_code(
         r#"
 func main() {
@@ -2049,7 +2049,7 @@ func main() {
 
 /// Assign paren Unary Neg in-range still compiles.
 #[test]
-fn 0e8_unary_paren_in_range_ok() {
+fn assign_unary_paren_in_range_ok() {
     compile_ok(
         r#"
 func main() {
@@ -2140,7 +2140,7 @@ func main() {
 
 /// Bare `-128 as Int8` still S011 (precedence unchanged).
 #[test]
-fn 0e9_bare_neg_as_still_s011() {
+fn bare_neg_as_int8_still_s011() {
     let code = compile_fail_code(
         r#"
 func main() {

@@ -1,3 +1,4 @@
+// syx-run-args: --allow-net --allow-env
 import Networking
 
 func tryLocalServer() {

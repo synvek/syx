@@ -27,6 +27,7 @@ pub fn manifest_host_name(surface: &str, op: &str) -> Option<String> {
             "count" => "len",
             "sortBy" => "sort_by",
             "flatMap" => "flat_map",
+            "popLast" => "pop_last",
             other => other,
         };
         return Some(format!("__syx_array_{host_op}"));
@@ -65,6 +66,7 @@ pub fn all_registered_host_names() -> Vec<&'static str> {
             .iter()
             .map(|e| e.name),
     );
+    names.push("__syx_array_pop_last");
     names
 }
 

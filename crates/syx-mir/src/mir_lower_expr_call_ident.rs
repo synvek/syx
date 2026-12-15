@@ -64,6 +64,34 @@ pub(crate) fn lower_expr_call_ident(
         ctx.active_block = block;
         return;
     }
+    // Free Int `min`/`max` → existing numeric hosts (`__syx_int_min` / `__syx_int_max`).
+    if matches!(name.as_str(), "min" | "max")
+        && args.len() == 2
+        && !ctx.module.function_params.contains_key(name)
+        && !ctx.module.generic_templates.contains(name)
+    {
+        let host = if name.as_str() == "min" {
+            "__syx_int_min"
+        } else {
+            "__syx_int_max"
+        };
+        if let Some(idx) = host_fn_index_by_name(host) {
+            if !lower_args_early {
+                for arg in args {
+                    lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                }
+            }
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::CallHost(idx),
+                    span: None,
+                },
+            );
+            return;
+        }
+    }
     if name == "reflect" {
         if let Some(arg) = args.first() {
             if let Expr::TypeSelf { type_name, .. } = &arg.value {

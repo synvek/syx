@@ -1611,6 +1611,14 @@ impl MirRuntime {
             .or_else(|| syx_stdlib::host_fn_name_for_index(idx))
             .unwrap_or("")
             .to_string();
+        if let Err(err) = syx_vm::check_runtime_host_permission(&name) {
+            return Err(err);
+        }
+        if name.starts_with("__syx_plugin_") {
+            if let Err(err) = syx_vm::check_runtime_plugin_permission(&name) {
+                return Err(err);
+            }
+        }
         if self.dispatch_array_hof_host(&name, memory)? {
             return Ok(());
         }
@@ -1621,6 +1629,10 @@ impl MirRuntime {
             return Ok(());
         }
         if syx_vm::dispatch_bigint_host(&name, &mut self.stack).unwrap_or(false) {
+            return Ok(());
+        }
+        // E8: Result.isOk/isErr — parity with WasmVM::exec_call_host.
+        if syx_vm::dispatch_result_host(&name, &mut self.stack).unwrap_or(false) {
             return Ok(());
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -2052,6 +2064,11 @@ impl MirRuntime {
     }
 
     fn array_sorted(&mut self, memory: &mut [u8]) -> SyxResult<()> {
+        // E7: optional `sorted(by:)` closure sits above the receiver (VM ArrSorted parity).
+        let cmp = match self.stack.last() {
+            Some(Value::Closure { .. }) => self.stack.pop(),
+            _ => None,
+        };
         let arr = self.stack.pop().unwrap_or(Value::Array(vec![]));
         // ADR-224: ArrayBuild may push HeapSlot — resolve before sort (native AOT parity).
         let resolved = match &arr {
@@ -2061,10 +2078,41 @@ impl MirRuntime {
         let mut items = match resolved {
             Value::Array(items) => items,
             other => {
+                if let Some(c) = cmp {
+                    self.stack.push(c);
+                }
                 self.stack.push(other);
                 return Ok(());
             }
         };
+        if let Some(Value::Closure {
+            fn_index,
+            captures,
+        }) = cmp
+        {
+            let len = items.len();
+            for i in 0..len {
+                for j in (i + 1)..len {
+                    let ord = self.run_closure_with_captures(
+                        fn_index,
+                        &captures,
+                        &[items[i].clone(), items[j].clone()],
+                        memory,
+                    )?;
+                    let should_swap = match ord {
+                        Value::I32(n) => n > 0,
+                        Value::I64(n) => n > 0,
+                        Value::Bool(b) => !b,
+                        _ => false,
+                    };
+                    if should_swap {
+                        items.swap(i, j);
+                    }
+                }
+            }
+            self.stack.push(Value::Array(items));
+            return Ok(());
+        }
         // R-45: ObjectRef/MutRefCell + I32/I64 (parity with VM comparable_witness_fn_index).
         let witness_idx = items.first().and_then(|v| match v {
             Value::Object(map) | Value::Dict(map) => map

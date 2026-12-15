@@ -527,7 +527,11 @@ pub fn desugar_property_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
     ) -> SyxResult<()> {
         let mut extra = Vec::new();
         decls.retain_mut(|decl| {
-            if let Decl::Class { name, members, .. } | Decl::Actor { name, members, .. } = decl {
+            // E12: structs also host computed `{ get }` → desugar to `__get_` methods.
+            if let Decl::Class { name, members, .. }
+            | Decl::Actor { name, members, .. }
+            | Decl::Struct { name, members, .. } = decl
+            {
                 walk(members, Some(name.clone()), hoisted).ok();
             }
             // Extension computed `{ get }` / `{ get set }` → `__get_` / `__set_` methods.

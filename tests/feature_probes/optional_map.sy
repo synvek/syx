@@ -1,0 +1,4 @@
+func main() {
+  let x: Int? = 3
+  print(x.map { $0 * 2 }!)
+}

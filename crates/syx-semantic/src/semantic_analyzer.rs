@@ -850,6 +850,9 @@ impl SemanticAnalyzer {
                 ) {
                     return TypeId::Array(elem.clone());
                 }
+                if m == MethodId::ArrPopLast {
+                    return TypeId::Optional(elem.clone());
+                }
                 return type_name_to_id(method_return_type(m));
             }
             // Extension-only Array APIs: facade still bare `Array` / `Array<Array>`.

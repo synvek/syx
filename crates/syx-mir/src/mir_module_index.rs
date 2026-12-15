@@ -392,6 +392,16 @@ impl ModuleIndex {
                             ..
                         } = member
                         {
+                            // E12: struct computed `{ get }` desugars to `__get_` —
+                            // index like Class so `r.area` → Call(__get_area).
+                            if let Some(field) = method.as_str().strip_prefix("__get_") {
+                                idx.property_getters
+                                    .insert((name.clone(), SmolStr::new(field)));
+                            }
+                            if let Some(field) = method.as_str().strip_prefix("__set_") {
+                                idx.property_setters
+                                    .insert((name.clone(), SmolStr::new(field)));
+                            }
                             if attrs.iter().any(|a| a.name.as_str() == "static") {
                                 idx.static_class_methods
                                     .insert((name.clone(), method.clone()));

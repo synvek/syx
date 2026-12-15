@@ -292,7 +292,14 @@ impl SemanticAnalyzer {
                         TypeId::Unknown
                     }
                 };
-                self.define_symbol(
+                // E11: loop binding lives in a for-in child scope (not the
+                // enclosing function), so a later `for i in …` can reuse `i`.
+                let mut child = Scope {
+                    parent: Some(Box::new(std::mem::take(&mut self.scope))),
+                    ..Default::default()
+                };
+                std::mem::swap(&mut self.scope, &mut child);
+                let define_res = self.define_symbol(
                     Symbol {
                         name: name.clone(),
                         ty: elem_ty,
@@ -300,8 +307,15 @@ impl SemanticAnalyzer {
                         access: AccessLevel::Internal,
                     },
                     *span,
-                )?;
-                self.analyze_block(body)?;
+                );
+                let body_res = if define_res.is_ok() {
+                    self.analyze_block(body)
+                } else {
+                    Ok(())
+                };
+                self.scope = *self.scope.parent.take().unwrap_or_default();
+                define_res?;
+                body_res?;
                 Ok(())
             }
             Stmt::Block { stmts, .. } => {

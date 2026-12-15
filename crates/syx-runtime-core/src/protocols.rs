@@ -127,10 +127,14 @@ pub fn value_description(v: &Value) -> String {
                     .map(|(k, val)| format!("{}: {}", k, value_description(val)))
                     .collect();
                 pairs.sort();
+                let type_name = v.object_ref_user_facing_type_name();
                 if pairs.is_empty() {
-                    v.object_ref_user_facing_type_name()
+                    type_name
                         .map(|n| format!("{n} {{}}"))
                         .unwrap_or_else(|| "{...}".into())
+                } else if let Some(name) = type_name {
+                    // `print(P(x: 1))` → `P(x: 1)` (not `{x: 1}`).
+                    format!("{name}({})", pairs.join(", "))
                 } else {
                     format_separated_descriptions(pairs, "{", "}")
                 }
@@ -197,6 +201,12 @@ fn object_fields_description(map: &std::collections::HashMap<String, Value>) -> 
             }
         }
         "{...}".into()
+    } else if let Some(ty) = map.get("__type").map(|t| t.as_str()) {
+        if ty != "MutRefCell" {
+            format!("{ty}({})", pairs.join(", "))
+        } else {
+            format_separated_descriptions(pairs, "{", "}")
+        }
     } else {
         format_separated_descriptions(pairs, "{", "}")
     }

@@ -1,3 +1,4 @@
+# audited-by: synswx; date: 2026-12-15
 chapter 03: basic operators
 a=13 b=7 c=30 d=3 m=1 neg=-13
 eq1=true eq2=true lt=true ge=true ne=true

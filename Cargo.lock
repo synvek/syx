@@ -7889,6 +7889,7 @@ dependencies = [
  "serde",
  "smol_str 0.3.6",
  "syx-ast",
+ "syx-config",
  "syx-diagnostics",
  "syx-mono",
  "syx-parser",
@@ -7901,6 +7902,7 @@ name = "syx-mir-run"
 version = "0.4.4"
 dependencies = [
  "syx-ast",
+ "syx-config",
  "syx-diagnostics",
  "syx-host-plugin",
  "syx-mir",
@@ -8049,6 +8051,7 @@ dependencies = [
  "synui",
  "syx-ast",
  "syx-codegen",
+ "syx-config",
  "syx-cranelift-jit",
  "syx-diagnostics",
  "syx-gui",

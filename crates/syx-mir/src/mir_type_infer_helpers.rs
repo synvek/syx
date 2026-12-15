@@ -18,6 +18,21 @@ pub(crate) fn type_name_is_set(name: &str) -> bool {
     name == "Set" || name.starts_with("Set<")
 }
 
+/// Strip `Array<T>` / `Set<T>` → `T` when T is a single Named token.
+fn array_element_named_type(ty: &SmolStr) -> Option<SmolStr> {
+    for prefix in ["Array<", "Set<"] {
+        if let Some(rest) = ty.strip_prefix(prefix) {
+            if let Some(inner) = rest.strip_suffix('>') {
+                // Only simple Named elements (no nested commas).
+                if !inner.is_empty() && !inner.contains(',') && !inner.contains('<') {
+                    return Some(SmolStr::new(inner));
+                }
+            }
+        }
+    }
+    None
+}
+
 /// R-22: `{T}.copy()` returns `T` for struct / data class receivers.
 ///
 /// Without this, MIR binary ops see left-type `Unknown` for `p.copy() == p` and fall
@@ -502,7 +517,23 @@ fn infer_member_field_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Op
 
 pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
     match object {
-        Expr::Member { object, name, .. } => infer_member_field_type(object, name, ctx),
+        Expr::Member { object, name, .. } => {
+            // E9: `E.case` is an enum value of type `E` (not a class field).
+            if let Expr::Ident {
+                name: type_name, ..
+            } = object.as_ref()
+            {
+                if ctx.module.enum_classes.contains(type_name)
+                    && ctx
+                        .module
+                        .enum_case_tags
+                        .contains_key(&(type_name.clone(), name.clone()))
+                {
+                    return Some(type_name.clone());
+                }
+            }
+            infer_member_field_type(object, name, ctx)
+        }
         Expr::Ident { name, .. } => ctx.local_types.get(name).cloned().or_else(|| {
             if ctx.module.dataclass_names.contains(name)
                 || ctx.module.class_types.contains_key(name)
@@ -514,6 +545,24 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
                 None
             }
         }),
+        // `xs[i].m()` — recover element Named type from local Array annotations.
+        Expr::Index { object, .. } => match object.as_ref() {
+            Expr::Ident { name, .. } => ctx
+                .local_types
+                .get(name)
+                .cloned()
+                .and_then(|ty| array_element_named_type(&ty)),
+            Expr::Array { elements, .. } => elements
+                .first()
+                .and_then(|el| infer_object_type_name(el, ctx)),
+            _ => infer_object_type_name(object, ctx)
+                .and_then(|ty| array_element_named_type(&ty)),
+        },
+        Expr::OptionalChain { object, name, .. } => {
+            // `a?.f` field access; method calls go through call_member.
+            infer_member_field_type(object, name, ctx)
+                .or_else(|| infer_object_type_name(object, ctx))
+        }
         Expr::Literal { value: _, .. } => Some(infer_expr_type_name(object)),
         Expr::Call { callee, args, .. } => {
             if let Some(type_name) = infer_service_resolve_type_name(callee, args) {

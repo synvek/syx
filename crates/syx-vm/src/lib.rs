@@ -24,7 +24,9 @@ mod grapheme;
 #[cfg(feature = "interpreter")]
 mod gui_invoke;
 mod hosts;
+mod host_permission;
 mod vm_diag;
+pub use host_permission::{check_runtime_host_permission, check_runtime_plugin_permission};
 pub(crate) use vm_diag::{vm_error, vm_error_at};
 #[cfg(not(target_arch = "wasm32"))]
 mod grpc_wire;
@@ -192,7 +194,7 @@ pub use hosts::{
     tcp_listener_force_close, tcp_listener_live_count, tcp_stream_force_close,
     tcp_stream_live_count, try_call_array_hof, try_call_array_method_for_mir,
 };
-pub use hosts::{dispatch_bigint_host, dispatch_collection_host};
+pub use hosts::{dispatch_bigint_host, dispatch_collection_host, dispatch_result_host};
 pub use http::execute_http_request;
 pub use http::http_response;
 pub use http::register_native_http_handler;
@@ -1199,6 +1201,10 @@ impl VmInstance {
         pc: usize,
     ) -> SyxResult<usize> {
         let err = self.enrich_runtime_diag(program, err);
+        // E1: permission denials stay S024 (never catchable throw → R007).
+        if err.code.as_deref() == Some("S024") {
+            return Err(err);
+        }
         let has_local_catch = self
             .try_handlers
             .last()
@@ -1230,9 +1236,28 @@ impl VmInstance {
             .map(|s| s.as_str())
             .or_else(|| syx_stdlib::host_fn_name_for_index(idx))
             .unwrap_or("");
+        // E1: sandbox at runtime (façades bypass semantic S024).
+        if let Err(err) = check_runtime_host_permission(name) {
+            return self.fail_host_or_raise(program, err, pc);
+        }
         if name == "__syx_array_sorted" {
+            let cmp = match self.stack.last() {
+                Some(Value::Closure { .. }) => self.stack.pop(),
+                _ => None,
+            };
             let receiver = self.stack.pop().unwrap_or(Value::Nil);
-            let sorted = self.sort_array_receiver(receiver, program)?;
+            let sorted = if let Some(Value::Closure {
+                fn_index,
+                captures,
+            }) = cmp
+            {
+                self.sort_array_receiver_with_closure(receiver, fn_index, &captures, program)?
+            } else {
+                if let Some(other) = cmp {
+                    self.stack.push(other);
+                }
+                self.sort_array_receiver(receiver, program)?
+            };
             self.stack.push(sorted);
             return Ok(pc + 1);
         }
@@ -1252,6 +1277,18 @@ impl VmInstance {
             Ok(true) => return Ok(pc + 1),
             Ok(false) => {}
             Err(err) => return self.fail_host_or_raise(program, err, pc),
+        }
+        // E8: Result.isOk/isErr (and ok/err) — must run before ensure_host_fn
+        // so CallHost actually consumes the Result and pushes Bool.
+        match hosts::dispatch_result_host(name, &mut self.stack) {
+            Ok(true) => return Ok(pc + 1),
+            Ok(false) => {}
+            Err(err) => return self.fail_host_or_raise(program, err, pc),
+        }
+        if name.starts_with("__syx_plugin_") {
+            if let Err(err) = check_runtime_plugin_permission(name) {
+                return self.fail_host_or_raise(program, err, pc);
+            }
         }
         if crate::try_dispatch_plugin_host(name, &mut self.stack) {
             return Ok(pc + 1);
@@ -2328,8 +2365,23 @@ impl VmInstance {
                 }
             }
             Instruction::ArrSorted => {
+                let cmp = match self.stack.last() {
+                    Some(Value::Closure { .. }) => self.stack.pop(),
+                    _ => None,
+                };
                 let receiver = self.stack.pop().unwrap_or(Value::Nil);
-                let sorted = self.sort_array_receiver(receiver, program)?;
+                let sorted = if let Some(Value::Closure {
+                    fn_index,
+                    captures,
+                }) = cmp
+                {
+                    self.sort_array_receiver_with_closure(receiver, fn_index, &captures, program)?
+                } else {
+                    if let Some(other) = cmp {
+                        self.stack.push(other);
+                    }
+                    self.sort_array_receiver(receiver, program)?
+                };
                 self.stack.push(sorted);
             }
             Instruction::CallSuper(idx) => {
@@ -3071,7 +3123,20 @@ impl VmInstance {
                 other => other.clone(),
             };
             if let Value::Array(items) = resolved {
-                let sorted = self.sort_array_values(items, program)?;
+                let sorted = if let Some(Value::Closure {
+                    fn_index,
+                    captures,
+                }) = args.first()
+                {
+                    self.sort_array_values_with_closure(
+                        items,
+                        *fn_index,
+                        captures,
+                        program,
+                    )?
+                } else {
+                    self.sort_array_values(items, program)?
+                };
                 self.stack.push(sorted);
                 return Ok(());
             }
@@ -3289,6 +3354,73 @@ impl VmInstance {
         match resolved {
             Value::Array(items) => self.sort_array_values(items, program),
             other => Ok(other),
+        }
+    }
+
+    fn sort_array_receiver_with_closure(
+        &mut self,
+        receiver: Value,
+        fn_index: u32,
+        captures: &[Value],
+        program: &CompiledProgram,
+    ) -> SyxResult<Value> {
+        let resolved = match &receiver {
+            Value::HeapSlot { .. } => Value::resolve_heap_slot(&receiver),
+            other => other.clone(),
+        };
+        match resolved {
+            Value::Array(items) => {
+                self.sort_array_values_with_closure(items, fn_index, captures, program)
+            }
+            other => Ok(other),
+        }
+    }
+
+    fn sort_array_values_with_closure(
+        &mut self,
+        mut items: Vec<Value>,
+        fn_index: u32,
+        captures: &[Value],
+        program: &CompiledProgram,
+    ) -> SyxResult<Value> {
+        let func = program.functions.get(fn_index as usize).ok_or_else(|| {
+            vm_error_at(
+                format!("Unknown closure function index {fn_index}"),
+                None,
+                Span::DUMMY,
+                "R003",
+            )
+        })?;
+        let len = items.len();
+        for i in 0..len {
+            for j in (i + 1)..len {
+                let ord = self.run_closure_with_captures(
+                    func,
+                    program,
+                    captures,
+                    vec![items[i].clone(), items[j].clone()],
+                )?;
+                // Bool: Swift-style areInIncreasingOrder(i, j) — keep order when true.
+                // I32/I64: strcmp-style (positive ⇒ i after j ⇒ swap).
+                let should_swap = match ord {
+                    Value::I32(n) => n > 0,
+                    Value::I64(n) => n > 0,
+                    Value::Bool(b) => !b,
+                    _ => false,
+                };
+                if should_swap {
+                    items.swap(i, j);
+                }
+            }
+        }
+        let array = Value::Array(items);
+        if Value::heap_v4_enabled() {
+            Ok(Value::alloc_heap_slot(
+                array,
+                syx_runtime_core::HeapSlotKind::Array,
+            ))
+        } else {
+            Ok(array)
         }
     }
 }

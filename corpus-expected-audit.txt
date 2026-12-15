@@ -1,0 +1,51 @@
+# Golden audit — 2026-12-15
+# Auditor: synswx
+# Heuristic cleared: nil / <closure> / dict-shaped non-JSON / Bool-looking non-bool where applicable.
+# tutorial/17 L6-9 confirmed four true (E8).
+examples/array_demo.sy.expected
+examples/class_demo.sy.expected
+examples/codable_associated_enum/main.sy.expected
+examples/collection_demo.sy.expected
+examples/concurrency_control/main.sy.expected
+examples/decl_param_macro/main.sy.expected
+examples/deps/main.sy.expected
+examples/fib20.sy.expected
+examples/hello.sy.expected
+examples/hello2.sy.expected
+examples/json_adv_demo.sy.expected
+examples/json_demo.sy.expected
+examples/log_fields.sy.expected
+examples/module_demo.sy.expected
+examples/operator_demo.sy.expected
+examples/struct_demo.sy.expected
+examples/task_demo.sy.expected
+examples/test.sy.expected
+tutorial/01-getting-started.sy.expected
+tutorial/02-the-basics.sy.expected
+tutorial/03-basic-operators.sy.expected
+tutorial/04-strings-and-characters.sy.expected
+tutorial/06-control-flow.sy.expected
+tutorial/07-functions.sy.expected
+tutorial/08-closures.sy.expected
+tutorial/09-enumerations.sy.expected
+tutorial/10-structures-and-classes.sy.expected
+tutorial/11-properties.sy.expected
+tutorial/12-methods.sy.expected
+tutorial/13-subscripts.sy.expected
+tutorial/14-inheritance.sy.expected
+tutorial/15-initialization.sy.expected
+tutorial/16-deinitialization.sy.expected
+tutorial/17-error-handling.sy.expected
+tutorial/19-macros.sy.expected
+tutorial/20-type-casting.sy.expected
+tutorial/21-nested-types.sy.expected
+tutorial/22-extensions.sy.expected
+tutorial/23-protocols.sy.expected
+tutorial/24-generics.sy.expected
+tutorial/25-opaque-types.sy.expected
+tutorial/26-memory-management.sy.expected
+tutorial/27-memory-safety.sy.expected
+tutorial/28-access-control.sy.expected
+tutorial/29-modules-and-packages.sy.expected
+tutorial/30-advanced-operators.sy.expected
+tutorial/31-simd.sy.expected

@@ -1700,15 +1700,17 @@ impl Parser {
             // Book-style: `var`/`let` fields, `mutating func`, `init`, nested decls.
             let member = self.parse_class_member()?;
             match &member {
+                // E12: computed properties are not stored fields / memberwise args.
                 Decl::VarGlobal {
                     name: fname,
                     ty: Some(ty),
+                    computed_getter: None,
                     ..
                 } => {
                     fields.push((fname.clone(), ty.clone()));
                     members.push(member);
                 }
-                Decl::VarGlobal { ty: None, .. } => {
+                Decl::VarGlobal { .. } => {
                     members.push(member);
                 }
                 _ => members.push(member),

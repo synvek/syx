@@ -916,7 +916,20 @@ impl SemanticAnalyzer {
                     let mut field_has_default: Vec<bool> = fields.iter().map(|_| false).collect();
                     let mut methods: Vec<(SmolStr, TypeId)> = Vec::new();
                     for member in members {
-                        if let Decl::VarGlobal {
+                        // E12: skip computed properties in memberwise field_types.
+                        if syx_ast::var_global_is_computed(member) {
+                            if let Decl::VarGlobal { name: field, .. } = member {
+                                if let Some(idx) =
+                                    field_types.iter().position(|(f, _)| f == field)
+                                {
+                                    field_types.remove(idx);
+                                    if idx < field_has_default.len() {
+                                        field_has_default.remove(idx);
+                                    }
+                                }
+                            }
+                            // Getter/setter registration happens in analyze; not here.
+                        } else if let Decl::VarGlobal {
                             name: field,
                             ty: Some(ty),
                             init,

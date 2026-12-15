@@ -400,6 +400,31 @@ pub(crate) fn lower_expr_member(
             return;
         }
     }
+    // E9: enum `.rawValue` reads the discriminant stored as field `tag`.
+    if name == "rawValue" {
+        if let Some(type_name) = infer_object_type_name(object, ctx) {
+            if ctx.module.enum_classes.contains(&type_name) {
+                lower_expr(object, dest, ctx, block);
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::ConstStr("tag".into()),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::ObjectGet,
+                        span: None,
+                    },
+                );
+                return;
+            }
+        }
+    }
     lower_expr(object, dest, ctx, block);
     ctx.emit(
         block,

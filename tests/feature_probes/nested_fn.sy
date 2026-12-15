@@ -1,0 +1,4 @@
+func main() {
+  func inner() -> Int { return 4 }
+  print(inner())
+}

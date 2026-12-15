@@ -116,7 +116,7 @@ pub(crate) fn collection_method_mir_op(type_base: &str, method: &str, ctx: &Lowe
 fn is_collection_mutating_method(method: &str) -> bool {
     matches!(
         method,
-        "append" | "insert" | "remove" | "removeAll" | "removeFirst" | "removeLast"
+        "append" | "insert" | "remove" | "removeAll" | "removeFirst" | "removeLast" | "popLast"
     )
 }
 

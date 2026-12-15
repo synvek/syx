@@ -1,3 +1,4 @@
+// syx-run-args: --allow-fs --allow-env --allow-net
 import System
 import Networking
 

@@ -1,0 +1,12 @@
+class Counter {
+    var value: Int
+        willSet { print("willSet") }
+        didSet { print("didSet") }
+    init(value: Int) {
+        self.value = value
+    }
+}
+func main() {
+    let c = Counter(value: 0)
+    c.value = 2
+}

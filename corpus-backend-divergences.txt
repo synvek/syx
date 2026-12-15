@@ -1,0 +1,21 @@
+# VM vs `syx run --wasm` stdout mismatches (monotonic shrink only).
+# One path per line. Register until backends align.
+# Initial census (2026-12-15): many WASM empty/fail vs VM gold.
+examples/class_demo.sy
+examples/codable_associated_enum/main.sy
+examples/concurrency_control/main.sy
+examples/module_demo.sy
+examples/test.sy
+tutorial/01-getting-started.sy
+tutorial/03-basic-operators.sy
+tutorial/06-control-flow.sy
+tutorial/07-functions.sy
+tutorial/09-enumerations.sy
+tutorial/11-properties.sy
+tutorial/12-methods.sy
+tutorial/16-deinitialization.sy
+tutorial/17-error-handling.sy
+tutorial/24-generics.sy
+tutorial/28-access-control.sy
+tutorial/29-modules-and-packages.sy
+tutorial/30-advanced-operators.sy

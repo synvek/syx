@@ -59,8 +59,9 @@ pub fn call_receiver_method(method: MethodId, receiver: &Value, args: &[Value]) 
         | MethodId::ArrFilter
         | MethodId::ArrReduce
         | MethodId::ArrSorted
-        | MethodId::ArrContains
+        |         MethodId::ArrContains
         | MethodId::ArrReverse
+        | MethodId::ArrPopLast
         | MethodId::ArrJoined => call_array_method(method, receiver, args),
         MethodId::SetInsert
         | MethodId::SetRemove
@@ -234,6 +235,21 @@ pub fn try_call_array_hof(method: MethodId, receiver: &Value, args: &[Value]) ->
     }
 }
 
+/// Pop the last element and write the shortened array back through `receiver`'s HeapSlot.
+/// Empty or non-array receivers yield Nil (Optional none).
+fn array_pop_last(receiver: &Value) -> Value {
+    let resolved = match receiver {
+        Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
+        other => other.clone(),
+    };
+    let Value::Array(mut items) = resolved else {
+        return Value::Nil;
+    };
+    let popped = items.pop().unwrap_or(Value::Nil);
+    let _ = Value::write_back_heap_slot(receiver.clone(), Value::Array(items));
+    popped
+}
+
 fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value {
     if matches!(
         method,
@@ -253,6 +269,7 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
             MethodId::ArrLen => platform_int_value(0),
             MethodId::ArrContains => Value::Bool(false),
             MethodId::ArrJoined => Value::Str(String::new()),
+            MethodId::ArrPopLast => Value::Nil,
             _ => Value::Array(vec![]),
         };
     };
@@ -300,6 +317,7 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
                 .join(&sep);
             Value::Str(joined)
         }
+        MethodId::ArrPopLast => array_pop_last(receiver),
         _ => Value::Array(items.clone()),
     }
 }
@@ -2584,6 +2602,12 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
             stack.push(platform_int_value(n as i64));
             return Ok(true);
         }
+        CollectionHostOp::PopLast => {
+            // Keep the outer HeapSlot so write-back updates the caller's array.
+            let receiver = stack.pop().unwrap_or(Value::Nil);
+            stack.push(array_pop_last(&receiver));
+            return Ok(true);
+        }
         CollectionHostOp::Get => {
             let key = stack.pop().unwrap_or(Value::Nil);
             let receiver = resolve_collection_receiver(stack.pop().unwrap_or(Value::Nil));
@@ -2639,7 +2663,8 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
         | CollectionHostOp::Get
         | CollectionHostOp::Set
         | CollectionHostOp::Union
-        | CollectionHostOp::Intersection => unreachable!(),
+        | CollectionHostOp::Intersection
+        | CollectionHostOp::PopLast => unreachable!(),
     };
     let args = match entry.op {
         CollectionHostOp::Reduce => {
@@ -2650,7 +2675,14 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
         CollectionHostOp::Joined => {
             vec![stack.pop().unwrap_or(Value::Nil)]
         }
-        CollectionHostOp::Sorted | CollectionHostOp::Reverse => Vec::new(),
+        CollectionHostOp::Sorted => {
+            if matches!(stack.last(), Some(Value::Closure { .. })) {
+                vec![stack.pop().unwrap_or(Value::Nil)]
+            } else {
+                Vec::new()
+            }
+        }
+        CollectionHostOp::Reverse => Vec::new(),
         _ => vec![stack.pop().unwrap_or(Value::Nil)],
     };
     let receiver = stack.pop().unwrap_or(Value::Nil);

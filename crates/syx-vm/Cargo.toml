@@ -10,6 +10,7 @@ authors.workspace = true
 [dependencies]
 syx-runtime-core = { workspace = true }
 syx-codegen = { workspace = true, optional = true }
+syx-config = { workspace = true }
 syx-diagnostics = { workspace = true }
 syx-ast = { workspace = true }
 syx-stdlib = { workspace = true }

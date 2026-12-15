@@ -1,5 +1,11 @@
 //! SYX 17.5 runtime configuration — CLI-first with deprecated env fallback (ADR-052).
 
+mod permission;
+
+pub use permission::{
+    check_permission_grants, permission_domain_for_host_name, PermissionDomain,
+};
+
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
 /// Core prelude module names auto-visible when stdlib is enabled (ADR-064, Ladder 44 SYX 22.0).
@@ -182,6 +188,9 @@ pub struct SyxRuntimeConfig {
     pub permission: PermissionGrants,
     /// M3-E03 / ADR-313: opt-in HostFn capability-table compile gate (`unsupported` → S026).
     pub ir_capability_gate: bool,
+    /// MIR lowering refuses silent `ObjectGet`/`ConstNil` fallbacks (ICE instead).
+    /// Opt-in via `SYX_MIR_STRICT=1` until corpus MIR090 list is cleared; then default on.
+    pub mir_strict: bool,
 }
 
 impl Default for SyxRuntimeConfig {
@@ -202,8 +211,14 @@ impl Default for SyxRuntimeConfig {
             native_backend: NativeBackendChoice::default(),
             permission: PermissionGrants::default(),
             ir_capability_gate: env_truthy("SYX_IR_CAPABILITY_GATE"),
+            mir_strict: env_truthy("SYX_MIR_STRICT"),
         }
     }
+}
+
+/// Whether MIR lowering should ICE on unresolved method/value fallbacks.
+pub fn mir_strict_enabled() -> bool {
+    runtime_config().mir_strict
 }
 
 impl SyxRuntimeConfig {

@@ -1,0 +1,10 @@
+actor Counter {
+  var n = 0
+  func inc() { n += 1 }
+  func get() -> Int { return n }
+}
+func main() async {
+  let c = Counter()
+  await c.inc()
+  print(await c.get())
+}
