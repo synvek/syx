@@ -2,6 +2,7 @@ mod parser_diag;
 
 use parser_diag::parser_error_at;
 use smol_str::SmolStr;
+use std::collections::HashMap;
 use syx_ast::{
     AccessLevel, Attribute, AttributeArg, BinOp, CallArg, ClosureBody, CompoundAssignOp, Decl,
     Expr, Literal, Module, Param, ParamLabel, Stmt, TypeExpr, UnaryOp, WherePred,
@@ -102,6 +103,8 @@ pub struct Parser {
     errors: Vec<SyxDiagnostic>,
     /// Extra decls synthesized while parsing one logical decl (enum methods → Extension, etc.).
     pending_decls: Vec<Decl>,
+    /// Nested `func` names in enclosing blocks (inner last). Values are hoisted decl names.
+    local_fn_scopes: Vec<HashMap<SmolStr, SmolStr>>,
     /// S1-I7: disable trailing `{ … }` after Call so `for x in Counter() { … }` keeps the brace as body.
     allow_trailing_closure: bool,
 }
@@ -136,6 +139,7 @@ impl Parser {
             current: 0,
             errors: Vec::new(),
             pending_decls: Vec::new(),
+            local_fn_scopes: Vec::new(),
             allow_trailing_closure: true,
         }
     }
@@ -493,9 +497,7 @@ impl Parser {
             TokenKind::Actor => self.parse_actor(access),
             TokenKind::Struct => self.parse_struct(access, vec![]),
             TokenKind::Var | TokenKind::Let => self.parse_global_var(access, vec![], false, false),
-            TokenKind::Typealias if typealias_parser_enabled() => {
-                self.parse_typealias(access)
-            }
+            TokenKind::Typealias if typealias_parser_enabled() => self.parse_typealias(access),
             _ => self.error("Expected declaration after access modifier"),
         }
     }
@@ -1988,6 +1990,13 @@ impl Parser {
     }
 
     fn parse_block_stmts(&mut self) -> SyxResult<Vec<Stmt>> {
+        self.local_fn_scopes.push(HashMap::new());
+        let parsed = self.parse_block_body();
+        self.local_fn_scopes.pop();
+        parsed
+    }
+
+    fn parse_block_body(&mut self) -> SyxResult<Vec<Stmt>> {
         let mut stmts = Vec::new();
         while !self.check(TokenKind::RBrace) && !self.is_at_end() {
             self.skip_newlines();
@@ -2041,6 +2050,7 @@ impl Parser {
             TokenKind::Select => self.parse_select(),
             TokenKind::While => self.parse_while(None),
             TokenKind::For => self.parse_for_in(None),
+            TokenKind::Func => self.parse_local_func(),
             TokenKind::Do => self.parse_do_catch(),
             // Reserved unsupported — dedicated S070 (≠ S002 Undefined identifier).
             TokenKind::Defer => {
@@ -3277,7 +3287,8 @@ impl Parser {
             let variant = self.consume_identifier("Expected variant name after '.'")?;
             let mut bindings = Vec::new();
             if self.match_kind(TokenKind::LParen) {
-                // `.success(let data)` | `.failure(code: let c, message: let m)` | `.fail(let a, let b)`
+                // `.success(let data)` | `.failure(code: let c, message: let m)` |
+                // `.fail(let a, let b)` | `.x(let c, _)` (`_` does not bind).
                 while !self.check(TokenKind::RParen) {
                     let label = if self.peek_is_label_colon() {
                         let lab = self.consume_identifier("Expected associated label")?;
@@ -3286,9 +3297,14 @@ impl Parser {
                     } else {
                         None
                     };
-                    self.consume(TokenKind::Let, "Expected 'let' in variant binding")?;
-                    let name = self.consume_identifier("Expected binding name")?;
-                    bindings.push((label, name));
+                    if self.check_identifier("_") {
+                        self.advance();
+                        bindings.push((label, SmolStr::new("_")));
+                    } else {
+                        self.consume(TokenKind::Let, "Expected 'let' in variant binding")?;
+                        let name = self.consume_identifier("Expected binding name")?;
+                        bindings.push((label, name));
+                    }
                     if !self.match_kind(TokenKind::Comma) {
                         break;
                     }
@@ -3484,8 +3500,9 @@ impl Parser {
         self.consume(TokenKind::Catch, "Expected 'catch' after do block")?;
         // U-6: Swift-style `catch let e` == `catch e` (binding form is cosmetic in Stmt::Try).
         let _ = self.match_kind(TokenKind::Let);
-        // Forms: `catch { }` | `catch (name[: Type]) { }` | `catch name[: Type] { }` | `catch let name[: Type] { }`
-        let (catch_name, catch_type) = if self.match_kind(TokenKind::LParen) {
+        // Forms: `catch { }` | `catch (name[: Type]) { }` | `catch name[: Type] { }`
+        // | `catch let name[: Type] { }` | `catch E.bad { }`
+        let (catch_name, catch_type, catch_pattern) = if self.match_kind(TokenKind::LParen) {
             let catch_name = self.consume_identifier("Expected catch variable name")?;
             let catch_type = if self.match_kind(TokenKind::Colon) {
                 Some(self.parse_type()?)
@@ -3493,7 +3510,21 @@ impl Parser {
                 None
             };
             self.consume(TokenKind::RParen, "Expected ')' after catch variable")?;
-            (catch_name, catch_type)
+            (catch_name, catch_type, None)
+        } else if self.looks_like_typed_catch_pattern() {
+            let pat_start = self.peek().span;
+            let enum_name = self.consume_identifier("Expected error type in catch pattern")?;
+            self.consume(TokenKind::Dot, "Expected '.' in catch pattern")?;
+            let case_name = self.consume_identifier("Expected case name in catch pattern")?;
+            let pattern = Expr::Member {
+                span: Span::merge(pat_start, self.previous().span),
+                object: Box::new(Expr::Ident {
+                    span: pat_start,
+                    name: enum_name,
+                }),
+                name: case_name,
+            };
+            (SmolStr::new("__catch"), None, Some(pattern))
         } else if self.check_identifier_name()
             || Self::soft_keyword_ident(&self.peek().kind).is_some()
         {
@@ -3503,10 +3534,10 @@ impl Parser {
             } else {
                 None
             };
-            (catch_name, catch_type)
+            (catch_name, catch_type, None)
         } else {
             // Swift bare `catch { }` — bind as `error`.
-            (SmolStr::new("error"), None)
+            (SmolStr::new("error"), None, None)
         };
         self.consume(TokenKind::LBrace, "Expected '{' after catch")?;
         let catch_body = self.parse_block_stmts()?;
@@ -3516,13 +3547,65 @@ impl Parser {
             catch_name,
             catch_type,
             catch_body,
+            catch_pattern,
+        })
+    }
+
+    /// `catch E.bad` — identifier immediately followed by `.`.
+    fn looks_like_typed_catch_pattern(&self) -> bool {
+        self.check_identifier_name()
+            && matches!(self.peek_ahead(1).map(|t| &t.kind), Some(TokenKind::Dot))
+    }
+
+    fn lookup_local_fn(&self, name: &SmolStr) -> Option<SmolStr> {
+        for scope in self.local_fn_scopes.iter().rev() {
+            if let Some(mangled) = scope.get(name) {
+                return Some(mangled.clone());
+            }
+        }
+        None
+    }
+
+    /// `func` inside a block: hoist to a module-level function and rewrite later calls.
+    fn parse_local_func(&mut self) -> SyxResult<Stmt> {
+        let start = self.advance().span;
+        let name = self.consume_identifier("Expected function name")?;
+        let mangled = SmolStr::new(format!("__local_{}_{}", start.start, name));
+        if let Some(scope) = self.local_fn_scopes.last_mut() {
+            scope.insert(name, mangled.clone());
+        } else {
+            let mut scope = HashMap::new();
+            scope.insert(name, mangled.clone());
+            self.local_fn_scopes.push(scope);
+        }
+        let decl = self.parse_function_with_name(
+            AccessLevel::Internal,
+            false,
+            Vec::new(),
+            start,
+            mangled,
+            false,
+            false,
+        )?;
+        self.pending_decls.push(decl);
+        Ok(Stmt::Block {
+            span: start,
+            stmts: Vec::new(),
         })
     }
 
     fn parse_for_in(&mut self, label: Option<SmolStr>) -> SyxResult<Stmt> {
         let start = self.advance().span;
         let is_async_iter = self.match_kind(TokenKind::Await);
-        let name = self.consume_identifier("Expected loop variable")?;
+        let (name, value_name) = if self.match_kind(TokenKind::LParen) {
+            let key = self.consume_identifier("Expected loop variable")?;
+            self.consume(TokenKind::Comma, "Expected ',' in for-in pattern")?;
+            let value = self.consume_identifier("Expected loop variable")?;
+            self.consume(TokenKind::RParen, "Expected ')' after for-in pattern")?;
+            (key, Some(value))
+        } else {
+            (self.consume_identifier("Expected loop variable")?, None)
+        };
         self.consume(TokenKind::In, "Expected 'in' in for loop")?;
         // S1-I7: `for x in Counter() { … }` — do not treat the loop body brace as trailing closure.
         let prev = self.allow_trailing_closure;
@@ -3534,6 +3617,7 @@ impl Parser {
         Ok(Stmt::ForIn {
             span: Span::merge(start, self.previous().span),
             name,
+            value_name,
             iterable,
             body,
             is_async_iter,
@@ -3915,14 +3999,17 @@ impl Parser {
             }
             TokenKind::Try => {
                 let token = self.advance().clone();
-                // S1-I10: `try?` / `try!` — optional / IUO try (same UnaryOp::Try for check).
-                if matches!(self.peek().kind, TokenKind::Question | TokenKind::Bang) {
+                // `try?` / `try!` stay nil-on-failure. Bare `try` rethrows.
+                let op = if matches!(self.peek().kind, TokenKind::Question | TokenKind::Bang) {
                     self.advance();
-                }
+                    UnaryOp::Try
+                } else {
+                    UnaryOp::TryPropagate
+                };
                 let expr = self.parse_unary()?;
                 Ok(Expr::Unary {
                     span: Span::merge(token.span, expr_span(&expr)),
-                    op: UnaryOp::Try,
+                    op,
                     expr: Box::new(expr),
                 })
             }
@@ -4044,6 +4131,21 @@ impl Parser {
                     let args = self.parse_args()?;
                     self.consume(TokenKind::RParen, "Expected ')' after arguments")?;
                     let span = Span::merge(expr_span(&expr), self.previous().span);
+                    let mangled = if let Expr::Ident {
+                        name,
+                        span: id_span,
+                    } = &expr
+                    {
+                        self.lookup_local_fn(name).map(|n| (*id_span, n))
+                    } else {
+                        None
+                    };
+                    if let Some((id_span, name)) = mangled {
+                        expr = Expr::Ident {
+                            span: id_span,
+                            name,
+                        };
+                    }
                     expr = Expr::Call {
                         span,
                         callee: Box::new(expr),
@@ -5190,6 +5292,18 @@ impl Parser {
         parser.parse_expr()
     }
 
+    /// `f(+)` / `reduce(0, +)` when the operator is the entire argument.
+    fn parse_operator_closure_arg(&mut self) -> Option<Expr> {
+        let (op, _) = infix_op(&self.peek().kind)?;
+        let next = self.peek_ahead(1)?;
+        if !matches!(next.kind, TokenKind::Comma | TokenKind::RParen) {
+            return None;
+        }
+        let span = self.peek().span;
+        self.advance();
+        Some(binary_operator_closure(span, op))
+    }
+
     fn parse_args(&mut self) -> SyxResult<Vec<CallArg>> {
         let mut args = Vec::new();
         if self.check(TokenKind::RParen) {
@@ -5220,7 +5334,12 @@ impl Parser {
                     None
                 }
             };
-            let value = self.parse_expr()?;
+            // `reduce(0, +)` — a bare operator in argument position is a binary closure.
+            let value = if let Some(clos) = self.parse_operator_closure_arg() {
+                clos
+            } else {
+                self.parse_expr()?
+            };
             args.push(CallArg { label, value });
             if !self.match_kind(TokenKind::Comma) {
                 break;
@@ -5529,6 +5648,33 @@ fn type_expr_keypath_name(ty: &TypeExpr) -> String {
         TypeExpr::Optional(inner) => format!("{}?", type_expr_keypath_name(inner)),
         TypeExpr::Void => "Void".to_string(),
         other => format!("{other:?}"),
+    }
+}
+
+fn binary_operator_closure(span: Span, op: BinOp) -> Expr {
+    let param = |name: &str| Param {
+        name: SmolStr::new(name),
+        external_label: ParamLabel::Same,
+        ty: None,
+        default: None,
+        isolated: false,
+        sending: false,
+        attrs: Vec::new(),
+    };
+    let ident = |name: &str| Expr::Ident {
+        span,
+        name: SmolStr::new(name),
+    };
+    Expr::Closure {
+        span,
+        params: vec![param("$0"), param("$1")],
+        return_type: None,
+        body: ClosureBody::Expr(Box::new(Expr::Binary {
+            span,
+            left: Box::new(ident("$0")),
+            op,
+            right: Box::new(ident("$1")),
+        })),
     }
 }
 
@@ -6251,10 +6397,7 @@ func main() {}
 
     #[test]
     fn inout_type_position_is_s071() {
-        let source = SourceFile::new(
-            "i.sy",
-            "func bump(_ x: inout Int) { }\nfunc main() {}\n",
-        );
+        let source = SourceFile::new("i.sy", "func bump(_ x: inout Int) { }\nfunc main() {}\n");
         let err = Parser::parse(source).expect_err("inout type must fail");
         assert_eq!(err.code.as_deref(), Some("S071"), "{err}");
         assert!(
@@ -6266,10 +6409,7 @@ func main() {}
 
     #[test]
     fn inout_before_name_is_s071() {
-        let source = SourceFile::new(
-            "i.sy",
-            "func bump(inout x: Int) { }\nfunc main() {}\n",
-        );
+        let source = SourceFile::new("i.sy", "func bump(inout x: Int) { }\nfunc main() {}\n");
         let err = Parser::parse(source).expect_err("inout before name must fail");
         assert_eq!(err.code.as_deref(), Some("S071"), "{err}");
     }

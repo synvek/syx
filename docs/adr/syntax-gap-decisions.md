@@ -2,7 +2,7 @@
 
 **Status:** Accepted · roadmap P2-1 / M7  
 **Date:** 2026-12-15  
-**Context:** [`plan/ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md`](../../plan/ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md) §2.3 lists syntax gaps that need an explicit **support / unsupported / defer** decision, written into [`books/language-guide`](../../books/language-guide) and aligned with [`tests/conformance/manifest.txt`](../../tests/conformance/manifest.txt) (`promised` / `unsupported` / `gap`). Related prior slice: [stage2-s2-04-cst-subset-if-case](stage2-s2-04-cst-subset-if-case.md) (basic `if case .Ident`, **not** `_` wildcards). Overflow operators already scoped in [integer-overflow](integer-overflow.md).
+**Context:** [`plan/ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md`](../../plan/ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md) §2.3 lists syntax gaps that need an explicit **support / unsupported / defer** decision, written into [`books/language-guide`](../../books/language-guide) and aligned with [`tests/conformance/manifest.txt`](../../tests/conformance/manifest.txt) (`promised` / `unsupported` / `gap`). Related prior slice: [stage2-s2-04-cst-subset-if-case](stage2-s2-04-cst-subset-if-case.md) (basic `if case .Ident`; associated `_` is in scope here). Overflow operators already scoped in [integer-overflow](integer-overflow.md).
 
 ## Decision rule
 
@@ -20,11 +20,12 @@ Each §2.3 item is one of:
 
 | Item | Decision | Book / manifest | Alternative (when not Support-now) |
 |------|----------|-----------------|--------------------------------------|
-| `if case .x(let c, _)` (`_` wildcard in associated pattern) | **Deferred** | Ch06 honesty; no new promised row | Bind unused: `if case .x(let c, let _u) = …` or `switch` with `default` |
-| `for (k, v) in dict` | **Deferred** | Ch05; manifest `dict_iter` = **gap** | `for k in d.keys() { let v = d[k]! }` |
-| `reduce(0, +)` (operator-as-function) | **Deferred** | Ch05/Ch08; manifest `reduce` = **gap** | `reduce(0, { $0 + $1 })` / `{ acc, x in acc + x }` |
-| `catch E.bad` (patterned catch) / `rethrows` | **Deferred** | Ch17; manifest `throws_rethrow` = **gap** | `catch err { switch err { case .bad { … } … } }`; no `rethrows` |
-| Nested / local `func` | **Deferred** | Ch07 (correct prior over-claim); manifest `nested_fn` = **gap** | File-level `private` / package-private helpers |
+| `if case .x(let c, _)` (`_` wildcard in associated pattern) | **Support-now** | Ch06; manifest `if_case_wild` = **promised** (`79`) | — |
+| `for (k, v) in dict` | **Support-now** | Ch05; manifest `dict_iter` = **promised** (`1`) | — |
+| `reduce(0, +)` (operator-as-function) | **Support-now** | Ch05/Ch08; manifest `reduce` = **promised** (`6`) | — |
+| `catch E.bad` (patterned catch) | **Support-now** | Ch17; manifest `throws_rethrow` = **promised** (`c`) | — |
+| `rethrows` | **Unsupported** | Ch17 | no `rethrows` |
+| Nested / local `func` | **Support-now** | Ch07; manifest `nested_fn` = **promised** (`4`) | — |
 | Type-body `;` member separator | **Unsupported** | Ch10 | Newline-separated members only |
 | `@escaping` / `@autoclosure` | **Unsupported** | Ch07 / Ch08 | Closures escape by default; no attribute |
 | Wrapping ops `&+` / `&-` / `&*` | **Unsupported** (this era) | Ch03 / Ch30; cites P1-6 | Default `+`/`-`/`*` already wrap; P3-5 park |
@@ -37,10 +38,10 @@ Each §2.3 item is one of:
 ## Consequences
 
 1. §2.3 has **no undecided** rows after this ADR.
-2. Manifest `gap` rows (`dict_iter`, `reduce`, `throws_rethrow`, `nested_fn`) stay skip-denom until an M8 (or later) implementation window promotes them to `promised` with expectations.
+2. No §2.3 manifest `gap` rows remain. `dict_iter`, `nested_fn`, `reduce`, `throws_rethrow`, and `if_case_wild` are **promised**. `rethrows` is **Unsupported** (book-only).
 3. `unsupported` rows keep skip; Dedicated diagnostics replace bare `S002`/`P001` with dedicated “SYX does not support …” diagnostics for `defer` / `inout` (and other keyword-shaped Unsupported items as needed).
-4. Language guide chapters listed above must match this table (no “Implemented” claim for nested functions until the gap closes).
-5. Default next after book/manifest sync: dedicated unsupported diagnostics, then divergences / `infer_*` / book≥95% / **0.5.0**.
+4. Language guide chapters listed above must match this table. `for (k, v)`, nested `func`, `reduce(0, +)`, patterned `catch`, and `if case` associated `_` are **Implemented** / Support-now. `rethrows` stays **Unsupported**.
+5. The five former Deferred syntax items are Support-now. Default next: divergences / `infer_*` hold / book≥95% / **0.5.0**.
 
 ## References
 

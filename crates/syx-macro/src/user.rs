@@ -123,6 +123,7 @@ fn expr_to_string_repr(expr: &Expr) -> String {
                 syx_ast::UnaryOp::Not => "!",
                 syx_ast::UnaryOp::BitNot => "~",
                 syx_ast::UnaryOp::Try => "?",
+                syx_ast::UnaryOp::TryPropagate => "try ",
             },
             expr_to_string_repr(expr)
         ),
@@ -399,6 +400,7 @@ fn subst_stmt(stmt: &Stmt, param: &str, arg: &Expr) -> Stmt {
         Stmt::ForIn {
             span,
             name,
+            value_name,
             iterable,
             body,
             is_async_iter,
@@ -406,6 +408,7 @@ fn subst_stmt(stmt: &Stmt, param: &str, arg: &Expr) -> Stmt {
         } => Stmt::ForIn {
             span: *span,
             name: name.clone(),
+            value_name: value_name.clone(),
             iterable: subst_param(iterable, param, arg),
             body: body.iter().map(|s| subst_stmt(s, param, arg)).collect(),
             is_async_iter: *is_async_iter,
@@ -417,6 +420,7 @@ fn subst_stmt(stmt: &Stmt, param: &str, arg: &Expr) -> Stmt {
             catch_name,
             catch_type,
             catch_body,
+            catch_pattern,
         } => Stmt::Try {
             span: *span,
             body: body.iter().map(|s| subst_stmt(s, param, arg)).collect(),
@@ -426,6 +430,9 @@ fn subst_stmt(stmt: &Stmt, param: &str, arg: &Expr) -> Stmt {
                 .iter()
                 .map(|s| subst_stmt(s, param, arg))
                 .collect(),
+            catch_pattern: catch_pattern
+                .as_ref()
+                .map(|p| subst_param(p, param, arg)),
         },
         Stmt::Switch {
             span,
@@ -526,7 +533,7 @@ fn unary_punct(op: syx_ast::UnaryOp) -> char {
         syx_ast::UnaryOp::Neg => '-',
         syx_ast::UnaryOp::Not => '!',
         syx_ast::UnaryOp::BitNot => '~',
-        syx_ast::UnaryOp::Try => '?',
+        syx_ast::UnaryOp::Try | syx_ast::UnaryOp::TryPropagate => '?',
     }
 }
 
@@ -1459,6 +1466,7 @@ pub(crate) fn expand_user_macros(module: &mut syx_ast::Module) -> SyxResult<()> 
                 Stmt::ForIn {
                     span,
                     name,
+                    value_name,
                     iterable,
                     mut body,
                     is_async_iter,
@@ -1468,6 +1476,7 @@ pub(crate) fn expand_user_macros(module: &mut syx_ast::Module) -> SyxResult<()> 
                     out.push(Stmt::ForIn {
                         span,
                         name,
+                        value_name,
                         iterable,
                         body,
                         is_async_iter,
@@ -1480,6 +1489,7 @@ pub(crate) fn expand_user_macros(module: &mut syx_ast::Module) -> SyxResult<()> 
                     catch_name,
                     catch_type,
                     mut catch_body,
+                    catch_pattern,
                 } => {
                     expand_stmts_user(&mut body, defs, depth, stack)?;
                     expand_stmts_user(&mut catch_body, defs, depth, stack)?;
@@ -1489,6 +1499,7 @@ pub(crate) fn expand_user_macros(module: &mut syx_ast::Module) -> SyxResult<()> 
                         catch_name,
                         catch_type,
                         catch_body,
+                        catch_pattern,
                     });
                 }
                 other => out.push(other),

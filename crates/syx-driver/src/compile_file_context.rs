@@ -121,7 +121,11 @@ pub fn compile_file_with_context(
         project_root,
         graph,
     )?;
-    let semantic = SemanticAnalyzer::analyze_with_imports_strict_skip_main_actor(
+    // Collecting analysis already walks every decl/stmt. `SyxResult` can carry
+    // only the first error; `syx check` reads the full list via the sink.
+    // S020 stays on `main_actor_await_errors` (same split as
+    // `analyze_with_imports_strict_skip_main_actor`).
+    let mut semantic = SemanticAnalyzer::analyze_collecting_with_options(
         &module,
         &import_symbols,
         manifest.concurrency.strict,
@@ -133,7 +137,15 @@ pub fn compile_file_with_context(
         &import_isolation,
         Some(source),
         &core_prelude_generic_class_methods(options),
-    )?;
+        false,
+    );
+    semantic
+        .errors
+        .retain(|e| e.code.as_deref() != Some("S020"));
+    crate::diagnostic_sink::note_diagnostics(&semantic.errors);
+    if let Some(err) = semantic.errors.first() {
+        return Err(err.clone());
+    }
     // P0c D9: parent chain for runtime `is`/`as?` (embed path already calls this).
     semantic.register_reflect_types();
     if let Some(err) = main_actor_await_errors.first() {

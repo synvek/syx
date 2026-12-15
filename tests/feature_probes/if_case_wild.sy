@@ -1,0 +1,19 @@
+enum Pair {
+    case x(Int, Int)
+    case y(Int)
+}
+func main() {
+    let hit = Pair.x(7, 9)
+    let miss = Pair.y(1)
+    if case .x(_, _) = miss {
+        print("bad")
+    } else if case .x(let c, _) = hit {
+        if case .x(_, let d) = hit {
+            print("\(c)\(d)")
+        } else {
+            print("nod")
+        }
+    } else {
+        print("no")
+    }
+}

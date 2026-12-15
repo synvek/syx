@@ -8,7 +8,7 @@ use crate::{
 };
 use smol_str::SmolStr;
 use std::collections::HashSet;
-use syx_ast::{AccessLevel, Expr, Literal, Stmt};
+use syx_ast::{is_pattern_wildcard, AccessLevel, Expr, Literal, Stmt};
 use syx_diagnostics::SyxResult;
 
 impl SemanticAnalyzer {
@@ -80,11 +80,7 @@ impl SemanticAnalyzer {
                     // untyped params / missing members (is_compatible still soft).
                     if has_annotation {
                         self.check_unknown_to_ground_sink(
-                            &final_ty,
-                            &expr_ty,
-                            init_expr,
-                            name,
-                            *span,
+                            &final_ty, &expr_ty, init_expr, name, *span,
                         )?;
                     }
                 }
@@ -257,40 +253,61 @@ impl SemanticAnalyzer {
             }
             Stmt::ForIn {
                 name,
+                value_name,
                 iterable,
                 body,
                 span,
                 ..
             } => {
                 let iter_ty = self.analyze_expr(iterable)?;
-                let elem_ty = match &iter_ty {
-                    TypeId::Array(inner) => inner.as_ref().clone(),
-                    TypeId::Set(inner) => inner.as_ref().clone(),
-                    TypeId::String => TypeId::String,
-                    TypeId::Named(n) if n.as_str() == "Range" => TypeId::platform_int(),
-                    TypeId::Named(n) if n.as_str() == "String" => TypeId::String,
-                    TypeId::Named(n) => {
-                        if !self.type_satisfies_protocol(n.as_str(), "Iterator") {
+                let (elem_ty, value_ty) = if value_name.is_some() {
+                    match &iter_ty {
+                        TypeId::Dictionary { key, value } => {
+                            (key.as_ref().clone(), Some(value.as_ref().clone()))
+                        }
+                        TypeId::Named(n) if n.as_str() == "Object" => {
+                            (TypeId::String, Some(TypeId::Named(SmolStr::new("Object"))))
+                        }
+                        _ => {
                             self.errors.push(self.error_at(
-                                format!(
-                                    "Type '{n}' is not iterable; conform to Iterator or use Array/Set/Range"
-                                ),
+                                "for (k, v) requires a Dictionary",
+                                *span,
+                                "S012",
+                            ));
+                            (TypeId::Unknown, Some(TypeId::Unknown))
+                        }
+                    }
+                } else {
+                    let elem_ty = match &iter_ty {
+                        TypeId::Array(inner) => inner.as_ref().clone(),
+                        TypeId::Set(inner) => inner.as_ref().clone(),
+                        TypeId::String => TypeId::String,
+                        TypeId::Named(n) if n.as_str() == "Range" => TypeId::platform_int(),
+                        TypeId::Named(n) if n.as_str() == "String" => TypeId::String,
+                        TypeId::Named(n) => {
+                            if !self.type_satisfies_protocol(n.as_str(), "Iterator") {
+                                self.errors.push(self.error_at(
+                                    format!(
+                                        "Type '{n}' is not iterable; conform to Iterator or use Array/Set/Range"
+                                    ),
+                                    *span,
+                                    "S012",
+                                ));
+                                TypeId::Unknown
+                            } else {
+                                TypeId::platform_int()
+                            }
+                        }
+                        _ => {
+                            self.errors.push(self.error_at(
+                                "for-in requires an iterable type (Iterator, Array, Set, or Range)",
                                 *span,
                                 "S012",
                             ));
                             TypeId::Unknown
-                        } else {
-                            TypeId::platform_int()
                         }
-                    }
-                    _ => {
-                        self.errors.push(self.error_at(
-                            "for-in requires an iterable type (Iterator, Array, Set, or Range)",
-                            *span,
-                            "S012",
-                        ));
-                        TypeId::Unknown
-                    }
+                    };
+                    (elem_ty, None)
                 };
                 // E11: loop binding lives in a for-in child scope (not the
                 // enclosing function), so a later `for i in …` can reuse `i`.
@@ -308,13 +325,31 @@ impl SemanticAnalyzer {
                     },
                     *span,
                 );
-                let body_res = if define_res.is_ok() {
+                let define_val = if define_res.is_ok() {
+                    if let Some(vname) = value_name {
+                        self.define_symbol(
+                            Symbol {
+                                name: vname.clone(),
+                                ty: value_ty.unwrap_or(TypeId::Unknown),
+                                mutable: false,
+                                access: AccessLevel::Internal,
+                            },
+                            *span,
+                        )
+                    } else {
+                        Ok(())
+                    }
+                } else {
+                    Ok(())
+                };
+                let body_res = if define_res.is_ok() && define_val.is_ok() {
                     self.analyze_block(body)
                 } else {
                     Ok(())
                 };
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 define_res?;
+                define_val?;
                 body_res?;
                 Ok(())
             }
@@ -441,7 +476,10 @@ impl SemanticAnalyzer {
                 if has_tuple_pattern
                     && !matches!(
                         subject_ty,
-                        TypeId::Array(_) | TypeId::Tuple { .. } | TypeId::Unknown | TypeId::InferenceVar
+                        TypeId::Array(_)
+                            | TypeId::Tuple { .. }
+                            | TypeId::Unknown
+                            | TypeId::InferenceVar
                     )
                 {
                     self.errors.push(self.error_at(
@@ -459,6 +497,9 @@ impl SemanticAnalyzer {
                     };
                     if let Expr::VariantPattern { bindings, .. } = pattern {
                         for (_label, bind) in bindings {
+                            if is_pattern_wildcard(bind) {
+                                continue;
+                            }
                             self.define_in_scope(
                                 &mut case_scope,
                                 Symbol {
@@ -537,7 +578,10 @@ impl SemanticAnalyzer {
                 if matches!(pattern, Expr::TuplePattern { .. })
                     && !matches!(
                         subject_ty,
-                        TypeId::Array(_) | TypeId::Tuple { .. } | TypeId::Unknown | TypeId::InferenceVar
+                        TypeId::Array(_)
+                            | TypeId::Tuple { .. }
+                            | TypeId::Unknown
+                            | TypeId::InferenceVar
                     )
                 {
                     self.errors.push(self.error_at(
@@ -548,6 +592,9 @@ impl SemanticAnalyzer {
                 }
                 if let Expr::VariantPattern { bindings, .. } = pattern {
                     for (_label, bind) in bindings {
+                        if is_pattern_wildcard(bind) {
+                            continue;
+                        }
                         self.define_symbol(
                             Symbol {
                                 name: bind.clone(),

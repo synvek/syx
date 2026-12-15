@@ -231,7 +231,20 @@ pub fn desugar_result_builders(module: &mut Module) -> SyxResult<()> {
                     span: s,
                     is_async_iter: false,
                     label,
+                    value_name,
                 } => {
+                    if value_name.is_some() {
+                        kept.push(Stmt::ForIn {
+                            name,
+                            iterable,
+                            body,
+                            span: s,
+                            is_async_iter: false,
+                            label,
+                            value_name,
+                        });
+                        continue;
+                    }
                     let (side, tail) = for_in_builder_tail(body.as_slice());
                     if let Some(elem) = tail {
                         span = s;
@@ -264,6 +277,7 @@ pub fn desugar_result_builders(module: &mut Module) -> SyxResult<()> {
                             span: s,
                             is_async_iter: false,
                             label,
+                            value_name: None,
                         });
                     }
                 }

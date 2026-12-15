@@ -20,6 +20,7 @@ mod feedback_thick_residual_park_prep_contract;
 mod ch15_ch28_s020_honesty;
 mod check_multi_parse;
 mod check_multi_semantic;
+mod check_multiple_diagnostics;
 mod check_project_multi_parse;
 mod comparable;
 mod comparable_witness;

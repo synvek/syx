@@ -11,9 +11,16 @@
 - book: `sy,fragment` / `sy,error=CODE` honesty; syntax-gap ADR; `defer`→**S070** / `inout`→**S071**
 - chore: narrative **0.5.0** (Cargo workspace SSOT); `infer_*`=**3**
 
+#### Highlights (0.5.0 / M8)
+
+- feat: Deferred syntax **5/5** Support-now — `dict_iter`, `nested_fn`, `reduce`, `throws_rethrow`, `if_case_wild` (conformance **41/41**, wrong-value **0**)
+- fix: VM vs WASM divergences **0** (no path entries in `corpus-backend-divergences.txt`)
+- gold: `tutorial/19-macros` expected aligned with VM and WASM (`hi-from-di` / `Alice` / `none`)
+- feat: `syx check` reports ≥2 independent diagnostics in one pass (parse collecting + semantic accumulation). `syx build` / `syx run` stay first-error
+
 #### Known issues (0.5.0)
 
-- **E10**: `corpus-backend-divergences.txt` still **6** (shrink-only)
+- **E10**: divergences **0** (shrink-only gate remains)
 - **`do/catch`**: book cross-function sample runs as `value`, not `caught`
 - **SIMD `fromArray` / `reduceAdd`**: book samples do not check under `SYX_MIR_STRICT`
 - Carry-forward from 0.4.4 Known issues where still open

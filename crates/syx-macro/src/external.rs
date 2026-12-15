@@ -276,6 +276,7 @@ fn expand_external_in_stmts(
             Stmt::ForIn {
                 span,
                 name,
+                value_name,
                 mut iterable,
                 mut body,
                 is_async_iter,
@@ -286,6 +287,7 @@ fn expand_external_in_stmts(
                 out.push(Stmt::ForIn {
                     span,
                     name,
+                    value_name,
                     iterable,
                     body,
                     is_async_iter,

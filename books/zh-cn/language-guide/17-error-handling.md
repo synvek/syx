@@ -1,6 +1,6 @@
 # 错误处理
 
-**实现状态：** `do` / `catch` / `throw` / 表达式 `try` / `try?` / `try!` / `Result<T, E>` **已实现**（SA-2-01）；`throws T` typed throws **部分实现**；rethrows **未实现**
+**实现状态：** `do` / `catch` / `throw` / 表达式 `try` / `try?` / `try!` / 模式化 `catch Enum.case` / `Result<T, E>` **已实现**（SA-2-01）；`throws T` typed throws **部分实现**；`rethrows` **未实现**（Unsupported）
 
 SYX 提供三种错误传播路径：
 
@@ -61,6 +61,8 @@ func main() {
 }
 ```
 
+模式化 `catch E.bad` 仅在抛出的枚举 tag 匹配时进入该臂；其它错误继续传播。`rethrows` 仍 **未实现**。
+
 ## throw 表达式
 
 ```syx
@@ -114,7 +116,7 @@ func parseInt(s: String) throws -> Int {
 | `throws E -> T` | typed throws（**部分实现**）抛 `E` |
 | `async throws -> T` | async 且 throws |
 
-> **诚实（C-8d）：** typed throws（`throws E -> T`）为 **部分实现** residual — **≠** GA / 全量 **已实现**。`rethrows` 仍 **未实现**（park）。
+> **诚实（C-8d）：** typed throws（`throws E -> T`）为 **部分实现** residual — **≠** GA / 全量 **已实现**。`rethrows` 仍 **未实现**（Unsupported）。
 
 ## try 表达式
 
@@ -346,7 +348,8 @@ func main() {
 | `Error` 协议 | 优先 `enum …: Error`（string throw = 残余 MVP） |
 | `throws E` typed throws | **部分实现** |
 | `try?` `try!` | **已实现** |
-| `rethrows` | **未实现** |
+| `rethrows` | **未实现**（Unsupported） |
+| 模式化 `catch E.bad` | **已实现**（匹配抛出的枚举 tag；其它错误继续传播） |
 | stdlib `Result<T, E>` | **已实现**（含静态 `ok` / `err`） |
 | `catch { }` / `catch err` | 优先裸或命名 catch（非 `catch (err)`） |
 | `try? foo()?.bar()` | 合法 |

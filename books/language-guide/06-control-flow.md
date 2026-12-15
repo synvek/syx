@@ -282,20 +282,20 @@ A `where` expression must be `Bool`; multiple `where`s and multiple patterns are
 
 ```syx
 enum Box {
-    case ok(data: String)
+    case ok(String, Int)
     case err
 }
-let result = Box.ok(data: "hi")
-if case .ok(let data) = result {
-    print(data)
-} else {
-    print("not ok")
+func main() {
+    let result = Box.ok("hi", 1)
+    if case .ok(let data, _) = result {
+        print(data)
+    } else {
+        print("not ok")
+    }
 }
 ```
 
-`if case` is a convenient single-branch form of `switch`. Basic `.variant` / `.variant(let x)` patterns are **Implemented** ([S2-04 if-case](../../docs/adr/stage2-s2-04-cst-subset-if-case.md)).
-
-> **`_` wildcard in associated patterns** (e.g. `if case .x(let c, _) = …`): **Not implemented** (Deferred). Bind an unused name (`let _u`) or use `switch` / `default` ([ADR](../../docs/adr/syntax-gap-decisions.md)).
+`if case` is a convenient single-branch form of `switch`. Basic `.variant` / `.variant(let x)` patterns are **Implemented** ([S2-04 if-case](../../docs/adr/stage2-s2-04-cst-subset-if-case.md)). Associated-pattern `_` (for example `if case .x(let c, _)`) is **Implemented**: that payload matches and is not bound ([ADR](../../docs/adr/syntax-gap-decisions.md)).
 
 ## if let / guard let
 
@@ -425,7 +425,7 @@ func main() {
 | `fallthrough` | **Rejected** (compile error) |
 | Labeled `break label` | **Partially implemented** (still evolving) |
 | `where case` | **Not implemented** (use `if case` chaining) |
-| `if case .x(let c, _)` (`_` wildcard) | **Not implemented** (Deferred; bind unused or `switch`) |
+| `if case .x(let c, _)` (`_` wildcard) | **Implemented** (matches that payload; does not bind) |
 | `if #available` | **Not implemented** |
 | `do { try … } catch { }` | Use `do { } catch { }` (there is no `do` keyword) |
 

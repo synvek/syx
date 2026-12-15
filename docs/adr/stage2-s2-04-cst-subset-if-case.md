@@ -6,7 +6,7 @@
 
 ## Decision
 
-1. **Add** `take_if_case_variant_pattern`: `.Ident` [`(` `let` Ident (`,` `let` Ident)* `)`]? (no labels, no KeyPath, no tuple, no `case let`).
+1. **Add** `take_if_case_variant_pattern`: `.Ident` [`(` (`let` Ident | `_`) (`,` (`let` Ident | `_`))* `)`]? (no labels, no KeyPath, no tuple, no `case let`). Bare `_` is an associated-pattern wildcard and does not bind.
 2. **Add** `take_if_case_simple`: `if case` + pattern + `=` + `<simple|call-simple>` + then/else (same body shape as if-let-simple); `else if` may recurse into if-case / if-let / if-simple.
 3. **Wire** into `take_simple_stmt` (beside if-let, before if-simple).
 4. **Validate messages:** admit if-case-simple; keep KeyPath / range / non-dot patterns out.

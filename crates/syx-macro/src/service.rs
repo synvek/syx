@@ -1138,6 +1138,7 @@ fn rewrite_returns_to_proceed(
                 catch_name,
                 catch_type,
                 catch_body,
+                catch_pattern,
             } => {
                 out.push(Stmt::Try {
                     span: try_span,
@@ -1145,6 +1146,7 @@ fn rewrite_returns_to_proceed(
                     catch_name,
                     catch_type,
                     catch_body: rewrite_returns_to_proceed(span, proceed, catch_body),
+                    catch_pattern,
                 });
             }
             other => out.push(other),

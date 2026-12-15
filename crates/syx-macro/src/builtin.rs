@@ -221,6 +221,7 @@ fn stringify_repr(expr: &Expr) -> String {
                 syx_ast::UnaryOp::Not => "!",
                 syx_ast::UnaryOp::BitNot => "~",
                 syx_ast::UnaryOp::Try => "?",
+                syx_ast::UnaryOp::TryPropagate => "try ",
             },
             stringify_repr(expr)
         ),
@@ -677,6 +678,7 @@ fn expand_stmts(stmts: &mut Vec<Stmt>) -> SyxResult<()> {
             Stmt::ForIn {
                 span,
                 name,
+                value_name,
                 iterable,
                 mut body,
                 is_async_iter,
@@ -687,6 +689,7 @@ fn expand_stmts(stmts: &mut Vec<Stmt>) -> SyxResult<()> {
                 out.push(Stmt::ForIn {
                     span,
                     name,
+                    value_name,
                     iterable,
                     body,
                     is_async_iter,
@@ -699,6 +702,7 @@ fn expand_stmts(stmts: &mut Vec<Stmt>) -> SyxResult<()> {
                 catch_name,
                 catch_type,
                 mut catch_body,
+                catch_pattern,
                 ..
             } => {
                 expand_stmts(&mut body)?;
@@ -709,6 +713,7 @@ fn expand_stmts(stmts: &mut Vec<Stmt>) -> SyxResult<()> {
                     catch_name,
                     catch_type,
                     catch_body,
+                    catch_pattern,
                 });
             }
             Stmt::Switch {

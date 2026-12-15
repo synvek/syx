@@ -2247,6 +2247,11 @@ fn run_mir_entry_capture(module: &MirModule, entry: &str) -> SyxResult<WasmRunRe
     syx_vm::set_mir_closure_executor(syx_mir_run::execute_mir_closure);
     syx_vm::set_mir_closure_preferred(true);
     syx_mir_run::pin_active_mir_runtime(&mut rt);
+    if entry != "__init_global" {
+        if let Some(init) = module.functions.iter().find(|f| f.name == "__init_global") {
+            syx_mir_run::run_mir_function(init, &mut rt, &mut [])?;
+        }
+    }
     let code = syx_mir_run::run_mir_function(main, &mut rt, &mut [])?;
     syx_mir_run::unpin_active_mir_runtime();
     syx_vm::clear_mir_closure_executor();
@@ -2305,6 +2310,29 @@ fn mir_exec_dispatch(caller: &mut Caller<'_, WasmStore>, op: i32, a: i32, b: i32
         return -(catch + 2);
     }
     -1
+}
+
+/// VM runs every `__init_global` before `main`. WASM exports that function but
+/// previously invoked only the entry, so `static var` / top-level inits stayed nil.
+fn invoke_wasm_init_global(
+    instance: &wasmtime::Instance,
+    store: &mut Store<WasmStore>,
+) -> SyxResult<()> {
+    let Ok(init) = instance.get_typed_func::<(), i32>(&mut *store, "__init_global") else {
+        return Ok(());
+    };
+    init.call(&mut *store, ()).map_err(|e| {
+        wasm_run_error_at(
+            format!("WASM trap while invoking `__init_global`: {e}"),
+            None,
+            Span::DUMMY,
+            "W506",
+        )
+    })?;
+    if let Some(e) = store.data_mut().host_fail.take() {
+        return Err(e);
+    }
+    Ok(())
 }
 
 pub fn run_wasm(wasm: &[u8], entry: &str) -> SyxResult<i32> {
@@ -2410,6 +2438,9 @@ pub fn run_wasm_capture(
     syx_vm::set_mir_closure_executor(syx_mir_run::execute_mir_closure);
     syx_vm::set_mir_closure_preferred(true);
     syx_mir_run::pin_active_mir_runtime(&mut store.data_mut().rt);
+    if entry != "__init_global" {
+        invoke_wasm_init_global(&instance, &mut store)?;
+    }
     let exit_code = func.call(&mut store, ()).map_err(|e| {
         wasm_run_error_at(
             format!("WASM trap while invoking '{entry}': {e}"),
@@ -2689,6 +2720,87 @@ func main() {
         assert_eq!(
             run_wasm_with_module(&wasm, "main", Some(&module)).unwrap(),
             42
+        );
+    }
+
+    #[test]
+    fn runs_init_global_before_main() {
+        fn bare(name: &str, instrs: Vec<MirInstr>) -> MirFunction {
+            MirFunction {
+                name: name.into(),
+                param_count: 0,
+                local_count: 0,
+                entry: 0,
+                blocks: vec![syx_mir::MirBlock {
+                    id: 0,
+                    instructions: instrs,
+                    successors: vec![],
+                }],
+                instructions: vec![],
+                local_names: vec![],
+                local_types: vec![],
+                init_body_pc: 0,
+                init_wrap_pc: 0,
+                owner_module: None,
+            }
+        }
+        let module = MirModule {
+            functions: vec![
+                bare(
+                    "__init_global",
+                    vec![
+                        MirInstr {
+                            dest: Some(0),
+                            op: MirOp::ConstStr("SYX".into()),
+                            span: None,
+                        },
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::StoreGlobal(0),
+                            span: None,
+                        },
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::Return,
+                            span: None,
+                        },
+                    ],
+                ),
+                bare(
+                    "main",
+                    vec![
+                        MirInstr {
+                            dest: Some(0),
+                            op: MirOp::LoadGlobal(0),
+                            span: None,
+                        },
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::Print,
+                            span: None,
+                        },
+                        MirInstr {
+                            dest: Some(1),
+                            op: MirOp::ConstI32(0),
+                            span: None,
+                        },
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::Return,
+                            span: None,
+                        },
+                    ],
+                ),
+            ],
+            ..Default::default()
+        };
+        let wasm = emit_wasm(&module).unwrap();
+        let result = run_wasm_capture(&wasm, "main", Some(&module)).unwrap();
+        assert_eq!(result.exit_code, 0);
+        assert!(
+            result.printed.iter().any(|line| line == "SYX"),
+            "printed={:?}",
+            result.printed
         );
     }
 

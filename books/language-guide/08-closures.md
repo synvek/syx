@@ -280,7 +280,7 @@ func main() {
 | `$0` / `$1` closure shorthand | **Partially implemented** |
 | Trailing closures | **Supported** |
 | `@escaping` | **Not implemented** (closures escape by default; Unsupported) |
-| `reduce(0, +)` (operator as function) | **Not implemented**; use a closure combine ([syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md)) |
+| `reduce(0, +)` (operator as function) | **Implemented** (a bare operator argument is a binary closure; [syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md)) |
 | `@autoclosure` | **Not implemented** |
 | Capture lists `[weak self]` / `[unowned self]` | **Not implemented** (planned) |
 | Multiple trailing closures `arr.sorted(by:) { $0 < $1 }` | Legal |

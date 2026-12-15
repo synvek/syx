@@ -49,7 +49,7 @@ func main() {
 | `.joined(sep:)` | `String` | Join into a string with a separator |
 | `.map(transform)` | `Array<U>` | HOF (**GA**); `U` is inferred from the closure result type (the facade still uses `Function`, ≠ mono / `map<U>`) |
 | `.filter(predicate)` | `Array<T>` | HOF (**GA**); preserves the element type `T` (the facade still uses `Function`) |
-| `.reduce(initial, combine)` | `U` | HOF (**GA**); `U` is inferred from `initial` (the facade still uses `initial: Int` / `-> Int` / `Function`, ≠ mono). Combine must be a **closure**; operator-as-function `reduce(0, +)` is **Not implemented** ([syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md)) |
+| `.reduce(initial, combine)` | `U` | HOF (**GA**); `U` is inferred from `initial` (the facade still uses `initial: Int` / `-> Int` / `Function`, ≠ mono). Combine is a **closure**; operator-as-function `reduce(0, +)` is **Implemented** (desugars to `{ $0 + $1 }`; [syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md)) |
 | `.flatMap(transform)` | `Array<U>` | HOF (**GA**); when the closure result is `Array<U>`, one level is unwrapped to `Array<U>`, otherwise it is treated as a single element (the facade still uses `Function`, ≠ mono) |
 | `.append(item)` | `Void` | Append |
 | `.popLast()` | `T?` | Remove and return the last element (`nil` if empty); promised probe `generic_stack` |
@@ -144,8 +144,7 @@ Product surface (aligned with the Core facade / dict Host; there is **no** `mapV
 | `.remove(k)` | `Bool` | Whether removal succeeded (≠ Swift's `V?`) |
 | `d[k]` / `d[k] = v` | Read/write | Subscript (see above) |
 
-> **Iteration and transformation:** use `for k in d.keys()` with subscripts to read values; value-side HOFs (`mapValues` and friends) are **not yet** provided — calling an unknown member → **S002**.  
-> **`for (k, v) in dict`:** **Not implemented** (Deferred). Write `for k in d.keys() { let v = d[k]! … }` instead ([ADR](../../docs/adr/syntax-gap-decisions.md)).
+> **Iteration and transformation:** `for (k, v) in dict` is **Implemented** (binds each key and value; [ADR](../../docs/adr/syntax-gap-decisions.md)). `for k in d.keys()` with a subscript still works. Value-side HOFs (`mapValues` and friends) are **not yet** provided — calling an unknown member → **S002**.
 
 ### Key Type Constraints
 
@@ -258,7 +257,7 @@ func main() {
 | `Array<T>` | `T` | Ordered traversal |
 | `String` | `String` (single scalar) | Grapheme clusters |
 | `Set<T>` | `T` | Unordered |
-| `Dictionary<K,V>` | `(K, V)` tuple | |
+| `Dictionary<K,V>` | `(K, V)` | `for (k, v) in dict` (**Implemented**) |
 | `0..<n` | `Int` | Half-open range |
 | Custom `Iterator` | `String` | Supported |
 | `Object` | `(String, Any)` tuple | Key-value pairs |
@@ -270,7 +269,7 @@ import System
 for item in [1, 2, 3] { print(item) }       // 1 2 3
 for c in "abc" { print(c) }                  // a b c
 for k in ["x": 1, "y": 2].keys() { print(k) }  // x y
-// for (k, v) in dict { … }  — Not implemented; use keys() + subscript
+for (k, v) in ["x": 1] { print(v) }            // 1
 for i in 0..<3 { print(i) }                  // 0 1 2
 for line in File.readLines("a.txt") { print(line) }
 ```

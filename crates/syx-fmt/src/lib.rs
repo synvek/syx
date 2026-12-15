@@ -5,8 +5,9 @@ mod fmt_diag;
 
 use fmt_diag::fmt_error_at;
 use syx_ast::{
-    AccessLevel, Attribute, AttributeArg, BinOp, ClosureBody, CompoundAssignOp, Decl, Expr,
-    FunctionEffect, Literal, MacroImplementation, Module, Stmt, StringPart, UnaryOp,
+    is_pattern_wildcard, AccessLevel, Attribute, AttributeArg, BinOp, ClosureBody,
+    CompoundAssignOp, Decl, Expr, FunctionEffect, Literal, MacroImplementation, Module, Stmt,
+    StringPart, UnaryOp,
 };
 use syx_diagnostics::{SourceFile, Span, SyxDiagnostic, SyxResult};
 use syx_parser::Parser;
@@ -1301,6 +1302,7 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
         }
         Stmt::ForIn {
             name,
+            value_name,
             iterable,
             body,
             is_async_iter,
@@ -1312,7 +1314,15 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
             } else {
                 out.push_str("for ");
             }
-            out.push_str(name);
+            if let Some(value) = value_name {
+                out.push('(');
+                out.push_str(name);
+                out.push_str(", ");
+                out.push_str(value);
+                out.push(')');
+            } else {
+                out.push_str(name);
+            }
             out.push_str(" in ");
             format_expr(iterable, out, indent)?;
             out.push_str(" {\n");
@@ -1363,6 +1373,7 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
             catch_name,
             catch_type,
             catch_body,
+            catch_pattern,
             ..
         } => {
             // SA-2-01: `do { … } catch (name[: Type]) { … }` (Stmt::Try).
@@ -1372,7 +1383,11 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
                 format_stmt(s, out, indent + 1)?;
             }
             out.push_str(&pad);
-            if catch_name == "error" && catch_type.is_none() {
+            if let Some(pat) = catch_pattern {
+                out.push_str("} catch ");
+                format_expr(pat, out, indent)?;
+                out.push_str(" {\n");
+            } else if catch_name == "error" && catch_type.is_none() {
                 out.push_str("} catch {\n");
             } else {
                 out.push_str("} catch (");
@@ -1819,7 +1834,13 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
             format_expr(right, out, indent)
         }
         Expr::Unary { op, expr, .. } => {
-            // W781: UnaryOp::Try first slice — postfix `expr?` (same AST as prefix `try expr`).
+            // Bare `try expr` must stay `try` so a format round-trip still rethrows.
+            if matches!(op, UnaryOp::TryPropagate) {
+                out.push_str("try ");
+                format_expr(expr, out, indent)?;
+                return Ok(());
+            }
+            // W781: UnaryOp::Try — postfix `expr?` (`try?` / `try!` / `expr?`).
             if matches!(op, UnaryOp::Try) {
                 format_expr(expr, out, indent)?;
                 out.push('?');
@@ -2000,8 +2021,12 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
                         out.push_str(lab);
                         out.push_str(": ");
                     }
-                    out.push_str("let ");
-                    out.push_str(name);
+                    if is_pattern_wildcard(name) {
+                        out.push('_');
+                    } else {
+                        out.push_str("let ");
+                        out.push_str(name);
+                    }
                 }
                 out.push(')');
             }

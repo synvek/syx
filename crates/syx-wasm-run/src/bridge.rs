@@ -254,6 +254,9 @@ pub fn install_wasm_task_hosts() {
         });
         // ADR-631: policy fingerprint for wasm A-04 actor nails.
         register_actor_reentrancy_policy_host(wasm_host_actor_reentrancy_policy);
+        // Readback of setWorkerCount / setMaxActors / setMailboxCapacity.
+        // OnceLock no-ops if the VM already installed the same syx-async hosts.
+        syx_async::install_concurrency_control_hosts();
     });
 }
 

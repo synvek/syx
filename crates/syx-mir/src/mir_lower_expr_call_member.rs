@@ -717,8 +717,17 @@ pub(crate) fn lower_expr_call_member(
             }
             let qualified = SmolStr::new(format!("{mod_name}_{name}"));
             let type_args = static_method_type_args(args, ctx);
-            let call_name = if type_args.iter().all(|t| t.as_str() != "Unknown") {
-                mangle_name(qualified.as_str(), &type_args)
+            let types_known = type_args.iter().all(|t| t.as_str() != "Unknown");
+            let mangled = mangle_name(qualified.as_str(), &type_args);
+            // Non-generic facades (`SIMD4.fromArray`) stay `SIMD4_fromArray`.
+            // Mangling `Array<Int32>` into `_Int32` only when that specialization
+            // exists; otherwise MIR016 (`unknown callee 'SIMD4_fromArray_Int32'`).
+            let call_name = if types_known && ctx.module.callable_extensions.contains(&mangled) {
+                mangled
+            } else if ctx.module.callable_extensions.contains(&qualified) {
+                qualified
+            } else if types_known {
+                mangled
             } else {
                 qualified
             };

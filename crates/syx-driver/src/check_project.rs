@@ -5,20 +5,17 @@ use crate::{
     compile_file_with_options, compile_project_with_options, driver_error_at, DriverOptions,
     ModuleUnit,
 };
-use indexmap::IndexMap;
 use std::path::Path;
 use syx_diagnostics::{SourceFile, Span, SyxDiagnostic, SyxResult};
-use syx_frontend::expand_macros;
 use syx_parser::{Parser, MAX_COLLECTED_PARSE_DIAGNOSTICS};
-use syx_semantic::SemanticAnalyzer;
 
 pub fn check_project(root: &Path) -> Result<(), Vec<SyxDiagnostic>> {
     check_project_with_options(root, &DriverOptions::default())
 }
 
 /// Project `syx check`: aggregate capped parse multi-diag across package `.sy` files, then
-/// linked compile if parse-clean. Build / run stay first-error. Semantic multi-diag remains
-/// single-file (`check_file_with_options`).
+/// linked compile if parse-clean. On semantic failure, surface every diagnostic the
+/// authoritative pass already collected (≥2 independent errors). Build / run stay first-error.
 pub fn check_project_with_options(
     root: &Path,
     options: &DriverOptions,
@@ -28,9 +25,10 @@ pub fn check_project_with_options(
     if !diags.is_empty() {
         return Err(diags);
     }
-    compile_project_with_options(root, options)
-        .map(|_| ())
-        .map_err(|e| vec![e])
+    let _guard = crate::diagnostic_sink::arm_diagnostic_sink();
+    let compiled = compile_project_with_options(root, options).map(|_| ());
+    let collected = crate::diagnostic_sink::take_diagnostics();
+    fold_check_result(compiled, collected)
 }
 
 /// Walk package `.sy` files (same skip rules as service scan) and append parse_collecting diags.
@@ -93,13 +91,12 @@ fn collect_project_parse_diagnostics(dir: &Path, out: &mut Vec<SyxDiagnostic>) -
     Ok(())
 }
 
-/// Single-file `syx check`: capped parse multi-diag; on linked compile failure, enrich with
-/// capped semantic collecting when it yields ≥2 real diagnostics.
+/// Single-file `syx check`: capped parse multi-diag from `parse_collecting`.
+/// When parse is clean, compile with the real pipeline (desugar, imports, prelude)
+/// and, on failure, return every semantic diagnostic that pass collected.
 ///
-/// Linked compile remains authoritative for success (imports / desugar / prelude).
-/// Thin collecting skips `S045` (raw top-level stmts before desugar) so book `error=`
-/// tags and import-aware failures keep the compile first-error when multi-diag is weak.
-/// Project / build / run stay first-error.
+/// One diagnostic stays the compile error so book `error=` tags keep their code.
+/// Two or more independent errors are all reported. Build / run stay first-error.
 pub fn check_file_with_options(
     path: &Path,
     options: &DriverOptions,
@@ -113,38 +110,30 @@ pub fn check_file_with_options(
         )]
     })?;
     let source = SourceFile::new(path.display().to_string(), text);
-    let outcome = Parser::parse_collecting(source.clone());
+    let outcome = Parser::parse_collecting(source);
     if !outcome.errors.is_empty() {
         return Err(outcome.errors);
     }
-    match compile_file_with_options(path, options) {
-        Ok(unit) => Ok(unit),
-        Err(compile_err) => {
-            let module = match expand_macros(outcome.module) {
-                Ok(m) => m,
-                Err(_) => return Err(vec![compile_err]),
-            };
-            let analyzer = SemanticAnalyzer::analyze_collecting_with_options(
-                &module,
-                &[],
-                false,
-                None,
-                &[],
-                Some(&source),
-                &IndexMap::new(),
-                false,
-            );
-            // Raw AST may flag top-level stmts as S045 before pipeline desugar — ignore those.
-            let useful: Vec<_> = analyzer
-                .errors
-                .into_iter()
-                .filter(|e| e.code.as_deref() != Some("S045"))
-                .collect();
-            if useful.len() >= 2 {
-                Err(useful)
-            } else {
-                Err(vec![compile_err])
-            }
-        }
+    let _guard = crate::diagnostic_sink::arm_diagnostic_sink();
+    let compiled = compile_file_with_options(path, options);
+    let collected = crate::diagnostic_sink::take_diagnostics();
+    fold_check_result(compiled, collected)
+}
+
+/// Prefer the collected set when it holds ≥2 real diagnostics; otherwise keep the
+/// single compile failure (or success). `S045` is pre-desugar noise and is dropped.
+fn fold_check_result<T>(
+    compiled: Result<T, SyxDiagnostic>,
+    collected: Vec<SyxDiagnostic>,
+) -> Result<T, Vec<SyxDiagnostic>> {
+    let useful: Vec<_> = collected
+        .into_iter()
+        .filter(|e| e.code.as_deref() != Some("S045"))
+        .collect();
+    match compiled {
+        Ok(value) if useful.is_empty() => Ok(value),
+        Ok(_) => Err(useful),
+        Err(_) if useful.len() >= 2 => Err(useful),
+        Err(err) => Err(vec![err]),
     }
 }

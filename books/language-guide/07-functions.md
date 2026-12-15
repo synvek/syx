@@ -323,7 +323,7 @@ SYX recursion uses the VM call stack; deep recursion triggers **R014 stack overf
 | `rethrows` | **Not implemented** (Deferred; use patterned `catch` later) |
 | `inout` | **Not implemented** (Unsupported); writing `inout` → **S071**; borrow with `&mut T` |
 | `defer` | **Not implemented** (Unsupported); writing `defer` → **S070**; cleanup explicitly before `return` / `throw` |
-| Nested / local `func` | **Not implemented** (Deferred); use file-level helpers |
+| Nested / local `func` | **Implemented** (callable by name in the enclosing function) |
 | `async throws` | **Implemented** |
 | `async let` semantics | Desugars to detach+join (Swift uses structured concurrency) |
 | Closure shorthand `$0`/`$1` | **Partially implemented** |
@@ -337,7 +337,7 @@ SYX recursion uses the VM call stack; deep recursion triggers **R014 stack overf
 - `throws` / `try` / `try?` / `try!`: **Implemented**
 - `requires Pure` / `requires IO`: **Partially implemented** (`syx-meta` MVP)
 - Operator functions: **GA** (three-back-end parity)
-- Nested functions: **Not implemented** (Deferred; [syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md))
+- Nested functions: **Implemented** ([syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md))
 - `inout` / `defer` / `@escaping`: **Not implemented** (Unsupported this era)
 - Closure shorthand `$0`: **Partially implemented**
 

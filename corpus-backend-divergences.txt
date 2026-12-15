@@ -1,10 +1,5 @@
 # VM vs `syx run --wasm` stdout mismatches (monotonic shrink only).
 # One path per line. Register until backends align.
 # 2026-12-15：JumpIfFalse 从 RT 取条件 + sorted HeapSlot（16→6）。
-# 余量：静态 String 初值 nil / Nil 算术 panic / describe 返回微差 / Concurrency 读回 nil。
-examples/concurrency_control/main.sy
-tutorial/06-control-flow.sy
-tutorial/11-properties.sy
-tutorial/12-methods.sy
-tutorial/16-deinitialization.sy
-tutorial/28-access-control.sy
+# 2026-12-15：`__init_global` 在 WASM 入口前执行；并发控制 host 读回；
+# Print 与 VM 一样弹出（6→0）。

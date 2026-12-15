@@ -26,6 +26,23 @@ use crate::runtime::{
 };
 use crate::task::task_id_from_value;
 
+/// Worker-count / max-actors / mailbox hosts. Safe to call from the WASM runner:
+/// `OnceLock` keeps the first real registration (does not clobber detach/join).
+pub fn install_concurrency_control_hosts() {
+    register_concurrency_control_hosts(
+        host_task_set_worker_count,
+        host_task_worker_count,
+        host_task_set_queue_capacity,
+        host_task_queue_capacity,
+        host_task_set_reject_policy,
+        host_task_reject_policy,
+        host_actor_set_max_actors,
+        host_actor_max_actors,
+        host_actor_set_mailbox_capacity,
+        host_actor_mailbox_capacity,
+    );
+}
+
 pub fn install_hosts() {
     syx_vm::register_mixed_await_cancel_probe(|| crate::task::task_should_stop());
     register_trace_context_providers(crate::task::current_task_id, current_processing_actor);
@@ -55,18 +72,7 @@ pub fn install_hosts() {
     register_blocking_isolation_hosts(host_blocking_sleep, host_isolation_policy);
     register_blocking_pool_sizing_hosts(host_blocking_pool_set_size, host_blocking_pool_size);
     register_io_adapter_policy_host(host_io_adapter_policy);
-    register_concurrency_control_hosts(
-        host_task_set_worker_count,
-        host_task_worker_count,
-        host_task_set_queue_capacity,
-        host_task_queue_capacity,
-        host_task_set_reject_policy,
-        host_task_reject_policy,
-        host_actor_set_max_actors,
-        host_actor_max_actors,
-        host_actor_set_mailbox_capacity,
-        host_actor_mailbox_capacity,
-    );
+    install_concurrency_control_hosts();
     register_task_pool_sizing_hosts(
         host_task_set_core_pool_size,
         host_task_core_pool_size,

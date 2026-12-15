@@ -6,7 +6,7 @@ use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_module_index::mir_type_expr_name;
 use crate::mir_types::{MirInstr, MirOp};
 use smol_str::SmolStr;
-use syx_ast::Expr;
+use syx_ast::{is_pattern_wildcard, Expr};
 use syx_stdlib::{host_fn_index, HostFnId, PLATFORM_INT};
 
 pub(crate) fn lower_switch_pattern_match(
@@ -350,6 +350,9 @@ pub(crate) fn bind_variant_pattern(pattern: &Expr, case_slot: u32, ctx: &mut Low
         // S1-I5: `case let x` — bind the whole subject.
         if variant.as_str() == "__let" {
             for (_label, bind) in bindings {
+                if is_pattern_wildcard(bind) {
+                    continue;
+                }
                 let bind_slot = ctx.alloc_local(bind);
                 ctx.emit(
                     block,
@@ -383,7 +386,11 @@ pub(crate) fn bind_variant_pattern(pattern: &Expr, case_slot: u32, ctx: &mut Low
             })
             .unwrap_or_default();
         for (i, (label, bind)) in bindings.iter().enumerate() {
+            if is_pattern_wildcard(bind) {
+                continue;
+            }
             // Unlabeled assoc fields are stored as `_0`, `_1`, … (S1-I2 enum parse).
+            // Index `i` stays the payload slot, so a leading `_` does not shift later binds.
             let field = label
                 .clone()
                 .or_else(|| fields.get(i).cloned())

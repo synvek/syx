@@ -276,6 +276,7 @@ func main() {
 | `$0` / `$1` 闭包简写 | **部分实现** |
 | 尾随闭包 | **支持** |
 | `@escaping` | **未实现**（闭包默认 escaping） |
+| `reduce(0, +)`（运算符作为函数） | **已实现**（裸运算符实参是二元闭包；[语法缺口 ADR](../../../docs/adr/syntax-gap-decisions.md)） |
 | `@autoclosure` | **未实现** |
 | 捕获列表 `[weak self]` / `[unowned self]` | **未实现**（规划中） |
 | 多尾随闭包 `arr.sorted(by:) { $0 < $1 }` | 合法 |

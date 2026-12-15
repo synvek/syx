@@ -18,6 +18,184 @@ use crate::syx_host_method_return_type;
 use crate::type_name_is_set;
 use smol_str::SmolStr;
 use syx_ast::{Expr, Literal, Stmt};
+use syx_diagnostics::Span;
+
+/// `for (k, v) in dict` → one temp, then `for k in temp.keys() { let v = temp[k]; … }`.
+fn lower_dict_entry_for(
+    name: &SmolStr,
+    value_name: &SmolStr,
+    iterable: &Expr,
+    body: &[Stmt],
+    label: &Option<SmolStr>,
+    span: Span,
+    ctx: &mut LowerCtx,
+    block: u32,
+) {
+    let dict_tmp = SmolStr::new(format!("__de_{}", span.start));
+    // Prefer init typing: a dict literal's object-name fallback is "Unknown",
+    // which hides Dictionary and makes `.keys()` MIR090 under STRICT.
+    let dict_ty = [infer_expr_init_type(iterable, ctx), infer_object_type_name(iterable, ctx)]
+        .into_iter()
+        .flatten()
+        .find(|ty| {
+            let base = crate::type_name_dispatch_base(ty);
+            base.as_str() == "Dictionary" || base.as_str() == "Object"
+        })
+        .unwrap_or_else(|| SmolStr::new("Dictionary"));
+    ctx.local_types.insert(dict_tmp.clone(), dict_ty);
+    let dict_ident = Expr::Ident {
+        span,
+        name: dict_tmp.clone(),
+    };
+    let keys = Expr::Call {
+        span,
+        callee: Box::new(Expr::Member {
+            span,
+            object: Box::new(dict_ident.clone()),
+            name: SmolStr::new("keys"),
+        }),
+        args: Vec::new(),
+    };
+    let value_init = Expr::Index {
+        span,
+        object: Box::new(dict_ident),
+        index: Box::new(Expr::Ident {
+            span,
+            name: name.clone(),
+        }),
+    };
+    let mut loop_body = vec![Stmt::VarDecl {
+        span,
+        mutable: false,
+        name: value_name.clone(),
+        ty: None,
+        init: Some(value_init),
+    }];
+    loop_body.extend(body.iter().cloned());
+    let seq = Stmt::Seq {
+        span,
+        stmts: vec![
+            Stmt::VarDecl {
+                span,
+                mutable: false,
+                name: dict_tmp,
+                ty: None,
+                init: Some(iterable.clone()),
+            },
+            Stmt::ForIn {
+                span,
+                name: name.clone(),
+                value_name: None,
+                iterable: keys,
+                body: loop_body,
+                is_async_iter: false,
+                label: label.clone(),
+            },
+        ],
+    };
+    lower_stmt(&seq, ctx, block);
+}
+
+/// `catch E.case`: compare the thrown enum tag; mismatch jumps to `rethrow`.
+fn emit_enum_case_guard(
+    pattern: &Expr,
+    catch_slot: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+    rethrow: u32,
+) {
+    let (enum_name, case) = match pattern {
+        Expr::Member { object, name, .. } => match object.as_ref() {
+            Expr::Ident { name: enum_name, .. } => (enum_name.clone(), name.clone()),
+            _ => {
+                emit_always_rethrow(ctx, block, rethrow);
+                return;
+            }
+        },
+        _ => {
+            emit_always_rethrow(ctx, block, rethrow);
+            return;
+        }
+    };
+    let Some(tag) = ctx
+        .module
+        .enum_case_tags
+        .get(&(enum_name, case))
+        .copied()
+    else {
+        emit_always_rethrow(ctx, block, rethrow);
+        return;
+    };
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::LoadLocal(catch_slot),
+            span: None,
+        },
+    );
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ConstStr("tag".into()),
+            span: None,
+        },
+    );
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ObjectGet,
+            span: None,
+        },
+    );
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ConstI32(tag as i32),
+            span: None,
+        },
+    );
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::Eq,
+            span: None,
+        },
+    );
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::JumpIfFalse(rethrow),
+            span: None,
+        },
+    );
+    ctx.link(block, rethrow);
+}
+
+fn emit_always_rethrow(ctx: &mut LowerCtx, block: u32, rethrow: u32) {
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ConstBool(false),
+            span: None,
+        },
+    );
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::JumpIfFalse(rethrow),
+            span: None,
+        },
+    );
+    ctx.link(block, rethrow);
+}
 
 pub(crate) fn lower_stmt(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
     let prev_span = ctx.current_span;
@@ -694,6 +872,17 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
         }
         Stmt::ForIn {
             name,
+            value_name: Some(value_name),
+            iterable,
+            body,
+            label,
+            span,
+            ..
+        } => {
+            lower_dict_entry_for(name, value_name, iterable, body, label, *span, ctx, block);
+        }
+        Stmt::ForIn {
+            name,
             iterable,
             body,
             label,
@@ -819,10 +1008,16 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             body,
             catch_name,
             catch_body,
+            catch_pattern,
             ..
         } => {
             let catch_block = ctx.fresh_block();
             let after_block = ctx.fresh_block();
+            let rethrow_block = if catch_pattern.is_some() {
+                Some(ctx.fresh_block())
+            } else {
+                None
+            };
             // SA-2-01: keep active_block aligned — Print/Expr emit to active_block, not only `block`.
             ctx.active_block = block;
             ctx.emit(
@@ -876,6 +1071,9 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     span: None,
                 },
             );
+            if let (Some(pattern), Some(rethrow)) = (catch_pattern, rethrow_block) {
+                emit_enum_case_guard(pattern, catch_slot, ctx, catch_block, rethrow);
+            }
             for s in catch_body {
                 lower_stmt(s, ctx, ctx.active_block);
             }
@@ -889,6 +1087,24 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 },
             );
             ctx.link(catch_end, after_block);
+            if let Some(rethrow) = rethrow_block {
+                ctx.emit(
+                    rethrow,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::LoadLocal(catch_slot),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    rethrow,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::Throw,
+                        span: None,
+                    },
+                );
+            }
             ctx.active_block = after_block;
         }
         Stmt::Throw { expr, .. } => {

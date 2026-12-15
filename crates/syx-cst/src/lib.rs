@@ -1,93 +1,19 @@
-//! ADR-142 / M1-E04: lossless CST skeleton — trivia-preserving subset for `func main()`.
-//! S2-I160 / ADR stage2-s2-04-cst-lower-probe: thin CST→AST lower probe (`lower_cst_subset_probe`).
-//! W683 / ADR-1027: body may hold a single `print(<int>)` stmt (first slice).
-//! W790 / ADR-1134: body may hold 0..N `print(<int|ident|string>)` stmts (comment-preserving deepen).
-//! W791 / ADR-1135: body may interleave `let <ident> = <simple>` with print stmts.
-//! W792 / ADR-1136: body may interleave `return <simple>` with print / let stmts.
-//! W793 / ADR-1137: `is_simple_value` includes `Double` (print/let/return RHS).
-//! W794 / ADR-1138: `is_simple_value` includes `Bool` (print/let/return RHS).
-//! W795 / ADR-1139: `is_simple_value` includes `Nil` (print/let/return RHS).
-//! W796 / ADR-1140: body may interleave `var <ident> = <simple>` with print / let / return.
-//! W797 / ADR-1141: body may hold bare `return` / `return;` interleaved with print / let / var / return-simple.
-//! W798 / ADR-1142: file may hold 1..N consecutive zero-arg `func name() { … }` (each body as above).
-//! W799 / ADR-1143: let/var may hold optional `: Ident` typed bind before `=`.
-//! W800 / ADR-1144: typed bind may hold optional `: Ident?` (Optional Named).
-//! W801 / ADR-1145: typed bind may hold optional `: &Ident` (immutable Reference Named).
-//! W802 / ADR-1146: typed bind may hold optional `: &mut Ident` (mutable Reference Named).
-//! W803 / ADR-1147: typed bind may hold optional `: &'a Ident` / `: &'a mut Ident` (lifetime Reference).
-//! W804 / ADR-1148: typed bind may hold optional `: (Ident…)[-> Ident]` / `: ()` (Function TypeExpr).
-//! W805 / ADR-1149: Function TypeExpr params may be Amp Reference family (same as bind).
-//! W806 / ADR-1150: Function TypeExpr params may be Optional Named (`Ident?`).
-//! W807 / ADR-1151: Function TypeExpr return may be Amp Reference family.
-//! W808 / ADR-1152: Function TypeExpr return may be Optional Named (`Ident?`).
-//! W809 / ADR-1153: Function TypeExpr params may be nested Function TypeExpr.
-//! W810 / ADR-1154: Function TypeExpr return may be nested Function TypeExpr.
-//! W811 / ADR-1155: Amp Reference Named may hold trailing `?` (Optional of Reference).
-//! W812 / ADR-1156: Named may hold single-arg generic `Ident < Ident >` [`?`].
-//! W813 / ADR-1157: Named generic arg may be nested Named (`Foo<Bar<Int>>` [`?`]).
-//! W814 / ADR-1158: Named generic may hold multiple args (`Foo<A, B>` [`?`]).
-//! W815 / ADR-1159: module top may interleave simple stmts with 1..N zero-arg funcs.
-//! W816 / ADR-1160: func may hold bare Ident params (`func f(x, y) { … }`).
-//! W817 / ADR-1161: func params may be typed Named Ident (`func f(x: Int, y) { … }`).
-//! W818 / ADR-1162: func params may be Optional Named (`func f(x: Int?, y) { … }`).
-//! W819 / ADR-1163: func params may be Amp Named (`func f(x: &Int, y) { … }`).
-//! W820 / ADR-1164: func params may be mut Amp Named (`func f(x: &mut Int, y) { … }`).
-//! W821 / ADR-1165: func params may be lifetime Amp Named (`func f(x: &'a Int, y) { … }`).
-//! W822 / ADR-1166: func params may be Amp family with trailing `?` (`func f(x: &Int?, y) { … }`).
-//! W823 / ADR-1167: func params may be single-arg Named generic (`func f(x: Foo<Int>, y) { … }`).
-//! W824 / ADR-1168: func params may be nested single-arg Named generic (`func f(x: Foo<Bar<Int>>, y) { … }`).
-//! W825 / ADR-1169: func params may be multi-arg Named generic (`func f(x: Foo<A, B>, y) { … }`).
-//! W826 / ADR-1170: func may hold optional return type (`func f() -> Int { … }` / `-> Int?`).
-//! W827 / ADR-1171: func return may be Amp Named (`func f() -> &Int { … }`).
-//! W828 / ADR-1172: func return may be mut Amp Named (`func f() -> &mut Int { … }`).
-//! W829 / ADR-1173: func return may be lifetime Amp Named (`func f() -> &'a Int { … }` / `-> &'a mut Int`).
-//! W830 / ADR-1174: func return may hold Amp-family trailing `?` (`func f() -> &Int? { … }` / `-> &'a mut Int?`).
-//! W831 / ADR-1175: func return may be single-arg Named generic (`func f() -> Foo<Int> { … }` / `-> Bar<String>?`).
-//! W832 / ADR-1176: func return may be nested single-arg Named generic (`func f() -> Foo<Bar<Int>> { … }` / `-> Box<List<String>>?`).
-//! W833 / ADR-1177: bundle — func return multi-arg Named generic / Function TypeExpr return / Amp-as-generic-arg (`-> Foo<A, B>` / `-> (Int) -> Bool` / `Foo<&Int>`).
-//! W834 / ADR-1178: bundle — Function-as-generic-arg + call-simple as print arg / let|var|return RHS.
-//! W835 / ADR-1179: bundle — while-simple (ident|bool|call-simple cond; body = print|let|var|return; no nested while).
-//! W836 / ADR-1180: bundle — nested while + compare cond (`<`/`>`/`<=`/`>=`) + deeper mixed; still no effect / nested-call / brace-less / logic cond.
-//! W837 / ADR-1181: bundle — func shell optional `requires Pure|IO` (effect); still no nested-call / throws / where.
-//! W838 / ADR-1182: bundle — nested-call-as-arg depth≤1 in call-simple (print/RHS/while cond); still no throws / where / depth>1.
-//! W839 / ADR-1183: bundle — func shell optional `throws` (before requires); still no type_params / where / depth>1.
-//! W840 / ADR-1184: bundle — func shell optional type_params `<Ident(, Ident)*>` before `(`; still no where / depth>1.
-//! W841 / ADR-1185: bundle — func shell optional `where Ident: Ident(, …)*` after requires; still no depth>1 / brace-less / logic cond.
-//! W842 / ADR-1186: bundle — nested-call-as-arg depth≤2 in call-simple (print/RHS/while cond); still no depth>2 / brace-less / logic cond.
-//! W843 / ADR-1187: bundle — brace-less while (single print|let|var|return body); still no logic cond / depth>2.
-//! W844 / ADR-1188: bundle — while-cond logic `simple &&|or|| simple` (single binary); still no chained / depth>2.
-//! W845 / ADR-1189: bundle — while-cond logic same-op chain + compare×logic operands; still no mixed-ops / call×logic / depth>2.
-//! W846 / ADR-1190: bundle — while-cond mixed-ops left-assoc + call×logic operands; still no unary ! / paren / depth>2.
-//! W847 / ADR-1191: bundle — while-cond unary `!` (bare + unary×logic operands); still no paren / `!!` / depth>2.
-//! W848 / ADR-1192: bundle — while-cond paren group depth=1 (+ paren×unary/call); still no Neg `-` / nested paren / `!!`.
-//! W849 / ADR-1193: bundle — while-cond unary Neg `-` (bare + Neg×logic/call); still no `!!` / `--` / nested paren.
-//! W850 / ADR-1194: bundle — while-cond stacked `!!` (Bang depth≤2); still no `!!!` / `--` / nested paren.
-//! W851 / ADR-1195: bundle — while-cond nested paren depth≤2 (`((x))`); still no `(((…)))` / `!!!` / `--`.
-//! W852 / ADR-1196: bundle — while-cond stacked `!!!` (Bang depth≤3); still no `!!!!` / `--` / paren depth>2.
-//! W853 / ADR-1197: bundle — while-cond stacked `--` (Neg depth≤2); still no `---` / `!!!!` / paren depth>2.
-//! W854 / ADR-1198: bundle — while-cond stacked `---` (Neg depth≤3); still no `----` / `!!!!` / paren depth>2.
-//! W855 / ADR-1199: bundle — while-cond stacked `----` (Neg depth≤4); still no `-----` / `!!!!` / paren depth>2.
-//! W856 / ADR-1200: bundle — while-cond stacked `-----` (Neg depth≤5); still no `------` / `!!!!` / paren depth>2.
-//! W857 / ADR-1201: bundle — while-cond stacked `------` (Neg depth≤6); still no `-------` / `!!!!` / paren depth>2.
-//! W858 / ADR-1202: bundle — while-cond stacked `-------` (Neg depth≤7); still no `--------` / `!!!!` / paren depth>2.
-//! W859 / ADR-1203: bundle — while-cond stacked `--------` (Neg depth≤8); still no `---------` / `!!!!` / paren depth>2.
-//! W860 / ADR-1204: bundle — while-cond stacked `---------` (Neg depth≤9); still no `----------` / `!!!!` / paren depth>2.
-//! W861 / ADR-1205: bundle — while-cond stacked `----------` (Neg depth≤10); still no `-----------` / `!!!!` / paren depth>2.
-//! W862 / ADR-1206: bundle — while-cond stacked `-----------` (Neg depth≤11); still no `------------` / `!!!!` / paren depth>2.
-//! W863 / ADR-1207: bundle — while-cond stacked `------------` (Neg depth≤12); still no `-------------` / `!!!!` / paren depth>2.
-//! W864 / ADR-1208: bundle — while-cond stacked `-------------` (Neg depth≤13); still no `--------------` / `!!!!` / paren depth>2.
-//! W865 / ADR-1209: bundle — while-cond stacked `--------------` (Neg depth≤14); still no `---------------` / `!!!!` / paren depth>2.
-//! W866 / ADR-1210: bundle — while-cond stacked `---------------` (Neg depth≤15); still no `----------------` / `!!!!` / paren depth>2.
-//! W867 / ADR-1211: bundle — while-cond stacked `----------------` (Neg depth≤16); still no `-----------------` / `!!!!` / paren depth>2.
-//! W868 / ADR-1212: bundle — while-cond stacked `-----------------` (Neg depth≤17); still no `------------------` / `!!!!` / paren depth>2.
-//! W869 / ADR-1213: bundle — while-cond stacked `------------------` (Neg depth≤18); still no `-------------------` / `!!!!` / paren depth>2.
-//! W870 / ADR-1214: bundle — Neg cap frozen at ≤18; while-cond stacked `!!!!` (Bang depth≤4); still no `!!!!!` / `-------------------` / paren depth>2.
-//! W871 / ADR-1215: bundle — paren nest cap frozen at ≤3 (`(((x)))`); Neg≤18 and Bang≤4 still frozen; still no `((((…))))` / `!!!!!` / `-------------------`.
-//! S2-I154 / ADR stage2-s2-04-cst-subset-if-let: `if let Ident = <simple|call-simple>` (if-let-simple) in subset; `if case` still out.
-//! S2-I155 / ADR stage2-s2-04-cst-subset-guard-let: `guard let Ident = <simple|call-simple> else {…} [{…}]?` in subset; `if case` / range still out.
-//! S2-I156 / ADR stage2-s2-04-cst-subset-if-case: `if case .Ident[(let Ident…)]? = <simple|call-simple>` in subset; KeyPath / range still out.
-//! S2-I157 / ADR stage2-s2-04-cst-subset-range-in-call: `Integer ...|..< Integer` as print/call/return arg; RangeDyn / optional-chain still out.
-//! S2-I158 / ADR stage2-s2-04-cst-subset-optional-chain: `Ident?.Ident` as print/call/return arg; multi-hop / force-unwrap still out.
+//! Lossless CST skeleton (`syx-cst`): trivia-preserving green tree for formatter / LSP subset parsing.
+//!
+//! Began as a `func main()` slice with comments and whitespace round-tripped; the accepted grammar
+//! grew incrementally. Slice history and non-claims live in `docs/adr/stage2-s2-04-*`.
+//!
+//! **Probe:** thin CST→AST lower [`lower_cst_subset_probe`] (not the full compiler frontend).
+//!
+//! **In subset (summary):**
+//! - Stmt bodies: `print`, `let`, `var`, `return` with simple RHS; bare `return`; module may mix these with multiple zero-arg `func` decls.
+//! - Simple values: integer, ident, string, `Double`, `Bool`, `Nil`; `call-simple` with bounded nested-call depth.
+//! - Types on binds/params/returns: named, optional, `&` / `&mut` / lifetimes, function types, generics (nested / multi-arg).
+//! - Func shell: typed params, `->` returns, optional `throws`, `requires Pure|IO`, type parameters, `where` constraints.
+//! - `while`: compare, `&&` / `||` (incl. chains and mixed ops), unary `!` / `-` (stack caps), parenthesized conditions (nest cap), brace-less bodies; limited nested `while`.
+//! - `if let`, `guard let`, `if case .variant` with `let` / `_` bindings, integer `...` / `..<` in call positions, single-hop `?.` optional chain.
+//!
+//! **Still out of subset:** KeyPath `if case`, dynamic ranges, multi-hop optional chain, force-unwrap chains, full AST pipeline parity.
 
 use smol_str::SmolStr;
 use syx_diagnostics::{SourceFile, Span, SyxResult};
@@ -1570,7 +1496,7 @@ fn take_if_let_simple(body: &[&Token]) -> Option<usize> {
     Some(j)
 }
 
-/// Consume if-case variant pattern at `body[j..]`: `.Ident` [`(` `let` Ident (`,` `let` Ident)* `)`]?
+/// Consume if-case variant pattern at `body[j..]`: `.Ident` [`(` (`let` Ident | `_`) (`,` (`let` Ident | `_`))* `)`]?
 /// Rejects KeyPath / labels / bare idents / tuple. Returns index after pattern, or `None`.
 fn take_if_case_variant_pattern(body: &[&Token], j: usize) -> Option<usize> {
     if j + 1 >= body.len() || body[j].kind != TokenKind::Dot {
@@ -1589,6 +1515,14 @@ fn take_if_case_variant_pattern(body: &[&Token], j: usize) -> Option<usize> {
                 && body[k + 1].kind == TokenKind::Colon
             {
                 return None;
+            }
+            // Associated-pattern wildcard: bare `_` (no `let`).
+            if matches!(&body[k].kind, TokenKind::Identifier(name) if name.as_str() == "_") {
+                k += 1;
+                if k < body.len() && body[k].kind == TokenKind::Comma {
+                    k += 1;
+                }
+                continue;
             }
             if body[k].kind != TokenKind::Let {
                 return None;
@@ -1611,7 +1545,7 @@ fn take_if_case_variant_pattern(body: &[&Token], j: usize) -> Option<usize> {
 }
 
 /// Consume if-case-simple at `body[0..]` (S2-I156 / parallel I154):
-/// `if case` `.Ident[(let Ident…)]?` `=` `<simple|call-simple>` then/else (same as if-let-simple).
+/// `if case` `.Ident[(let Ident | _)…]?` `=` `<simple|call-simple>` then/else (same as if-let-simple).
 /// KeyPath / tuple / case-let remain out of subset. Returns tokens consumed, or `None`.
 fn take_if_case_simple(body: &[&Token]) -> Option<usize> {
     if body.len() < 5 || body[0].kind != TokenKind::If || body[1].kind != TokenKind::Case {
@@ -6623,6 +6557,14 @@ mod tests {
         let src = "func main() {\n  if case .ok(let x) = opt {\n    print(x)\n  }\n}\n";
         let file = SourceFile::new("t.sy", src);
         let root = parse_cst_subset(&file).expect("if case simple must parse");
+        assert_eq!(format_cst(&root), src);
+    }
+
+    #[test]
+    fn subset_if_case_assoc_wildcard_roundtrip() {
+        let src = "func main() {\n  if case .x(let c, _) = v {\n    print(c)\n  }\n}\n";
+        let file = SourceFile::new("t.sy", src);
+        let root = parse_cst_subset(&file).expect("if case associated _");
         assert_eq!(format_cst(&root), src);
     }
 

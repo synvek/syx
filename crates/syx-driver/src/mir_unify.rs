@@ -947,7 +947,7 @@ pub(crate) fn build_mir_from_graph(
     let imported_classes = imported_class_type_names(&import_symbols);
     let int_kinds = contextual_numeric_kinds_from_semantic(&semantic);
     let expr_types = crate::compile_to_program::expr_type_names_from_semantic(&semantic);
-    let entry_mir = syx_mir::lower_module_with_extra_extensions_kinds_and_source(
+    let mut entry_mir = syx_mir::lower_module_with_extra_extensions_kinds_and_source(
         &mono_module,
         &prelude_extensions,
         &callable_extensions,
@@ -956,6 +956,13 @@ pub(crate) fn build_mir_from_graph(
         Some(&entry.source),
         &expr_types,
     )?;
+    // VM `compile_with_mir` emits `__init_global` for VarGlobal inits. The WASM
+    // module is this MIR; without the shell, LoadGlobal stays nil (static String
+    // / static counters). Slots match `lower_module`'s declaration-order table.
+    syx_mir::merge_mir_functions(
+        &mut entry_mir,
+        syx_mir::lower_varglobal_inits(&mono_module)?,
+    );
     absorb_fragment_global_count(&mut mir, &entry_mir);
     let entry_owner = owner_module_for_path(&mir, &entry.path);
     for mut func in entry_mir.functions {

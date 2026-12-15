@@ -40,7 +40,8 @@ tuple|promised|1
 enum_method|promised|1
 inout|unsupported|
 defer|unsupported|
-dict_iter|gap|
-reduce|gap|
-throws_rethrow|gap|
-nested_fn|gap|
+dict_iter|promised|1
+reduce|promised|6
+throws_rethrow|promised|c
+nested_fn|promised|4
+if_case_wild|promised|79

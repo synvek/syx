@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use smol_str::SmolStr;
 use std::collections::HashSet;
 use syx_ast::{
-    BinOp, CallArg, ClosureBody, CompoundAssignOp, Decl, Expr, Literal, Module, Stmt, TypeExpr,
-    UnaryOp,
+    is_pattern_wildcard, BinOp, CallArg, ClosureBody, CompoundAssignOp, Decl, Expr, Literal,
+    Module, Stmt, TypeExpr, UnaryOp,
 };
 use syx_diagnostics::{Span, SyxResult};
 use syx_mir::{MirFunction, MirModule, MirOp};
@@ -623,10 +623,7 @@ impl CodeGenerator {
 
     /// Body identity for duplicate-name detection. Not a quality/score gate.
     fn mir_function_fingerprint(func: &MirFunction) -> (u32, usize) {
-        (
-            func.param_count,
-            Self::mir_function_instruction_count(func),
-        )
+        (func.param_count, Self::mir_function_instruction_count(func))
     }
 
     /// Same-name MIR bodies must not be silently quality-selected.
@@ -771,9 +768,8 @@ impl CodeGenerator {
             }
         }
         // Program-slot identity (Call indices bind into CompiledProgram.functions).
-        let _program_fn_index = syx_mir::MirFnIndex::build_from_names(
-            program.functions.iter().map(|f| &f.name),
-        )?;
+        let _program_fn_index =
+            syx_mir::MirFnIndex::build_from_names(program.functions.iter().map(|f| &f.name))?;
         // First pass may bind Call indices before later shells exist. Second pass
         // re-emits from MIR against the final name table (W1059 / ADR-1404).
         for force in [false, true] {
@@ -2673,7 +2669,7 @@ impl CodeGenerator {
                 });
             }
             Expr::Unary { op, expr, .. } => {
-                if *op == UnaryOp::Try {
+                if matches!(*op, UnaryOp::Try | UnaryOp::TryPropagate) {
                     // R-30: `try` must rethrow into an enclosing `do` (or propagate),
                     // not swallow the error as a normal value (Catch + ConstStr("")).
                     let catch_start = out.len();
@@ -2698,7 +2694,7 @@ impl CodeGenerator {
                     UnaryOp::Neg => Instruction::NumericNeg(PLATFORM_INT.to_byte()),
                     UnaryOp::Not => Instruction::BoolNot,
                     UnaryOp::BitNot => Instruction::NumericBitNot(PLATFORM_INT.to_byte()),
-                    UnaryOp::Try => Instruction::Pop,
+                    UnaryOp::Try | UnaryOp::TryPropagate => Instruction::Pop,
                 });
             }
             Expr::Call { callee, args, .. } => {
@@ -4151,6 +4147,9 @@ impl CodeGenerator {
     ) {
         if let Expr::VariantPattern { bindings, .. } = pattern {
             for (i, (label, bind)) in bindings.iter().enumerate() {
+                if is_pattern_wildcard(bind) {
+                    continue;
+                }
                 let bind_slot = self.alloc_local(bind);
                 out.push(Instruction::LoadLocal(case_slot));
                 let field = label

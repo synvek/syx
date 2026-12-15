@@ -16,7 +16,8 @@ pub(crate) fn lower_expr_unary(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
-    if *op == UnaryOp::Try {
+    if matches!(*op, UnaryOp::Try | UnaryOp::TryPropagate) {
+        let propagate = *op == UnaryOp::TryPropagate;
         let err_block = ctx.fresh_block();
         let after_block = ctx.fresh_block();
         ctx.emit(
@@ -57,23 +58,35 @@ pub(crate) fn lower_expr_unary(
                 span: None,
             },
         );
-        ctx.emit(
-            err_block,
-            MirInstr {
-                dest: Some(dest),
-                op: MirOp::ConstNil,
-                span: None,
-            },
-        );
-        ctx.emit(
-            err_block,
-            MirInstr {
-                dest: None,
-                op: MirOp::Jump(after_block),
-                span: None,
-            },
-        );
-        ctx.link(err_block, after_block);
+        if propagate {
+            // Bare `try` rethrows into an enclosing `do`/`catch`.
+            ctx.emit(
+                err_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ReturnErr,
+                    span: None,
+                },
+            );
+        } else {
+            ctx.emit(
+                err_block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::ConstNil,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                err_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(after_block),
+                    span: None,
+                },
+            );
+            ctx.link(err_block, after_block);
+        }
         ctx.active_block = after_block;
         return;
     }
@@ -125,7 +138,7 @@ pub(crate) fn lower_expr_unary(
             UnaryOp::Neg => MirOp::Neg { kind: unary_kind },
             UnaryOp::Not => MirOp::Not,
             UnaryOp::BitNot => MirOp::BitNot { kind: unary_kind },
-            UnaryOp::Try => unreachable!("Try handled above"),
+            UnaryOp::Try | UnaryOp::TryPropagate => unreachable!("Try handled above"),
         }
     };
     ctx.emit(

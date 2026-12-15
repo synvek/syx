@@ -108,7 +108,10 @@ pub enum UnaryOp {
     Neg,
     Not,
     BitNot,
+    /// `try?` / `try!` / postfix `expr?` — failure becomes nil.
     Try,
+    /// Bare `try expr` — rethrow into an enclosing `do`/`catch` (or propagate).
+    TryPropagate,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -224,8 +227,8 @@ pub enum Expr {
         end: Box<Expr>,
         inclusive: bool,
     },
-    /// Enum/case pattern: `.ok` / `.success(let data)` / `.failure(code: let c, message: let m)`.
-    /// Each binding is `(optional_label, name)`.
+    /// Enum/case pattern: `.ok` / `.success(let data)` / `.failure(code: let c, message: let m)` / `.x(let c, _)`.
+    /// Each binding is `(optional_label, name)`. Name `_` is a wildcard ([`is_pattern_wildcard`]).
     VariantPattern {
         span: Span,
         variant: SmolStr,
@@ -290,6 +293,11 @@ pub enum Expr {
     },
 }
 
+/// Associated-pattern wildcard (`_` / `let _`): matches that payload and does not bind a name.
+pub fn is_pattern_wildcard(name: &str) -> bool {
+    name == "_"
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ClosureBody {
     Expr(Box<Expr>),
@@ -342,6 +350,8 @@ pub enum Stmt {
     ForIn {
         span: Span,
         name: SmolStr,
+        /// `for (k, v) in dict` — value binding. `None` is a single loop variable.
+        value_name: Option<SmolStr>,
         iterable: Expr,
         body: Vec<Stmt>,
         /// `for await x in …` async sequence iteration (Ladder 9 AL3).
@@ -374,6 +384,8 @@ pub enum Stmt {
         catch_name: SmolStr,
         catch_type: Option<TypeExpr>,
         catch_body: Vec<Stmt>,
+        /// `catch E.bad` — enum case pattern. `None` is a bare or named catch.
+        catch_pattern: Option<Expr>,
     },
     Switch {
         span: Span,

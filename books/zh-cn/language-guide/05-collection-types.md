@@ -49,7 +49,7 @@ func main() {
 | `.joined(sep:)` | `String` | 用分隔符连接为字符串 |
 | `.map(transform)` | `Array<U>` | HOF（**GA**）；`U` 由闭包结果类型推断（facade 仍 `Function`，≠ mono / `map<U>`） |
 | `.filter(predicate)` | `Array<T>` | HOF（**GA**）；保留元素类型 `T`（facade 仍 `Function`） |
-| `.reduce(initial, combine)` | `U` | HOF（**GA**）；`U` 由 `initial` 推断（facade 仍 `initial: Int` / `-> Int` / `Function`，≠ mono） |
+| `.reduce(initial, combine)` | `U` | HOF（**GA**）；`U` 由 `initial` 推断（facade 仍 `initial: Int` / `-> Int` / `Function`，≠ mono）。combine 是**闭包**；运算符作为函数 `reduce(0, +)` **已实现**（脱糖为 `{ $0 + $1 }`；[语法缺口 ADR](../../../docs/adr/syntax-gap-decisions.md)） |
 | `.flatMap(transform)` | `Array<U>` | HOF（**GA**）；闭包结果为 `Array<U>` 时解开一层得 `Array<U>`，否则按单元素（facade 仍 `Function`，≠ mono） |
 | `.append(item)` | `Void` | 追加 |
 

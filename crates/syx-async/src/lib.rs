@@ -106,7 +106,7 @@ pub use dist_transport::{
     CdnBgpConvergenceSnapshot, CdnBgpMeshSnapshot, CdnBgpOpsSnapshot, DistDualStackMailboxes,
 };
 #[cfg(feature = "runtime")]
-pub use hosts::{install_hosts, wrap_await_value};
+pub use hosts::{install_concurrency_control_hosts, install_hosts, wrap_await_value};
 pub use lower::{lower_async_module, validate_no_unlowered_loop_await};
 #[cfg(feature = "runtime")]
 pub use runtime::{

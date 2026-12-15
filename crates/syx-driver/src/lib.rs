@@ -34,6 +34,7 @@ pub use build_syx::{
 mod cache_fingerprint;
 mod check_project;
 mod compile_cache;
+mod diagnostic_sink;
 mod compile_file_context;
 mod compile_linked;
 mod compile_to_program;

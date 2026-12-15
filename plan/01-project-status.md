@@ -1,13 +1,13 @@
 # SYX 项目整体状态
 
-> **最近更新：** 2026-12-15 · **M7 `[x]`** · book **100%** · 叙事 **0.5.0**  
+> **最近更新：** 2026-12-15 · **M8** `[x]` · 默认下一 P1-3 余量  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`03`](03-maintainer-harness-governance.md) · [分析 12-14](ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md)  
 > **维护：** 语料/一致性矩阵变 → 改 §3；成熟度**只**允许由 §3 一致性口径推导，禁止用 chore/注释清理勾选抬分。
 
 ## 1. 一句话现状
 
-**SYX 0.5.0（M7 `[x]`）：** conformance **36/36**；§2.3 ADR 齐；`defer`→**S070** / `inout`→**S071**（≠ S002/P001）；`infer_*`=**3**；divergences **6**；book-doctest **344/344 = 100%**（PR 闸 ≥**95%**，`parse_fail_approx=0`）。  
-综合约 **3.2/5**。**默认下一 = M8 预备**（Defer-M8 语法项；不得 park）。
+**SYX 0.5.0（M8 `[x]`）：** conformance **41/41**；§2.3 ADR 齐；`defer`→**S070** / `inout`→**S071**（≠ S002/P001）；`infer_*`=**3**；divergences **0**；book-doctest **344/344 = 100%**（PR 闸 ≥**95%**，`parse_fail_approx=0`）；`syx check` 一次报 ≥2 条独立诊断。  
+综合约 **3.3/5**。**默认下一** = **P1-3 余量**（E15 `static let`、E16 `!= nil`、E17 多语句闭包、E20；不得 park）。
 
 ## 2. 版本与冻结
 
@@ -48,20 +48,22 @@
 
 **硬 KPI：** wasm 套件 **46/46**；browser **0** failed；known-failures **只减不增**。
 
-**corpus 摘要（2026-12-15，`SYX=./target/release/syx`）：** known-failures=0；backend_diverge=**6**（unlisted=0；16→6）；wasm 套件 **46/46**；conformance **36/36** wrong-value=0。`tutorial/19-macros.sy` 金标仍是三行 `nil`，VM 与 WASM 均为 `hi-from-di` / `Alice` / `none`，故 `corpus_gate_ok=0`（11:37 的 release 已如此；本窗未改 `.expected`）。
+**corpus 摘要（2026-12-15）：** known-failures=0；backend_diverge=**0**（unlisted=0；6→0）。wasm 套件 **46/46**。conformance **41/41** wrong-value=0（Deferred 五项均 promised）。`tutorial/19-macros.sy` 金标已改为 `hi-from-di` / `Alice` / `none`（与 VM、WASM 一致）。`corpus_gate` 见 §3.2。
 
 ### 3.2 语义正确性（指导成熟度）
 
 | 指标 | 现状 | 目标（M5 / M6） |
 |------|------|-----------------|
-| 特性探针 / conformance（书中已承诺 · 36 项） | **36 / 36 = 100%** · wrong-value=**0** | 脚本：`scripts/run_conformance.sh` → `tests/conformance/out/matrix.md` |
+| 特性探针 / conformance（书中已承诺 · 41 项） | **41 / 41 = 100%** · wrong-value=**0** | 脚本：`scripts/run_conformance.sh` → `tests/conformance/out/matrix.md` |
 | 静默错误值 / 运行时崩溃 | STRICT 默认开；矩阵 wrong-value=**0** | **0** ✓ |
 | 合法代码被拒 / ICE | E13/E19 关；async actor `await` 打印 **1** | 继续收高频项 |
 | MIR `pub(crate) fn infer_*` | **3** | ≤3；`rg -n '^pub(\(crate\))? fn infer_' crates/syx-mir` |
 | 权限沙箱（公开 API） | **运行时拒绝未授权（E1 关）** | 五域公开 API 未授权拒绝 ✓ |
-| VM vs WASM（语料） | 分叉清单 **6**（≤9 已达） | 清单趋空 |
+| VM vs WASM（语料） | 分叉清单 **0**（≤9 已达） | 清单趋空 |
 | 金样本审计 | **47** 文件头 `audited-by: synswx`；禁 `CORPUS_UPDATE_EXPECTED` | ✓；`tutorial/17` 四 `true` |
 | book-doctest（language-guide check） | **344 / 344 = 100%** · `parse_fail_approx=0` | PR 闸 ≥ **95%**（M7 已达） |
+| 语料闸门 `corpus_gate` | divergences **0**；tutorial/19 金标与 VM/WASM 对齐 | `scripts/verify_corpus.sh` → `corpus_gate_ok` |
+| `syx check` 多诊断 | 同一源 ≥2 条独立诊断（parse collecting + 语义累积） | 负例 3；build/run 仍首错 |
 
 ## 4. 阻断级已知缺陷（E1–E12 优先）
 
@@ -76,7 +78,7 @@
 | **E7** | `sorted(by:)` → `<closure>` / 序反 | **关** |
 | **E8** | `Result.isOk`/`isErr` 返回负载 | **关** |
 | **E9** | 枚举 `rawValue` → `nil` | **关**（读 `tag`） |
-| **E10** | VM 与 WASM 输出分叉 | **部分**（清单 **6**；≤9 已达） |
+| **E10** | VM 与 WASM 输出分叉 | **部分**（清单 **0**；≤9 已达） |
 | **E11** | 同函数两个 `for i` → `S001` | **关** |
 | **E12** | 结构体计算属性计入 memberwise 构造 | **关** |
 
@@ -86,10 +88,10 @@ E13–E20 与语法缺口见 [`02`](02-improvement-roadmap.md)。
 
 | 领域 | /5 | 判断 |
 |------|---:|------|
-| 语法 / 诊断 | **2.6** | tutorial 覆盖主面；多诊断未落地 |
+| 语法 / 诊断 | **3.2** | `syx check` 一次报多条独立错误；P2-5 计数脚本仍开 |
 | 语义 / 泛型 / 引用 | **3.0** | 矩阵 100%；typed 分派切片 |
 | MIR / VM | **3.0** | STRICT 默认开；`infer_*`=**3** |
-| Wasm | **2.6** | 套件 46/46；divergences 6 |
+| Wasm | **2.6** | 套件 46/46；divergences 0 |
 | Native LLVM | 2.9 | 非默认路径 |
 | JIT | 1.5 | 冻结 |
 | stdlib / HostFn | **2.4** | 沙箱运行时生效；popLast/min |
@@ -97,7 +99,7 @@ E13–E20 与语法缺口见 [`02`](02-improvement-roadmap.md)。
 | CI / docs / release | **3.3** | 0.5.0 叙事 + book 闸 ≥95% |
 | LSP / DX | 3.5 | 非本轨主指标 |
 
-**综合：约 3.2/5 — 研究型 beta；M7 / 0.5.0 叙事已收。** 不宣称语言 GA。
+**综合：约 3.3/5 — 研究型 beta；M8 / 0.5.0 叙事已收。** 不宣称语言 GA。
 
 ## 6. 开放债（对接 `02`）
 
@@ -107,7 +109,7 @@ E13–E20 与语法缺口见 [`02`](02-improvement-roadmap.md)。
 2. **P0-2** 禁止静默 `nil`（`SYX_MIR_STRICT`）— `[x]` 默认开；`corpus-mir090-triggers.txt` 空；`=0` 逃生  
 3. **P0-3** E5–E8 / E11 / E12 短修 — `[x]`  
 4. **P0-4** 金样本人工审计 — `[x]`  
-5. **P0-5** 语料闸门 VM==WASM（E10）— `[x]` 闸门+清单；分叉 **6**（≤9 已达）  
+5. **P0-5** 语料闸门 VM==WASM（E10）— `[x]` 闸门+清单；分叉 **0**（≤9 已达）  
 
 ### 新 P1 — 验收口径与架构（→ M6 / 0.5.0）— **收口**
 

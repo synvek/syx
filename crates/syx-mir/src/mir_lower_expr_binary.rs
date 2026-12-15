@@ -200,6 +200,9 @@ pub(crate) fn lower_expr_binary(
             || ctx.module.dataclass_names.contains(&ty_smol))
             && !ctx.module.enum_classes.contains(&ty_smol)
             && !syx_stdlib::is_builtin_type(ty_smol.as_str())
+            // Character is a class in the prelude but S044 forbids operator
+            // overloads; `s[0] == "s"` must ValueEq, not Call `Character_==`.
+            && !syx_stdlib::is_text_builtin_type(ty_smol.as_str())
             && ty_smol.as_str() != "Unknown"
         {
             let fn_name = SmolStr::new(format!("{left_ty}_{op_sym}"));

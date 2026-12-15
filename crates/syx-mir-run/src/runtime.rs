@@ -1214,8 +1214,9 @@ impl MirRuntime {
                     rt.record_print(text.clone());
                 }
                 println!("{text}");
-                // Ladder 86: keep printed value on stack so AOT `main` can GET_RETURN after print(expr).
-                self.stack.push(v);
+                // Consume like the VM and native `mir_print_top`. Re-pushing made
+                // `Print; Return` publish the printed value; the VM returns the
+                // value underneath (describe / switch fallthrough).
             }
             op::CONCAT_STR => {
                 let b_val = self.stack.pop().unwrap_or(Value::Str(String::new()));

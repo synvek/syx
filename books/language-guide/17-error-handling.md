@@ -1,6 +1,6 @@
 # Error Handling
 
-**Implementation status:** `do` / `catch` / `throw` / expression `try` / `try?` / `try!` / `Result<T, E>` **Implemented** (SA-2-01); `throws T` typed throws **Partially implemented**; rethrows **Not implemented**
+**Implementation status:** `do` / `catch` / `throw` / expression `try` / `try?` / `try!` / patterned `catch Enum.case` / `Result<T, E>` **Implemented** (SA-2-01); `throws T` typed throws **Partially implemented**; `rethrows` **Not implemented** (Unsupported)
 
 SYX provides three error-propagation paths:
 
@@ -39,12 +39,10 @@ Source: `crates/syx-driver/tests/fixtures/lsp/result_generic.sy`
 
 ### Cross-function `try` (R-38 output pin · SEM-THROW)
 
-`do { try g() } catch` is supposed to enter the catch path. Under current `syx run` it prints `value` instead (the `catch` body does not run):
-
-> **Run pin:** `syx run` prints `value`. The `catch` path is not taken, so this is not catch GA.
+Bare `try` rethrows into the enclosing `do`/`catch`. The statement after `try` does not run:
 
 ```syx,output
-// prints: value
+// prints: caught
 enum E: Error {
     case bad
 }
@@ -62,6 +60,8 @@ func main() {
     }
 }
 ```
+
+Patterned `catch E.bad` runs the arm only when the thrown enum tag matches; any other error propagates. `rethrows` stays **Not implemented**.
 
 ## throw Expressions
 
@@ -116,7 +116,7 @@ func parseInt(s: String) throws -> Int {
 | `throws E -> T` | Typed throws (**Partially implemented**), throws `E` |
 | `async throws -> T` | async and throws |
 
-> **Honesty (C-8d):** typed throws (`throws E -> T`) is **Partially implemented** residual — **≠** GA / full **Implemented**. `rethrows` remains **Not implemented** (park).
+> **Honesty (C-8d):** typed throws (`throws E -> T`) is **Partially implemented** residual — **≠** GA / full **Implemented**. `rethrows` remains **Not implemented** (Unsupported).
 
 ## try Expressions
 
@@ -348,8 +348,8 @@ func main() {
 | The `Error` protocol | Prefer `enum …: Error` (string throw = residual MVP) |
 | `throws E` typed throws | **Partially implemented** |
 | `try?` `try!` | **Implemented** |
-| `rethrows` | **Not implemented** (Deferred) |
-| Patterned `catch E.bad` | **Not implemented** (Deferred); use `catch err` + `switch` |
+| `rethrows` | **Not implemented** (Unsupported) |
+| Patterned `catch E.bad` | **Implemented** (matches the thrown enum tag; other errors propagate) |
 | stdlib `Result<T, E>` | **Implemented** (including static `ok` / `err`) |
 | `catch { }` / `catch err` | Prefer bare or named catch (not `catch (err)`) |
 | `try? foo()?.bar()` | Legal |

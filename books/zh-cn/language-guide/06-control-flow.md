@@ -282,18 +282,20 @@ case let x {
 
 ```syx
 enum Box {
-    case ok(data: String)
+    case ok(String, Int)
     case err
 }
-let result = Box.ok(data: "hi")
-if case .ok(let data) = result {
-    print(data)
-} else {
-    print("not ok")
+func main() {
+    let result = Box.ok("hi", 1)
+    if case .ok(let data, _) = result {
+        print(data)
+    } else {
+        print("not ok")
+    }
 }
 ```
 
-`if case` 是 `switch` 单分支的便捷形式。模式同 `switch` case。
+`if case` 是 `switch` 单分支的便捷形式。基本 `.variant` / `.variant(let x)` **已实现**。关联值模式里的 `_`（例如 `if case .x(let c, _)`）**已实现**：该位置匹配且不绑定名字（[ADR](../../../docs/adr/syntax-gap-decisions.md)）。
 
 ## if let / guard let
 
@@ -423,6 +425,7 @@ func main() {
 | `fallthrough` | **拒绝**（编译错误） |
 | 标签 `break label` | **部分实现**（演进中） |
 | `where case` | **未实现**（用 `if case` 链式） |
+| `if case .x(let c, _)`（`_` 通配） | **已实现**（匹配该关联值，不绑定） |
 | `if #available` | **未实现** |
 | `do { try … } catch { }` | 用 `do { } catch { }`（无 `do` 关键字） |
 
