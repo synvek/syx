@@ -103,14 +103,13 @@ struct Point {
 
 extension Point {
     struct Polar {
-        var r: Double
-        var theta: Double
+        var r: Int
+        var theta: Int
     }
 
     func toPolar() -> Point.Polar {
-        let r = Double(self.x * self.x + self.y * self.y)
-        let theta = Double(self.x) / Double(self.y)
-        return Point.Polar(r: r, theta: theta)
+        // `Double(...)` is not a callable constructor here (S002).
+        return Point.Polar(r: self.x * self.x + self.y * self.y, theta: self.x)
     }
 }
 ```

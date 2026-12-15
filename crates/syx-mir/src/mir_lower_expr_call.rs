@@ -10,14 +10,17 @@ use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_lower_expr_call_ident::lower_expr_call_ident;
 use crate::mir_lower_expr_call_member::lower_expr_call_member;
 use crate::mir_types::{MirInstr, MirOp};
+use crate::span_type_key;
 use crate::MemberCallKind;
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr, TypeExpr};
+use syx_diagnostics::Span;
 use syx_stdlib::{host_fn_index, HostFnId};
 
 pub(crate) fn lower_expr_call(
     callee: &Box<Expr>,
     args: &[CallArg],
+    call_span: Span,
     dest: u32,
     ctx: &mut LowerCtx,
     block: u32,
@@ -102,6 +105,7 @@ pub(crate) fn lower_expr_call(
                 block,
                 lower_args_early,
                 unbox_targets,
+                span_type_key(call_span),
             );
         }
         Expr::Member { object, name, .. } => {

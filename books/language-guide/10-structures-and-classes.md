@@ -122,7 +122,9 @@ final class Token {
 
 A declarative syntax for immutable records. **Proof macros** (`@Equatable` / `@Hashable` / `@Codable`) synthesize `==` / `hash` / `encode` / `decode` automatically on a stored-property `data class`:
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 @Equatable
 @Hashable
 @Codable
@@ -274,7 +276,8 @@ func main() {
 | `data class` automatic `==`/`hash`/`encode` | **GA** (L1 stored) |
 | Swift-style automatic `copy` | **Not implemented** |
 | `isolated deinit` | **Not implemented** (an explicit class `deinit` is implemented) |
-| `inout` parameters | **Not implemented**; borrow with `&mut T` (partially implemented) |
+| `inout` parameters | **Not implemented** (Unsupported); borrow with `&mut T` |
+| Type-body `;` member separator | **Not implemented** (Unsupported); newline-separated members only |
 | Nested types | **Partially implemented** (see [Chapter 21](21-nested-types.md)) |
 
 > **Honesty (C-8d):** `mutating func` is usable, but deep-copy / mutating edges still evolve — **≠** full **Implemented** / GA. Same verdict as the feature table above.

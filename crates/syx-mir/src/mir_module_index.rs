@@ -19,7 +19,10 @@ pub(crate) enum FieldDefaultLit {
     Bool(bool),
     Str(String),
     /// U-35: float bits as ConstNumeric (kind byte + u64 bits; keeps Eq).
-    Num { kind: u8, bits: u64 },
+    Num {
+        kind: u8,
+        bits: u64,
+    },
 }
 
 /// U-37: `var x: Double = 1` / `= -1` → Num so pad emits ConstNumeric (not ConstI32).
@@ -174,9 +177,9 @@ pub(crate) struct ModuleIndex {
     /// Span-start → NumericKind from semantic contextual typing
     /// (`let x: Int8 = 8`, `let y: Double = 1`). Empty when unused.
     pub(crate) contextual_numeric_kinds: IndexMap<u32, NumericKind>,
-    /// Transitional ExprId SSOT: expr span-start → nominal type name from semantic.
-    /// Prefer over shape `infer_*` for member-call receivers (P1-2 / M6).
-    pub(crate) expr_type_names: IndexMap<u32, SmolStr>,
+    /// Semantic type table: expr `(span.start, span.start+len)` → nominal type name.
+    /// Inner and outer exprs that share a start offset stay distinct.
+    pub(crate) expr_type_names: IndexMap<(u32, u32), SmolStr>,
     /// Top-level `let`/`var` annotated types (`arr: Array<Int>` → for mono mangling).
     pub(crate) global_types: IndexMap<SmolStr, SmolStr>,
     /// R-36: optional source for MIR001/C020 Display `file:line:col`.
@@ -208,7 +211,10 @@ impl ModuleIndex {
     ) -> Option<FieldDefaultLit> {
         let mut cur = Some(ty.clone());
         while let Some(t) = cur {
-            if let Some(lit) = self.dataclass_field_defaults.get(&(t.clone(), field.clone())) {
+            if let Some(lit) = self
+                .dataclass_field_defaults
+                .get(&(t.clone(), field.clone()))
+            {
                 return Some(lit.clone());
             }
             cur = self.class_superclasses.get(&t).cloned();
@@ -285,9 +291,7 @@ impl ModuleIndex {
         for member in members {
             if let Decl::Function { name, attrs, .. } = member {
                 let is_static = attrs.iter().any(|a| a.name.as_str() == "static");
-                *counts
-                    .entry((is_static, name.clone()))
-                    .or_insert(0) += 1;
+                *counts.entry((is_static, name.clone())).or_insert(0) += 1;
             }
         }
         for ((_, method), n) in counts {

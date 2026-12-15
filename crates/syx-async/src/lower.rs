@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use smol_str::SmolStr;
 use syx_ast::{AccessLevel, BinOp, CallArg, Decl, Expr, Module, Param, ParamLabel, Stmt, TypeExpr};
 use syx_diagnostics::{Span, SyxResult};
@@ -10,6 +12,7 @@ const SLEEP_WORKER: &str = "__syx_async_sleep_worker";
 pub fn lower_async_module(module: &mut Module) -> SyxResult<()> {
     let mut needs_worker = false;
     let mut extra_decls = Vec::new();
+    let nominals = module_nominal_names(module);
     for decl in &mut module.decls {
         if let Decl::Export { item, .. } = decl {
             if let Decl::Function {
@@ -23,8 +26,8 @@ pub fn lower_async_module(module: &mut Module) -> SyxResult<()> {
                 }
                 desugar_for_await_in_stmts(body)?;
                 // CF/segments use the outer Decl; Export wraps Function — lower via item.
-                transform_cf_await_stmts(body, &mut extra_decls, "cf");
-                if let Some(segment_decls) = lower_async_segments(item) {
+                transform_cf_await_stmts(body, &mut extra_decls, "cf", &nominals);
+                if let Some(segment_decls) = lower_async_segments(item, &nominals) {
                     extra_decls.extend(segment_decls);
                 }
             }
@@ -38,8 +41,8 @@ pub fn lower_async_module(module: &mut Module) -> SyxResult<()> {
                 needs_worker = true;
             }
             desugar_for_await_in_stmts(body)?;
-            transform_cf_await_stmts(body, &mut extra_decls, "cf");
-            if let Some(segment_decls) = lower_async_segments(decl) {
+            transform_cf_await_stmts(body, &mut extra_decls, "cf", &nominals);
+            if let Some(segment_decls) = lower_async_segments(decl, &nominals) {
                 extra_decls.extend(segment_decls);
             }
         }
@@ -180,7 +183,12 @@ fn find_await_in_expr(expr: &Expr) -> Option<Span> {
     }
 }
 
-fn transform_cf_await_stmts(stmts: &mut [Stmt], extra_decls: &mut Vec<Decl>, suffix: &str) {
+fn transform_cf_await_stmts(
+    stmts: &mut [Stmt],
+    extra_decls: &mut Vec<Decl>,
+    suffix: &str,
+    nominals: &HashSet<SmolStr>,
+) {
     for stmt in stmts.iter_mut() {
         match stmt {
             Stmt::If {
@@ -188,26 +196,46 @@ fn transform_cf_await_stmts(stmts: &mut [Stmt], extra_decls: &mut Vec<Decl>, suf
                 else_branch,
                 ..
             } => {
-                maybe_lower_cf_body(then_branch, extra_decls, &format!("{suffix}_then"));
-                transform_cf_await_stmts(then_branch, extra_decls, &format!("{suffix}_then"));
+                maybe_lower_cf_body(
+                    then_branch,
+                    extra_decls,
+                    &format!("{suffix}_then"),
+                    nominals,
+                );
+                transform_cf_await_stmts(
+                    then_branch,
+                    extra_decls,
+                    &format!("{suffix}_then"),
+                    nominals,
+                );
                 if let Some(branch) = else_branch {
-                    maybe_lower_cf_body(branch, extra_decls, &format!("{suffix}_else"));
-                    transform_cf_await_stmts(branch, extra_decls, &format!("{suffix}_else"));
+                    maybe_lower_cf_body(branch, extra_decls, &format!("{suffix}_else"), nominals);
+                    transform_cf_await_stmts(
+                        branch,
+                        extra_decls,
+                        &format!("{suffix}_else"),
+                        nominals,
+                    );
                 }
             }
             Stmt::While { body, .. } => {
-                maybe_lower_cf_body(body, extra_decls, &format!("{suffix}_while"));
-                transform_cf_await_stmts(body, extra_decls, &format!("{suffix}_while"));
+                maybe_lower_cf_body(body, extra_decls, &format!("{suffix}_while"), nominals);
+                transform_cf_await_stmts(body, extra_decls, &format!("{suffix}_while"), nominals);
             }
             Stmt::Block { stmts: inner, .. } => {
-                transform_cf_await_stmts(inner, extra_decls, suffix);
+                transform_cf_await_stmts(inner, extra_decls, suffix, nominals);
             }
             _ => {}
         }
     }
 }
 
-fn maybe_lower_cf_body(body: &mut Vec<Stmt>, extra_decls: &mut Vec<Decl>, suffix: &str) {
+fn maybe_lower_cf_body(
+    body: &mut Vec<Stmt>,
+    extra_decls: &mut Vec<Decl>,
+    suffix: &str,
+    nominals: &HashSet<SmolStr>,
+) {
     if count_await_in_stmts(body) < 2 {
         return;
     }
@@ -216,7 +244,7 @@ fn maybe_lower_cf_body(body: &mut Vec<Stmt>, extra_decls: &mut Vec<Decl>, suffix
         return;
     }
     let segment_count = segments.len() as u64;
-    let (hoisted, segments) = hoist_segment_locals(&segments);
+    let (hoisted, segments) = hoist_segment_locals(&segments, nominals);
     let base = SmolStr::new(format!("__async_cf_{suffix}"));
     for (idx, segment) in segments.iter().enumerate() {
         extra_decls.push(Decl::Function {
@@ -369,7 +397,7 @@ fn desugar_async_let_run(run: &[Stmt], counter: &mut u32) -> Vec<Stmt> {
     out
 }
 
-fn lower_async_segments(decl: &mut Decl) -> Option<Vec<Decl>> {
+fn lower_async_segments(decl: &mut Decl, nominals: &HashSet<SmolStr>) -> Option<Vec<Decl>> {
     let Decl::Function {
         span,
         access: _access,
@@ -397,7 +425,7 @@ fn lower_async_segments(decl: &mut Decl) -> Option<Vec<Decl>> {
         return None;
     }
     let segment_count = segments.len() as u64;
-    let (hoisted, segments) = hoist_segment_locals(&segments);
+    let (hoisted, segments) = hoist_segment_locals(&segments, nominals);
     let mut segment_decls = Vec::new();
     for (idx, segment) in segments.iter().enumerate() {
         let seg_name = SmolStr::new(format!("__async_{name}_seg_{idx}"));
@@ -467,7 +495,57 @@ fn build_segment_dispatcher(
 }
 
 /// Hoist `let` bindings to dispatcher scope so locals survive across await segments.
-fn hoist_segment_locals(segments: &[Vec<Stmt>]) -> (Vec<Stmt>, Vec<Vec<Stmt>>) {
+fn module_nominal_names(module: &Module) -> HashSet<SmolStr> {
+    let mut names = HashSet::new();
+    for decl in &module.decls {
+        collect_nominal_names(decl, &mut names);
+    }
+    names
+}
+
+fn collect_nominal_names(decl: &Decl, names: &mut HashSet<SmolStr>) {
+    match decl {
+        Decl::Class { name, members, .. }
+        | Decl::Struct { name, members, .. }
+        | Decl::Actor { name, members, .. } => {
+            names.insert(name.clone());
+            for member in members {
+                collect_nominal_names(member, names);
+            }
+        }
+        Decl::DataClass { name, .. }
+        | Decl::FinalClass { name, .. }
+        | Decl::Enum { name, .. }
+        | Decl::GlobalActor { name, .. } => {
+            names.insert(name.clone());
+        }
+        Decl::Export { item, .. } => collect_nominal_names(item, names),
+        _ => {}
+    }
+}
+
+/// `Counter()` → `Counter` when that name is a nominal type in this module.
+fn ctor_nominal_type(init: Option<&Expr>, nominals: &HashSet<SmolStr>) -> Option<TypeExpr> {
+    let Expr::Call { callee, .. } = init? else {
+        return None;
+    };
+    let Expr::Ident { name, .. } = callee.as_ref() else {
+        return None;
+    };
+    if nominals.contains(name) {
+        Some(TypeExpr::Named {
+            name: name.clone(),
+            generics: Vec::new(),
+        })
+    } else {
+        None
+    }
+}
+
+fn hoist_segment_locals(
+    segments: &[Vec<Stmt>],
+    nominals: &HashSet<SmolStr>,
+) -> (Vec<Stmt>, Vec<Vec<Stmt>>) {
     let mut hoisted: Vec<Stmt> = Vec::new();
     let mut transformed = Vec::with_capacity(segments.len());
     for segment in segments {
@@ -485,11 +563,16 @@ fn hoist_segment_locals(segments: &[Vec<Stmt>]) -> (Vec<Stmt>, Vec<Vec<Stmt>>) {
                         .iter()
                         .any(|h| matches!(h, Stmt::VarDecl { name: n, .. } if n == &name))
                     {
+                        // `let c = Counter()` is split across await segments. Keep the
+                        // constructor's nominal type so later segments still know `c`.
+                        let ty = ty
+                            .clone()
+                            .or_else(|| ctor_nominal_type(init.as_ref(), nominals));
                         hoisted.push(Stmt::VarDecl {
                             span,
                             mutable: true,
                             name: name.clone(),
-                            ty: ty.clone(),
+                            ty,
                             init: None,
                         });
                     }
@@ -1083,6 +1166,47 @@ mod tests {
         assert!(module.decls.iter().any(|d| {
             matches!(d, Decl::Function { name, .. } if name.as_str() == "__async_f_seg_0")
         }));
+    }
+
+    #[test]
+    fn hoisted_ctor_keeps_nominal_type_across_awaits() {
+        let source = SourceFile::new(
+            "t.sy",
+            r#"actor Counter {
+    var n: Int = 0
+    func inc() { self.n += 1 }
+    func get() -> Int { return self.n }
+}
+async func main() {
+    let c = Counter()
+    await c.inc()
+    print(await c.get())
+}"#,
+        );
+        let mut module = Parser::parse(source).unwrap();
+        lower_async_module(&mut module).unwrap();
+        let has_typed_c = module.decls.iter().any(|d| {
+            let Decl::Function { name, body, .. } = d else {
+                return false;
+            };
+            if !name.as_str().starts_with("__async_main_seg_") && name.as_str() != "main" {
+                return false;
+            }
+            body.iter().any(|s| {
+                matches!(
+                    s,
+                    Stmt::VarDecl {
+                        name: n,
+                        ty: Some(TypeExpr::Named { name: ty, .. }),
+                        ..
+                    } if n.as_str() == "c" && ty.as_str() == "Counter"
+                )
+            })
+        });
+        assert!(
+            has_typed_c,
+            "hoisted c must keep Counter across await segments"
+        );
     }
 
     #[test]

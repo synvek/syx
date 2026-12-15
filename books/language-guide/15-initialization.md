@@ -114,7 +114,9 @@ class Dog: Animal {
 
 `init?` returns `Optional<Self>` and may return `nil`:
 
-```syx
+> **Does not check** (MIR026): lowering leaves an empty block (ICE).
+
+```syx,error=MIR026
 class Port {
     let value: Int
 
@@ -142,7 +144,9 @@ if let p = p1 {
 
 ## throws init
 
-```syx
+> **Does not check** (MIR026): lowering leaves an empty block (ICE).
+
+```syx,error=MIR026
 class Parser {
     let source: String
 
@@ -162,7 +166,9 @@ See [Chapter 17, Error Handling](17-error-handling.md).
 
 ## init Parameter Defaults
 
-```syx
+> **Does not check** (S061): `init` default arguments are parsed, but a call that omits them is rejected.
+
+```syx,error=S061
 class Server {
     let host: String
     let port: Int
@@ -248,7 +254,9 @@ class User {
 
 ## enum Initialization
 
-```syx
+> **Does not check** (MIR026): lowering leaves an empty block (ICE).
+
+```syx,error=MIR026
 enum Port {
     case http
     case https
@@ -273,7 +281,9 @@ actor Counter {
     func increment() { self.value = self.value + 1 }
 }
 
-let c = await Counter(value: 0)            // An actor init may be awaited too
+async func main() {
+    let c = await Counter(value: 0)            // An actor init may be awaited too
+}
 ```
 
 ## Complete Example
@@ -341,7 +351,7 @@ func main() {
 | Implicit `super.init` / compiler-inserted `CallSuper` | **Not implemented** (omit path = U-38 field defaults ≠ `CallSuper`) |
 | `init?` / `init!` | `init?` **Implemented**; `init!` not implemented |
 | `throws init` | **Partially implemented** |
-| `defer` in init | **Not implemented** |
+| `defer` in init | **Not implemented** (Unsupported; no `defer` anywhere) |
 | `self.init` delegation | Legal (without the `convenience` marker) |
 | Closures capturing `self` in `init` | Partially supported |
 

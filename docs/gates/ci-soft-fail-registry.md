@@ -29,7 +29,7 @@
 
 | ID | Nightly job | Root cause | Notes |
 |----|-------------|------------|-------|
-| ~~`book-doctest`~~ | — | **M6：** moved to PR **required** (`ci.yml` ≥80%); nightly may keep advisory 100% | — |
+| ~~`book-doctest`~~ | — | **M7：** PR **required** (`ci.yml` ≥95%); nightly may keep advisory 100% | — |
 | `browser-e2e` | `browser-e2e` | Playwright / Chromium wall; overlaps hard `browser_failed=0` | Nightly also has `browser-compile` |
 | `gui-xvfb` | `gui-xvfb` | SynUI/GUI xvfb unpaid; product SynUI frozen | ≠ SynUI GA |
 

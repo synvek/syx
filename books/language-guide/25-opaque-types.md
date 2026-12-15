@@ -11,7 +11,9 @@ SYX offers two ways of "hiding the concrete type":
 
 `some` hides concrete type information while preserving compile-time type inference:
 
-```syx
+> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 protocol Shape {
     func area() -> Double
 }
@@ -126,7 +128,9 @@ Test: `fixtures/parity/protocol_witness.sy`
 | API stability + performance sensitive | `some P` |
 | Polymorphic collections / factories | `any P` |
 
-```syx
+> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 protocol Shape {
     func area() -> Double
 }
@@ -183,7 +187,9 @@ func main() {
 
 ## Constraints on `some P`
 
-```syx
+> **Does not check** (S014): the returned type does not satisfy the protocol bound.
+
+```syx,error=S014
 func make() -> some Equatable {             // Satisfying Equatable is enough
     return 42                                // Actually an Int
 }
@@ -215,7 +221,9 @@ func main() {
 
 ## Combining with Generics
 
-```syx
+> **Does not check** (S014): the returned type does not satisfy the protocol bound.
+
+```syx,error=S014
 func makePair<T: Equatable>(_ a: T, _ b: T) -> some Equatable {
     return (a, b)                            // Tuple (T, T)
 }
@@ -251,7 +259,9 @@ func main() {
 
 ## Complete Example
 
-```syx
+> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 protocol Logger {
     func log(_ msg: String)
 }

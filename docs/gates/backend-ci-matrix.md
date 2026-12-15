@@ -46,7 +46,7 @@ These are the **default support claims** for SYX as research beta. Do not advert
 | `native-macos` | same · L006 → **exit 1** (C-2b+) | same |
 | `windows-smoke` · `extended-suites` · `jit` | same · job soft (P1-5 quota ≤5) | Unpaid platform / megagate / experimental JIT |
 | `browser-e2e` · `gui-xvfb` | **nightly.yml** (P1-5 migrated) | Advisory only; not PR soft quota — see [`ci-soft-fail-registry.md`](ci-soft-fail-registry.md) |
-| `book-doctest` | **ci.yml** required (≥80%) · nightly may keep 100% advisory | M6 窗 E 升 PR required |
+| `book-doctest` | **ci.yml** required (≥95%) · nightly may keep 100% advisory | PR 闸 ≥95% |
 | Extended / differential soft walls | `continue-on-error` on retained soft jobs | Unpaid vs default_hard |
 | `scripts/s0_backend_smoke.sh` | L006 **FAIL-CLOSED** counts as pass on required lint | Toolchain honesty, not native GA |
 | ~~`run_native_strict_or_mirror_vm`~~ | **C-2b exited** — helper **removed**; GA uses `try_run_native_strict` + **skip** (≠ VM mirror) | Forbidden: mirror VM stdout as native GA |

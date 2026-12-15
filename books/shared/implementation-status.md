@@ -1,8 +1,9 @@
 # SYX 语言特性实现状态
 
-> **最近更新：** 2026-12-06 · **P2-4** · SYX **0.4.3** · 活状态表（≤300 行）。
+> **最近更新：** 2026-12-15 · SYX **0.5.0** · 活状态表（≤300 行）。
+> **双轨：** 特性矩阵（本表）与 book-doctest KPI 分开计。Book KPI：`books/language-guide` check **344/344 = 100%**（PR 闸 ≥**95%**，`parse_fail_approx=0`）。本表行状态不以 doctest 通过数抬分。
 > **现行 ADR：** [`docs/adr/current.md`](../../docs/adr/current.md) · [`docs/adr/capabilities-summary.md`](../../docs/adr/capabilities-summary.md)
-> **项目状态：** [`plan/01-project-status.md`](../../plan/01-project-status.md)（语料 KPI）
+> **项目状态：** [`plan/01-project-status.md`](../../plan/01-project-status.md)（语料 KPI + book 闸）
 > **历史账本（冻结）：** [`plan/archive/implementation-status-pre-p2-4-ledger.md`](../../plan/archive/implementation-status-pre-p2-4-ledger.md)
 >
 > 状态档位：**已实现** · **部分实现** · **计划中** · **未实现** · **GA**（已实现且有硬闸/parity）。

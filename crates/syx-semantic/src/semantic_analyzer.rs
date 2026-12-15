@@ -43,8 +43,10 @@ pub struct SemanticAnalyzer {
     pub import_exports: IndexMap<SmolStr, IndexMap<SmolStr, TypeId>>,
     pub errors: Vec<SyxDiagnostic>,
     pub instantiations: HashSet<(SmolStr, Vec<SmolStr>)>,
-    /// Expression span-start → inferred type (for codegen/MIR).
+    /// Expression span-start → inferred type (for codegen). Last expr at that start wins.
     pub expr_types: IndexMap<u32, TypeId>,
+    /// Full span `(start, start+len)` → inferred type. Keeps inner exprs that share a start.
+    pub expr_span_types: IndexMap<(u32, u32), TypeId>,
     /// All bindings seen during analysis (for IDE; last shadow wins).
     pub all_bindings: IndexMap<SmolStr, TypeId>,
     /// Each binding with its source offset, so completion can pick the declaration

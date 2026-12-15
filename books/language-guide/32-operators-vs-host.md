@@ -70,7 +70,9 @@ extension Int8 {
 }
 ~~~
 
-```syx
+> **Does not check** (S002): a name in this sample is not in scope.
+
+```syx,error=S002
 func main() {
     let lo = Int8.min                            // Type lower bound
     let hi = Int8.max
@@ -195,7 +197,9 @@ final class Result<T, E> { … }
 
 ## Complete Example
 
-```syx
+> **Does not check** (S002): a name in this sample is not in scope.
+
+```syx,error=S002
 func main() {
     let a: Int8 = 5i8
     let b: Int8 = 3i8

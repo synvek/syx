@@ -1,6 +1,6 @@
 # SYX 改进路线图（语义正确性期 · 新 P0–P3）
 
-> **最近更新：** 2026-12-15 · **M6 / 0.5.0 收口** · **默认下一 = P2-1 / M7** · **≠ 语言 GA**  
+> **最近更新：** 2026-12-15 · **M7 `[x]`** · book **100%** · 叙事 **0.5.0**  
 > **索引：** [`01`](01-project-status.md) · [`03`](03-maintainer-harness-governance.md) · [分析 12-14](ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md)  
 > **维护：** 勾选或默认下一变时更新本节 + §7；页眉「最近更新」≤ **3** 项。
 
@@ -101,7 +101,7 @@ flowchart TD
 ### P0-5 · 后端一致性进闸门（E10） — `[x]`
 
 `verify_corpus.sh` 对有 `.expected` 的语料再跑 `--wasm`；`corpus-backend-divergences.txt` 只减不增。  
-**DoD：** 闸门已挂；分叉继续收缩（清单可非空）。
+**DoD：** 闸门已挂；分叉继续收缩（清单可非空）。窗 C 后清单 **6**（≤9 已达）。
 
 ### P0 总验收（M5 / 0.4.4）
 
@@ -116,18 +116,18 @@ flowchart TD
 
 | ID | 内容 | 状态 | DoD 摘要 |
 |----|------|:----:|----------|
-| **P1-1** | `tests/conformance/`：按 `books/language-guide`「已实现」特性写 3–10 小程序；人工期望；`book-doctest` → required；自动生成特性×状态矩阵 | `[x]` | 36/36；wrong-value=0；book PR ≥80% |
-| **P1-2** | typed HIR / 类型表：`ExprId → TypeId` + 方法解析结果进 MIR；删 `infer_*` 形状分支；协议存在走动态分派 | `[~]` | E2/E3/E4 关；`infer_*`=6（M7 ≤3） |
-| **P1-3** | 其余 ICE/误报：E13 协议扩展默认实现、E15 `static let`、E16 Optional/`nil`、E17 多语句闭包、E18 actor、E19 `Optional.map`、E20 默认值等 | `[~]` | E13/E18/E19 探针关 |
+| **P1-1** | `tests/conformance/`：按 `books/language-guide`「已实现」特性写 3–10 小程序；人工期望；`book-doctest` → required；自动生成特性×状态矩阵 | `[x]` | 36/36；wrong-value=0；book PR ≥95%（实测 100%） |
+| **P1-2** | typed HIR / 类型表：`ExprId → TypeId` + 方法解析结果进 MIR；删 `infer_*` 形状分支；协议存在走动态分派 | `[~]` | E2/E3/E4 关；`infer_*`=**3**（形状分支仍在表未命中之后） |
+| **P1-3** | 其余 ICE/误报：E13 协议扩展默认实现、E15 `static let`、E16 Optional/`nil`、E17 多语句闭包、E18 actor、E19 `Optional.map`、E20 默认值等 | `[~]` | E13/E18/E19 探针关；async actor `await` 打印 1 |
 | **P1-4** | 停止低价值清理：`phaseNNN` 一次性脚本或降级「仅用户可见=0」；**禁止**逐 crate chore 窗 | `[x]` | 本轨未开 Phase 盐 |
-| **P1-5** | `01` 成熟度只从一致性矩阵计算；有未完成 P0/P1 时默认下一 ≠ park | `[x]` | 默认下一 = P2-1 / M7 |
+| **P1-5** | `01` 成熟度只从一致性矩阵计算；有未完成 P0/P1 时默认下一 ≠ park | `[x]` | 默认下一 = **M8 预备** |
 
 ## 4. P2 —— 语法缺口与开发体验（可与 P1 并行）
 
 | ID | 内容 | 状态 |
 |----|------|:----:|
-| **P2-1** | §2.3 语法缺口逐条 ADR（支持/不支持写进书）；优先：`if case` `_`、`for (k,v)`、`min/max/popLast`、运算符作函数 | `[ ]` |
-| **P2-2** | 不支持特性明确诊断（`defer`/`inout` ≠ `S002`） | `[ ]` |
+| **P2-1** | §2.3 语法缺口逐条 ADR（支持/不支持写进书）；优先：`if case` `_`、`for (k,v)`、`min/max/popLast`、运算符作函数 | `[x]` | [`syntax-gap-decisions`](../docs/adr/syntax-gap-decisions.md)；书+manifest 对齐 |
+| **P2-2** | 不支持特性明确诊断（`defer`/`inout` ≠ `S002`） | `[x]` | `defer`→**S070**；`inout`→**S071** |
 | **P2-3** | 多诊断（一次报全） | `[ ]` |
 | **P2-4** | `print(struct)` → `P(x: 1)` 而非 `{x: 1}` | `[x]` |
 | **P2-5** | 语料计数以脚本输出为准（对齐 76 vs 旧文 78） | `[ ]` |
@@ -151,21 +151,21 @@ flowchart TD
 | **M1–M3** | 可用性恢复期已达 — 见 archive；**不再**作为本轨默认下一 |
 | **M5（0.4.4）** | P0-1…P0-5 DoD；沙箱生效；严格模式默认开；短修+金标+VM==WASM |
 | **M6（0.5.0）** | `[x]` 一致性集 required；错误值列 0；typed 分派切片；`infer_*`=6；STRICT 默认；叙事 0.5.0 |
-| **M7** | 书中已承诺特性一致性 ≥ **95%**；语法缺口每条有 ADR |
+| **M7（0.5.0）** | `[x]` 书中已承诺特性一致性 ≥ **95%**（language-guide check **100%**）；语法缺口每条有 ADR；叙事 **0.5.0** |
 
 ## 7. 立即可执行的前 5 步
 
-1. **P2-1**：语法缺口逐条 ADR（书对齐）。  
-2. **P0-5 继续**：divergences ≤9（W001 / underflow 批次）。  
-3. **P1-2 收口**：`infer_*` ≤3；typed HIR 经 `compile_to_program` 单路径。  
-4. **M7 准备**：书中已承诺一致性 ≥95%。  
-5. **P2-2**：`defer`/`inout` 明确诊断。
+1. **M8 预备**（默认下一，不得 park）：窗 A 判为 Defer-M8 的语法项落地（`if case` `_`、`for (k, v)`、`reduce(0, +)`、patterned `catch`、nested `func`）。  
+2. **P0-5 余量**：divergences **6**（≤9 已达；静态 String nil / Nil 算术 / 返回微差）。清单只减不增。  
+3. **P1-2 余量**：`infer_*`=**3** 已达；声明形状仍作表未命中后的回退。  
+4. **M7**：`[x]` 书中已承诺一致性 **100%**（闸 ≥95%）+ 叙事 **0.5.0**。  
+5. （P2-1/P2-2 已齐）书/诊断诚实口径保持。不把默认下一写成 park。
 
 ## 8. 与上期账本的关系
 
 | 旧表述 | 本路线图立场 |
 |--------|--------------|
-| 「默认下一 = park」 | **作废**；现 = **P1-1** |
+| 「默认下一 = park」 | **作废**；现 = **M8 预备**（Defer-M8 语法项；divergences **6** 仍是余量，不是默认下一） |
 | D1–D10 已关 / M1–M3 `[x]` | **保留为历史事实**；不掩盖 E1–E20 |
 | D10「façade 豁免」 | **判定为错误修法** → 新 P0-1 纠正 |
 | 启发式稳定 `*.expected` | **降级**：金样本必须人工确认（P0-4） |

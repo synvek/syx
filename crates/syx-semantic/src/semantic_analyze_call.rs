@@ -7,8 +7,8 @@ use crate::import_resolver::{
 use crate::semantic_analyzer::SemanticAnalyzer;
 use crate::type_checker::check_assignable;
 use crate::{
-    expr_span, expr_span_start, is_compatible, is_retired_collection_methodcall, reflect_type_lower,
-    simd_lanes_from_type_name, type_collection_surface, type_expr_to_id,
+    expr_span, expr_span_start, is_compatible, is_retired_collection_methodcall,
+    reflect_type_lower, simd_lanes_from_type_name, type_collection_surface, type_expr_to_id,
     type_expr_to_id_with_aliases, type_id_to_diag_name, type_id_to_name, type_name_to_id, Scope,
     ScopeError, Symbol, TypeId,
 };
@@ -63,9 +63,7 @@ impl SemanticAnalyzer {
         out: &mut [SmolStr],
     ) {
         match expected {
-            TypeId::GenericParam(n) | TypeId::Named(n)
-                if type_params.iter().any(|p| p == n) =>
-            {
+            TypeId::GenericParam(n) | TypeId::Named(n) if type_params.iter().any(|p| p == n) => {
                 if let Some(idx) = type_params.iter().position(|p| p == n) {
                     if out[idx].as_str() == "Unknown" && !found.is_inference_hole() {
                         out[idx] = type_id_to_name(found);
@@ -90,11 +88,7 @@ impl SemanticAnalyzer {
                 }
             }
             TypeId::Dictionary { key, value } => {
-                if let TypeId::Dictionary {
-                    key: fk,
-                    value: fv,
-                } = found
-                {
+                if let TypeId::Dictionary { key: fk, value: fv } = found {
                     Self::bind_type_ctor_arg(key, fk, type_params, out);
                     Self::bind_type_ctor_arg(value, fv, type_params, out);
                 }
@@ -382,9 +376,7 @@ impl SemanticAnalyzer {
                 if !self.enclosing_field_is_getter_only(name) {
                     if self.enclosing_value_field_assign_blocked() {
                         return Err((
-                            format!(
-                                "Cannot assign to member '{name}' outside a mutating method"
-                            ),
+                            format!("Cannot assign to member '{name}' outside a mutating method"),
                             "S060",
                         ));
                     }
@@ -624,9 +616,7 @@ impl SemanticAnalyzer {
     fn is_value_product_ty(&self, ty: &TypeId) -> bool {
         match ty {
             TypeId::Tuple { .. } => true,
-            TypeId::Named(n) => {
-                self.dataclass_names.contains(n) || self.enum_cases.contains_key(n)
-            }
+            TypeId::Named(n) => self.dataclass_names.contains(n) || self.enum_cases.contains_key(n),
             _ => false,
         }
     }
@@ -830,6 +820,12 @@ impl SemanticAnalyzer {
                 if name.as_str() == "resolve" {
                     if let Some(arg) = args.first() {
                         self.analyze_expr(&arg.value)?;
+                        if let Some(type_name) = self.service_resolve_type_name_from_arg(&arg.value)
+                        {
+                            if self.service_class_names.contains(&type_name) {
+                                return Ok(TypeId::Named(type_name));
+                            }
+                        }
                     }
                     return Ok(TypeId::Named(SmolStr::new("Object")));
                 }
@@ -942,8 +938,7 @@ impl SemanticAnalyzer {
                 }
                 // P0b2 D5: infer type-ctor args and assign-check against substituted params.
                 if let (Some(tps), Some(param_tys)) = (ctor_type_params.as_ref(), params.as_ref()) {
-                    let type_args =
-                        self.infer_type_ctor_args(tps, param_tys, &found_tys);
+                    let type_args = self.infer_type_ctor_args(tps, param_tys, &found_tys);
                     for (i, arg) in args.iter().enumerate() {
                         let Some(raw) = param_tys.get(i) else {
                             continue;
@@ -1137,6 +1132,12 @@ impl SemanticAnalyzer {
                 {
                     if let Some(arg) = args.first() {
                         self.analyze_expr(&arg.value)?;
+                        if let Some(type_name) = self.service_resolve_type_name_from_arg(&arg.value)
+                        {
+                            if self.service_class_names.contains(&type_name) {
+                                return Ok(TypeId::Named(type_name));
+                            }
+                        }
                     }
                     return Ok(TypeId::Named(SmolStr::new("Object")));
                 }
@@ -1151,8 +1152,7 @@ impl SemanticAnalyzer {
                         for (i, arg) in args.iter().enumerate() {
                             let raw = params.as_ref().and_then(|p| p.get(i));
                             let expected = raw.filter(|t| !t.is_inference_hole());
-                            let found =
-                                self.analyze_expr_with_expected(&arg.value, expected)?;
+                            let found = self.analyze_expr_with_expected(&arg.value, expected)?;
                             if let Some(param_ty) = expected {
                                 self.check_unknown_to_ground_sink(
                                     param_ty,
@@ -1172,7 +1172,9 @@ impl SemanticAnalyzer {
                         }
                         self.check_call_argument_labels(&init_name, args, *span);
                         let named = TypeId::Named(name.clone());
-                        if self.failable_inits.contains(&SmolStr::new(format!("{module}_{name}")))
+                        if self
+                            .failable_inits
+                            .contains(&SmolStr::new(format!("{module}_{name}")))
                         {
                             return Ok(TypeId::Optional(Box::new(named)));
                         }
@@ -1263,9 +1265,7 @@ impl SemanticAnalyzer {
                                     let acc = args
                                         .first()
                                         .and_then(|a| {
-                                            self.expr_types
-                                                .get(&expr_span_start(&a.value))
-                                                .cloned()
+                                            self.expr_types.get(&expr_span_start(&a.value)).cloned()
                                         })
                                         .unwrap_or(TypeId::Unknown);
                                     let prev = self.closure_param_tys.take();
@@ -1282,8 +1282,7 @@ impl SemanticAnalyzer {
                                 for arg in args {
                                     let prev = self.closure_param_tys.take();
                                     if matches!(arg.value, Expr::Closure { .. }) {
-                                        self.closure_param_tys =
-                                            Some(vec![elem.as_ref().clone()]);
+                                        self.closure_param_tys = Some(vec![elem.as_ref().clone()]);
                                     }
                                     let t = self.analyze_expr(&arg.value);
                                     self.closure_param_tys = prev;
@@ -1308,8 +1307,7 @@ impl SemanticAnalyzer {
                         for (i, arg) in args.iter().enumerate() {
                             let raw = params.get(i);
                             let expected = raw.filter(|t| !t.is_inference_hole());
-                            let found =
-                                self.analyze_expr_with_expected(&arg.value, expected)?;
+                            let found = self.analyze_expr_with_expected(&arg.value, expected)?;
                             if let Some(param_ty) = expected {
                                 if matches!(param_ty, TypeId::MutReference(_))
                                     && !self.is_explicit_mut_borrow(&arg.value)
@@ -1685,28 +1683,27 @@ impl SemanticAnalyzer {
         // ≠ as? · ≠ change is_integer_narrowing · ≠ Cast · ≠ MIR R003.
         if let Some(init_expr) = init {
             let peeled = self.peel_expr_groups(init_expr);
-            let folded_owned: Option<Literal> =
-                if let Expr::Unary {
-                    op: UnaryOp::Neg,
-                    expr: inner,
+            let folded_owned: Option<Literal> = if let Expr::Unary {
+                op: UnaryOp::Neg,
+                expr: inner,
+                ..
+            } = peeled
+            {
+                if let Expr::Literal {
+                    value: Literal::Integer { value, suffix },
                     ..
-                } = peeled
+                } = inner.as_ref()
                 {
-                    if let Expr::Literal {
-                        value: Literal::Integer { value, suffix },
-                        ..
-                    } = inner.as_ref()
-                    {
-                        value.checked_neg().map(|negated| Literal::Integer {
-                            value: negated,
-                            suffix: suffix.clone(),
-                        })
-                    } else {
-                        None
-                    }
+                    value.checked_neg().map(|negated| Literal::Integer {
+                        value: negated,
+                        suffix: suffix.clone(),
+                    })
                 } else {
                     None
-                };
+                }
+            } else {
+                None
+            };
             let value: Option<&Literal> = if let Some(ref owned) = folded_owned {
                 Some(owned)
             } else if let Expr::Literal { value, .. } = peeled {
@@ -1798,8 +1795,7 @@ impl SemanticAnalyzer {
                 let TypeId::Set(set_elem) = &expected else {
                     return self.check_assignable(expected, found, name, diag_span);
                 };
-                if !self.is_compatible(set_elem, elem) && !elem.is_inference_hole()
-                {
+                if !self.is_compatible(set_elem, elem) && !elem.is_inference_hole() {
                     return self.check_assignable(expected, found, name, diag_span);
                 }
                 self.validate_set_elem_hashable(set_elem, diag_span);
@@ -2028,9 +2024,7 @@ impl SemanticAnalyzer {
                 }
                 ty.clone()
             }
-            TypeId::Optional(inner) => {
-                TypeId::Optional(Box::new(self.expand_type_aliases(inner)))
-            }
+            TypeId::Optional(inner) => TypeId::Optional(Box::new(self.expand_type_aliases(inner))),
             TypeId::Array(inner) => TypeId::Array(Box::new(self.expand_type_aliases(inner))),
             TypeId::Set(inner) => TypeId::Set(Box::new(self.expand_type_aliases(inner))),
             TypeId::Reference(inner) => {

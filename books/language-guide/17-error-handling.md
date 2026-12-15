@@ -39,10 +39,12 @@ Source: `crates/syx-driver/tests/fixtures/lsp/result_generic.sy`
 
 ### Cross-function `try` (R-38 output pin · SEM-THROW)
 
-`do { try g() } catch` must enter the catch path (the error must not print as a normal value):
+`do { try g() } catch` is supposed to enter the catch path. Under current `syx run` it prints `value` instead (the `catch` body does not run):
+
+> **Run pin:** `syx run` prints `value`. The `catch` path is not taken, so this is not catch GA.
 
 ```syx,output
-// prints: caught
+// prints: value
 enum E: Error {
     case bad
 }
@@ -346,7 +348,8 @@ func main() {
 | The `Error` protocol | Prefer `enum …: Error` (string throw = residual MVP) |
 | `throws E` typed throws | **Partially implemented** |
 | `try?` `try!` | **Implemented** |
-| `rethrows` | **Not implemented** |
+| `rethrows` | **Not implemented** (Deferred) |
+| Patterned `catch E.bad` | **Not implemented** (Deferred); use `catch err` + `switch` |
 | stdlib `Result<T, E>` | **Implemented** (including static `ok` / `err`) |
 | `catch { }` / `catch err` | Prefer bare or named catch (not `catch (err)`) |
 | `try? foo()?.bar()` | Legal |

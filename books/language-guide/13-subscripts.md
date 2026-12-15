@@ -26,7 +26,7 @@ Source: `crates/syx-driver/tests/fixtures/differential/suite1/array_index.sy`
 
 ```syx
 func main() {
-    let m = ["a": 1, "b": 2]
+    var m = ["a": 1, "b": 2]
     print(m["a"])                          // 1 (Optional<Int>)
     m["c"] = 3
     print(m.count)                         // 3
@@ -60,7 +60,9 @@ For complete String character semantics, see [Chapter 4, Strings and Characters]
 
 A type may declare a `subscript` (MVP, with complete get/set):
 
-```syx
+> **Does not check** (S060): subscript assignment through this binding is rejected.
+
+```syx,error=S060
 class Matrix {
     var data: Array<Array<Int>>
     init(rows: Int, cols: Int) {
@@ -99,7 +101,9 @@ func main() {
 
 ### Single-Parameter Subscripts
 
-```syx
+> **Does not check** (S060): subscript assignment through this binding is rejected.
+
+```syx,error=S060
 class Grid {
     var cells: Array<String> = ["a", "b", "c", "d"]
     subscript(i: Int) -> String {
@@ -120,7 +124,9 @@ func main() {
 
 A KeyPath is a type-safe object reference path:
 
-```syx
+> **Does not check** (MIR063): stack underflow before StoreGlobal (ICE).
+
+```syx,error=MIR063
 let arr = [1, 2, 3]
 
 // Array subscript KeyPath
@@ -130,7 +136,9 @@ print(kp(arr))                             // 1
 
 ### Property KeyPaths
 
-```syx
+> **Does not check** (MIR063): stack underflow before StoreGlobal (ICE).
+
+```syx,error=MIR063
 class Person {
     let name: String
     init(name: String) { self.name = name }
@@ -143,7 +151,9 @@ print(nameKp(p))                           // "Alice"
 
 ### Optional KeyPaths
 
-```syx
+> **Does not check** (MIR063): stack underflow before StoreGlobal (ICE).
+
+```syx,error=MIR063
 class Box {
     let value: Int?
     init(value: Int?) { self.value = value }
@@ -174,7 +184,9 @@ Test: `lang/array_subscript_check.rs`
 
 ## Complete Example
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 class SafeArray {
     private var data: Array<Int> = []
     private var maxIndex: Int = 0

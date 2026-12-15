@@ -69,7 +69,7 @@ if (!flag) { print("not") }     // Logical NOT
 
 ## Nil Coalescing and Optional Chaining
 
-```syx
+```syx,fragment
 let optional: Int? = nil
 let defaultValue = 0
 let maybeString: String? = "hi"
@@ -84,7 +84,9 @@ let forced = maybeString!            // Force unwrap → "hi"
 | `?.` | Optional chaining | Any `nil` link makes the whole thing `nil` |
 | `!` | Force unwrap | `nil` → runtime error **R007** |
 
-```syx
+> **Does not check** (MIR026): lowering leaves an empty block (ICE).
+
+```syx,error=MIR026
 let s: String? = "hello"
 print(s?.count)        // Optional(5)  ← Note: still an Optional
 let n: Int = s?.count ?? 0   // 5
@@ -152,7 +154,7 @@ print((1...10).contains(11))   // false
 
 SYX does **not** provide the `?:` ternary operator directly; use an `if` expression or a temporary variable instead:
 
-```syx
+```syx,fragment
 let x = 1
 // ✅ Recommended
 let label = if (x > 0) { "pos" } else { "non-pos" }

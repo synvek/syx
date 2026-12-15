@@ -9,10 +9,10 @@ use crate::mir_types::{MirInstr, MirOp};
 use crate::{
     emit_hosted_collection_call, expr_as_i32_literal, expr_is_array_like, expr_is_dict_like,
     expr_is_float32_like, expr_is_float64_like, expr_is_set_like, expr_is_string_like,
-    infer_object_type_name, simd_element_from_array_arg, simd_element_from_reduce_arg,
-    infer_static_method_type_args, is_hosted_collection_method, is_platform_value_type,
+    infer_object_type_name, is_hosted_collection_method, is_platform_value_type,
     member_host_simd_lowers_own_args, method_id_mir_op, resolve_host_call,
-    simd_member_lanes_element, type_name_dispatch_base, MemberCallKind,
+    simd_element_from_array_arg, simd_element_from_reduce_arg, simd_member_lanes_element,
+    static_method_type_args, type_name_dispatch_base, MemberCallKind,
 };
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr};
@@ -716,7 +716,7 @@ pub(crate) fn lower_expr_call_member(
                 return;
             }
             let qualified = SmolStr::new(format!("{mod_name}_{name}"));
-            let type_args = infer_static_method_type_args(args, ctx);
+            let type_args = static_method_type_args(args, ctx);
             let call_name = if type_args.iter().all(|t| t.as_str() != "Unknown") {
                 mangle_name(qualified.as_str(), &type_args)
             } else {
@@ -816,8 +816,8 @@ pub(crate) fn lower_expr_call_member(
     }
     if let Some(type_name) = infer_object_type_name(object, ctx) {
         // E19: `x.map { … }` on `T?` / `Optional<T>` — do not peel to `T` then Call `T_map`.
-        let is_optional_recv = type_name.as_str().ends_with('?')
-            || type_name.as_str().starts_with("Optional<");
+        let is_optional_recv =
+            type_name.as_str().ends_with('?') || type_name.as_str().starts_with("Optional<");
         if is_optional_recv && name.as_str() == "map" && args.len() == 1 {
             lower_expr(object, dest, ctx, block);
             let cur = ctx.active_block;
@@ -842,8 +842,10 @@ pub(crate) fn lower_expr_call_member(
             // Non-nil: stack has value; push transform, CallClosure(1).
             lower_expr(&args[0].value, ctx.fresh_reg(), ctx, cur);
             // CallClosure expects [arg…, closure]; swap via temps.
-            let clo_slot = ctx.alloc_local(&SmolStr::new(format!("__opt_map_clo_{}", ctx.next_reg)));
-            let val_slot = ctx.alloc_local(&SmolStr::new(format!("__opt_map_val_{}", ctx.next_reg)));
+            let clo_slot =
+                ctx.alloc_local(&SmolStr::new(format!("__opt_map_clo_{}", ctx.next_reg)));
+            let val_slot =
+                ctx.alloc_local(&SmolStr::new(format!("__opt_map_val_{}", ctx.next_reg)));
             ctx.emit(
                 cur,
                 MirInstr {
@@ -1050,7 +1052,7 @@ pub(crate) fn lower_expr_call_member(
             object.as_ref(),
             Expr::Ident { name: recv, .. } if recv == &type_name
         );
-        if ctx.module.actor_types.contains(&type_name) {
+        if ctx.module.actor_types.contains(&type_name) || ctx.module.actor_types.contains(&base) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
             for arg in args {
                 lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);

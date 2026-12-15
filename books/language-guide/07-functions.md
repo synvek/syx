@@ -65,7 +65,9 @@ Tuple destructuring `(q, r) = …` is legal in `let` / `var` bindings (MVP GA; `
 
 ## Default Parameters
 
-```syx
+> **Does not check** (MIR004): stack underflow before Call (ICE).
+
+```syx,error=MIR004
 func greet(name: String, greeting: String = "Hello") {
     print("\(greeting), \(name)")
 }
@@ -133,7 +135,9 @@ async func fetchTwo() -> (String, String) {
 
 Start multiple subtasks in parallel and wait for all of them:
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 async func fetchA() -> Int { return 1 }
 async func fetchB() -> Int { return 2 }
 
@@ -301,6 +305,8 @@ SYX recursion uses the VM call stack; deep recursion triggers **R014 stack overf
 | **S004** | Parameter/return type mismatch | Fix the types |
 | **S005** | Accessing an internal symbol across modules | Change it to `public` |
 | **S042** | Call argument label missing, wrong, or a `_` parameter carrying a label | Supply the correct `label:` or change the parameter to `_` |
+| **S070** | `defer { … }` | Clean up explicitly before `return` / `throw` |
+| **S071** | `inout` parameter / type | Borrow with `&mut T` |
 | **A002** | Using `await` in a non-`async` function | Add `async` or remove `await` |
 | **R007** | `!` unwrapping `nil` | Change to `?` or `if let` |
 | **R014** | Recursion too deep | Switch to iteration or increase the stack size |
@@ -312,10 +318,12 @@ SYX recursion uses the VM call stack; deep recursion triggers **R014 stack overf
 | `_` to drop argument labels | **Implemented** (`_ name`); fully positional calls work only when **all** formal parameters are `_` |
 | Enforced label matching | **Implemented** (S042); there is no "fully positional escape" |
 | Trailing default parameters may be omitted | In SYX they may be omitted in any position |
-| `@escaping` | **Not implemented** |
-| `@autoclosure` | **Not implemented** |
-| `rethrows` | **Not implemented** |
-| `inout` | **Not implemented**; borrow with `&mut T` (partially implemented) |
+| `@escaping` | **Not implemented** (closures escape by default; Unsupported) |
+| `@autoclosure` | **Not implemented** (Unsupported) |
+| `rethrows` | **Not implemented** (Deferred; use patterned `catch` later) |
+| `inout` | **Not implemented** (Unsupported); writing `inout` → **S071**; borrow with `&mut T` |
+| `defer` | **Not implemented** (Unsupported); writing `defer` → **S070**; cleanup explicitly before `return` / `throw` |
+| Nested / local `func` | **Not implemented** (Deferred); use file-level helpers |
 | `async throws` | **Implemented** |
 | `async let` semantics | Desugars to detach+join (Swift uses structured concurrency) |
 | Closure shorthand `$0`/`$1` | **Partially implemented** |
@@ -329,7 +337,8 @@ SYX recursion uses the VM call stack; deep recursion triggers **R014 stack overf
 - `throws` / `try` / `try?` / `try!`: **Implemented**
 - `requires Pure` / `requires IO`: **Partially implemented** (`syx-meta` MVP)
 - Operator functions: **GA** (three-back-end parity)
-- Nested functions: **Implemented**
+- Nested functions: **Not implemented** (Deferred; [syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md))
+- `inout` / `defer` / `@escaping`: **Not implemented** (Unsupported this era)
 - Closure shorthand `$0`: **Partially implemented**
 
 ---

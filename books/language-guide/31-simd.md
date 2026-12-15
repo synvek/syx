@@ -1,12 +1,14 @@
 # SIMD
 
-**Implementation status:** `SIMD2<T>` / `SIMD4<T>` / `SIMD8<T>` / `SIMD16<T>` language surface **GA**; WASM guest `SIMD128` direct emit **GA**; Native LLVM SIMD16 enhancements: i8x16 add/sub/neg/abs/umin/umax/load/store/shuffle/sat/compare/extract-replace/avgr_u/popcnt/ge/le/ne/bitmask **MVP partial GA**
+**Implementation status:** `SIMD2<T>` / `SIMD4<T>` / `SIMD8<T>` / `SIMD16<T>` language surface is **Partially implemented**. Samples that call `SIMD4.fromArray` / `SIMD4.reduceAdd` **do not check** under `SYX_MIR_STRICT` (**MIR090** / **S004**). WASM guest `SIMD128` direct emit and Native LLVM SIMD16 ops are backend work, not a language-guide check guarantee.
 
 SYX provides **fixed-width SIMD value types** `SIMD2<T>` / `SIMD4<T>` / `SIMD8<T>` / `SIMD16<T>`, where the element `T` is a fixed-width numeric (`Int8/16/32/64` / `UInt8/16/32/64` / `Float32/64`). This chapter covers the language surface, reductions, configuration, cross-back-end implementation, and the WASM acceleration path.
 
 ## Types and Literals
 
-```syx
+> **Does not check** (MIR090): `SIMD*.fromArray` is not resolved under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 func main() {
     let v4: SIMD4<Int32> = SIMD4.fromArray([1i32, 2i32, 3i32, 4i32])
     let v8: SIMD8<Float32> = SIMD8.fromArray([1.0f32, 2.0f32, 3.0f32, 4.0f32, 5.0f32, 6.0f32, 7.0f32, 8.0f32])
@@ -38,7 +40,9 @@ func main() {
 
 Supports `+` / `-` / `*` / `/` / `%` / `==` / `<` / `>` / `&` / `|` / `^` and more:
 
-```syx
+> **Does not check** (MIR090): `SIMD*.fromArray` is not resolved under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 let v: SIMD4<Int32> = SIMD4.fromArray([1i32, 2i32, 3i32, 4i32])
 let w: SIMD4<Int32> = SIMD4.fromArray([10i32, 20i32, 30i32, 40i32])
 
@@ -52,22 +56,26 @@ let lt = v < w                              // [true, true, true, true]
 
 Reducing the whole SIMD to a single value:
 
-```syx
+> **Does not check** (MIR090): `SIMD*.fromArray` is not resolved under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 let v: SIMD4<Int32> = SIMD4.fromArray([1i32, 2i32, 3i32, 4i32])
 
-let sum = SIMD4.reduceAdd(v)                // 10 (MVP GA reduction)
+let sum = SIMD4.reduceAdd(v)                // intended sum 10; call does not check (MIR090)
 ```
 
 | Reduction | Meaning | Status |
 |------|------|------|
-| `reduceAdd` | Sum | **Implemented** |
+| `reduceAdd` | Sum | **Does not check** (see sample; MIR090 / S004) |
 | `reduceMin` / `reduceMax` | Min / max | **Partially implemented** (book OUT) |
 | `reduceAny` / `reduceAll` | Bool reductions | **Partially implemented** |
 | `reduceBitAnd` / `reduceBitOr` / `reduceBitXor` | Bit reduction | **Partially implemented** |
 
 ## Single-Lane Access
 
-```syx
+> **Does not check** (MIR090): `SIMD*.fromArray` is not resolved under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 let v: SIMD4<Int32> = SIMD4.fromArray([1i32, 2i32, 3i32, 4i32])
 let first = v[0]                            // 1
 let last = v[3]                             // 4
@@ -153,7 +161,9 @@ print(Runtime.simdEnabled())
 
 ## Complete Example
 
-```syx
+> **Does not check** (S004): `SIMD4.fromArray` / `reduceAdd` in this sample does not type-check under `SYX_MIR_STRICT`.
+
+```syx,error=S004
 func sumArray(_ arr: Array<Int32>) -> Int32 {
     var total: Int32 = 0
     var i = 0
@@ -199,7 +209,7 @@ func main() {
 
 | Swift | SYX |
 |-------|-----|
-| `SIMD2` / `SIMD4` / `SIMD8` / `SIMD16` | **Implemented** |
+| `SIMD2` / `SIMD4` / `SIMD8` / `SIMD16` | **Partially implemented** (`fromArray` does not check; MIR090) |
 | `SIMD3` | **Not implemented** |
 | `SIMD64` | **Not implemented** |
 | WASM SIMD128 | **Implemented** (guest-v16) |

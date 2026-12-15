@@ -2,10 +2,11 @@
 
 **Living decisions for open-source readers.** Prefer this list over the historical mega-ledger. Public [`architecture-decisions.md`](architecture-decisions.md) is a **P2-4 stub**; full frozen stream: [`../../plan/archive/architecture-decisions-historical-ledger.md`](../../plan/archive/architecture-decisions-historical-ledger.md) (retired `native/` / `lang/` links unrepaired by design).
 
-Crate / docs banner version: **0.5.0** (Cargo workspace SSOT · C-6a / P2-3).
+Crate / docs banner version: **0.5.0** (Cargo workspace SSOT · C-6a / P2-3). Book-doctest PR gate ≥95%.
 
 | # | Doc | Role |
 |---|-----|------|
+| 0 | [syntax-gap-decisions.md](syntax-gap-decisions.md) | §2.3 syntax gaps (support / unsupported / Deferred) |
 | 1 | [capabilities-summary.md](capabilities-summary.md) | Current capability narrative by domain |
 | 2 | [stdlib-swift-alignment.md](stdlib-swift-alignment.md) | SA-0-01: stdlib Swift alignment charter |
 | 3 | [language-book-ssot.md](language-book-ssot.md) | S1-01: books as language-surface SSOT |

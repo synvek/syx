@@ -97,7 +97,9 @@ print(c())         // 3
 | `var` capture | By reference (the closure may modify it) |
 | Returned across functions | The closure retains the captured object (avoiding premature release) |
 
-```syx
+> **Does not check** (MIR024): stack underflow (ICE).
+
+```syx,error=MIR024
 let name = "SYX"
 let greet = { print("Hello, \(name)") }
 greet()                        // "Hello, SYX"
@@ -107,7 +109,9 @@ greet()                        // "Hello, SYX"
 
 ## Closures as Parameters
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 func twice(f: () -> Int) -> Int {
     return f() + f()
 }
@@ -275,7 +279,8 @@ func main() {
 |-------|-----|
 | `$0` / `$1` closure shorthand | **Partially implemented** |
 | Trailing closures | **Supported** |
-| `@escaping` | **Not implemented** (closures escape by default) |
+| `@escaping` | **Not implemented** (closures escape by default; Unsupported) |
+| `reduce(0, +)` (operator as function) | **Not implemented**; use a closure combine ([syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md)) |
 | `@autoclosure` | **Not implemented** |
 | Capture lists `[weak self]` / `[unowned self]` | **Not implemented** (planned) |
 | Multiple trailing closures `arr.sorted(by:) { $0 < $1 }` | Legal |

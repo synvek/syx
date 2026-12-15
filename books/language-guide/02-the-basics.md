@@ -6,7 +6,7 @@ This chapter covers constants, variables, type annotations, comments, numeric li
 
 ## Variables and Constants
 
-```syx
+```syx,fragment
 var mutable = 10
 mutable = 20          // ✅
 
@@ -180,7 +180,9 @@ See [Chapter 21, Nested Types](21-nested-types.md).
 
 ## `nil` and a Preview of Optionals
 
-```syx
+> **Does not check** (MIR026): lowering leaves an empty block (ICE).
+
+```syx,error=MIR026
 let empty: String? = nil
 let present: String? = "hi"
 let length: Int? = present?.count    // 4

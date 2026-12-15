@@ -23,7 +23,10 @@ impl SemanticAnalyzer {
     }
 
     pub(crate) fn record_expr_type(&mut self, expr: &Expr, ty: TypeId) {
-        self.expr_types.insert(expr_span(expr).start as u32, ty);
+        let span = expr_span(expr);
+        self.expr_types.insert(span.start, ty.clone());
+        let end = span.start.saturating_add(span.len);
+        self.expr_span_types.insert((span.start, end), ty);
     }
 
     pub(crate) fn literal_numeric_type(&self, value: &Literal) -> TypeId {
@@ -169,28 +172,27 @@ impl SemanticAnalyzer {
     ) {
         let peeled = Self::peel_groups(expr);
         // `(-129) as Int8` → fold Neg+Integer then S011/S004.
-        let folded_owned: Option<Literal> =
-            if let Expr::Unary {
-                op: UnaryOp::Neg,
-                expr: inner,
+        let folded_owned: Option<Literal> = if let Expr::Unary {
+            op: UnaryOp::Neg,
+            expr: inner,
+            ..
+        } = peeled
+        {
+            if let Expr::Literal {
+                value: Literal::Integer { value, suffix },
                 ..
-            } = peeled
+            } = inner.as_ref()
             {
-                if let Expr::Literal {
-                    value: Literal::Integer { value, suffix },
-                    ..
-                } = inner.as_ref()
-                {
-                    value.checked_neg().map(|negated| Literal::Integer {
-                        value: negated,
-                        suffix: suffix.clone(),
-                    })
-                } else {
-                    None
-                }
+                value.checked_neg().map(|negated| Literal::Integer {
+                    value: negated,
+                    suffix: suffix.clone(),
+                })
             } else {
                 None
-            };
+            }
+        } else {
+            None
+        };
         let lit = if let Some(ref owned) = folded_owned {
             owned
         } else if let Expr::Literal { value, .. } = peeled {
@@ -697,11 +699,7 @@ impl SemanticAnalyzer {
                         )?;
                         // Index-read index Unknown→ground sink (≠ close soft arm /).
                         self.check_unknown_to_ground_sink(
-                            &idx_ty,
-                            &found_idx,
-                            index,
-                            "index",
-                            *span,
+                            &idx_ty, &found_idx, index, "index", *span,
                         )?;
                         Ok(*inner)
                     }
@@ -717,16 +715,15 @@ impl SemanticAnalyzer {
                         )?;
                         // Index-read string-index Unknown→ground sink (≠ close soft arm /).
                         self.check_unknown_to_ground_sink(
-                            &idx_ty,
-                            &found_idx,
-                            index,
-                            "index",
-                            *span,
+                            &idx_ty, &found_idx, index, "index", *span,
                         )?;
                         Ok(TypeId::Named(SmolStr::new("Character")))
                     }
                     TypeId::Dictionary { key, value } => {
-                        if !matches!(key.as_ref(), TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)) {
+                        if !matches!(
+                            key.as_ref(),
+                            TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)
+                        ) {
                             let found =
                                 self.analyze_expr_with_expected(index, Some(key.as_ref()))?;
                             self.check_assignable_with_literal(
@@ -750,17 +747,22 @@ impl SemanticAnalyzer {
                         Ok(*value)
                     }
                     TypeId::Named(type_name) if self.has_subscript_get(&type_name) => {
-                        let mangled =
-                            SmolStr::new(format!("{type_name}___subscript_get"));
+                        let mangled = SmolStr::new(format!("{type_name}___subscript_get"));
                         if let Some(idx_ty) = self
                             .function_params
                             .get(&mangled)
                             .and_then(|p| p.first())
-                            .filter(|t| !matches!(t, TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)))
+                            .filter(|t| {
+                                !matches!(
+                                    t,
+                                    TypeId::Unknown
+                                        | TypeId::InferenceVar
+                                        | TypeId::GenericParam(_)
+                                )
+                            })
                             .cloned()
                         {
-                            let found =
-                                self.analyze_expr_with_expected(index, Some(&idx_ty))?;
+                            let found = self.analyze_expr_with_expected(index, Some(&idx_ty))?;
                             self.check_assignable_with_literal(
                                 idx_ty.clone(),
                                 found.clone(),
@@ -770,11 +772,7 @@ impl SemanticAnalyzer {
                             )?;
                             // Subscript-get index Unknown→ground sink (≠ close soft arm /).
                             self.check_unknown_to_ground_sink(
-                                &idx_ty,
-                                &found,
-                                index,
-                                "index",
-                                *span,
+                                &idx_ty, &found, index, "index", *span,
                             )?;
                         } else {
                             self.analyze_expr(index)?;
@@ -853,12 +851,7 @@ impl SemanticAnalyzer {
                 if matches!(expected, TypeId::Numeric(_)) {
                     let _ = self.promote_numeric(expected.clone(), ty.clone());
                 } else {
-                    self.check_assignable(
-                        expected.clone(),
-                        ty.clone(),
-                        name,
-                        expr_span(value),
-                    )?;
+                    self.check_assignable(expected.clone(), ty.clone(), name, expr_span(value))?;
                 }
                 // Compound-assign Unknown→ground sink (≠ close soft arm /).
                 self.check_unknown_to_ground_sink(&expected, &ty, value, name, *span)?;
@@ -890,7 +883,10 @@ impl SemanticAnalyzer {
                     }
                 }
                 let expected = self.infer_member_type(&obj_ty, name);
-                if matches!(expected, TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)) {
+                if matches!(
+                    expected,
+                    TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)
+                ) {
                     self.analyze_expr(value)?;
                 } else {
                     let ty = self.analyze_expr_with_expected(value, Some(&expected))?;
@@ -919,17 +915,22 @@ impl SemanticAnalyzer {
                 let obj_ty = self.type_of_expr(object);
                 if let TypeId::Named(ref type_name) = obj_ty {
                     if self.has_subscript_set(type_name) {
-                        let mangled =
-                            SmolStr::new(format!("{type_name}___subscript_set"));
+                        let mangled = SmolStr::new(format!("{type_name}___subscript_set"));
                         if let Some(idx_ty) = self
                             .function_params
                             .get(&mangled)
                             .and_then(|p| p.first())
-                            .filter(|t| !matches!(t, TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)))
+                            .filter(|t| {
+                                !matches!(
+                                    t,
+                                    TypeId::Unknown
+                                        | TypeId::InferenceVar
+                                        | TypeId::GenericParam(_)
+                                )
+                            })
                             .cloned()
                         {
-                            let found =
-                                self.analyze_expr_with_expected(index, Some(&idx_ty))?;
+                            let found = self.analyze_expr_with_expected(index, Some(&idx_ty))?;
                             self.check_assignable_with_literal(
                                 idx_ty.clone(),
                                 found.clone(),
@@ -939,11 +940,7 @@ impl SemanticAnalyzer {
                             )?;
                             // Subscript-set index Unknown→ground sink (≠ close soft arm /).
                             self.check_unknown_to_ground_sink(
-                                &idx_ty,
-                                &found,
-                                index,
-                                "index",
-                                *span,
+                                &idx_ty, &found, index, "index", *span,
                             )?;
                         } else {
                             self.analyze_expr(index)?;
@@ -964,11 +961,7 @@ impl SemanticAnalyzer {
                                 )?;
                                 // Subscript_set Unknown→ground sink (≠ close soft arm /).
                                 self.check_unknown_to_ground_sink(
-                                    &expected,
-                                    &found,
-                                    value,
-                                    "value",
-                                    *span,
+                                    &expected, &found, value, "value", *span,
                                 )?;
                             } else {
                                 self.analyze_expr(value)?;
@@ -980,7 +973,10 @@ impl SemanticAnalyzer {
                     }
                 }
                 if let TypeId::Dictionary { key, value: val_ty } = obj_ty {
-                    if !matches!(key.as_ref(), TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)) {
+                    if !matches!(
+                        key.as_ref(),
+                        TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)
+                    ) {
                         let found_key =
                             self.analyze_expr_with_expected(index, Some(key.as_ref()))?;
                         self.check_assignable_with_literal(
@@ -1001,7 +997,10 @@ impl SemanticAnalyzer {
                     } else {
                         self.analyze_expr(index)?;
                     }
-                    if !matches!(val_ty.as_ref(), TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)) {
+                    if !matches!(
+                        val_ty.as_ref(),
+                        TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)
+                    ) {
                         let found_val =
                             self.analyze_expr_with_expected(value, Some(val_ty.as_ref()))?;
                         self.check_assignable_with_literal(
@@ -1035,14 +1034,11 @@ impl SemanticAnalyzer {
                         *span,
                     )?;
                     // Index-assign index Unknown→ground sink (≠ close soft arm /).
-                    self.check_unknown_to_ground_sink(
-                        &idx_ty,
-                        &found_idx,
-                        index,
-                        "index",
-                        *span,
-                    )?;
-                    if !matches!(elem.as_ref(), TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)) {
+                    self.check_unknown_to_ground_sink(&idx_ty, &found_idx, index, "index", *span)?;
+                    if !matches!(
+                        elem.as_ref(),
+                        TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)
+                    ) {
                         let found_val =
                             self.analyze_expr_with_expected(value, Some(elem.as_ref()))?;
                         self.check_assignable_with_literal(
@@ -1146,12 +1142,9 @@ impl SemanticAnalyzer {
                         syx_ast::ClosureBody::Block(stmts) => match self.analyze_block(stmts) {
                             Ok(()) => {
                                 let ret_ty = stmts.iter().rev().find_map(|s| match s {
-                                    Stmt::Return {
-                                        value: Some(v), ..
-                                    } => self
-                                        .expr_types
-                                        .get(&crate::expr_span_start(v))
-                                        .cloned(),
+                                    Stmt::Return { value: Some(v), .. } => {
+                                        self.expr_types.get(&crate::expr_span_start(v)).cloned()
+                                    }
                                     _ => None,
                                 });
                                 Ok(ret_ty.unwrap_or(TypeId::Unknown))

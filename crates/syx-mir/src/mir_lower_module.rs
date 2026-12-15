@@ -65,7 +65,7 @@ pub fn lower_module_with_extra_extensions_kinds_and_source(
     imported_class_types: &IndexSet<SmolStr>,
     contextual_numeric_kinds: &IndexMap<u32, NumericKind>,
     source: Option<&SourceFile>,
-    expr_type_names: &IndexMap<u32, SmolStr>,
+    expr_type_names: &IndexMap<(u32, u32), SmolStr>,
 ) -> SyxResult<MirModule> {
     let mut module_idx = ModuleIndex::from_module(module);
     module_idx.contextual_numeric_kinds = contextual_numeric_kinds.clone();

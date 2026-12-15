@@ -75,6 +75,10 @@ pub enum TokenKind {
     Weak,
     Unowned,
     Mutating,
+    /// Reserved unsupported: Swift `defer` — dedicated S070, not Ident/S002.
+    Defer,
+    /// Reserved unsupported: Swift `inout` — dedicated S071, not bare P001.
+    Inout,
     // Literals
     Integer(i128, Option<SmolStr>),
     /// Wide decimal integer with `n` suffix (Ladder 48).
@@ -251,6 +255,8 @@ pub fn keyword(text: &str) -> Option<TokenKind> {
         "weak" => TokenKind::Weak,
         "unowned" => TokenKind::Unowned,
         "mutating" => TokenKind::Mutating,
+        "defer" => TokenKind::Defer,
+        "inout" => TokenKind::Inout,
         "true" => TokenKind::Bool(true),
         "false" => TokenKind::Bool(false),
         "nil" => TokenKind::Nil,

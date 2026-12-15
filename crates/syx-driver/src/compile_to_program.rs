@@ -37,20 +37,21 @@ pub(crate) fn contextual_numeric_kinds_from_semantic(
         .collect()
 }
 
-/// Span-start → nominal type name for MIR member dispatch (transitional ExprId SSOT).
+/// Full expr span `(start, start+len)` → nominal type name for MIR dispatch.
+/// Start-only `expr_types` keeps the last expr that shares a start; this map keeps each one.
 pub(crate) fn expr_type_names_from_semantic(
     semantic: &SemanticAnalyzer,
-) -> indexmap::IndexMap<u32, SmolStr> {
+) -> indexmap::IndexMap<(u32, u32), SmolStr> {
     use syx_semantic::type_id_to_name;
     semantic
-        .expr_types
+        .expr_span_types
         .iter()
-        .filter_map(|(span, ty)| {
+        .filter_map(|(&(start, end), ty)| {
             let name = type_id_to_name(ty);
             if name.as_str() == "_" || name.as_str() == "Unknown" || name.as_str().is_empty() {
                 None
             } else {
-                Some((*span, name))
+                Some(((start, end), name))
             }
         })
         .collect()

@@ -425,7 +425,7 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-  # M6 窗 E: book-doctest promoted from nightly soft → PR required (≥80% check path).
+  # Book-doctest PR gate raised from ≥80% to ≥95% (check path, parse_fail_approx=0).
   book-doctest:
     name: Book doctests (English)
     runs-on: ubuntu-latest
@@ -437,7 +437,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build release CLI
         run: cargo build -p syx-cli --release
-      - name: Language-guide pass rate (≥80%)
+      - name: Language-guide pass rate (≥95%)
         run: |
           set -euo pipefail
           OUT="${RUNNER_TEMP}/book_pass.json"
@@ -452,13 +452,13 @@ jobs:
               total is not None
               and total > 0
               and rate is not None
-              and rate >= 80.0
+              and rate >= 95.0
               and (parse_fail or 0) == 0
           )
           if not ok:
               print(f"::error title=book-gate::rate={rate} passed={passed}/{total}")
               sys.exit(1)
-          print("book doctest gate PASS (≥80%)")
+          print("book doctest gate PASS (≥95%)")
           PY
       - name: Upload book_pass JSON
         if: always()

@@ -11,11 +11,6 @@ use syx_stdlib::{
     lookup_set_method, lookup_type_method, method_return_type,
 };
 
-/// Span-start key matching semantic `expr_types` / transitional ExprId.
-fn expr_span_start(expr: &Expr) -> u32 {
-    mir_expr_span(expr).start as u32
-}
-
 fn mir_expr_span(expr: &Expr) -> Span {
     match expr {
         Expr::Literal { span, .. }
@@ -162,17 +157,44 @@ pub(crate) fn syx_host_method_return_type(method: &str) -> Option<SmolStr> {
     }
 }
 
-pub(crate) fn infer_service_resolve_type_name(callee: &Expr, args: &[CallArg]) -> Option<SmolStr> {
+fn is_service_resolve_callee(callee: &Expr) -> bool {
     match callee {
         Expr::Ident { name, .. }
-            if matches!(name.as_str(), "__syx_service_resolve" | "resolve") => {}
+            if matches!(name.as_str(), "__syx_service_resolve" | "resolve") =>
+        {
+            true
+        }
         Expr::Member { object, name, .. }
             if name.as_str() == "resolve"
                 && matches!(
                     object.as_ref(),
                     Expr::Ident { name: m, .. } if m.as_str() == "Di"
-                ) => {}
-        _ => return None,
+                ) =>
+        {
+            true
+        }
+        _ => false,
+    }
+}
+
+/// `Di.resolve("T")` / `resolve("T")`: semantic call type when it is a nominal
+/// service, otherwise the string-literal or type-ident argument.
+/// `call_key` is the call expression's `(start, end)` span, not the callee's.
+pub(crate) fn service_resolve_type_name(
+    callee: &Expr,
+    args: &[CallArg],
+    ctx: &LowerCtx,
+    call_key: Option<(u32, u32)>,
+) -> Option<SmolStr> {
+    if !is_service_resolve_callee(callee) {
+        return None;
+    }
+    if let Some(key) = call_key {
+        if let Some(name) = concrete_table_type_at(key, ctx) {
+            if name.as_str() != "Object" {
+                return Some(name);
+            }
+        }
     }
     let arg = args.first()?;
     match &arg.value {
@@ -183,6 +205,274 @@ pub(crate) fn infer_service_resolve_type_name(callee: &Expr, args: &[CallArg]) -
         Expr::Ident {
             name: type_name, ..
         } => Some(type_name.clone()),
+        _ => None,
+    }
+}
+
+fn normalize_dispatch_leaf(name: SmolStr) -> SmolStr {
+    match name.as_str() {
+        "Int" => SmolStr::new(if cfg!(target_pointer_width = "64") {
+            "Int64"
+        } else {
+            "Int32"
+        }),
+        "UInt" => SmolStr::new(if cfg!(target_pointer_width = "64") {
+            "UInt64"
+        } else {
+            "UInt32"
+        }),
+        _ => name,
+    }
+}
+
+fn strip_outer_optional(s: &str) -> Option<&str> {
+    if !s.ends_with('?') {
+        return None;
+    }
+    let mut depth = 0i32;
+    let mut last_q_depth = None;
+    for c in s.chars() {
+        match c {
+            '<' => depth += 1,
+            '>' => depth -= 1,
+            '?' => last_q_depth = Some(depth),
+            _ => {}
+        }
+    }
+    if last_q_depth == Some(0) {
+        s.strip_suffix('?')
+    } else {
+        None
+    }
+}
+
+fn split_top_level_commas(s: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    for (i, c) in s.char_indices() {
+        match c {
+            '<' => depth += 1,
+            '>' => depth -= 1,
+            ',' if depth == 0 => {
+                parts.push(s[start..i].trim());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(s[start..].trim());
+    parts
+}
+
+fn split_generic_args(s: &str) -> Option<(&str, &str)> {
+    let start = s.find('<')?;
+    if !s.ends_with('>') {
+        return None;
+    }
+    let base = s[..start].trim();
+    let args = s[start + 1..s.len() - 1].trim();
+    if base.is_empty() {
+        None
+    } else {
+        Some((base, args))
+    }
+}
+
+fn strip_known_wrap(s: &str) -> Option<(&str, &str)> {
+    for prefix in ["Optional", "Array", "Set", "Result", "Dictionary"] {
+        let head = format!("{prefix}<");
+        if let Some(rest) = s.strip_prefix(head.as_str()) {
+            if let Some(inner) = rest.strip_suffix('>') {
+                return Some((prefix, inner));
+            }
+        }
+    }
+    None
+}
+
+/// Semantic type-table name → MIR dispatch name (`Int` → platform int).
+fn normalize_dispatch_type_name(name: SmolStr) -> SmolStr {
+    let s = name.as_str();
+    if let Some(inner) = strip_outer_optional(s) {
+        if !inner.is_empty() {
+            let n = normalize_dispatch_type_name(SmolStr::new(inner));
+            return SmolStr::new(format!("{n}?"));
+        }
+    }
+    if let Some(rest) = s.strip_prefix("any ") {
+        let n = normalize_dispatch_type_name(SmolStr::new(rest.trim()));
+        return SmolStr::new(format!("any {n}"));
+    }
+    if let Some(rest) = s.strip_prefix("some ") {
+        let n = normalize_dispatch_type_name(SmolStr::new(rest.trim()));
+        return SmolStr::new(format!("some {n}"));
+    }
+    if let Some((prefix, inner)) = strip_known_wrap(s) {
+        let parts: Vec<String> = split_top_level_commas(inner)
+            .into_iter()
+            .filter(|p| !p.is_empty())
+            .map(|p| normalize_dispatch_type_name(SmolStr::new(p)).to_string())
+            .collect();
+        return SmolStr::new(format!("{prefix}<{}>", parts.join(", ")));
+    }
+    if let Some((base, args)) = split_generic_args(s) {
+        let b = normalize_dispatch_leaf(SmolStr::new(base));
+        let parts: Vec<String> = split_top_level_commas(args)
+            .into_iter()
+            .filter(|p| !p.is_empty())
+            .map(|p| normalize_dispatch_type_name(SmolStr::new(p)).to_string())
+            .collect();
+        return SmolStr::new(format!("{b}<{}>", parts.join(", ")));
+    }
+    normalize_dispatch_leaf(name)
+}
+
+fn type_leaves(name: &str, out: &mut Vec<String>) {
+    let s = name.trim();
+    if s.is_empty() {
+        return;
+    }
+    if let Some(inner) = strip_outer_optional(s) {
+        type_leaves(inner, out);
+        return;
+    }
+    if let Some(rest) = s.strip_prefix("any ").or_else(|| s.strip_prefix("some ")) {
+        type_leaves(rest.trim(), out);
+        return;
+    }
+    if let Some((_, inner)) = strip_known_wrap(s) {
+        for part in split_top_level_commas(inner) {
+            type_leaves(part, out);
+        }
+        return;
+    }
+    if let Some((base, args)) = split_generic_args(s) {
+        type_leaves(base, out);
+        for part in split_top_level_commas(args) {
+            type_leaves(part, out);
+        }
+        return;
+    }
+    out.push(s.to_string());
+}
+
+fn leaf_is_hole(leaf: &str) -> bool {
+    matches!(leaf, "_" | "Unknown" | "InferenceVar" | "ErrorType" | "")
+}
+
+fn leaf_is_known(leaf: &str, ctx: &LowerCtx) -> bool {
+    if leaf_is_hole(leaf)
+        || is_platform_value_type(leaf)
+        || syx_stdlib::is_builtin_type(leaf)
+        || matches!(leaf, "Character" | "Closure" | "Metatype" | "Never")
+    {
+        return !leaf_is_hole(leaf);
+    }
+    ctx.module.class_types.contains_key(leaf)
+        || ctx.module.actor_types.contains(leaf)
+        || ctx.module.dataclass_names.contains(leaf)
+        || ctx.module.enum_classes.contains(leaf)
+        || ctx.module.final_classes.contains(leaf)
+        || ctx.module.protocol_names.contains(leaf)
+}
+
+fn type_contains_hole(name: &str) -> bool {
+    let mut leaves = Vec::new();
+    type_leaves(name, &mut leaves);
+    leaves.is_empty() || leaves.iter().any(|leaf| leaf_is_hole(leaf))
+}
+
+/// Open generic parameter (`T` in a cloned template body). Known nominals are concrete.
+fn contains_open_param(name: &str, ctx: &LowerCtx) -> bool {
+    let mut leaves = Vec::new();
+    type_leaves(name, &mut leaves);
+    leaves.into_iter().any(|leaf| {
+        if leaf_is_known(&leaf, ctx) || leaf_is_hole(&leaf) {
+            return false;
+        }
+        leaf.chars().next().is_some_and(|c| c.is_ascii_uppercase())
+            && leaf.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
+pub(crate) fn span_type_key(span: Span) -> (u32, u32) {
+    (span.start, span.start.saturating_add(span.len))
+}
+
+fn expr_type_key(expr: &Expr) -> (u32, u32) {
+    span_type_key(mir_expr_span(expr))
+}
+
+fn filtered_table_type_at(key: (u32, u32), ctx: &LowerCtx) -> Option<SmolStr> {
+    let raw = ctx.module.expr_type_names.get(&key)?.clone();
+    let name = normalize_dispatch_type_name(raw);
+    if !type_contains_hole(name.as_str()) && name.as_str() != "Void" {
+        Some(name)
+    } else {
+        None
+    }
+}
+
+fn filtered_table_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    filtered_table_type_at(expr_type_key(expr), ctx)
+}
+
+/// Semantic span→type when every leaf is a known nominal or builtin.
+fn concrete_table_type_at(key: (u32, u32), ctx: &LowerCtx) -> Option<SmolStr> {
+    let name = filtered_table_type_at(key, ctx)?;
+    if contains_open_param(name.as_str(), ctx) {
+        None
+    } else {
+        Some(name)
+    }
+}
+
+fn concrete_table_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    concrete_table_type_at(expr_type_key(expr), ctx)
+}
+
+fn usable_table_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    filtered_table_type(expr, ctx)
+}
+
+/// Ident locals, literals, and enum cases. These stay ahead of the type table
+/// so monomorphized parameter types are not replaced by the template's `T`.
+fn trivial_receiver_type(object: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    match object {
+        Expr::Ident { name, .. } => ctx
+            .local_types
+            .get(name)
+            .cloned()
+            .or_else(|| ctx.receiver_class_type(name))
+            .or_else(|| {
+                if ctx.module.dataclass_names.contains(name)
+                    || ctx.module.class_types.contains_key(name)
+                    || ctx.module.actor_types.contains(name)
+                    || ctx.module.enum_classes.contains(name)
+                {
+                    Some(name.clone())
+                } else {
+                    None
+                }
+            }),
+        Expr::Literal { .. } => Some(literal_expr_type_name(object)),
+        Expr::Member { object, name, .. } => {
+            if let Expr::Ident {
+                name: type_name, ..
+            } = object.as_ref()
+            {
+                if ctx.module.enum_classes.contains(type_name)
+                    && ctx
+                        .module
+                        .enum_case_tags
+                        .contains_key(&(type_name.clone(), name.clone()))
+                {
+                    return Some(type_name.clone());
+                }
+            }
+            None
+        }
         _ => None,
     }
 }
@@ -250,12 +540,24 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
                 },
                 _ => infer_object_type_name(el, ctx),
             });
-            Some(match elem {
+            let shaped = match elem {
                 Some(t) => SmolStr::new(format!("Array<{t}>")),
                 None => SmolStr::new("Array"),
-            })
+            };
+            if shaped.as_str() == "Array" {
+                if let Some(name) = concrete_table_type(expr, ctx) {
+                    return Some(name);
+                }
+            }
+            Some(shaped)
         }
-        Expr::Ident { name, .. } => ctx.local_types.get(name).cloned(),
+        Expr::Ident { name, .. } => ctx
+            .local_types
+            .get(name)
+            .cloned()
+            .or_else(|| concrete_table_type(expr, ctx))
+            .or_else(|| usable_table_type(expr, ctx)),
+        Expr::Await { expr: inner, .. } => infer_object_type_name(inner, ctx),
         Expr::Literal {
             value: Literal::String(_) | Literal::Interpolated(_),
             ..
@@ -285,7 +587,9 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
             }))
         }
         Expr::Call { callee, args, .. } => {
-            if let Some(type_name) = infer_service_resolve_type_name(callee, args) {
+            if let Some(type_name) =
+                service_resolve_type_name(callee, args, ctx, Some(expr_type_key(expr)))
+            {
                 return Some(type_name);
             }
             if let Expr::Ident { name, .. } = callee.as_ref() {
@@ -331,9 +635,9 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
                     }
                 }
             }
-            None
+            usable_table_type(expr, ctx)
         }
-        _ => None,
+        _ => usable_table_type(expr, ctx),
     }
 }
 
@@ -480,14 +784,17 @@ fn normalize_type_arg(name: SmolStr) -> SmolStr {
     }
 }
 
-pub(crate) fn infer_static_method_type_args(args: &[CallArg], ctx: &LowerCtx) -> Vec<SmolStr> {
+/// Element type arg for `Module.staticMethod(array)`. Local ident, then the type table.
+pub(crate) fn static_method_type_args(args: &[CallArg], ctx: &LowerCtx) -> Vec<SmolStr> {
     for arg in args {
-        if let Expr::Ident { name, .. } = &arg.value {
-            if let Some(ty) = ctx.local_types.get(name.as_str()) {
-                if ty.starts_with("Array<") && ty.ends_with('>') {
-                    let inner = ty.trim_start_matches("Array<").trim_end_matches('>');
-                    return vec![normalize_type_arg(SmolStr::new(inner))];
-                }
+        let ty = match &arg.value {
+            Expr::Ident { name, .. } => ctx.local_types.get(name.as_str()).cloned(),
+            _ => None,
+        }
+        .or_else(|| concrete_table_type(&arg.value, ctx));
+        if let Some(ty) = ty {
+            if let Some(elem) = unwrap_collection_elem_type_arg(&ty) {
+                return vec![elem];
             }
         }
     }
@@ -543,7 +850,10 @@ pub(crate) fn instance_self_mut_ref_method(name: &SmolStr, module: &ModuleIndex)
 pub(crate) fn type_name_dispatch_base(name: &SmolStr) -> SmolStr {
     // Peel `Optional<T>` / `T?` and generic args so method dispatch sees the nominal type.
     let mut s = name.as_str();
-    if let Some(inner) = s.strip_prefix("Optional<").and_then(|r| r.strip_suffix('>')) {
+    if let Some(inner) = s
+        .strip_prefix("Optional<")
+        .and_then(|r| r.strip_suffix('>'))
+    {
         s = inner;
     }
     s = s.trim_end_matches('?');
@@ -585,6 +895,22 @@ fn member_field_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<S
 }
 
 pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    if let Some(name) = trivial_receiver_type(object, ctx) {
+        return Some(name);
+    }
+    if let Expr::Await { expr, .. } = object {
+        if let Some(name) = concrete_table_type(object, ctx) {
+            return Some(name);
+        }
+        return infer_object_type_name(expr, ctx);
+    }
+    if let Expr::Call { callee, args, .. } = object {
+        if let Some(name) =
+            service_resolve_type_name(callee, args, ctx, Some(expr_type_key(object)))
+        {
+            return Some(name);
+        }
+    }
     let shaped = match object {
         Expr::Member { object, name, .. } => {
             // E9: `E.case` is an enum value of type `E` (not a class field).
@@ -629,17 +955,17 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
             Expr::Array { elements, .. } => elements
                 .first()
                 .and_then(|el| infer_object_type_name(el, ctx)),
-            _ => infer_object_type_name(object, ctx)
-                .and_then(|ty| array_element_named_type(&ty)),
+            _ => infer_object_type_name(object, ctx).and_then(|ty| array_element_named_type(&ty)),
         },
         Expr::OptionalChain { object, name, .. } => {
             // `a?.f` field access; method calls go through call_member.
-            member_field_type(object, name, ctx)
-                .or_else(|| infer_object_type_name(object, ctx))
+            member_field_type(object, name, ctx).or_else(|| infer_object_type_name(object, ctx))
         }
         Expr::Literal { value: _, .. } => Some(literal_expr_type_name(object)),
         Expr::Call { callee, args, .. } => {
-            if let Some(type_name) = infer_service_resolve_type_name(callee, args) {
+            if let Some(type_name) =
+                service_resolve_type_name(callee, args, ctx, Some(expr_type_key(object)))
+            {
                 return Some(type_name);
             }
             if let Expr::Ident { name, .. } = callee.as_ref() {
@@ -692,13 +1018,7 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
         }
         _ => None,
     };
-    shaped.or_else(|| {
-        // Fallback only: semantic span→type (mono may shift spans; never override shape).
-        ctx.module
-            .expr_type_names
-            .get(&expr_span_start(object))
-            .cloned()
-    })
+    shaped.or_else(|| usable_table_type(object, ctx))
 }
 
 pub(crate) fn binop_operator_symbol(op: BinOp) -> Option<&'static str> {
@@ -784,13 +1104,13 @@ pub(crate) fn infer_for_in_elem_type(iterable: &Expr, ctx: &LowerCtx) -> Option<
 
 fn closure_result_type_name(body: &ClosureBody, ctx: &LowerCtx) -> SmolStr {
     match body {
-        ClosureBody::Expr(e) => infer_generic_arg_type_name(e, ctx),
+        ClosureBody::Expr(e) => type_arg_from_expr(e, ctx),
         ClosureBody::Block(stmts) => stmts
             .iter()
             .rev()
             .find_map(|s| match s {
                 Stmt::Return { value: Some(v), .. } | Stmt::Expr { expr: v, .. } => {
-                    Some(infer_generic_arg_type_name(v, ctx))
+                    Some(type_arg_from_expr(v, ctx))
                 }
                 _ => None,
             })
@@ -798,20 +1118,32 @@ fn closure_result_type_name(body: &ClosureBody, ctx: &LowerCtx) -> SmolStr {
     }
 }
 
-pub(crate) fn infer_generic_arg_type_name(expr: &Expr, ctx: &LowerCtx) -> SmolStr {
-    match expr {
-        // S1-I8: zipMap/map U/C from closure body result (not always platform Int).
-        Expr::Closure { body, .. } => {
-            let inferred = closure_result_type_name(body, ctx);
-            if inferred.as_str() != "Unknown" {
-                return normalize_type_arg(inferred);
-            }
-            SmolStr::new(if cfg!(target_pointer_width = "64") {
-                "Int64"
-            } else {
-                "Int32"
-            })
+fn type_arg_from_table(name: SmolStr) -> SmolStr {
+    if let Some(elem) = unwrap_collection_elem_type_arg(&name) {
+        return elem;
+    }
+    normalize_nested_type_arg(name)
+}
+
+/// Generic call type argument. Local/literal shape, then the exact semantic span.
+pub(crate) fn type_arg_from_expr(expr: &Expr, ctx: &LowerCtx) -> SmolStr {
+    if let Expr::Closure { body, .. } = expr {
+        let inferred = closure_result_type_name(body, ctx);
+        if inferred.as_str() != "Unknown" {
+            return normalize_type_arg(inferred);
         }
+        if let Some(n) = concrete_table_type(expr, ctx) {
+            if n.as_str() != "Closure" {
+                return normalize_nested_type_arg(n);
+            }
+        }
+        return SmolStr::new(if cfg!(target_pointer_width = "64") {
+            "Int64"
+        } else {
+            "Int32"
+        });
+    }
+    let shaped = match expr {
         Expr::Ident { name, .. } => {
             let ty = ctx
                 .local_types
@@ -820,22 +1152,33 @@ pub(crate) fn infer_generic_arg_type_name(expr: &Expr, ctx: &LowerCtx) -> SmolSt
             if let Some(ty) = ty {
                 // `first(arr)` with `arr: Array<Int>` → type arg Int, not Array<…>.
                 if let Some(elem) = unwrap_collection_elem_type_arg(ty) {
-                    return elem;
+                    elem
+                } else {
+                    normalize_nested_type_arg(ty.clone())
                 }
-                return normalize_nested_type_arg(ty.clone());
+            } else {
+                SmolStr::new("Unknown")
             }
-            SmolStr::new("Unknown")
         }
         Expr::Array { elements, .. } => {
             // `func f<T>(items: Array<T>)` — type arg is the element, not `Array<…>`.
             let elem = elements
                 .first()
-                .map(|e| infer_generic_arg_type_name(e, ctx))
+                .map(|e| type_arg_from_expr(e, ctx))
                 .unwrap_or_else(|| SmolStr::new("Unknown"));
             normalize_type_arg(elem)
         }
         other => normalize_nested_type_arg(literal_expr_type_name(other)),
+    };
+    if shaped.as_str() != "Unknown" {
+        return shaped;
     }
+    if let Some(n) = usable_table_type(expr, ctx) {
+        if n.as_str() != "Closure" {
+            return type_arg_from_table(n);
+        }
+    }
+    shaped
 }
 
 fn normalize_nested_type_arg(name: SmolStr) -> SmolStr {

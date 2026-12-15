@@ -388,6 +388,12 @@ impl Parser {
             TokenKind::Macro => self.parse_macro_decl(AccessLevel::Internal),
             TokenKind::Init => self.error("init is only allowed inside class or actor"),
             TokenKind::Deinit => self.error("deinit is only allowed inside class or actor"),
+            TokenKind::Defer => Err(parser_error_at(
+                "SYX does not support 'defer'; clean up explicitly before return/throw",
+                Some(&self.source),
+                self.peek().span,
+                "S070",
+            )),
             _ => self.error("Expected declaration"),
         }
     }
@@ -1945,6 +1951,15 @@ impl Parser {
             let attrs = self.parse_attributes()?;
             let isolated = self.match_kind(TokenKind::Isolated);
             let sending = self.match_kind(TokenKind::Sending);
+            // Swift `inout` before the name (`inout x: Int`) → S071.
+            if matches!(self.peek().kind, TokenKind::Inout) {
+                return Err(parser_error_at(
+                    "SYX does not support 'inout'; borrow with '&mut T' instead",
+                    Some(&self.source),
+                    self.peek().span,
+                    "S071",
+                ));
+            }
             let (external_label, name) = self.parse_param_name()?;
             let ty = if self.match_kind(TokenKind::Colon) {
                 Some(self.parse_type()?)
@@ -2027,6 +2042,15 @@ impl Parser {
             TokenKind::While => self.parse_while(None),
             TokenKind::For => self.parse_for_in(None),
             TokenKind::Do => self.parse_do_catch(),
+            // Reserved unsupported — dedicated S070 (≠ S002 Undefined identifier).
+            TokenKind::Defer => {
+                return Err(parser_error_at(
+                    "SYX does not support 'defer'; clean up explicitly before return/throw",
+                    Some(&self.source),
+                    self.peek().span,
+                    "S070",
+                ));
+            }
             TokenKind::Try => {
                 // SA-2-01: `try` is expression-only; statement `do { }` was removed.
                 if matches!(self.peek_ahead(1).map(|t| &t.kind), Some(TokenKind::LBrace)) {
@@ -3533,6 +3557,15 @@ impl Parser {
     }
 
     fn parse_type(&mut self) -> SyxResult<TypeExpr> {
+        // `x: inout Int` → S071 (not bare P001).
+        if matches!(self.peek().kind, TokenKind::Inout) {
+            return Err(parser_error_at(
+                "SYX does not support 'inout'; borrow with '&mut T' instead",
+                Some(&self.source),
+                self.peek().span,
+                "S071",
+            ));
+        }
         if self.match_kind(TokenKind::Amp) {
             let lifetime = if matches!(self.peek().kind, TokenKind::Lifetime(_)) {
                 let lt = self.peek().lexeme.clone();
@@ -6195,5 +6228,49 @@ func main() {}
             matches!(first_closure_body(&module), ClosureBody::Expr(_)),
             "expected Expr body for `in x + 1`"
         );
+    }
+
+    #[test]
+    fn defer_stmt_is_s070() {
+        let source = SourceFile::new("d.sy", "func main() {\n  defer { print(\"d\") }\n}\n");
+        let err = Parser::parse(source).expect_err("defer must fail");
+        assert_eq!(err.code.as_deref(), Some("S070"), "{err}");
+        assert!(
+            err.message.contains("does not support 'defer'"),
+            "{}",
+            err.message
+        );
+    }
+
+    #[test]
+    fn defer_toplevel_is_s070() {
+        let source = SourceFile::new("d.sy", "defer { }\nfunc main() {}\n");
+        let err = Parser::parse(source).expect_err("toplevel defer must fail");
+        assert_eq!(err.code.as_deref(), Some("S070"), "{err}");
+    }
+
+    #[test]
+    fn inout_type_position_is_s071() {
+        let source = SourceFile::new(
+            "i.sy",
+            "func bump(_ x: inout Int) { }\nfunc main() {}\n",
+        );
+        let err = Parser::parse(source).expect_err("inout type must fail");
+        assert_eq!(err.code.as_deref(), Some("S071"), "{err}");
+        assert!(
+            err.message.contains("does not support 'inout'"),
+            "{}",
+            err.message
+        );
+    }
+
+    #[test]
+    fn inout_before_name_is_s071() {
+        let source = SourceFile::new(
+            "i.sy",
+            "func bump(inout x: Int) { }\nfunc main() {}\n",
+        );
+        let err = Parser::parse(source).expect_err("inout before name must fail");
+        assert_eq!(err.code.as_deref(), Some("S071"), "{err}");
     }
 }

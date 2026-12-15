@@ -96,8 +96,10 @@ protocol Describable {
     func description() -> String { return "witness" }
 }
 class Foo: Describable {}
-let desc: any Describable = Foo()
-print(desc.description())                    // Dispatched through the witness table
+func main() {
+    let desc: any Describable = Foo()
+    print(desc.description())                    // Dispatched through the witness table
+}
 ```
 
 `any P` is an **existential type**; dispatch at runtime goes through a witness table. See [Chapter 25, Opaque Types](25-opaque-types.md).
@@ -170,7 +172,9 @@ Defined in `crates/syx-stdlib/src/protocols.rs`.
 
 The `@Equatable` / `@Hashable` / `@Codable` macros synthesize witnesses automatically on `data class` / associated-value enums:
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 @Equatable
 @Hashable
 @Codable
@@ -214,7 +218,9 @@ greet(B())                                  // "hi B"
 
 An `actor` may implement a protocol; actor methods are isolated automatically:
 
-```syx
+> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 protocol Counter {
     func increment()
     func current() -> Int

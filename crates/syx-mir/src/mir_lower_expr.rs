@@ -56,8 +56,10 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
         Expr::Unary { op, expr, .. } => {
             lower_expr_unary(op, expr, dest, ctx, block);
         }
-        Expr::Call { callee, args, .. } => {
-            lower_expr_call(callee, args, dest, ctx, block);
+        Expr::Call {
+            callee, args, span, ..
+        } => {
+            lower_expr_call(callee, args, *span, dest, ctx, block);
         }
         Expr::Array { elements, .. } => {
             lower_expr_array(elements, dest, ctx, block);
@@ -190,9 +192,7 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
         // P0a/D2: optional chain `obj?.name` — nil object → nil; else ObjectGet.
         // Dup before JumpIfNil so linear stack floors keep a receiver for ObjectGet
         // (VM non-nil path also keeps the value; nil path pops the Dup'd copy).
-        Expr::OptionalChain {
-            object, name, ..
-        } => {
+        Expr::OptionalChain { object, name, .. } => {
             lower_expr(object, dest, ctx, block);
             let cur = ctx.active_block;
             let nil_block = ctx.fresh_block();
@@ -269,9 +269,7 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
         }
         // Patterns are not expression values; frontend must not reach here.
         Expr::TuplePattern { .. } | Expr::VariantPattern { .. } => {
-            unreachable!(
-                "MIR lower_expr: pattern expr must not appear in value position"
-            );
+            unreachable!("MIR lower_expr: pattern expr must not appear in value position");
         }
     }
 }

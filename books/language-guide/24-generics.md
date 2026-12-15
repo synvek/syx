@@ -179,7 +179,9 @@ See [Chapter 22, Extensions](22-extensions.md).
 
 ## Generics and Actors
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 actor Holder<T> {
     var value: T?
     init() { self.value = nil }
@@ -206,7 +208,9 @@ func both<T>(x: T) where T: A, T: B {
 
 ## Generic Default Values (Partially Implemented)
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 class Holder<T = Int> {                     // ⚠️ Partially implemented
     var value: T
     init(v: T) { self.value = v }

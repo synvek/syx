@@ -1,6 +1,7 @@
 # name|category|expected_substring
 # categories: promised | unsupported | gap
 # promised counts toward gate; unsupported/gap are skip-denom.
+# Syntax-gap SSOT: docs/adr/syntax-gap-decisions.md (gap = deferred; unsupported = era-rejected)
 struct_mut|promised|2
 value_sem|promised|1
 ref_sem|promised|9

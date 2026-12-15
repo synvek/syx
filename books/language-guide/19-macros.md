@@ -253,7 +253,9 @@ Tests: `fixtures/lsp/freestanding_decl.sy`, `fixtures/macros/json_plugin_prod.sy
 | `#compileTime` | Constant-evaluation subset (M9 hardened boundary) |
 | `#stringify(expr)` | Expression position → string literal (M9 builtin pass) |
 
-```syx
+> **Does not check** (S028): `throw` here is outside a `throws` function.
+
+```syx,error=S028
 func main() {
   #assert(1 + 1 == 2)
   #for(3, print("x"))
@@ -326,7 +328,9 @@ Automatically generate protocol witnesses on a `data class`:
 | `@Hashable` | `func hash(into:)` → `__syx_hasher_combine` | L1 **GA** |
 | `@Codable` | `encode()` + `static decode(text:)` (JSON Host) | L1 **GA**; **associated-value enum L2 partial GA** (fingerprint `macro-codable-l2:associated-enum-auto`); generic witness **partial** |
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 @Codable
 data class User(n: Int, name: String)
 

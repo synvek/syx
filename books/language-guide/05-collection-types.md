@@ -49,13 +49,16 @@ func main() {
 | `.joined(sep:)` | `String` | Join into a string with a separator |
 | `.map(transform)` | `Array<U>` | HOF (**GA**); `U` is inferred from the closure result type (the facade still uses `Function`, ≠ mono / `map<U>`) |
 | `.filter(predicate)` | `Array<T>` | HOF (**GA**); preserves the element type `T` (the facade still uses `Function`) |
-| `.reduce(initial, combine)` | `U` | HOF (**GA**); `U` is inferred from `initial` (the facade still uses `initial: Int` / `-> Int` / `Function`, ≠ mono) |
+| `.reduce(initial, combine)` | `U` | HOF (**GA**); `U` is inferred from `initial` (the facade still uses `initial: Int` / `-> Int` / `Function`, ≠ mono). Combine must be a **closure**; operator-as-function `reduce(0, +)` is **Not implemented** ([syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md)) |
 | `.flatMap(transform)` | `Array<U>` | HOF (**GA**); when the closure result is `Array<U>`, one level is unwrapped to `Array<U>`, otherwise it is treated as a single element (the facade still uses `Function`, ≠ mono) |
 | `.append(item)` | `Void` | Append |
+| `.popLast()` | `T?` | Remove and return the last element (`nil` if empty); promised probe `generic_stack` |
 
 > **Mutability:** `append` and subscript assignment (`a[i] = v`) on a `let` binding → **S060**; nested through a value-type field (`s.arr[i] = v` / `s.arr.append`) → **S060** too; use `var`.
 
-There is also a facade `.binarySearch` (still `item: Int`). **Not implemented** (calling them → **S002**): `.isEmpty`, `.first` / `.last`, `.reversed()`, `.remove(at:)` / `.removeAll()`, `.index(of:)`, `.slice`, `.contains(where:)`, `.allSatisfy`, `.forEach`. Use `for` to iterate.
+Free functions **`min` / `max`** (e.g. `min(1, 2)`) are **Implemented**. Instance **`Array.min` / `Array.max`** are **Not implemented** — use free `min`/`max` or `reduce`.
+
+There is also a facade `.binarySearch` (still `item: Int`). **Not implemented** (calling them → **S002**): `.isEmpty`, `.first` / `.last`, `.reversed()`, `.remove(at:)` / `.removeAll()`, `.index(of:)`, `.slice`, `.contains(where:)`, `.allSatisfy`, `.forEach`, `.min()`, `.max()`. Use `for` to iterate.
 
 ### Array Literals and Inference
 
@@ -141,7 +144,8 @@ Product surface (aligned with the Core facade / dict Host; there is **no** `mapV
 | `.remove(k)` | `Bool` | Whether removal succeeded (≠ Swift's `V?`) |
 | `d[k]` / `d[k] = v` | Read/write | Subscript (see above) |
 
-> **Iteration and transformation:** use `for k in d.keys()` with subscripts to read values; value-side HOFs (`mapValues` and friends) are **not yet** provided — calling an unknown member → **S002**.
+> **Iteration and transformation:** use `for k in d.keys()` with subscripts to read values; value-side HOFs (`mapValues` and friends) are **not yet** provided — calling an unknown member → **S002**.  
+> **`for (k, v) in dict`:** **Not implemented** (Deferred). Write `for k in d.keys() { let v = d[k]! … }` instead ([ADR](../../docs/adr/syntax-gap-decisions.md)).
 
 ### Key Type Constraints
 
@@ -266,6 +270,7 @@ import System
 for item in [1, 2, 3] { print(item) }       // 1 2 3
 for c in "abc" { print(c) }                  // a b c
 for k in ["x": 1, "y": 2].keys() { print(k) }  // x y
+// for (k, v) in dict { … }  — Not implemented; use keys() + subscript
 for i in 0..<3 { print(i) }                  // 0 1 2
 for line in File.readLines("a.txt") { print(line) }
 ```

@@ -136,7 +136,9 @@ print(3.doubled())                           // 6
 
 `subscript` declares a subscript inside a type (see [Chapter 13, Subscripts](13-subscripts.md)):
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 class Matrix {
     var data: Array<Array<Int>> = [[1, 2], [3, 4]]
     subscript(row: Int, col: Int) -> Int {
@@ -182,7 +184,9 @@ await c.increment()                          // Crossing isolation requires awai
 
 ## Complete Example
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 @Equatable
 data class Point(x: Int, y: Int)
 
@@ -231,7 +235,7 @@ func main() {
 | Swift | SYX |
 |-------|-----|
 | `@objc` / `@nonobjc` | **Not implemented** |
-| `inout` parameters | **Not implemented**; borrow with `&mut T` |
+| `inout` parameters | **Not implemented** (Unsupported); writing `inout` → **S071**; borrow with `&mut T` |
 | `final func` forbidding override | **Not implemented** (use `final class`) |
 | `mutating func` | **Implemented** |
 | `@MainActor func` | **Implemented** (see [Chapter 18](18-concurrency.md)) |

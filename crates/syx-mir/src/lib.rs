@@ -26,44 +26,40 @@ mod mir_stack_floor;
 pub use mir_stack_floor::{verify_mir_stack_floor, verify_mir_stack_floor_functions};
 mod mir_type_tag_floor;
 pub use mir_type_tag_floor::{
+    verify_mir_branch_floor, verify_mir_branch_floor_functions, verify_mir_nil_branch_floor,
+    verify_mir_nil_branch_floor_functions, verify_mir_type_floor, verify_mir_type_floor_functions,
     verify_mir_type_tag_floor, verify_mir_type_tag_floor_functions,
-    verify_mir_type_floor, verify_mir_type_floor_functions,
-    verify_mir_branch_floor, verify_mir_branch_floor_functions,
-    verify_mir_nil_branch_floor, verify_mir_nil_branch_floor_functions,
 };
 mod mir_layout_floor;
 pub use mir_layout_floor::{
-    verify_mir_layout_floor, verify_mir_layout_floor_functions,
-    verify_mir_block_id_floor, verify_mir_block_id_floor_functions,
-    verify_mir_block_instr_floor, verify_mir_block_instr_floor_functions,
-    verify_mir_flat_blocks_floor, verify_mir_flat_blocks_floor_functions,
-    verify_mir_init_pc_floor, verify_mir_init_pc_floor_functions,
-    verify_mir_fn_name_floor, verify_mir_fn_name_floor_functions,
+    verify_mir_block_id_floor, verify_mir_block_id_floor_functions, verify_mir_block_instr_floor,
+    verify_mir_block_instr_floor_functions, verify_mir_flat_blocks_floor,
+    verify_mir_flat_blocks_floor_functions, verify_mir_fn_name_floor,
+    verify_mir_fn_name_floor_functions, verify_mir_init_pc_floor,
+    verify_mir_init_pc_floor_functions, verify_mir_layout_floor, verify_mir_layout_floor_functions,
     verify_mir_module_names_floor,
 };
 mod mir_local_meta_floor;
 pub use mir_local_meta_floor::{
-    verify_mir_local_meta_floor, verify_mir_local_meta_floor_functions,
     verify_mir_local_debug_floor, verify_mir_local_debug_floor_functions,
+    verify_mir_local_meta_floor, verify_mir_local_meta_floor_functions,
     verify_mir_local_names_empty_floor, verify_mir_local_names_empty_floor_functions,
     verify_mir_local_types_empty_floor, verify_mir_local_types_empty_floor_functions,
     verify_mir_param_local_floor, verify_mir_param_local_floor_functions,
 };
 mod mir_succ_floor;
 pub use mir_succ_floor::{
-    verify_mir_succ_floor, verify_mir_succ_floor_functions,
-    verify_mir_succ_term_floor, verify_mir_succ_term_floor_functions,
-    verify_mir_succ_unique_floor, verify_mir_succ_unique_floor_functions,
-    verify_mir_jump_if_succ_floor, verify_mir_jump_if_succ_floor_functions,
-    verify_mir_bind_result_succ_floor, verify_mir_bind_result_succ_floor_functions,
     verify_mir_begin_try_succ_floor, verify_mir_begin_try_succ_floor_functions,
+    verify_mir_bind_result_succ_floor, verify_mir_bind_result_succ_floor_functions,
+    verify_mir_jump_if_succ_floor, verify_mir_jump_if_succ_floor_functions, verify_mir_succ_floor,
+    verify_mir_succ_floor_functions, verify_mir_succ_term_floor,
+    verify_mir_succ_term_floor_functions, verify_mir_succ_unique_floor,
+    verify_mir_succ_unique_floor_functions,
 };
 mod mir_try_floor;
 pub use mir_try_floor::{verify_mir_try_floor, verify_mir_try_floor_functions};
 mod mir_def_floor;
-pub use mir_def_floor::{
-    verify_mir_def_floor, verify_mir_def_floor_functions, MirDefIndex,
-};
+pub use mir_def_floor::{verify_mir_def_floor, verify_mir_def_floor_functions, MirDefIndex};
 mod mir_local_floor;
 pub use mir_local_floor::{verify_mir_local_floor, verify_mir_local_floor_functions};
 mod mir_global_floor;
@@ -97,7 +93,6 @@ pub use mir_def_fn_consistency_floor::{
     verify_mir_def_fn_consistency_floor, verify_mir_def_fn_consistency_floor_functions,
 };
 mod mir_verify;
-pub use mir_verify::{verify_mir, verify_mir_functions};
 pub use mir_codec::{
     aot_embed_execution_omitted, decode_module, decode_module_dual_blob_package,
     decode_module_metadata_sidecar, dual_blob_package_execution_bytes,
@@ -108,6 +103,7 @@ pub use mir_codec::{
     peel_dual_blob_package_execution, peel_dual_blob_package_sidecar, MirModuleBlobStats,
     MirModuleDualBlobPackage, MirModuleMetadataSidecarView,
 };
+pub use mir_verify::{verify_mir, verify_mir_functions};
 
 mod mir_aot;
 pub use mir_aot::{
@@ -184,8 +180,8 @@ pub use mir_lower_shells::{
     merge_mir_functions, merge_mir_shell_functions, prefix_user_dep_mir_batch,
 };
 mod mir_lower_type_members;
-use mir_lower_type_members::lower_type_members;
 pub use mir_lower_type_members::collect_arity_overload_mir_names;
+use mir_lower_type_members::lower_type_members;
 
 mod mir_host_cast_helpers;
 mod mir_lower_class_init;
@@ -206,10 +202,10 @@ pub(crate) use mir_host_cast_helpers::{
 pub(crate) use mir_type_infer_helpers::{
     binop_operator_symbol, class_name_from_mangled, expr_is_array_like, expr_is_dict_like,
     expr_is_float32_like, expr_is_float64_like, expr_is_set_like, expr_is_string_like,
-    extension_or_hosted_return_type, infer_expr_init_type, literal_expr_type_name,
-    infer_for_in_elem_type, infer_generic_arg_type_name, infer_object_type_name,
-    infer_service_resolve_type_name, infer_static_method_type_args, instance_self_mut_ref_method,
-    is_platform_value_type, is_static_type_member_call, syx_host_method_return_type,
+    extension_or_hosted_return_type, infer_expr_init_type, infer_for_in_elem_type,
+    infer_object_type_name, instance_self_mut_ref_method, is_platform_value_type,
+    is_static_type_member_call, literal_expr_type_name, service_resolve_type_name, span_type_key,
+    static_method_type_args, syx_host_method_return_type, type_arg_from_expr,
     type_name_dispatch_base, type_name_is_set,
 };
 
@@ -222,9 +218,9 @@ pub(crate) use mir_member_call_dispatch::{
     classify_member_call, expr_as_i32_literal, method_id_mir_op, MemberCallKind,
 };
 pub(crate) use mir_simd_helpers::{
-    host_simd_lowers_own_args, expr_simd_type, simd_element_from_array_arg,
-    simd_element_from_reduce_arg, member_host_simd_lowers_own_args,
-    simd_member_lanes_element, simd_reduce_add_shape,
+    expr_simd_type, host_simd_lowers_own_args, member_host_simd_lowers_own_args,
+    simd_element_from_array_arg, simd_element_from_reduce_arg, simd_member_lanes_element,
+    simd_reduce_add_shape,
 };
 
 pub(crate) use mir_lower_expr::lower_expr;
@@ -697,6 +693,39 @@ func main() { print(0) }"#,
             .iter()
             .find(|b| b.instructions.iter().any(|i| matches!(i.op, MirOp::Return)));
         assert!(exit.is_some());
+    }
+
+    #[test]
+    fn async_actor_await_lowers_actor_call() {
+        let source = SourceFile::new(
+            "t.sy",
+            r#"actor Counter {
+    var n: Int = 0
+    func inc() { self.n += 1 }
+    func get() -> Int { return self.n }
+}
+func main() async {
+    let c = Counter()
+    await c.inc()
+    print(await c.get())
+}"#,
+        );
+        let module = Parser::parse(source).unwrap();
+        let mir = lower_module(&module).expect("await actor call should resolve receiver");
+        let main = mir.functions.iter().find(|f| f.name == "main").unwrap();
+        let actor_calls: Vec<_> = main
+            .instructions
+            .iter()
+            .filter_map(|i| match &i.op {
+                MirOp::ActorCall(name) => Some(name.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            actor_calls.iter().any(|n| *n == "Counter_inc")
+                && actor_calls.iter().any(|n| *n == "Counter_get"),
+            "await c.inc()/c.get() must be ActorCall, got {actor_calls:?}"
+        );
     }
 
     #[test]

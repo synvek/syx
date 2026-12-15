@@ -7,9 +7,9 @@ use crate::mir_lower_type_members::merged_class_fields;
 use crate::mir_module_index::FieldDefaultLit;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::{
-    expr_as_i32_literal, expr_is_string_like, infer_generic_arg_type_name,
-    infer_service_resolve_type_name, simd_element_from_array_arg,
-    simd_element_from_reduce_arg, simd_reduce_add_shape,
+    expr_as_i32_literal, expr_is_string_like, service_resolve_type_name,
+    simd_element_from_array_arg, simd_element_from_reduce_arg, simd_reduce_add_shape,
+    type_arg_from_expr,
 };
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr};
@@ -25,6 +25,7 @@ pub(crate) fn lower_expr_call_ident(
     block: u32,
     lower_args_early: bool,
     unbox_targets: Vec<(SmolStr, u32)>,
+    call_key: (u32, u32),
 ) {
     // Builtin `Set` is `Value::Set`, not a class instance.
     // Empty `Set()` must lower like `[]` under `: Set<T>` → SetBuild(0).
@@ -488,7 +489,7 @@ pub(crate) fn lower_expr_call_ident(
                 Expr::Ident { name, .. } if name.as_str() == "resolve"
             )
         {
-            if let Some(type_name) = infer_service_resolve_type_name(callee, args) {
+            if let Some(type_name) = service_resolve_type_name(callee, args, ctx, Some(call_key)) {
                 ctx.emit(
                     block,
                     MirInstr {
@@ -566,8 +567,8 @@ pub(crate) fn lower_expr_call_ident(
         // must pad the same list via lookup_field_default (U-38). Explicit
         // `init() {}` stays 0-arg Call (body pads). Explicit designated init
         // keeps the prior own-field / labeled-arg path.
-        let is_class_or_actor = ctx.module.class_types.contains_key(name)
-            || ctx.module.actor_types.contains(name);
+        let is_class_or_actor =
+            ctx.module.class_types.contains_key(name) || ctx.module.actor_types.contains(name);
         let zero_arg_explicit = ctx.module.class_zero_arg_init.contains(name);
         let synthetic_memberwise =
             is_class_or_actor && !ctx.module.class_explicit_init.contains(name);
@@ -771,7 +772,7 @@ pub(crate) fn lower_expr_call_ident(
         return;
     }
     if name.as_str() == "resolve" {
-        if let Some(type_name) = infer_service_resolve_type_name(callee, args) {
+        if let Some(type_name) = service_resolve_type_name(callee, args, ctx, Some(call_key)) {
             ctx.emit(
                 block,
                 MirInstr {
@@ -852,7 +853,7 @@ pub(crate) fn lower_expr_call_ident(
         // Prefer local binding types (ADR-324: Ident ≠ type name).
         let mut type_args: Vec<SmolStr> = args
             .iter()
-            .map(|a| infer_generic_arg_type_name(&a.value, ctx))
+            .map(|a| type_arg_from_expr(&a.value, ctx))
             .collect();
         // S1-I5: pad to declared arity (`compose<A,B,C>` + 2 closures).
         let arity = ctx

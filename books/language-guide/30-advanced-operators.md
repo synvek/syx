@@ -87,7 +87,7 @@ print(r.contains(0))                        // true
 
 ## Optional Chaining ?.
 
-```syx
+```syx,fragment
 let maybe: String? = "hello"
 let len = maybe?.count                    // Optional(5)
 let bad = (nil as String?)?.count         // nil
@@ -109,7 +109,7 @@ print(a?.b?.c?.name?.count)                // Optional(1)
 
 ## Force Unwrap !
 
-```syx
+```syx,fragment
 let present: String? = "hello"
 let s = present!                            // "hello" (known non-nil at runtime)
 
@@ -121,7 +121,7 @@ let x = empty!                              // ❌ R007
 
 ## Nil Coalescing ??
 
-```syx
+```syx,fragment
 let opt: Int? = nil
 let v = opt ?? 0                            // 0
 let v2 = opt ?? (1 + 2)                    // 3 (the right side is an expression)
@@ -170,12 +170,13 @@ func main() {
 
 ```syx
 enum Result {
-    case ok(Int)
-    case err(String)
+    case ok(value: Int)
+    case err(message: String)
 }
 
 func main() {
-    let result = Result.ok(1)
+    // Unlabeled `Result.ok(1)` is S042 (wants `_0:`). Name the payload.
+    let result = Result.ok(value: 1)
     switch (result) {
     case .ok(let v) where (v > 0) {
         print("ok: \(v)")

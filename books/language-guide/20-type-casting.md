@@ -67,7 +67,9 @@ print(v is String)                        // true
 
 ### as? — Failure Becomes nil
 
-```syx
+> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 class Animal { init() {} }
 class Dog: Animal {
     override init() { super.init() }
@@ -126,7 +128,7 @@ let i8 = dv as? Int8                       // Success → 1; out of range → ni
 
 ## Optional Conversion
 
-```syx
+```syx,fragment
 let x: Int = 42
 let y: Int? = x                           // T → T? implicit wrapping
 let z: Int = y ?? 0                       // T? → T (nil coalescing)
@@ -214,7 +216,9 @@ if let d = a as? Dog {
 
 ## Complete Example
 
-```syx
+> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 class Shape { init() {} func area() -> Double { return 0 } }
 class Circle: Shape {
     var r: Double

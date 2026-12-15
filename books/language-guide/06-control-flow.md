@@ -293,7 +293,9 @@ if case .ok(let data) = result {
 }
 ```
 
-`if case` is a convenient single-branch form of `switch`. Its patterns are the same as those of a `switch` case.
+`if case` is a convenient single-branch form of `switch`. Basic `.variant` / `.variant(let x)` patterns are **Implemented** ([S2-04 if-case](../../docs/adr/stage2-s2-04-cst-subset-if-case.md)).
+
+> **`_` wildcard in associated patterns** (e.g. `if case .x(let c, _) = …`): **Not implemented** (Deferred). Bind an unused name (`let _u`) or use `switch` / `default` ([ADR](../../docs/adr/syntax-gap-decisions.md)).
 
 ## if let / guard let
 
@@ -423,6 +425,7 @@ func main() {
 | `fallthrough` | **Rejected** (compile error) |
 | Labeled `break label` | **Partially implemented** (still evolving) |
 | `where case` | **Not implemented** (use `if case` chaining) |
+| `if case .x(let c, _)` (`_` wildcard) | **Not implemented** (Deferred; bind unused or `switch`) |
 | `if #available` | **Not implemented** |
 | `do { try … } catch { }` | Use `do { } catch { }` (there is no `do` keyword) |
 

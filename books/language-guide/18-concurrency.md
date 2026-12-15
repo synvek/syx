@@ -29,7 +29,9 @@ async func main() {
 
 Start multiple subtasks in parallel:
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 async func parallelFetch() -> (String, String) {
     async let a = fetchA()                 // Start the subtask immediately
     async let b = fetchB()                 // Start the subtask immediately
@@ -45,7 +47,9 @@ async func parallelFetch() -> (String, String) {
 
 `Task { }` starts an **unstructured** subtask:
 
-```syx
+> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
+
+```syx,error=MIR090
 let t = Task {
     print("in task")
 }
@@ -183,10 +187,12 @@ Instance methods: `send` / `recv` / `trySend` / `tryRecv` / `close` / `count()` 
 ```syx
 import Synchronization
 
-let ch = Channel.create(2)
-ch.send(1)                                 // Synchronous by default
-ch.send(2)
-ch.close()
+func main() {
+    let ch = Channel.create(2)
+    ch.send(1)                                 // Synchronous by default
+    ch.send(2)
+    ch.close()
+}
 ```
 
 ~~~text

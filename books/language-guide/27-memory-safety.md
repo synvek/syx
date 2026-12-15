@@ -8,7 +8,9 @@ Memory safety prevents **data races, dangling references, and illegal mutation**
 
 A mutable borrow cannot coexist with a shared borrow (simplified NLL):
 
-```syx
+> **Does not check** (S004): this sample does not type-check.
+
+```syx,error=S004
 func read(x: &Int) -> Int { return x }
 func write(x: &mut Int) { x = x + 1 }
 

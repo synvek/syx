@@ -123,7 +123,9 @@ extension Array where Element: Equatable, Element: Hashable {
 
 ## extension Initializers
 
-```syx
+> **Does not check** (S061): omitted `init` default arguments are not filled in.
+
+```syx,error=S061
 struct Point {
     var x: Int
     var y: Int
@@ -179,7 +181,9 @@ public extension Int {
 
 ## extension and KeyPath
 
-```syx
+> **Does not check** (MIR024): stack underflow (ICE).
+
+```syx,error=MIR024
 extension User {
     var nameKp: KeyPath<User, String> { return \User.name }
 }

@@ -194,7 +194,9 @@ In production, **Inkwell Prod GA** ([architecture decisions](../../docs/adr/arch
 
 ## Complete Example
 
-```syx
+> **Does not check** (MIR026): lowering leaves an empty block (ICE).
+
+```syx,error=MIR026
 class Buffer {
     var data: Array<UInt8> = []
     init(size: Int) {

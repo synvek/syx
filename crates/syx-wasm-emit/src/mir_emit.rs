@@ -130,6 +130,10 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                     MirOp::Print => {
                         used.insert(aot::Import::Print);
                     }
+                    // Condition stays on the RT stack; JumpIfFalse pulls it.
+                    MirOp::JumpIfFalse(_) => {
+                        used.insert(aot::Import::TakeRtI32);
+                    }
                     MirOp::Eq
                     | MirOp::Ne
                     | MirOp::Lt { .. }
@@ -140,7 +144,6 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                     | MirOp::Or
                     | MirOp::Not => {
                         used.insert(aot::Import::StackOp);
-                        used.insert(aot::Import::TakeRtI32);
                     }
                     MirOp::Add { .. }
                     | MirOp::Sub { .. }
@@ -164,7 +167,6 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                     }
                     MirOp::IteratorNext => {
                         used.insert(aot::Import::IteratorNext);
-                        used.insert(aot::Import::TakeRtI32);
                     }
                     MirOp::ArrayGet => {
                         used.insert(aot::Import::ArrayGet);
@@ -985,9 +987,11 @@ fn needs_cfg_dispatch(func: &MirFunction) -> bool {
     })
 }
 
-/// Ops that leave a guest i32 condition for JumpIfFalse / JumpIfNil.
-/// If the next instr is not one of those, the i32 must be Drop'd or validation fails
-/// (`values remaining on stack at end of block`).
+/// Ops that leave a guest i32 which is not the RT condition.
+/// ValueEq/RefEq's wasm result is a 0 stub (the bool is on RT). Const* also
+/// duplicates the literal onto the guest stack. Drop both; JumpIfFalse reloads
+/// the real condition with TakeRtI32. Leaving the stub makes `i32.eqz` see 0
+/// and every `==` branch fails.
 fn leaves_guest_cond_i32(op: &MirOp) -> bool {
     matches!(
         op,
@@ -999,15 +1003,6 @@ fn leaves_guest_cond_i32(op: &MirOp) -> bool {
             | MirOp::ConstBool(_)
             | MirOp::ConstI32(_)
             | MirOp::ConstNil
-            | MirOp::Eq
-            | MirOp::Ne
-            | MirOp::Lt { .. }
-            | MirOp::Le { .. }
-            | MirOp::Gt { .. }
-            | MirOp::Ge { .. }
-            | MirOp::And
-            | MirOp::Or
-            | MirOp::Not
     )
 }
 
@@ -1023,21 +1018,16 @@ fn leaves_guest_call_stub(op: &MirOp) -> bool {
     )
 }
 
-fn next_consumes_guest_cond(ops: &[syx_mir::MirInstr], idx: usize) -> bool {
-    // JumpIfNil peeks RT via PeekIsNil (does not consume ConstNil's guest 0 sentinel).
-    matches!(ops.get(idx + 1).map(|i| &i.op), Some(MirOp::JumpIfFalse(_)))
-}
-
-fn next_is_pop(ops: &[syx_mir::MirInstr], idx: usize) -> bool {
-    matches!(ops.get(idx + 1).map(|i| &i.op), Some(MirOp::Pop))
-}
-
-fn drop_unused_guest_cond(body: &mut Function, op: &MirOp, ops: &[syx_mir::MirInstr], idx: usize) {
-    // Pop is RT `stack_op(POP)` (no guest Drop). Always Drop guest stubs here —
-    // including when the next op is Pop — so Call/Print/ConstNil stubs do not leak,
-    // and a leading Pop after Jump (empty guest stack) stays valid.
-    let _ = next_is_pop(ops, idx);
-    if leaves_guest_cond_i32(op) && !next_consumes_guest_cond(ops, idx) {
+fn drop_unused_guest_cond(
+    body: &mut Function,
+    op: &MirOp,
+    _ops: &[syx_mir::MirInstr],
+    _idx: usize,
+) {
+    // Always drop guest stubs, including before JumpIfFalse. That op reloads the
+    // condition from RT (TakeRtI32); a kept Const* duplicate or ValueEq 0-stub
+    // makes i32.eqz test the wrong i32 (every `==` branch looks false).
+    if leaves_guest_cond_i32(op) {
         emit_wasm_instr(body, &WasmInstr::Drop);
         return;
     }
@@ -1136,7 +1126,11 @@ fn emit_cfg_body(
                         MirOp::JumpIfFalse(t) => t,
                         _ => unreachable!(),
                     };
-                    // JumpIfFalse is true guest (i32.eqz) — never POP_BOOL via mir_exec.
+                    // Condition is on RT (LoadLocal / ValueEq / Lt / IteratorNext).
+                    emit_wasm_instr(
+                        body,
+                        &WasmInstr::Call(plan.aot_import(aot::Import::TakeRtI32)),
+                    );
                     emit_wasm_instr(body, &WasmInstr::I32Eqz);
                     emit_wasm_instr(body, &WasmInstr::If(wasm_encoder::BlockType::Empty));
                     let t = *block_pos.get(&target).unwrap_or(&(block_idx + 1)) as i32;
@@ -3502,24 +3496,8 @@ fn emit_mir_instr(
                 body,
                 &WasmInstr::Call(plan.aot_import(aot::Import::StackOp)),
             );
-            // Compare / bool results stay on RT; JumpIfFalse takes via TakeRtI32.
-            if matches!(
-                instr.op,
-                MirOp::Eq
-                    | MirOp::Ne
-                    | MirOp::Lt { .. }
-                    | MirOp::Le { .. }
-                    | MirOp::Gt { .. }
-                    | MirOp::Ge { .. }
-                    | MirOp::And
-                    | MirOp::Or
-                    | MirOp::Not
-            ) {
-                emit_wasm_instr(
-                    body,
-                    &WasmInstr::Call(plan.aot_import(aot::Import::TakeRtI32)),
-                );
-            }
+            // Bool/int result stays on RT for Print/StoreLocal. JumpIfFalse
+            // pulls it with TakeRtI32; taking it here drops the value before print.
             return;
         }
         if let MirOp::LoadLocal(slot) = &instr.op {
@@ -3565,7 +3543,11 @@ fn emit_mir_instr(
             return;
         }
         if let MirOp::JumpIfFalse(target) = &instr.op {
-            // Guest control — condition already on wasm stack as i32.
+            // Reload the RT condition. Guest stubs were already Drop'd.
+            emit_wasm_instr(
+                body,
+                &WasmInstr::Call(plan.aot_import(aot::Import::TakeRtI32)),
+            );
             emit_wasm_instr(body, &WasmInstr::I32Eqz);
             emit_wasm_instr(body, &WasmInstr::If(wasm_encoder::BlockType::Empty));
             let t = *block_pos.get(target).unwrap_or(&(current_block + 1)) as i32;
@@ -3715,10 +3697,8 @@ fn emit_mir_instr(
                 body,
                 &WasmInstr::Call(plan.aot_import(aot::Import::IteratorNext)),
             );
-            emit_wasm_instr(
-                body,
-                &WasmInstr::Call(plan.aot_import(aot::Import::TakeRtI32)),
-            );
+            // Call returns a 0 stub. The has-next bool stays on RT for JumpIfFalse.
+            emit_wasm_instr(body, &WasmInstr::Drop);
             return;
         }
         if matches!(instr.op, MirOp::ArrayGet) {

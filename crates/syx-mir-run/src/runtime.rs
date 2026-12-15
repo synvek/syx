@@ -2110,7 +2110,7 @@ impl MirRuntime {
                     }
                 }
             }
-            self.stack.push(Value::Array(items));
+            self.push_array_heap(items);
             return Ok(());
         }
         // R-45: ObjectRef/MutRefCell + I32/I64 (parity with VM comparable_witness_fn_index).
@@ -2141,8 +2141,21 @@ impl MirRuntime {
         } else {
             items.sort_by(syx_runtime_core::value_compare);
         }
-        self.stack.push(Value::Array(items));
+        self.push_array_heap(items);
         Ok(())
+    }
+
+    /// Match VM `sort_array_values`: HeapSlot so `append` can write back.
+    fn push_array_heap(&mut self, items: Vec<Value>) {
+        let array = Value::Array(items);
+        if Value::heap_v4_enabled() {
+            self.stack.push(Value::alloc_heap_slot(
+                array,
+                syx_runtime_core::HeapSlotKind::Array,
+            ));
+        } else {
+            self.stack.push(array);
+        }
     }
 
     fn simd_spillable_vector(lanes: u8, element: syx_stdlib::NumericKind) -> bool {

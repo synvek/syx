@@ -7,12 +7,13 @@ use crate::extension_or_hosted_return_type;
 use crate::infer_expr_init_type;
 use crate::infer_for_in_elem_type;
 use crate::infer_object_type_name;
-use crate::infer_service_resolve_type_name;
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_lower_switch_pattern::{bind_pattern, lower_switch_pattern_match};
 use crate::mir_module_index::mir_type_expr_name;
 use crate::mir_types::{MirInstr, MirOp};
+use crate::service_resolve_type_name;
+use crate::span_type_key;
 use crate::syx_host_method_return_type;
 use crate::type_name_is_set;
 use smol_str::SmolStr;
@@ -179,68 +180,73 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     };
                     ctx.local_types.insert(name.clone(), SmolStr::new(ty));
                 }
-                if let Expr::Call { callee, args, .. } = expr {
+                if let Expr::Call {
+                    callee, args, span, ..
+                } = expr
+                {
                     // Di.resolve("T") / resolve("T"): keep concrete T. Do not let
                     // Di.resolve's declared Object return overwrite it (else
                     // `g.hello()` falls through to ObjectGet / MIR090).
-                    let service_bound =
-                        if let Some(type_name) = infer_service_resolve_type_name(callee, args) {
-                            ctx.local_types.insert(name.clone(), type_name);
-                            true
-                        } else {
-                            false
-                        };
-                    if !service_bound {
-                    if let Expr::Member {
-                        object,
-                        name: method,
-                        ..
-                    } = callee.as_ref()
+                    let service_bound = if let Some(type_name) =
+                        service_resolve_type_name(callee, args, ctx, Some(span_type_key(*span)))
                     {
-                        let recv_ty = match object.as_ref() {
-                            Expr::Ident {
-                                name: type_name, ..
-                            } => {
-                                if ctx.module.class_types.contains_key(type_name)
-                                    || ctx.module.enum_classes.contains(type_name)
-                                    || ctx.module.dataclass_names.contains(type_name)
-                                    || matches!(type_name.as_str(), "BigInt" | "Result")
-                                {
-                                    Some(type_name.clone())
-                                } else {
-                                    ctx.local_types.get(type_name).cloned()
+                        ctx.local_types.insert(name.clone(), type_name);
+                        true
+                    } else {
+                        false
+                    };
+                    if !service_bound {
+                        if let Expr::Member {
+                            object,
+                            name: method,
+                            ..
+                        } = callee.as_ref()
+                        {
+                            let recv_ty = match object.as_ref() {
+                                Expr::Ident {
+                                    name: type_name, ..
+                                } => {
+                                    if ctx.module.class_types.contains_key(type_name)
+                                        || ctx.module.enum_classes.contains(type_name)
+                                        || ctx.module.dataclass_names.contains(type_name)
+                                        || matches!(type_name.as_str(), "BigInt" | "Result")
+                                    {
+                                        Some(type_name.clone())
+                                    } else {
+                                        ctx.local_types.get(type_name).cloned()
+                                    }
                                 }
-                            }
-                            _ => infer_object_type_name(object, ctx),
-                        };
-                        if let Some(type_name) = recv_ty {
-                            if matches!(type_name.as_str(), "BigInt" | "Result") {
-                                ctx.local_types.insert(name.clone(), type_name.clone());
-                            }
-                            // SA-4-04: caseless `SyxHost` is an enum namespace, not a
-                            // value type — static host calls return Int/String/…, not SyxHost.
-                            // Binding `let h = SyxHost.tcp_connect(...)` as SyxHost made
-                            // `h < 0` lower to `Call SyxHost_<` (C020).
-                            if type_name.as_str() == "SyxHost" {
-                                if let Some(ret) = syx_host_method_return_type(method.as_str()) {
-                                    ctx.local_types.insert(name.clone(), ret);
-                                } else if let Some(ret) =
-                                    extension_or_hosted_return_type(&type_name, method, ctx)
-                                {
-                                    ctx.local_types.insert(name.clone(), ret);
-                                }
-                            } else {
-                                if ctx.module.enum_classes.contains(&type_name) {
+                                _ => infer_object_type_name(object, ctx),
+                            };
+                            if let Some(type_name) = recv_ty {
+                                if matches!(type_name.as_str(), "BigInt" | "Result") {
                                     ctx.local_types.insert(name.clone(), type_name.clone());
                                 }
-                                if let Some(ret) =
-                                    extension_or_hosted_return_type(&type_name, method, ctx)
-                                {
-                                    ctx.local_types.insert(name.clone(), ret);
+                                // SA-4-04: caseless `SyxHost` is an enum namespace, not a
+                                // value type — static host calls return Int/String/…, not SyxHost.
+                                // Binding `let h = SyxHost.tcp_connect(...)` as SyxHost made
+                                // `h < 0` lower to `Call SyxHost_<` (C020).
+                                if type_name.as_str() == "SyxHost" {
+                                    if let Some(ret) = syx_host_method_return_type(method.as_str())
+                                    {
+                                        ctx.local_types.insert(name.clone(), ret);
+                                    } else if let Some(ret) =
+                                        extension_or_hosted_return_type(&type_name, method, ctx)
+                                    {
+                                        ctx.local_types.insert(name.clone(), ret);
+                                    }
+                                } else {
+                                    if ctx.module.enum_classes.contains(&type_name) {
+                                        ctx.local_types.insert(name.clone(), type_name.clone());
+                                    }
+                                    if let Some(ret) =
+                                        extension_or_hosted_return_type(&type_name, method, ctx)
+                                    {
+                                        ctx.local_types.insert(name.clone(), ret);
+                                    }
                                 }
                             }
                         }
-                    }
                     }
                     if let Expr::Ident {
                         name: type_name, ..

@@ -183,7 +183,7 @@ See [Language Reference: Lexical Structure](../language-reference/01-lexical-str
 
 ## Converting Between Strings and Collections
 
-```syx
+```syx,fragment
 let s = "a,b,c"
 let parts = s.split(",")                  // ["a", "b", "c"]
 let joined = parts.joined("-")            // "a-b-c"
@@ -234,7 +234,9 @@ func main() {
 
 `String` already conforms to `Hashable` and `CustomStringConvertible`. Prefer the product APIs — do **not** call internal Host symbols from application code (Core wiring lives in [Chapter 32](32-operators-vs-host.md)):
 
-```syx
+> **Does not check** (S002): a name in this sample is not in scope.
+
+```syx,error=S002
 func main() {
     var h = Hasher()
     "hello".hash(into: &h)
