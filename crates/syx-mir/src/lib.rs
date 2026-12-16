@@ -2279,6 +2279,162 @@ func main() {}
 }
 
 #[cfg(test)]
+mod table_first_callsite_contract {
+    use super::*;
+    use indexmap::{IndexMap, IndexSet};
+    use smol_str::SmolStr;
+    use syx_ast::{Decl, Expr, Stmt};
+    use syx_diagnostics::SourceFile;
+    use syx_parser::Parser;
+
+    fn find_index_expr<'a>(expr: &'a Expr) -> Option<&'a Expr> {
+        match expr {
+            Expr::Index { .. } => Some(expr),
+            Expr::Call { callee, args, .. } => find_index_expr(callee)
+                .or_else(|| args.iter().find_map(|a| find_index_expr(&a.value))),
+            Expr::Member { object, .. }
+            | Expr::OptionalChain { object, .. }
+            | Expr::Await { expr: object, .. }
+            | Expr::Group { expr: object, .. }
+            | Expr::Unary { expr: object, .. }
+            | Expr::ForceUnwrap { expr: object, .. } => find_index_expr(object),
+            Expr::Binary { left, right, .. } => {
+                find_index_expr(left).or_else(|| find_index_expr(right))
+            }
+            _ => None,
+        }
+    }
+
+    fn find_index_in_stmts(stmts: &[Stmt]) -> Option<&Expr> {
+        for stmt in stmts {
+            match stmt {
+                Stmt::Expr { expr, .. } | Stmt::Return { value: Some(expr), .. } => {
+                    if let Some(e) = find_index_expr(expr) {
+                        return Some(e);
+                    }
+                }
+                Stmt::VarDecl { init: Some(expr), .. } => {
+                    if let Some(e) = find_index_expr(expr) {
+                        return Some(e);
+                    }
+                }
+                Stmt::Seq { stmts, .. } => {
+                    if let Some(e) = find_index_in_stmts(stmts) {
+                        return Some(e);
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn call_member_and_binary_use_object_infer_only() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+        let call = std::fs::read_to_string(root.join("mir_lower_expr_call_member.rs"))
+            .expect("call_member");
+        let binary =
+            std::fs::read_to_string(root.join("mir_lower_expr_binary.rs")).expect("binary");
+        let helpers =
+            std::fs::read_to_string(root.join("mir_type_infer_helpers.rs")).expect("helpers");
+        assert!(
+            !call.contains("usable_table_type(") && !call.contains("concrete_table_type("),
+            "call_member must not dual-run shape+table; use infer_object_type_name"
+        );
+        assert!(
+            call.contains("infer_object_type_name("),
+            "call_member must go through infer_object_type_name"
+        );
+        assert!(
+            !binary.contains("usable_table_type(") && !binary.contains("concrete_table_type("),
+            "binary must not dual-run shape+table"
+        );
+        assert!(
+            binary.contains("infer_object_type_name("),
+            "binary must go through infer_object_type_name"
+        );
+        let obj = helpers
+            .split("pub(crate) fn infer_object_type_name")
+            .nth(1)
+            .expect("infer_object_type_name");
+        let prefer = obj.find("prefer_table_type").expect("prefer_table_type");
+        let shaped = obj.find("match object").expect("shape match");
+        assert!(
+            prefer < shaped,
+            "infer_object_type_name must table-first before shape match"
+        );
+    }
+
+    #[test]
+    fn table_hit_drives_index_member_call_receiver() {
+        let source = SourceFile::new(
+            "t.sy",
+            r#"
+protocol Shape {
+    func area() -> Double
+}
+protocol Other {
+    func area() -> Double
+}
+func main() {
+    let xs: Array<Other> = []
+    xs[0].area()
+}
+"#,
+        );
+        let module = Parser::parse(source).unwrap();
+        let main_body = module
+            .decls
+            .iter()
+            .find_map(|d| match d {
+                Decl::Function { name, body, .. } if name.as_str() == "main" => {
+                    Some(body.as_slice())
+                }
+                _ => None,
+            })
+            .expect("main");
+        let index = find_index_in_stmts(main_body).expect("xs[0]");
+        let key = crate::span_type_key(match index {
+            Expr::Index { span, .. } => *span,
+            _ => unreachable!(),
+        });
+        let mut table = IndexMap::new();
+        table.insert(key, SmolStr::new("Shape"));
+        let mir = lower_module_with_extra_extensions_kinds_and_source(
+            &module,
+            &IndexSet::new(),
+            &IndexSet::new(),
+            &IndexSet::new(),
+            &IndexMap::new(),
+            None,
+            &table,
+        )
+        .expect("lower");
+        let main = mir
+            .functions
+            .iter()
+            .find(|f| f.name == "main")
+            .expect("main fn");
+        let joined: String = main
+            .blocks
+            .iter()
+            .flat_map(|b| b.instructions.iter())
+            .map(|i| format!("{:?}", i.op))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            joined.contains("__witness_Shape_area"),
+            "table hit Shape must drive witness dispatch; got:\n{joined}"
+        );
+        assert!(
+            !joined.contains("__witness_Other_area"),
+            "shape Array<Other> must not override table Shape; got:\n{joined}"
+        );
+    }
+}
+
+#[cfg(test)]
 mod r35_struct_defaults {
     use super::*;
     use crate::mir_module_index::ModuleIndex;

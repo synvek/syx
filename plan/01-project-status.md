@@ -1,14 +1,14 @@
 # SYX 项目整体状态
 
 <!-- corpus-passed-count: 78 (scripts/sync_corpus_passed_count.sh) -->
-> **最近更新：** 2026-12-16 · **M9** `[x]` · 默认下一 P1-2 加深  
+> **最近更新：** 2026-12-16 · **M10** `[x]` · 默认下一可 park  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`03`](03-maintainer-harness-governance.md) · [分析 12-14](ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md)  
 > **维护：** 语料/一致性矩阵变 → 改 §3；成熟度**只**允许由 §3 一致性口径推导，禁止用 chore/注释清理勾选抬分。语料 `passed=` SSOT：`corpus-passed.count`（`scripts/sync_corpus_passed_count.sh`）。
 
 ## 1. 一句话现状
 
-**SYX 0.5.0（M9 `[x]`）：** conformance **41/41**；P1-3 E15–E17/E20 关；P2-5 语料计数脚本化；Native AOT permission bake；`infer_*`=**3**；divergences **0**；book-doctest **344/344**；corpus `passed=`=**78**（脚本 SSOT）。  
-综合约 **3.4/5**。**默认下一** = **P1-2 加深**（形状 `infer_*` 回退；不得 park，直至 P1 主轴无 `[~]`）。
+**SYX 0.5.0（M10 `[x]`）：** conformance **41/41**；P1 主轴满勾（P1-2 table-first）；`infer_*`=**3**；divergences **0**；book-doctest **344/344**；corpus `passed=`=**78**（脚本 SSOT）。  
+综合约 **3.4/5**。**默认下一** = **park**（P1 主轴已满；首个可 park 点；择机薄开 P3 不进强制下一）。
 
 ## 2. 版本与冻结
 
@@ -90,8 +90,8 @@ E13–E20 与语法缺口见 [`02`](02-improvement-roadmap.md)。
 | 领域 | /5 | 判断 |
 |------|---:|------|
 | 语法 / 诊断 | **3.3** | 多诊断 + P2-5 计数 SSOT |
-| 语义 / 泛型 / 引用 | **3.1** | 矩阵 100%；E15–E17/E20 关；typed 分派切片 |
-| MIR / VM | **3.0** | STRICT 默认开；`infer_*`=**3** |
+| 语义 / 泛型 / 引用 | **3.1** | 矩阵 100%；E15–E17/E20 关；类型表主导分派 |
+| MIR / VM | **3.0** | STRICT 默认开；`infer_*`=**3** table-first |
 | Wasm | **2.6** | 套件 46/46；divergences 0 |
 | Native LLVM | **3.0** | AOT permission bake（build 标志固化） |
 | JIT | 1.5 | 冻结 |
@@ -100,7 +100,7 @@ E13–E20 与语法缺口见 [`02`](02-improvement-roadmap.md)。
 | CI / docs / release | **3.3** | 0.5.0 叙事 + book 闸 ≥95% |
 | LSP / DX | 3.5 | 非本轨主指标 |
 
-**综合：约 3.4/5 — 研究型 beta；M9 / 0.5.0 叙事已收。** 不宣称语言 GA。
+**综合：约 3.4/5 — 研究型 beta；M10 / 0.5.0 叙事已收；P1 主轴满勾。** 不宣称语言 GA。
 
 ## 6. 开放债（对接 `02`）
 
@@ -115,7 +115,7 @@ E13–E20 与语法缺口见 [`02`](02-improvement-roadmap.md)。
 ### 新 P1 — 验收口径与架构（→ M6 / 0.5.0）— **收口**
 
 1. **P1-1** `tests/conformance/` + 特性矩阵 — `[x]` 36/36；wrong-value=0；CI required  
-2. **P1-2** typed HIR / 类型表进 MIR — `[~]` `(start,end)` 表 + 分派切片；`infer_*`=**3**（形状推断留在字面量/局部与表未命中）  
+2. **P1-2** typed HIR / 类型表进 MIR — `[x]` table-first；形状仅 literal/untyped peel；`infer_*`=**3**  
 3. **P1-3** 其余 ICE / 误报（E13–E20）— `[x]` E15 `static let` / E16 `!= nil` / E17 多语句闭包 / E20 集合默认值；E13/E18/E19 已关  
 4. **P1-4** 停止低价值清理 chore — `[x]`（本轨未开 Phase 盐）  
 5. **P1-5** 状态叙事只认一致性矩阵 — `[x]`；book-doctest PR ≥95%（实测 100%）  

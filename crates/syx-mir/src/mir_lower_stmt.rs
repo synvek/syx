@@ -34,9 +34,10 @@ fn lower_dict_entry_for(
     let dict_tmp = SmolStr::new(format!("__de_{}", span.start));
     // Prefer init typing: a dict literal's object-name fallback is "Unknown",
     // which hides Dictionary and makes `.keys()` MIR090 under STRICT.
-    let dict_ty = [infer_expr_init_type(iterable, ctx), infer_object_type_name(iterable, ctx)]
+    // Both helpers are table-first; pick the first Dictionary/Object hit.
+    let dict_ty = infer_expr_init_type(iterable, ctx)
         .into_iter()
-        .flatten()
+        .chain(infer_object_type_name(iterable, ctx))
         .find(|ty| {
             let base = crate::type_name_dispatch_base(ty);
             base.as_str() == "Dictionary" || base.as_str() == "Object"

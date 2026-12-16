@@ -436,6 +436,11 @@ fn usable_table_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
     filtered_table_type(expr, ctx)
 }
 
+/// Prefer concrete span→type, then any usable (non-hole) table entry.
+fn prefer_table_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    concrete_table_type(expr, ctx).or_else(|| usable_table_type(expr, ctx))
+}
+
 /// Ident locals, literals, and enum cases. These stay ahead of the type table
 /// so monomorphized parameter types are not replaced by the template's `T`.
 fn trivial_receiver_type(object: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
@@ -524,6 +529,18 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
                 .map(|_| integer_literal_init_type_name(suffix));
         }
     }
+    // Locals stay ahead of the type table (mono param protection).
+    if let Expr::Ident { name, .. } = expr {
+        return ctx
+            .local_types
+            .get(name)
+            .cloned()
+            .or_else(|| prefer_table_type(expr, ctx));
+    }
+    // Table-first: semantic span→type wins; shape peels only fill table holes.
+    if let Some(name) = prefer_table_type(expr, ctx) {
+        return Some(name);
+    }
     match expr {
         Expr::Array { elements, .. } => {
             // `let xs = [S(...), …]` → Array<S> so `xs[i].m()` resolves (E2).
@@ -540,23 +557,11 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
                 },
                 _ => infer_object_type_name(el, ctx),
             });
-            let shaped = match elem {
+            Some(match elem {
                 Some(t) => SmolStr::new(format!("Array<{t}>")),
                 None => SmolStr::new("Array"),
-            };
-            if shaped.as_str() == "Array" {
-                if let Some(name) = concrete_table_type(expr, ctx) {
-                    return Some(name);
-                }
-            }
-            Some(shaped)
+            })
         }
-        Expr::Ident { name, .. } => ctx
-            .local_types
-            .get(name)
-            .cloned()
-            .or_else(|| concrete_table_type(expr, ctx))
-            .or_else(|| usable_table_type(expr, ctx)),
         Expr::Await { expr: inner, .. } => infer_object_type_name(inner, ctx),
         Expr::Literal {
             value: Literal::String(_) | Literal::Interpolated(_),
@@ -635,9 +640,9 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
                     }
                 }
             }
-            usable_table_type(expr, ctx)
+            None
         }
-        _ => usable_table_type(expr, ctx),
+        _ => None,
     }
 }
 
@@ -898,10 +903,11 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
     if let Some(name) = trivial_receiver_type(object, ctx) {
         return Some(name);
     }
+    // Table-first: semantic span→type wins over Member/Ident/Index/Call shape.
+    if let Some(name) = prefer_table_type(object, ctx) {
+        return Some(name);
+    }
     if let Expr::Await { expr, .. } = object {
-        if let Some(name) = concrete_table_type(object, ctx) {
-            return Some(name);
-        }
         return infer_object_type_name(expr, ctx);
     }
     if let Expr::Call { callee, args, .. } = object {
@@ -911,7 +917,7 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
             return Some(name);
         }
     }
-    let shaped = match object {
+    match object {
         Expr::Member { object, name, .. } => {
             // E9: `E.case` is an enum value of type `E` (not a class field).
             if let Expr::Ident {
@@ -1017,8 +1023,7 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
             None
         }
         _ => None,
-    };
-    shaped.or_else(|| usable_table_type(object, ctx))
+    }
 }
 
 pub(crate) fn binop_operator_symbol(op: BinOp) -> Option<&'static str> {
@@ -1097,8 +1102,11 @@ pub(crate) fn unwrap_collection_elem_type_arg(ty: &SmolStr) -> Option<SmolStr> {
 /// R-34: `for s in shapes` where `shapes: Array<Shape>` → bind `s` as `Shape`
 /// so member calls lower via protocol witness + CallIndirect (not ObjectGet name).
 pub(crate) fn infer_for_in_elem_type(iterable: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
-    let coll =
-        infer_object_type_name(iterable, ctx).or_else(|| infer_expr_init_type(iterable, ctx))?;
+    // Table-first on concrete span→type only (skip open-param usable rows so mono
+    // locals are not replaced by template `Array<T>`). Shape peels fill holes.
+    let coll = concrete_table_type(iterable, ctx)
+        .or_else(|| infer_object_type_name(iterable, ctx))
+        .or_else(|| infer_expr_init_type(iterable, ctx))?;
     unwrap_collection_elem_type_arg(&coll)
 }
 
@@ -1191,4 +1199,144 @@ fn normalize_nested_type_arg(name: SmolStr) -> SmolStr {
         return SmolStr::new(format!("Array<{inner_n}>"));
     }
     normalize_type_arg(name)
+}
+
+#[cfg(test)]
+mod table_first_tests {
+    use super::*;
+    use indexmap::IndexSet;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    fn sp(start: u32, len: u32) -> Span {
+        Span { start, len }
+    }
+
+    fn ctx_seeded(entries: &[((u32, u32), &str)], known: &[&str]) -> LowerCtx {
+        let mut module = ModuleIndex::default();
+        for name in known {
+            module
+                .class_types
+                .insert(SmolStr::new(*name), Vec::new());
+            module.dataclass_names.insert(SmolStr::new(*name));
+        }
+        for &((start, end), ty) in entries {
+            module
+                .expr_type_names
+                .insert((start, end), SmolStr::new(ty));
+        }
+        LowerCtx::new(
+            SmolStr::new("test"),
+            module,
+            IndexSet::new(),
+            Vec::new(),
+            Rc::new(Cell::new(0)),
+        )
+    }
+
+    #[test]
+    fn object_index_uses_table_over_array_shape() {
+        let mut ctx = ctx_seeded(&[((10, 20), "Bar")], &["Foo", "Bar"]);
+        ctx.local_types
+            .insert(SmolStr::new("xs"), SmolStr::new("Array<Foo>"));
+        let index = Expr::Index {
+            span: sp(10, 10),
+            object: Box::new(Expr::Ident {
+                span: sp(10, 2),
+                name: SmolStr::new("xs"),
+            }),
+            index: Box::new(Expr::Literal {
+                span: sp(13, 1),
+                value: Literal::Integer {
+                    value: 0,
+                    suffix: None,
+                },
+            }),
+        };
+        assert_eq!(
+            infer_object_type_name(&index, &ctx).as_deref(),
+            Some("Bar"),
+            "table hit must beat Array<Foo> element shape"
+        );
+    }
+
+    #[test]
+    fn init_array_literal_uses_table_over_ctor_shape() {
+        let ctx = ctx_seeded(&[((0, 12), "Array<Bar>")], &["Foo", "Bar"]);
+        let arr = Expr::Array {
+            span: sp(0, 12),
+            elements: vec![Expr::Call {
+                span: sp(1, 5),
+                callee: Box::new(Expr::Ident {
+                    span: sp(1, 3),
+                    name: SmolStr::new("Foo"),
+                }),
+                args: Vec::new(),
+            }],
+        };
+        assert_eq!(
+            infer_expr_init_type(&arr, &ctx).as_deref(),
+            Some("Array<Bar>"),
+            "table hit must beat Array<Foo> ctor-shape peel"
+        );
+    }
+
+    #[test]
+    fn init_untyped_array_literal_still_peels_ctor() {
+        let ctx = ctx_seeded(&[], &["Foo"]);
+        let arr = Expr::Array {
+            span: sp(0, 12),
+            elements: vec![Expr::Call {
+                span: sp(1, 5),
+                callee: Box::new(Expr::Ident {
+                    span: sp(1, 3),
+                    name: SmolStr::new("Foo"),
+                }),
+                args: Vec::new(),
+            }],
+        };
+        assert_eq!(
+            infer_expr_init_type(&arr, &ctx).as_deref(),
+            Some("Array<Foo>"),
+            "without a table entry, ctor-shape peel remains"
+        );
+    }
+
+    #[test]
+    fn for_in_elem_uses_table_array_over_shape() {
+        let mut ctx = ctx_seeded(&[((5, 11), "Array<Shape>")], &["Shape", "Other"]);
+        ctx.local_types
+            .insert(SmolStr::new("xs"), SmolStr::new("Array<Other>"));
+        let iter = Expr::Ident {
+            span: sp(5, 6),
+            name: SmolStr::new("xs"),
+        };
+        // Ident local_types beat table in init/object; for-in uses prefer_table first.
+        assert_eq!(
+            infer_for_in_elem_type(&iter, &ctx).as_deref(),
+            Some("Shape"),
+            "for-in must prefer table Array<Shape> over local Array<Other>"
+        );
+    }
+
+    #[test]
+    fn for_in_elem_literal_array_without_table() {
+        let ctx = ctx_seeded(&[], &["Shape"]);
+        let iter = Expr::Array {
+            span: sp(0, 10),
+            elements: vec![Expr::Call {
+                span: sp(1, 5),
+                callee: Box::new(Expr::Ident {
+                    span: sp(1, 5),
+                    name: SmolStr::new("Shape"),
+                }),
+                args: Vec::new(),
+            }],
+        };
+        assert_eq!(
+            infer_for_in_elem_type(&iter, &ctx).as_deref(),
+            Some("Shape"),
+            "literal array peel still binds element type when table is empty"
+        );
+    }
 }

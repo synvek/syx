@@ -27,9 +27,15 @@
 - feat: native AOT bakes build-time permission grants into `syx_user_init` (env OR-widens only)
 - chore(P2-5): `scripts/sync_corpus_passed_count.sh` → `corpus-passed.count` (**78**)
 
+#### Highlights (0.5.0 / M10)
+
+- feat(P1-2): MIR `infer_*` table-first — semantic span→type before shape; shape limited to literal/untyped peel (`infer_*`=**3**)
+- test: table-hit nails for object/init/for-in; call_member/binary unified via `infer_object_type_name`; Index→witness receiver contract
+- chore: P1 main axis full `[x]`; default next may **park** (first time)
+
 #### Known issues (0.5.0)
 
-- **P1-2**: shape `infer_*` fallbacks remain after typed-table miss (`infer_*`=3)
+- Residual shape peels remain only when the typed table misses (`infer_*`=3; P1-2 closed as table-first)
 - **E10**: divergences **0** (shrink-only gate remains)
 - **`do/catch`**: book cross-function sample runs as `value`, not `caught`
 - **SIMD `fromArray` / `reduceAdd`**: book samples do not check under `SYX_MIR_STRICT`
