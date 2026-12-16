@@ -1,0 +1,4 @@
+func main() -> Int {
+    let a = [10, 20, 30]
+    return a[1]
+}

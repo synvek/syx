@@ -24,6 +24,135 @@ pub fn reset_jit_env_gates() {
     JIT_TIER2_GATE.store(JIT_ENV_UNSET, Ordering::Relaxed);
 }
 
+/// J4/J5: install Int/Bool/Nil CallHost bridge used by Cranelift trampolines.
+#[cfg(feature = "jit-tier2")]
+pub fn ensure_jit_host_bridge() {
+    if syx_cranelift_jit::host_bridge_installed() {
+        return;
+    }
+    syx_cranelift_jit::register_host_bridge(jit_int_host_bridge);
+}
+
+#[cfg(feature = "jit-tier2")]
+fn jit_int_host_bridge(host_id: u32, args: &[i32]) -> i32 {
+    use syx_stdlib::{host_fn_index_by_name, host_fn_name_for_index, host_fn_return_type, HostFnId};
+
+    let name = syx_cranelift_jit::host_name_for_bridge(host_id)
+        .or_else(|| host_fn_name_for_index(host_id).map(|s| s.to_string()))
+        .unwrap_or_default();
+    if name.is_empty() {
+        return args.first().copied().unwrap_or(0);
+    }
+    if matches!(name.as_str(), "__syx_time_now_ms" | "__syx_instant_now_ms") {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        return SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| (d.as_millis() % (1u128 << 30)) as i32)
+            .unwrap_or(0);
+    }
+    let mut stack: Vec<Value> = args.iter().copied().map(Value::I32).collect();
+    // Numeric hosts (Math.min → __syx_int_min) live past HostFnId::all().
+    if let Ok(true) = crate::hosts::dispatch_numeric_host(&name, &mut stack) {
+        return match stack.pop() {
+            Some(Value::Bool(b)) => i32::from(b),
+            Some(v) => v.as_i32(),
+            None => 0,
+        };
+    }
+    let Some(abs) = host_fn_index_by_name(&name) else {
+        return args.first().copied().unwrap_or(0);
+    };
+    let Some(id) = HostFnId::all().get(abs as usize).copied() else {
+        return args.first().copied().unwrap_or(0);
+    };
+    let rt = host_fn_return_type(id);
+    if !matches!(rt, "Int" | "Bool" | "Nil") {
+        return 0;
+    }
+    if let Some(host) = crate::hosts::host_fn_for(id) {
+        let _ = host(&mut stack);
+    }
+    match stack.pop() {
+        Some(Value::Bool(b)) => i32::from(b),
+        Some(v) => v.as_i32(),
+        None => 0,
+    }
+}
+
+#[cfg(not(feature = "jit-tier2"))]
+pub fn ensure_jit_host_bridge() {}
+
+/// J6/J7: intern VM values into Cranelift tagged handles for native invoke.
+#[cfg(feature = "jit-tier2")]
+fn value_to_jit_i32(v: &Value) -> i32 {
+    match v {
+        Value::I32(x) => *x,
+        Value::I64(x) if *x >= i64::from(i32::MIN) && *x <= i64::from(i32::MAX) => *x as i32,
+        Value::I64(x) => *x as i32, // thin ABI truncate (matches as_i32)
+        Value::Bool(b) => i32::from(*b),
+        Value::Nil => 0,
+        Value::Str(s) => syx_cranelift_jit::intern_str_handle(s.to_string()),
+        Value::Array(items) => {
+            let elems: Vec<i32> = items.iter().map(value_to_jit_i32).collect();
+            syx_cranelift_jit::intern_array_handle(elems)
+        }
+        Value::Object(map) | Value::Dict(map) => {
+            let m: std::collections::HashMap<String, i32> = map
+                .iter()
+                .map(|(k, val)| (k.clone(), value_to_jit_i32(val)))
+                .collect();
+            syx_cranelift_jit::intern_object_handle(m)
+        }
+        Value::ObjectRef { .. } => {
+            // Include `__vtable_*` / `__type` so ObjectGet in JIT methods sees the same map.
+            if let Some(fields) = Value::object_ref_all_fields(v) {
+                let m: std::collections::HashMap<String, i32> = fields
+                    .into_iter()
+                    .map(|(k, val)| (k, value_to_jit_i32(&val)))
+                    .collect();
+                syx_cranelift_jit::intern_object_handle(m)
+            } else {
+                0
+            }
+        }
+        Value::MutRefCell(_) | Value::HeapSlot { .. } | Value::WeakRef(_) => {
+            let resolved = Value::dispatch_receiver_for_method(v.clone());
+            match &resolved {
+                Value::ObjectRef { .. }
+                | Value::Object(_)
+                | Value::Dict(_)
+                | Value::Array(_)
+                | Value::Str(_) => value_to_jit_i32(&resolved),
+                _ => v.as_i32(),
+            }
+        }
+        other => other.as_i32(),
+    }
+}
+
+#[cfg(feature = "jit-tier2")]
+fn jit_i32_to_value(n: i32) -> Value {
+    match syx_cranelift_jit::materialize_native_result(n) {
+        syx_cranelift_jit::NativeResult::Str(s) => Value::Str(s.into()),
+        syx_cranelift_jit::NativeResult::I32(v) => {
+            if syx_cranelift_jit::is_tagged_handle(v) {
+                // Nested tagged payloads already expanded by materialize; plain i32.
+                Value::I32(v)
+            } else {
+                Value::I32(v)
+            }
+        }
+        syx_cranelift_jit::NativeResult::Array(elems) => {
+            Value::Array(elems.into_iter().map(jit_i32_to_value).collect())
+        }
+        syx_cranelift_jit::NativeResult::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(k, v)| (k, jit_i32_to_value(v)))
+                .collect(),
+        ),
+    }
+}
+
 #[cfg(test)]
 pub fn reset_jit_env_gates_for_test() {
     reset_jit_env_gates();
@@ -143,6 +272,7 @@ impl JitCompiler {
             #[cfg(feature = "jit-tier2")]
             if Self::tier2_opt_in_enabled() {
                 if let Some(mir) = program.mir_module.as_ref() {
+                    ensure_jit_host_bridge();
                     syx_cranelift_jit::set_host_names(&program.host_fn_names);
                     match syx_cranelift_jit::compile_hot_function(mir, func) {
                         Ok(entry) if entry.native => {
@@ -232,10 +362,10 @@ impl JitCompiler {
             )
         })?;
         if let Some(g) = globals.as_ref() {
-            let ints: Vec<i32> = g.iter().map(|v| v.as_i32()).collect();
+            let ints: Vec<i32> = g.iter().map(value_to_jit_i32).collect();
             syx_cranelift_jit::set_scalar_globals(&ints);
         }
-        let iargs: Vec<i32> = args.iter().map(|v| v.as_i32()).collect();
+        let iargs: Vec<i32> = args.iter().map(value_to_jit_i32).collect();
         let entry = syx_cranelift_jit::JitNativeEntry {
             func_name: func.to_string(),
             code_len: meta.code_len,
@@ -259,10 +389,7 @@ impl JitCompiler {
                         }
                     }
                 }
-                Ok(Some(match syx_cranelift_jit::materialize_native_result(n) {
-                    syx_cranelift_jit::NativeResult::Str(s) => Value::Str(s.into()),
-                    syx_cranelift_jit::NativeResult::I32(v) => Value::I32(v),
-                }))
+                Ok(Some(jit_i32_to_value(n)))
             }
             Err(e) => {
                 let reason = e.to_string();

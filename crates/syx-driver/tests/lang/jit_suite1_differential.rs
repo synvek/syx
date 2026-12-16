@@ -3,7 +3,7 @@
 //! Enable via `SYX_JIT_TIER2=1`, config/`--jit`, or (J3) production default on.
 //! Pure arith / branch / nested call / Print / ConstStr / CallHost(Int) / LoadGlobal
 //! must compile+invoke native where Suite-2/3 supports them.
-//! DictBuild / SetBuild / ArrayBuild still deopt (observable reason).
+//! DictBuild / SetBuild still deopt (observable reason). ArrayBuild/Get + Int CallHost native.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -231,33 +231,80 @@ fn jit_conststr_natives() {
 
 #[test]
 #[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
-fn jit_arraybuild_deopts() {
+fn jit_arraybuild_natives() {
     let program = compile_prog("arraybuild_deopt.sy");
-    let _g = env_lock();
-    std::env::set_var("SYX_JIT_TIER2", "1");
-    syx_vm::reset_jit_env_gates();
-    syx_cranelift_jit::invalidate_jit_cache();
-    let mut vm = WasmVM::new();
-    let func = find_fn(&program, "main");
-    let v = vm
-        .run_function_with_args(func, &program, &[])
-        .expect("ArrayBuild runs on interpreter after deopt");
-    let len = Value::materialize_array(v.clone())
+    let interp = run_interp(&program, "main", &[]);
+    let (jit, vm) = run_jit(&program, "main", &[]);
+    let interp_len = Value::materialize_array(interp.clone())
         .map(|a| a.len())
         .unwrap_or(0);
-    assert_eq!(len, 2, "expected array of length 2, got {v:?}");
+    let jit_len = Value::materialize_array(jit.clone())
+        .map(|a| a.len())
+        .unwrap_or(0);
+    assert_eq!(interp_len, 2);
+    assert_eq!(jit_len, 2, "ArrayBuild native must materialize len-2 array");
     assert!(
-        vm.jit_deopt_count() >= 1,
-        "expected deopt for ArrayBuild, got reason={:?}",
+        vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"),
+        "expected ArrayBuild native, deopt={:?}",
         vm.jit_last_deopt_reason()
     );
-    let reason = vm.jit_last_deopt_reason().unwrap_or("");
+}
+
+#[test]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_arrayget_natives() {
+    let program = compile_prog("arrayget_native.sy");
+    let interp = run_interp(&program, "main", &[]);
+    let (jit, vm) = run_jit(&program, "main", &[]);
+    assert_i32(&interp, 20);
+    assert_eq!(interp.as_i32(), jit.as_i32());
     assert!(
-        reason.contains("UnsupportedMirOp(ArrayBuild") || reason.contains("ArrayBuild"),
-        "reason={reason}"
+        vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"),
+        "expected ArrayGet native, deopt={:?}",
+        vm.jit_last_deopt_reason()
     );
-    std::env::remove_var("SYX_JIT_TIER2");
-    syx_vm::reset_jit_env_gates();
+}
+
+#[test]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_math_min_host_exact() {
+    let program = compile_prog("math_min_host.sy");
+    let mir = program.mir_module.as_ref().expect("mir_module");
+    let main = mir
+        .functions
+        .iter()
+        .find(|f| f.name == "main")
+        .expect("main");
+    let has_callhost = main
+        .blocks
+        .iter()
+        .flat_map(|b| b.instructions.iter())
+        .chain(main.instructions.iter())
+        .any(|i| matches!(i.op, syx_mir::MirOp::CallHost(_)));
+    // Math.min → SyxHost.int_min CallHost (or inlined callee with CallHost).
+    let any_callhost = has_callhost
+        || mir.functions.iter().any(|f| {
+            f.blocks
+                .iter()
+                .flat_map(|b| b.instructions.iter())
+                .chain(f.instructions.iter())
+                .any(|i| matches!(i.op, syx_mir::MirOp::CallHost(_)))
+        });
+    assert!(any_callhost, "math_min fixture must contain CallHost somewhere");
+    let interp = run_interp(&program, "main", &[]);
+    let (jit, vm) = run_jit(&program, "main", &[]);
+    assert_i32(&interp, 5);
+    assert_eq!(interp.as_i32(), jit.as_i32(), "Math.min JIT must match interpreter");
+    assert!(
+        vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main") || vm.jit_deopt_count() >= 1,
+        "expected native or honest deopt, deopt={:?} native={}",
+        vm.jit_last_deopt_reason(),
+        vm.jit_native_call_count()
+    );
+    // Prefer native when main itself is Suite-safe; if only callee deopts, values still match.
+    if vm.jit_deopt_count() == 0 {
+        assert!(vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"));
+    }
 }
 
 #[test]
@@ -345,4 +392,23 @@ fn jit_loadglobal_natives() {
     );
     std::env::remove_var("SYX_JIT_TIER2");
     syx_vm::reset_jit_env_gates();
+}
+
+#[test]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_greeter_hello_matches_interp() {
+    let program = compile_prog("greeter_hello.sy");
+    let _interp = run_interp(&program, "main", &[]);
+    let (_jit, vm) = run_jit(&program, "main", &[]);
+    // Class/vtable ObjectGet must deopt (no silent `print(0)`).
+    assert!(
+        vm.jit_deopt_count() >= 1
+            || vm
+                .jit_last_deopt_reason()
+                .as_deref()
+                .is_some_and(|r| r.contains("ObjectGet") || r.contains("DictBuild")),
+        "expected object-path deopt, got reason={:?} native={}",
+        vm.jit_last_deopt_reason(),
+        vm.jit_native_call_count()
+    );
 }

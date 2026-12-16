@@ -235,6 +235,18 @@ impl Value {
         }
     }
 
+    /// All fields of an `ObjectRef` including `__*` metadata (JIT handle interning).
+    pub fn object_ref_all_fields(v: &Value) -> Option<Vec<(String, Value)>> {
+        match v {
+            Value::ObjectRef { inner, .. } => inner.0.lock().ok().map(|map| {
+                map.iter()
+                    .map(|(k, val)| (k.clone(), val.clone()))
+                    .collect()
+            }),
+            _ => None,
+        }
+    }
+
     pub fn mut_ref_cell_inner(v: &Value) -> Option<Value> {
         match v {
             Value::MutRefCell(cell) => cell

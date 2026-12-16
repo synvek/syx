@@ -1,0 +1,5 @@
+import Math
+
+func main() -> Int {
+    return Math.min(10, 5)
+}

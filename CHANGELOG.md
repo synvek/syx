@@ -1,11 +1,14 @@
 ### SYX 0.6.0
 
-#### Highlights (0.6.0 / J0–J3 · VM JIT default-on)
+#### Highlights (0.6.0 / J0–J8 · VM JIT demo correctness)
 
-- feat(JIT): Cranelift tier-2 Suite-2/3 slice (Print / ConstStr / globals / CallHost Int trampoline); arity ≤8
+- feat(JIT): Cranelift tier-2 Suite-2/3 slice (Print / ConstStr / globals / CallHost Int + numeric `__syx_int_*`); arity ≤8
 - feat(JIT): **`syx run` default on**; kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`; `--jit` matches config without env
-- test: `jit_suite1_differential` native nails + remaining deopt (Array/Dict/Set); Linux CI step required inside `jit` job
-- docs: [`docs/lang/jit-default-on-gate.md`](docs/lang/jit-default-on-gate.md) · `plan/topics/jit.md` · capability row bump
+- feat(JIT/J4): honesty fail-closed — oversized/non-i32 `ConstNumeric` and CallHost without bridge deopt (no silent wrong native)
+- feat(JIT/J5–J6): VM `register_host_bridge`; ArrayBuild/Get/Set heap trampolines; Print aligns `println!`
+- chore(JIT/J7): ObjectGet/iterator trampolines present but **compile-deopt** until VM heap bridge (avoids Greeter `print(0)`)
+- test: `jit_suite1_differential` + `scripts/examples_jit_diff.sh` (hello / basic_demo / class_demo / comprehensive basics,strings); Linux CI `jit` job
+- docs: [`docs/lang/jit-default-on-gate.md`](docs/lang/jit-default-on-gate.md) · `plan/topics/jit.md` · `plan/01` JIT **3.3/5**
 
 ### SYX 0.5.0
 

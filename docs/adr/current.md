@@ -2,7 +2,7 @@
 
 **Living decisions for open-source readers.** Prefer this list over the historical mega-ledger. Public [`architecture-decisions.md`](architecture-decisions.md) is a **P2-4 stub**; full frozen stream: [`../../plan/archive/architecture-decisions-historical-ledger.md`](../../plan/archive/architecture-decisions-historical-ledger.md) (retired `native/` / `lang/` links unrepaired by design).
 
-Crate / docs banner version: **0.6.0** (Cargo workspace SSOT · C-6a / P2-3 · J0–J3 JIT default-on). Book-doctest PR gate ≥95%.
+Crate / docs banner version: **0.6.0** (Cargo workspace SSOT · C-6a / P2-3 · J0–J8 JIT demo-correctness). Book-doctest PR gate ≥95%.
 
 | # | Doc | Role |
 |---|-----|------|

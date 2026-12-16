@@ -361,6 +361,7 @@ impl Default for VmInstance {
 impl VmInstance {
     pub fn new() -> Self {
         // S3-I51: skip full HostFnId::all() registration (~630) — lazy on CallHost.
+        crate::jit::ensure_jit_host_bridge();
         Self {
             stack: Vec::new(),
             locals: Vec::new(),

@@ -958,8 +958,8 @@ jobs:
           if-no-files-found: ignore
 
   jit:
-    name: JIT tier-2 (J0–J3 default-on)
-    # Job soft on unpaid matrix; steps below are fail-closed (J1d/J3).
+    name: JIT tier-2 (J0–J8 demo-correctness)
+    # Job soft on unpaid matrix; steps below are fail-closed (J1d/J3/J8).
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -979,6 +979,10 @@ jobs:
         run: |
           timeout 15m env SYX_JIT_TIER2=1 cargo test -p syx-driver --test lang -- \
             jit_suite1_differential --test-threads=1 --nocapture --include-ignored --color=never
+      - name: Examples JIT differential (J8)
+        run: |
+          cargo build -p syx-cli
+          timeout 10m bash scripts/examples_jit_diff.sh
       - name: JIT opt-out smoke
         run: |
           timeout 3m env SYX_JIT_TIER2=0 cargo test -p syx-driver --test evergreen \
