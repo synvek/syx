@@ -10,9 +10,10 @@ use syx_stdlib::{
     NumericKind,
 };
 
-/// U-33…U-39: stored field default literals for memberwise / empty-init pads.
+/// U-33…U-39 + E20: stored field default literals for memberwise / empty-init pads.
 /// Bare Integer / Bool / String / Double, unary Neg, one-layer Group peel,
-/// plus Integer→float when the declared field type is Float/Double; other → ConstNil.
+/// Integer→float when the declared field type is Float/Double,
+/// plus Array / Dict literals of foldable elements; other → ConstNil.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum FieldDefaultLit {
     Int(i128),
@@ -23,6 +24,10 @@ pub(crate) enum FieldDefaultLit {
         kind: u8,
         bits: u64,
     },
+    /// E20: `[…]` default — elements must themselves be foldable literals.
+    Array(Vec<FieldDefaultLit>),
+    /// E20: `[k: v, …]` / `[:]` — keys and values foldable.
+    Dict(Vec<(FieldDefaultLit, FieldDefaultLit)>),
 }
 
 /// U-37: `var x: Double = 1` / `= -1` → Num so pad emits ConstNumeric (not ConstI32).
@@ -92,12 +97,15 @@ fn negate_int_or_num(lit: FieldDefaultLit) -> Option<FieldDefaultLit> {
                 bits: float_literal_bits(k, -value),
             })
         }
-        FieldDefaultLit::Bool(_) | FieldDefaultLit::Str(_) => None,
+        FieldDefaultLit::Bool(_)
+        | FieldDefaultLit::Str(_)
+        | FieldDefaultLit::Array(_)
+        | FieldDefaultLit::Dict(_) => None,
     }
 }
 
-/// U-34/U-36/U-39: bare Neg of Integer/Double, plus one-layer Group peel
-/// so `(7)` / `-(1)` / `(-1)` / `-(1.5)` collect. `((7))` and `--1` stay None.
+/// U-34/U-36/U-39 + E20: bare Neg of Integer/Double, one-layer Group peel,
+/// Array / Dict literals. `((7))` and `--1` stay None.
 pub(crate) fn field_default_from_expr(expr: &Expr) -> Option<FieldDefaultLit> {
     // U-39: peel exactly one Group; nested `((7))` remains Group → None below.
     let expr = match expr {
@@ -105,7 +113,23 @@ pub(crate) fn field_default_from_expr(expr: &Expr) -> Option<FieldDefaultLit> {
         other => other,
     };
     match expr {
-        Expr::Literal { value, .. } => field_default_from_literal(value),
+        Expr::Literal { value, .. } => match value {
+            Literal::Dict(entries) => {
+                let mut out = Vec::with_capacity(entries.len());
+                for (k, v) in entries {
+                    out.push((field_default_from_expr(k)?, field_default_from_expr(v)?));
+                }
+                Some(FieldDefaultLit::Dict(out))
+            }
+            other => field_default_from_literal(other),
+        },
+        Expr::Array { elements, .. } => {
+            let mut out = Vec::with_capacity(elements.len());
+            for el in elements {
+                out.push(field_default_from_expr(el)?);
+            }
+            Some(FieldDefaultLit::Array(out))
+        }
         Expr::Unary {
             op: UnaryOp::Neg,
             expr: inner,

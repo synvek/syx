@@ -1,6 +1,10 @@
-func main() {
+func makeCounter() -> () -> Int {
   var n = 0
-  let f = { n += 1; print(n) }
-  f()
-  f()
+  return { n = n + 1; n }
+}
+func main() {
+  let c = makeCounter()
+  print(c())
+  print(c())
+  print(c())
 }

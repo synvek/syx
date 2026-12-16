@@ -1,4 +1,8 @@
-struct S {
-  static func z() -> Int { return 8 }
+class M {
+  static let k: Int = 5
+  static func z() -> Int { return M.k }
 }
-func main() { print(S.z()) }
+func main() {
+  print(M.k)
+  print(M.z())
+}

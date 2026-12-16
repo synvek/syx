@@ -1,13 +1,14 @@
 # SYX 项目整体状态
 
-> **最近更新：** 2026-12-15 · **M8** `[x]` · 默认下一 P1-3 余量  
+<!-- corpus-passed-count: 78 (scripts/sync_corpus_passed_count.sh) -->
+> **最近更新：** 2026-12-16 · **M9** `[x]` · 默认下一 P1-2 加深  
 > **索引：** [`02`](02-improvement-roadmap.md) · [`03`](03-maintainer-harness-governance.md) · [分析 12-14](ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md)  
-> **维护：** 语料/一致性矩阵变 → 改 §3；成熟度**只**允许由 §3 一致性口径推导，禁止用 chore/注释清理勾选抬分。
+> **维护：** 语料/一致性矩阵变 → 改 §3；成熟度**只**允许由 §3 一致性口径推导，禁止用 chore/注释清理勾选抬分。语料 `passed=` SSOT：`corpus-passed.count`（`scripts/sync_corpus_passed_count.sh`）。
 
 ## 1. 一句话现状
 
-**SYX 0.5.0（M8 `[x]`）：** conformance **41/41**；§2.3 ADR 齐；`defer`→**S070** / `inout`→**S071**（≠ S002/P001）；`infer_*`=**3**；divergences **0**；book-doctest **344/344 = 100%**（PR 闸 ≥**95%**，`parse_fail_approx=0`）；`syx check` 一次报 ≥2 条独立诊断。  
-综合约 **3.3/5**。**默认下一** = **P1-3 余量**（E15 `static let`、E16 `!= nil`、E17 多语句闭包、E20；不得 park）。
+**SYX 0.5.0（M9 `[x]`）：** conformance **41/41**；P1-3 E15–E17/E20 关；P2-5 语料计数脚本化；Native AOT permission bake；`infer_*`=**3**；divergences **0**；book-doctest **344/344**；corpus `passed=`=**78**（脚本 SSOT）。  
+综合约 **3.4/5**。**默认下一** = **P1-2 加深**（形状 `infer_*` 回退；不得 park，直至 P1 主轴无 `[~]`）。
 
 ## 2. 版本与冻结
 
@@ -39,7 +40,7 @@
 |------|------|------|
 | tutorial（corpus 默认沙箱） | **33 / 33** | 可用性恢复期成果 |
 | corpus known-failures | **0** | 只减不增 |
-| examples 入口（闸门内） | 以 `verify_corpus` `passed=` 为准 | 需 `--allow-*` 的文件用 `// syx-run-args:` |
+| examples 入口（闸门内） | `passed=`=**78**（`corpus-passed.count` / `sync_corpus_passed_count.sh`） | 需 `--allow-*` 的文件用 `// syx-run-args:` |
 | wasm 行为套件 | **46 / 46** | 套件级；语料另有 VM==WASM |
 | CI soft（PR job） | **5** | 登记册见 `docs/gates/` |
 | `syx-driver` `src` LOC | **~14.7k** | M3 已达 |
@@ -88,18 +89,18 @@ E13–E20 与语法缺口见 [`02`](02-improvement-roadmap.md)。
 
 | 领域 | /5 | 判断 |
 |------|---:|------|
-| 语法 / 诊断 | **3.2** | `syx check` 一次报多条独立错误；P2-5 计数脚本仍开 |
-| 语义 / 泛型 / 引用 | **3.0** | 矩阵 100%；typed 分派切片 |
+| 语法 / 诊断 | **3.3** | 多诊断 + P2-5 计数 SSOT |
+| 语义 / 泛型 / 引用 | **3.1** | 矩阵 100%；E15–E17/E20 关；typed 分派切片 |
 | MIR / VM | **3.0** | STRICT 默认开；`infer_*`=**3** |
 | Wasm | **2.6** | 套件 46/46；divergences 0 |
-| Native LLVM | 2.9 | 非默认路径 |
+| Native LLVM | **3.0** | AOT permission bake（build 标志固化） |
 | JIT | 1.5 | 冻结 |
 | stdlib / HostFn | **2.4** | 沙箱运行时生效；popLast/min |
 | package / security | **2.5** | E1 关 |
 | CI / docs / release | **3.3** | 0.5.0 叙事 + book 闸 ≥95% |
 | LSP / DX | 3.5 | 非本轨主指标 |
 
-**综合：约 3.3/5 — 研究型 beta；M8 / 0.5.0 叙事已收。** 不宣称语言 GA。
+**综合：约 3.4/5 — 研究型 beta；M9 / 0.5.0 叙事已收。** 不宣称语言 GA。
 
 ## 6. 开放债（对接 `02`）
 
@@ -115,9 +116,10 @@ E13–E20 与语法缺口见 [`02`](02-improvement-roadmap.md)。
 
 1. **P1-1** `tests/conformance/` + 特性矩阵 — `[x]` 36/36；wrong-value=0；CI required  
 2. **P1-2** typed HIR / 类型表进 MIR — `[~]` `(start,end)` 表 + 分派切片；`infer_*`=**3**（形状推断留在字面量/局部与表未命中）  
-3. **P1-3** 其余 ICE / 误报（E13–E20）— `[~]` E13/E18/E19 探针关；async actor `await` 打印 1  
+3. **P1-3** 其余 ICE / 误报（E13–E20）— `[x]` E15 `static let` / E16 `!= nil` / E17 多语句闭包 / E20 集合默认值；E13/E18/E19 已关  
 4. **P1-4** 停止低价值清理 chore — `[x]`（本轨未开 Phase 盐）  
-5. **P1-5** 状态叙事只认一致性矩阵 — `[x]`；book-doctest PR ≥95%（实测 100%）
+5. **P1-5** 状态叙事只认一致性矩阵 — `[x]`；book-doctest PR ≥95%（实测 100%）  
+6. **侧修** Native AOT permission bake — build 时 `--allow-*` / `--no-permission-sandbox` 固化进 exe（env 仅 OR-widen）
 
 ## 7. 相关入口
 

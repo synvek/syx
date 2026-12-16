@@ -16,6 +16,83 @@ use syx_ast::{CallArg, Expr};
 use syx_mono::mangle_name;
 use syx_stdlib::{host_fn_id_by_name, host_fn_index, host_fn_index_by_name, HostFnId};
 
+/// Push a field-default literal onto the MIR stack (memberwise / empty-init pads).
+pub(crate) fn emit_field_default_lit(ctx: &mut LowerCtx, block: u32, lit: &FieldDefaultLit) {
+    match lit {
+        FieldDefaultLit::Int(v) => {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstI32(*v as i32),
+                    span: None,
+                },
+            );
+        }
+        FieldDefaultLit::Bool(b) => {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstBool(*b),
+                    span: None,
+                },
+            );
+        }
+        FieldDefaultLit::Str(s) => {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(s.clone()),
+                    span: None,
+                },
+            );
+        }
+        FieldDefaultLit::Num { kind, bits } => {
+            let r = ctx.fresh_reg();
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(r),
+                    op: MirOp::ConstNumeric {
+                        kind: *kind,
+                        bits: *bits,
+                    },
+                    span: None,
+                },
+            );
+        }
+        FieldDefaultLit::Array(elems) => {
+            for el in elems {
+                emit_field_default_lit(ctx, block, el);
+            }
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ArrayBuild(elems.len() as u32),
+                    span: None,
+                },
+            );
+        }
+        FieldDefaultLit::Dict(entries) => {
+            for (key, val) in entries {
+                emit_field_default_lit(ctx, block, val);
+                emit_field_default_lit(ctx, block, key);
+            }
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::DictBuild(entries.len() as u32),
+                    span: None,
+                },
+            );
+        }
+    }
+}
+
 pub(crate) fn lower_expr_call_ident(
     callee: &Expr,
     name: &SmolStr,
@@ -593,49 +670,7 @@ pub(crate) fn lower_expr_call_ident(
                             lower_expr(&arg.value, r, ctx, block);
                         }
                     } else if let Some(lit) = ctx.module.lookup_field_default(name, field) {
-                        match lit {
-                            FieldDefaultLit::Int(v) => {
-                                ctx.emit(
-                                    block,
-                                    MirInstr {
-                                        dest: None,
-                                        op: MirOp::ConstI32(v as i32),
-                                        span: None,
-                                    },
-                                );
-                            }
-                            FieldDefaultLit::Bool(b) => {
-                                ctx.emit(
-                                    block,
-                                    MirInstr {
-                                        dest: None,
-                                        op: MirOp::ConstBool(b),
-                                        span: None,
-                                    },
-                                );
-                            }
-                            FieldDefaultLit::Str(s) => {
-                                ctx.emit(
-                                    block,
-                                    MirInstr {
-                                        dest: None,
-                                        op: MirOp::ConstStr(s),
-                                        span: None,
-                                    },
-                                );
-                            }
-                            FieldDefaultLit::Num { kind, bits } => {
-                                let r = ctx.fresh_reg();
-                                ctx.emit(
-                                    block,
-                                    MirInstr {
-                                        dest: Some(r),
-                                        op: MirOp::ConstNumeric { kind, bits },
-                                        span: None,
-                                    },
-                                );
-                            }
-                        }
+                        emit_field_default_lit(ctx, block, &lit);
                     } else {
                         ctx.emit(
                             block,
@@ -699,49 +734,7 @@ pub(crate) fn lower_expr_call_ident(
                             lower_expr(&arg.value, r, ctx, block);
                         }
                     } else if let Some(lit) = ctx.module.lookup_field_default(name, field) {
-                        match lit {
-                            FieldDefaultLit::Int(v) => {
-                                ctx.emit(
-                                    block,
-                                    MirInstr {
-                                        dest: None,
-                                        op: MirOp::ConstI32(v as i32),
-                                        span: None,
-                                    },
-                                );
-                            }
-                            FieldDefaultLit::Bool(b) => {
-                                ctx.emit(
-                                    block,
-                                    MirInstr {
-                                        dest: None,
-                                        op: MirOp::ConstBool(b),
-                                        span: None,
-                                    },
-                                );
-                            }
-                            FieldDefaultLit::Str(s) => {
-                                ctx.emit(
-                                    block,
-                                    MirInstr {
-                                        dest: None,
-                                        op: MirOp::ConstStr(s),
-                                        span: None,
-                                    },
-                                );
-                            }
-                            FieldDefaultLit::Num { kind, bits } => {
-                                let r = ctx.fresh_reg();
-                                ctx.emit(
-                                    block,
-                                    MirInstr {
-                                        dest: Some(r),
-                                        op: MirOp::ConstNumeric { kind, bits },
-                                        span: None,
-                                    },
-                                );
-                            }
-                        }
+                        emit_field_default_lit(ctx, block, &lit);
                     } else {
                         ctx.emit(
                             block,

@@ -18,8 +18,18 @@
 - gold: `tutorial/19-macros` expected aligned with VM and WASM (`hi-from-di` / `Alice` / `none`)
 - feat: `syx check` reports ≥2 independent diagnostics in one pass (parse collecting + semantic accumulation). `syx build` / `syx run` stay first-error
 
+#### Highlights (0.5.0 / M9)
+
+- fix(E15): `static let` type-level reads + probe/conformance aligned
+- fix(E16): `T?` / `nil` Equatable soft-hole (`Optional(InferenceVar)`) — no spurious S016
+- fix(E17): multi-stmt closures isolate return context; trailing value Expr → implicit Return
+- fix(E20): Array/Dict field default literals pad via `ArrayBuild`/`DictBuild` (not ConstNil)
+- feat: native AOT bakes build-time permission grants into `syx_user_init` (env OR-widens only)
+- chore(P2-5): `scripts/sync_corpus_passed_count.sh` → `corpus-passed.count` (**78**)
+
 #### Known issues (0.5.0)
 
+- **P1-2**: shape `infer_*` fallbacks remain after typed-table miss (`infer_*`=3)
 - **E10**: divergences **0** (shrink-only gate remains)
 - **`do/catch`**: book cross-function sample runs as `value`, not `caught`
 - **SIMD `fromArray` / `reduceAdd`**: book samples do not check under `SYX_MIR_STRICT`

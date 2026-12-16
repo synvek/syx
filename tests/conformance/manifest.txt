@@ -32,7 +32,7 @@ enum_raw|promised|1
 print_struct|promised|P(x: 1)
 closure_cap|promised|1
 proto_default|promised|1
-static_m|promised|8
+static_m|promised|5
 optional_map|promised|6
 actor_basic|promised|1
 generic_stack|promised|3

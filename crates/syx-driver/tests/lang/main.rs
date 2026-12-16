@@ -47,6 +47,7 @@ mod generic_ctor;
 mod guard_bare;
 mod guard_else_exit;
 mod guard_let_comma;
+mod ice_remainder;
 mod if_let_comma;
 mod if_let_trailing;
 mod inheritance;

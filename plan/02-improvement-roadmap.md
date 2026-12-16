@@ -1,6 +1,6 @@
 # SYX 改进路线图（语义正确性期 · 新 P0–P3）
 
-> **最近更新：** 2026-12-15 · **M8** `[x]` · P2-3 多诊断  
+> **最近更新：** 2026-12-16 · **M9** `[x]` · P1-3 / P2-5  
 > **索引：** [`01`](01-project-status.md) · [`03`](03-maintainer-harness-governance.md) · [分析 12-14](ProjectAnalysisAndImprovementPlan-2026-12-14.zh-CN.md)  
 > **维护：** 勾选或默认下一变时更新本节 + §7；页眉「最近更新」≤ **3** 项。
 
@@ -118,9 +118,9 @@ flowchart TD
 |----|------|:----:|----------|
 | **P1-1** | `tests/conformance/`：按 `books/language-guide`「已实现」特性写 3–10 小程序；人工期望；`book-doctest` → required；自动生成特性×状态矩阵 | `[x]` | 36/36；wrong-value=0；book PR ≥95%（实测 100%） |
 | **P1-2** | typed HIR / 类型表：`ExprId → TypeId` + 方法解析结果进 MIR；删 `infer_*` 形状分支；协议存在走动态分派 | `[~]` | E2/E3/E4 关；`infer_*`=**3**（形状分支仍在表未命中之后） |
-| **P1-3** | 其余 ICE/误报：E13 协议扩展默认实现、E15 `static let`、E16 Optional/`nil`、E17 多语句闭包、E18 actor、E19 `Optional.map`、E20 默认值等 | `[~]` | E13/E18/E19 探针关；async actor `await` 打印 1 |
+| **P1-3** | 其余 ICE/误报：E13…E20 | `[x]` | E15–E17/E20 关；E13/E18/E19 已关 |
 | **P1-4** | 停止低价值清理：`phaseNNN` 一次性脚本或降级「仅用户可见=0」；**禁止**逐 crate chore 窗 | `[x]` | 本轨未开 Phase 盐 |
-| **P1-5** | `01` 成熟度只从一致性矩阵计算；有未完成 P0/P1 时默认下一 ≠ park | `[x]` | 默认下一 = **P1-3 余量** |
+| **P1-5** | `01` 成熟度只从一致性矩阵计算；有未完成 P0/P1 时默认下一 ≠ park | `[x]` | 默认下一 = **P1-2 加深** |
 
 ## 4. P2 —— 语法缺口与开发体验（可与 P1 并行）
 
@@ -130,7 +130,7 @@ flowchart TD
 | **P2-2** | 不支持特性明确诊断（`defer`/`inout` ≠ `S002`） | `[x]` | `defer`→**S070**；`inout`→**S071** |
 | **P2-3** | 多诊断（一次报全） | `[x]` | `syx check` ≥2；负例 3；build/run 仍首错 |
 | **P2-4** | `print(struct)` → `P(x: 1)` 而非 `{x: 1}` | `[x]` |
-| **P2-5** | 语料计数以脚本输出为准（对齐 76 vs 旧文 78） | `[ ]` |
+| **P2-5** | 语料计数以脚本输出为准（`corpus-passed.count` / `sync_corpus_passed_count.sh`） | `[x]` |
 
 ## 5. P3 —— 能力增强（**仅** P0+P1 主轴后）
 
@@ -153,20 +153,21 @@ flowchart TD
 | **M6（0.5.0）** | `[x]` 一致性集 required；错误值列 0；typed 分派切片；`infer_*`=6；STRICT 默认；叙事 0.5.0 |
 | **M7（0.5.0）** | `[x]` 书中已承诺特性一致性 ≥ **95%**（language-guide check **100%**）；语法缺口每条有 ADR；叙事 **0.5.0** |
 | **M8（0.5.0）** | `[x]` Deferred 五项 promised；divergences **0**；tutorial/19 金标；P2-3 多诊断；叙事 **0.5.0** |
+| **M9（0.5.0）** | `[x]` P1-3 E15–E17/E20；P2-5 语料 `passed=` SSOT（**78**）；AOT permission bake；叙事 **0.5.0** |
 
 ## 7. 立即可执行的前 5 步
 
-1. **P1-3 余量**（默认下一，不得 park）：E15 `static let`、E16 `Env.get != nil`、E17 多语句闭包、E20 默认值。E13/E18/E19 已关。  
-2. **P2-5** 语料计数以脚本输出为准（对齐 passed= 与文档口径）。  
-3. **P2-3** `[x]`：`syx check` 一次报 ≥2 条独立诊断（parse collecting + 权威语义累积）。build/run 仍首错。  
-4. **M8** `[x]`：Deferred **5/5** promised；divergences **0**；tutorial/19 金标；叙事 **0.5.0**。  
-5. **P1-2** `infer_*`=**3** 已达；形状回退仍在表未命中之后。不把默认下一写成 park。
+1. **P1-2 加深**（默认下一，不得 park）：表未命中后的形状 `infer_*` 回退继续收窄（目标仍 ≤3，并减少依赖）。  
+2. **P1-3** `[x]`：E15 `static let`、E16 Optional/`nil`、E17 多语句闭包、E20 集合字段默认值。  
+3. **P2-5** `[x]`：`scripts/sync_corpus_passed_count.sh` → `corpus-passed.count`（现 **78**）。  
+4. **侧修已记**：Native AOT 将 build 时 permission 固化进 exe（env 仅 OR-widen）。  
+5. **P3** 继续 park；有未完成 P1（P1-2 `[~]`）时默认下一 ≠ park。
 
 ## 8. 与上期账本的关系
 
 | 旧表述 | 本路线图立场 |
 |--------|--------------|
-| 「默认下一 = park」 | **作废**；现 = **P1-3 余量**（E15–E17/E20）。M8 `[x]`；divergences **0** |
+| 「默认下一 = park」 | **作废**；现 = **P1-2 加深**。M9 `[x]`；P1-3/P2-5 关；divergences **0** |
 | D1–D10 已关 / M1–M3 `[x]` | **保留为历史事实**；不掩盖 E1–E20 |
 | D10「façade 豁免」 | **判定为错误修法** → 新 P0-1 纠正 |
 | 启发式稳定 `*.expected` | **降级**：金样本必须人工确认（P0-4） |

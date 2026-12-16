@@ -7,7 +7,28 @@ use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_types::{MirFunction, MirInstr, MirOp};
 use smol_str::SmolStr;
 use std::rc::Rc;
-use syx_ast::{ClosureBody, Param, Stmt};
+use syx_ast::{ClosureBody, Expr, Param, Stmt};
+
+fn rewrite_block_trailing_value_return(stmts: &[Stmt]) -> Vec<Stmt> {
+    let mut out = stmts.to_vec();
+    if let Some(Stmt::Expr { expr, span }) = out.last().cloned() {
+        let is_assign = matches!(
+            expr,
+            Expr::Assign { .. }
+                | Expr::CompoundAssign { .. }
+                | Expr::MemberAssign { .. }
+                | Expr::IndexAssign { .. }
+        );
+        if !is_assign {
+            out.pop();
+            out.push(Stmt::Return {
+                span,
+                value: Some(expr),
+            });
+        }
+    }
+    out
+}
 
 pub(crate) fn lower_expr_closure(
     params: &[Param],
@@ -22,7 +43,9 @@ pub(crate) fn lower_expr_closure(
             span: syx_diagnostics::Span::DUMMY,
             value: Some(e.as_ref().clone()),
         }],
-        ClosureBody::Block(stmts) => stmts.clone(),
+        // E17: trailing value Expr in a block closure is an implicit return
+        // (book `{ n = n + 1; n }`); Assign/CompoundAssign stay void.
+        ClosureBody::Block(stmts) => rewrite_block_trailing_value_return(stmts),
     };
     let detailed = collect_closure_free_vars_detailed(params, body, &ctx.locals);
     let free_vars = detailed.free;

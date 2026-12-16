@@ -824,6 +824,11 @@ impl SemanticAnalyzer {
         if lt.is_inference_hole() || rt.is_inference_hole() {
             return;
         }
+        // E16: `nil` is typed as Optional(InferenceVar); mirror assignability soft-hole.
+        let opt_hole = |ty: &TypeId| matches!(ty, TypeId::Optional(inner) if inner.is_inference_hole());
+        if opt_hole(lt) || opt_hole(rt) {
+            return;
+        }
         let lname = type_id_to_name(lt);
         let rname = type_id_to_name(rt);
         if lname == "Unknown" && is_equatable_type(rname.as_str()) {

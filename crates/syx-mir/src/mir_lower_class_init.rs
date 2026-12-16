@@ -6,7 +6,8 @@ use crate::lower_stmt;
 use crate::mir_local_names_for_slots;
 use crate::mir_local_types_for_slots;
 use crate::mir_lower_ctx::LowerCtx;
-use crate::mir_module_index::{FieldDefaultLit, ModuleIndex};
+use crate::mir_lower_expr_call_ident::emit_field_default_lit;
+use crate::mir_module_index::ModuleIndex;
 use crate::mir_types::{MirFunction, MirInstr, MirModule, MirOp};
 use crate::register_param_local_type;
 use indexmap::IndexSet;
@@ -241,52 +242,8 @@ pub(crate) fn lower_class_init(
                 },
             );
         } else if let Some(lit) = module_idx.lookup_field_default(type_name, field) {
-            // R-35 / U-33…U-38: own or ancestor FieldDefaultLit when init omits the field.
-            // Num uses dest: Some so mir-run keeps full u64 bits (dest: None truncates).
-            // U-38: ancestor walk copies the stored literal into the subclass dict; ≠ CallSuper.
-            match lit {
-                FieldDefaultLit::Int(v) => {
-                    ctx.emit(
-                        entry,
-                        MirInstr {
-                            dest: None,
-                            op: MirOp::ConstI32(v as i32),
-                            span: None,
-                        },
-                    );
-                }
-                FieldDefaultLit::Bool(b) => {
-                    ctx.emit(
-                        entry,
-                        MirInstr {
-                            dest: None,
-                            op: MirOp::ConstBool(b),
-                            span: None,
-                        },
-                    );
-                }
-                FieldDefaultLit::Str(s) => {
-                    ctx.emit(
-                        entry,
-                        MirInstr {
-                            dest: None,
-                            op: MirOp::ConstStr(s),
-                            span: None,
-                        },
-                    );
-                }
-                FieldDefaultLit::Num { kind, bits } => {
-                    let r = ctx.fresh_reg();
-                    ctx.emit(
-                        entry,
-                        MirInstr {
-                            dest: Some(r),
-                            op: MirOp::ConstNumeric { kind, bits },
-                            span: None,
-                        },
-                    );
-                }
-            }
+            // R-35 / U-33…U-38 + E20: own or ancestor FieldDefaultLit when init omits the field.
+            emit_field_default_lit(&mut ctx, entry, &lit);
         } else {
             ctx.emit(
                 entry,
