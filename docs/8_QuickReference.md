@@ -628,7 +628,8 @@ syx run --allow-fs --allow-net .  # grant HostFn domains as needed (C-5h)
 syx run --no-permission-sandbox . # opt out of permission sandbox
 syx run .                          # project (syx.toml; optional [permissions])
 syx check .                        # type-check only
-syx build --native .               # MIR → app (LLVM sole; --object for .o only)
+syx build --native --allow-fs .    # MIR → app; build grants bake into AOT (no SYX_* required to run)
+syx build --native --no-permission-sandbox .  # bake sandbox opt-out into AOT exe
 syx build --wasm .                 # MIR → main.wasm (experimental)
 syx emit file.sy --format syxbc   # VM bytecode text → file.syxbc
 syx emit . --format all -o emit/ # write six IR/bytecode artifacts to emit/
@@ -741,9 +742,9 @@ syx repl
 | `SYX_EMBED_RSS_MB` | Embed: Linux `prlimit` · Windows Job Object memory hard wall (C-5d/C-5e); macOS → null |
 | `SYX_EMBED_MACOS_SANDBOX=1` | Embed: macOS Seatbelt net-deny via `sandbox-exec` on wasmtime; in-process → null (C-5f) |
 | `SYX_MACRO_MACOS_SANDBOX=1` | Macro: macOS child `sandbox_init(no-network)`; non-macOS → M040 (C-5f) |
-| `SYX_PERMISSION_SANDBOX` | Permission HostFn S024 sandbox (**default on**, C-5h); `=0`/`false` opt-out |
-| `--no-permission-sandbox` | CLI opt-out of permission sandbox (C-5h) |
-| `--allow-net` / `--allow-fs` / … | Domain grants under permission sandbox (unchanged) |
+| `SYX_PERMISSION_SANDBOX` | Permission HostFn S024 sandbox (**default on**, C-5h); `=0`/`false` opt-out; for AOT, build bake is primary — env only OR-widens |
+| `--no-permission-sandbox` | CLI opt-out (C-5h); on `syx build --native` the opt-out is baked into the exe |
+| `--allow-net` / `--allow-fs` / … | Domain grants; on native build these bake into the AOT binary (env can still widen) |
 | `SYX_ATTACHED_HYGIENIC_V2=1` | `@attached` hygienic v2 templates (`{type}:{name}`) |
 | `SYX_LLVM_RELEASE_BLOCKER=1` | Optional LLVM strict parity PR release blocker (ADR-019) |
 | `SYX_LLVM_STRICT_GREEN_WEEKS=N` | ADR-017 promotion counter (≥4 green weeks for promotion) |

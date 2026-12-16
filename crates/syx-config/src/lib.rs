@@ -144,6 +144,18 @@ impl Default for PermissionGrants {
 }
 
 impl PermissionGrants {
+    /// Bit0 sandbox-on · bit1 net · bit2 fs · bit3 env · bit4 process · bit5 plugin.
+    /// Embedded into native AOT so `./app` does not require `SYX_*` env to match build grants.
+    pub const AOT_MASK_SANDBOX: u8 = 1 << 0;
+    pub const AOT_MASK_NET: u8 = 1 << 1;
+    pub const AOT_MASK_FS: u8 = 1 << 2;
+    pub const AOT_MASK_ENV: u8 = 1 << 3;
+    pub const AOT_MASK_PROCESS: u8 = 1 << 4;
+    pub const AOT_MASK_PLUGIN: u8 = 1 << 5;
+
+    /// Fail-closed default for AOT emit when no CLI/toml grants were installed.
+    pub const AOT_MASK_DEFAULT_SANDBOX_ON: u8 = Self::AOT_MASK_SANDBOX;
+
     /// OR-merge CLI / env / `syx.toml` `[permissions]` flags into this grant set.
     pub fn merge_flags(
         &mut self,
@@ -160,6 +172,59 @@ impl PermissionGrants {
         self.allow_env |= allow_env;
         self.allow_process |= allow_process;
         self.allow_plugin |= allow_plugin;
+    }
+
+    /// Pack grants into the AOT permission mask (build-time bake).
+    pub fn to_aot_mask(&self) -> u8 {
+        let mut m = 0u8;
+        if self.sandbox {
+            m |= Self::AOT_MASK_SANDBOX;
+        }
+        if self.allow_net {
+            m |= Self::AOT_MASK_NET;
+        }
+        if self.allow_fs {
+            m |= Self::AOT_MASK_FS;
+        }
+        if self.allow_env {
+            m |= Self::AOT_MASK_ENV;
+        }
+        if self.allow_process {
+            m |= Self::AOT_MASK_PROCESS;
+        }
+        if self.allow_plugin {
+            m |= Self::AOT_MASK_PLUGIN;
+        }
+        m
+    }
+
+    /// Decode an AOT permission mask (no env read).
+    pub fn from_aot_mask(mask: u8) -> Self {
+        Self {
+            sandbox: mask & Self::AOT_MASK_SANDBOX != 0,
+            allow_net: mask & Self::AOT_MASK_NET != 0,
+            allow_fs: mask & Self::AOT_MASK_FS != 0,
+            allow_env: mask & Self::AOT_MASK_ENV != 0,
+            allow_process: mask & Self::AOT_MASK_PROCESS != 0,
+            allow_plugin: mask & Self::AOT_MASK_PLUGIN != 0,
+        }
+    }
+
+    /// Install baked AOT grants, then OR-widen from current env (`PermissionGrants::default`).
+    ///
+    /// - `allow_*`: `baked | env` (env can only add grants).
+    /// - `sandbox`: `baked && env` (build or env opt-out turns sandbox off; unset env cannot
+    ///   revoke a build-time `--no-permission-sandbox`).
+    pub fn merge_aot_baked_with_env(baked: Self) -> Self {
+        let env = Self::default();
+        Self {
+            sandbox: baked.sandbox && env.sandbox,
+            allow_net: baked.allow_net || env.allow_net,
+            allow_fs: baked.allow_fs || env.allow_fs,
+            allow_env: baked.allow_env || env.allow_env,
+            allow_process: baked.allow_process || env.allow_process,
+            allow_plugin: baked.allow_plugin || env.allow_plugin,
+        }
     }
 }
 
@@ -508,17 +573,58 @@ mod tests {
         let cfg = SyxRuntimeConfig::default();
         assert!(
             cfg.permission.sandbox,
- "permission.sandbox must default on when env unset"
+            "permission.sandbox must default on when env unset"
         );
         std::env::set_var("SYX_PERMISSION_SANDBOX", "0");
         let off = SyxRuntimeConfig::default();
         assert!(
             !off.permission.sandbox,
- "SYX_PERMISSION_SANDBOX=0 must opt out"
+            "SYX_PERMISSION_SANDBOX=0 must opt out"
         );
         match prev {
             Some(v) => std::env::set_var("SYX_PERMISSION_SANDBOX", v),
             None => std::env::remove_var("SYX_PERMISSION_SANDBOX"),
+        }
+    }
+
+    #[test]
+    fn aot_permission_mask_roundtrip_and_env_widen() {
+        let baked = PermissionGrants {
+            sandbox: false,
+            allow_net: false,
+            allow_fs: true,
+            allow_env: false,
+            allow_process: true,
+            allow_plugin: false,
+        };
+        let mask = baked.to_aot_mask();
+        assert_eq!(mask & PermissionGrants::AOT_MASK_SANDBOX, 0);
+        assert_ne!(mask & PermissionGrants::AOT_MASK_FS, 0);
+        assert_ne!(mask & PermissionGrants::AOT_MASK_PROCESS, 0);
+        assert_eq!(PermissionGrants::from_aot_mask(mask).to_aot_mask(), mask);
+
+        let prev_sandbox = std::env::var("SYX_PERMISSION_SANDBOX").ok();
+        let prev_net = std::env::var("SYX_ALLOW_NET").ok();
+        std::env::remove_var("SYX_PERMISSION_SANDBOX");
+        std::env::remove_var("SYX_ALLOW_NET");
+        let merged = PermissionGrants::merge_aot_baked_with_env(baked.clone());
+        assert!(
+            !merged.sandbox,
+            "baked opt-out must win when env unset"
+        );
+        assert!(merged.allow_fs && merged.allow_process);
+        assert!(!merged.allow_net);
+
+        std::env::set_var("SYX_ALLOW_NET", "1");
+        let widened = PermissionGrants::merge_aot_baked_with_env(baked);
+        assert!(widened.allow_net, "env must OR-widen allow_net");
+        match prev_sandbox {
+            Some(v) => std::env::set_var("SYX_PERMISSION_SANDBOX", v),
+            None => std::env::remove_var("SYX_PERMISSION_SANDBOX"),
+        }
+        match prev_net {
+            Some(v) => std::env::set_var("SYX_ALLOW_NET", v),
+            None => std::env::remove_var("SYX_ALLOW_NET"),
         }
     }
 

@@ -3,12 +3,26 @@
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU8, Ordering};
 use std::sync::Mutex;
 
 static LLVM_SSA_SEQ: AtomicU32 = AtomicU32::new(0);
 static LLVM_STR_TABLE: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static LLVM_COMPILE_RELEASE: Mutex<bool> = Mutex::new(false);
+/// Bit0=sandbox-on (default); bits 1–5 = allow net/fs/env/process/plugin.
+/// Driver sets via [`set_aot_permission_mask`] before native emit so grants bake into `syx_user_init`.
+pub const AOT_PERMISSION_MASK_DEFAULT: u8 = 1;
+static AOT_PERMISSION_MASK: AtomicU8 = AtomicU8::new(AOT_PERMISSION_MASK_DEFAULT);
+
+/// Bake these HostFn permission grants into the next native AOT object.
+pub fn set_aot_permission_mask(mask: u8) {
+    AOT_PERMISSION_MASK.store(mask, Ordering::SeqCst);
+}
+
+/// Permission mask that will be embedded in the next AOT shim.
+pub fn aot_permission_mask() -> u8 {
+    AOT_PERMISSION_MASK.load(Ordering::SeqCst)
+}
 
 fn reset_llvm_str_table() {
     LLVM_STR_TABLE.lock().unwrap().clear();
@@ -3415,6 +3429,9 @@ fn append_aot_runtime_shim(module: &MirModule, ir: &mut String) -> SyxResult<()>
     if !ir.contains("declare void @syx_rt_register_native_fn_name") {
         ir.push_str("declare void @syx_rt_register_native_fn_name(i32, ptr, i32)\n");
     }
+    if !ir.contains("declare void @syx_rt_install_aot_permissions") {
+        ir.push_str("declare void @syx_rt_install_aot_permissions(i8)\n");
+    }
     if !ir.contains("declare void @syx_rt_install_empty_runtime") {
         ir.push_str("declare void @syx_rt_install_empty_runtime()\n");
     }
@@ -3458,9 +3475,13 @@ fn append_aot_runtime_shim(module: &MirModule, ir: &mut String) -> SyxResult<()>
         ));
     }
 
+    let perm_mask = aot_permission_mask();
     // Opaque-pointer IR (LLVM 15+) so inkwell 0.9 / LLVM 21 parse_module succeeds.
-    // Host-shake autoload first: Windows `/ENTRY` skips CRT constructors.
+    // Permissions first, then host-shake: Windows `/ENTRY` skips CRT constructors.
     ir.push_str("define void @syx_user_init() {\n");
+    ir.push_str(&format!(
+        "  call void @syx_rt_install_aot_permissions(i8 {perm_mask})\n"
+    ));
     ir.push_str("  call void @syx_host_shake_autoload()\n");
     ir.push_str("  call void @syx_rt_install_empty_runtime()\n");
     for (idx, func) in compact.functions.iter().enumerate() {
@@ -3511,8 +3532,10 @@ fn native_c_stub_source(module: &MirModule) -> String {
         .unwrap_or(0);
 
     let installs = host_shake_install_symbols(module);
+    let perm_mask = aot_permission_mask();
     let mut c = String::from(
         "#include <stdint.h>\n\n\
+         extern void syx_rt_install_aot_permissions(uint8_t);\n\
          extern void syx_rt_install_empty_runtime(void);\n\
          extern void syx_rt_register_native_fn(int32_t, int64_t);\n\
          extern void syx_rt_register_native_fn_name(int32_t, const char*, int32_t);\n\
@@ -3532,6 +3555,7 @@ fn native_c_stub_source(module: &MirModule) -> String {
     }
     c.push_str("}\n\n");
     c.push_str("void syx_user_init(void) {\n");
+    c.push_str(&format!("  syx_rt_install_aot_permissions({perm_mask});\n"));
     c.push_str("  syx_host_shake_autoload();\n");
     c.push_str("  syx_rt_install_empty_runtime();\n");
     for (idx, func) in compact.functions.iter().enumerate() {
@@ -4675,9 +4699,10 @@ mod tests {
         append_aot_runtime_shim(&module, &mut ir).unwrap();
         assert!(
             ir.contains("define void @syx_host_shake_autoload")
+                && ir.contains("syx_rt_install_aot_permissions")
                 && ir.contains("syx_rt_install_empty_runtime")
                 && ir.contains("syx_rt_register_native_fn"),
-            "shim must define host-shake autoload + empty-install + register (W431): missing markers"
+            "shim must define host-shake autoload + aot permissions + empty-install + register: missing markers"
         );
         assert!(
             !ir.contains("@syx_metadata_sidecar")
@@ -4759,9 +4784,10 @@ mod tests {
         let src = native_c_stub_source(&module);
         assert!(
             src.contains("void syx_host_shake_autoload(void)")
+                && src.contains("syx_rt_install_aot_permissions")
                 && src.contains("syx_rt_install_empty_runtime")
                 && src.contains("syx_rt_register_native_fn(0,"),
-            "C stub must define host-shake autoload + empty-install + register (W431): {src}"
+            "C stub must define host-shake autoload + aot permissions + empty-install + register: {src}"
         );
         assert!(
             !src.contains("syx_metadata_sidecar")

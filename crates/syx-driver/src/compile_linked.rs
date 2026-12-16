@@ -399,6 +399,19 @@ pub fn compile_project_with_options(
     }
     opts.strict_concurrency = manifest.concurrency.strict;
     opts.default_isolation = manifest.concurrency.default_isolation.clone();
+    // Same as compile_linked: merge syx.toml [permissions] so semantic + AOT bake agree.
+    {
+        let mut cfg = syx_config::runtime_config();
+        cfg.permission.merge_flags(
+            manifest.permissions.sandbox,
+            manifest.permissions.allow_net,
+            manifest.permissions.allow_fs,
+            manifest.permissions.allow_env,
+            manifest.permissions.allow_process,
+            manifest.permissions.allow_plugin,
+        );
+        syx_config::install_runtime_config(cfg);
+    }
     if !manifest.dependencies.is_empty() {
         opts.resolved_packages = Some(load_resolved_packages(root)?);
     }

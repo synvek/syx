@@ -75,6 +75,18 @@ pub fn build_native_file_with_options(
     let mut opts = options.clone();
     opts.strict_concurrency = manifest.concurrency.strict;
     opts.default_isolation = manifest.concurrency.default_isolation.clone();
+    {
+        let mut cfg = syx_config::runtime_config();
+        cfg.permission.merge_flags(
+            manifest.permissions.sandbox,
+            manifest.permissions.allow_net,
+            manifest.permissions.allow_fs,
+            manifest.permissions.allow_env,
+            manifest.permissions.allow_process,
+            manifest.permissions.allow_plugin,
+        );
+        syx_config::install_runtime_config(cfg);
+    }
     if !manifest.dependencies.is_empty() {
         ensure_project_lock(parent, options)?;
         opts.resolved_packages = Some(load_resolved_packages(parent)?);
@@ -299,10 +311,12 @@ fn hash_file_meta(hasher: &mut sha2::Sha256, path: &Path) {
 fn native_input_digest(root: &Path, entry: &Path, options: &DriverOptions) -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
-    hasher.update(b"native-stamp-v2\0");
+    hasher.update(b"native-stamp-v3\0");
     for path in native_stamp_inputs(root, entry) {
         hash_file_meta(&mut hasher, &path);
     }
+    // Relink when bake-in HostFn permission mask changes (CLI / syx.toml / env at build).
+    hasher.update([syx_config::runtime_config().permission.to_aot_mask()]);
     // Relink when prebuilt slim RT / host archives change (TaskSpawn, ActorRegister, …).
     let release = options.build_profile == BuildProfile::Release;
     if let Some(rt) = crate::native_host_shake::resolve_rt_archive_for_stamp(release) {

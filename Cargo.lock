@@ -7959,6 +7959,7 @@ dependencies = [
  "crossbeam-channel",
  "parking_lot",
  "syx-async",
+ "syx-config",
  "syx-diagnostics",
  "syx-host-plugin",
  "syx-mir",

@@ -11,6 +11,7 @@ authors.workspace = true
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
+syx-config = { workspace = true }
 syx-diagnostics = { workspace = true }
 syx-mir = { workspace = true }
 syx-mir-run = { workspace = true }

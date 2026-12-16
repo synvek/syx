@@ -331,6 +331,20 @@ pub extern "C" fn syx_rt_init_module(_fn_count: u32) {
     }
 }
 
+/// Install build-time permission grants into the native process, then OR-widen from env.
+///
+/// Called from `syx_user_init` before HostFn dispatch so AOT binaries do not require
+/// `SYX_PERMISSION_SANDBOX` / `SYX_ALLOW_*` to match the `syx build` flags.
+#[no_mangle]
+pub extern "C" fn syx_rt_install_aot_permissions(mask: u8) {
+    use syx_config::{install_runtime_config, runtime_config, PermissionGrants};
+    let baked = PermissionGrants::from_aot_mask(mask);
+    let merged = PermissionGrants::merge_aot_baked_with_env(baked);
+    let mut cfg = runtime_config();
+    cfg.permission = merged;
+    install_runtime_config(cfg);
+}
+
 #[no_mangle]
 pub extern "C" fn syx_rt_register_native_fn(idx: u32, ptr: u64) {
     let f: NativeFn = unsafe { std::mem::transmute(ptr as usize) };

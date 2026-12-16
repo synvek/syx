@@ -18,6 +18,12 @@ syx 处于开发期：**FAIL 与 SKIP 是有效覆盖**（暴露编译器/标准
 # 或退出沙箱（仅本地实验）
 ./target/release/syx run --no-permission-sandbox examples/comprehensive_demo
 
+# Native AOT：build 时的 --allow-* / --no-permission-sandbox（或 syx.toml [permissions]）
+# 会固化进可执行文件；直接 ./target/release/… 无需再设 SYX_*（env 仅可加宽）
+./target/release/syx build --native --release --no-permission-sandbox \
+  examples/comprehensive_demo
+./examples/comprehensive_demo/target/release/comprehensive_demo
+
 # 三后端一键验证（VM 完整报告 + native staging 构建验证 + wasm 失败记录）
 bash examples/comprehensive_demo/run_all.sh
 ```

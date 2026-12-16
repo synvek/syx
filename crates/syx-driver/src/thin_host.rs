@@ -70,6 +70,9 @@ pub(crate) fn compile_native_object(
     mir: &syx_mir::MirModule,
     options: &DriverOptions,
 ) -> SyxResult<Vec<u8>> {
+    // Bake the process-effective PermissionGrants (CLI + syx.toml merge) into AOT.
+    let mask = syx_config::runtime_config().permission.to_aot_mask();
+    syx_llvm::set_aot_permission_mask(mask);
     syx_llvm::compile_native_with_profile(mir, options.build_profile.is_release())
 }
 

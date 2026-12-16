@@ -20,7 +20,7 @@ Audit of `SYX_*` variables after GB config LTS. Status: **cli** (replaced by fla
 | `SYX_MACRO_RSS_MB` | wired-subset | Linux child `prlimit` · Windows parent Job Object assign; over-limit → M040; macOS/other → M040 (C-5d/C-5e) |
 | `SYX_EMBED_MACOS_SANDBOX` | wired-subset-macos | macOS: wasmtime under `sandbox-exec -n no-network`; in-process → null; non-macOS → null (C-5f); ≠ App Sandbox GA |
 | `SYX_MACRO_MACOS_SANDBOX` | wired-subset-macos | macOS child `sandbox_init(SANDBOX_NAMED, no-network)`; non-macOS → M040 (C-5f) |
-| `SYX_PERMISSION_SANDBOX` | default-on (C-5h) | unset/`1` → sandbox **on**; `0`/`false` → opt-out (`--no-permission-sandbox`); still ≠ OS isolation |
+| `SYX_PERMISSION_SANDBOX` | default-on (C-5h) | unset/`1` → sandbox **on**; `0`/`false` → opt-out; native AOT bakes build-time grants (env only OR-widens); still ≠ OS isolation |
 | `SYX_ALLOW_NET` | deprecated | `syx --allow-net` (M3-E02 / ADR-310) |
 | `SYX_ALLOW_FS` | deprecated | `syx --allow-fs` (M3-E02 / ADR-311) |
 | `SYX_ALLOW_ENV` | deprecated | `syx --allow-env` (W1035 / ADR-1379) |
