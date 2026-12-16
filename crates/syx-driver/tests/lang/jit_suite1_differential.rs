@@ -307,31 +307,6 @@ fn jit_math_min_host_exact() {
     }
 }
 
-#[test]
-#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
-fn jit_dictbuild_deopts() {
-    let program = compile_prog("dictbuild_deopt.sy");
-    let _g = env_lock();
-    std::env::set_var("SYX_JIT_TIER2", "1");
-    syx_vm::reset_jit_env_gates();
-    syx_cranelift_jit::invalidate_jit_cache();
-    let mut vm = WasmVM::new();
-    let func = find_fn(&program, "main");
-    let v = vm
-        .run_function_with_args(func, &program, &[])
-        .expect("DictBuild runs on interpreter after deopt");
-    let n = Value::materialize_dict(v.clone())
-        .map(|d| d.len())
-        .unwrap_or(0);
-    assert!(n >= 1, "expected dict with >=1 entry, got n={n} v={v:?}");
-    assert!(
-        vm.jit_deopt_count() >= 1,
-        "expected deopt for DictBuild, got reason={:?}",
-        vm.jit_last_deopt_reason()
-    );
-    std::env::remove_var("SYX_JIT_TIER2");
-    syx_vm::reset_jit_env_gates();
-}
 
 #[test]
 #[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
@@ -396,19 +371,44 @@ fn jit_loadglobal_natives() {
 
 #[test]
 #[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
-fn jit_greeter_hello_matches_interp() {
+fn jit_greeter_hello_natives() {
     let program = compile_prog("greeter_hello.sy");
-    let _interp = run_interp(&program, "main", &[]);
-    let (_jit, vm) = run_jit(&program, "main", &[]);
-    // Class/vtable ObjectGet must deopt (no silent `print(0)`).
+    let interp = run_interp(&program, "main", &[]);
+    let (jit, vm) = run_jit(&program, "main", &[]);
+    assert_eq!(interp.as_str(), "Greeter");
+    assert_eq!(
+        jit.as_str(),
+        "Greeter",
+        "ObjectGet via VM heap must not return empty/0"
+    );
+    let get_ready = program.functions.iter().any(|f| {
+        f.name.contains("getName") && (vm.jit_native_ready(&f.name) || vm.jit_native_call_count() >= 1)
+    });
     assert!(
-        vm.jit_deopt_count() >= 1
-            || vm
-                .jit_last_deopt_reason()
-                .as_deref()
-                .is_some_and(|r| r.contains("ObjectGet") || r.contains("DictBuild")),
-        "expected object-path deopt, got reason={:?} native={}",
+        get_ready || vm.jit_native_call_count() >= 1,
+        "expected getName native via heap bridge, deopt={:?} native={}",
         vm.jit_last_deopt_reason(),
         vm.jit_native_call_count()
+    );
+}
+
+#[test]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_dictbuild_natives() {
+    let program = compile_prog("dictbuild_deopt.sy");
+    let interp = run_interp(&program, "main", &[]);
+    let (jit, vm) = run_jit(&program, "main", &[]);
+    let interp_n = Value::materialize_dict(interp.clone())
+        .map(|d| d.len())
+        .unwrap_or(0);
+    let jit_n = Value::materialize_dict(jit.clone())
+        .map(|d| d.len())
+        .unwrap_or(0);
+    assert!(interp_n >= 1, "interp dict entries={interp_n}");
+    assert_eq!(interp_n, jit_n, "DictBuild native must match interpreter");
+    assert!(
+        vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"),
+        "expected DictBuild native, deopt={:?}",
+        vm.jit_last_deopt_reason()
     );
 }

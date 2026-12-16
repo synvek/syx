@@ -235,6 +235,8 @@ pub use ws::{
 };
 #[cfg(feature = "interpreter")]
 mod jit;
+#[cfg(all(feature = "interpreter", feature = "jit-tier2"))]
+mod jit_heap;
 #[cfg(feature = "interpreter")]
 pub use jit::{
     cranelift_jit_tier2_prod_ready, invalidate_all_jit_caches, reset_jit_env_gates, run_with_jit,

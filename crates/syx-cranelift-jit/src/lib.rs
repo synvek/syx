@@ -44,6 +44,7 @@ struct JitState {
     store_global_id: Option<FuncId>,
     call_host_id: Option<FuncId>,
     array_build_id: Option<FuncId>,
+    dict_build_id: Option<FuncId>,
     safepoint_id: Option<FuncId>,
     to_str_id: Option<FuncId>,
     concat_str_id: Option<FuncId>,
@@ -66,11 +67,32 @@ const STR_TAG: i32 = 1 << 30;
 const ARR_TAG: i32 = 1 << 29;
 const OBJ_TAG: i32 = 1 << 28;
 const ITR_TAG: i32 = 1 << 27;
+/// J9: live VM `Value` handle (ObjectRef / Dict / Array / …) — not a shallow field copy.
+pub const VAL_TAG: i32 = 1 << 26;
+
+/// Mask of non-VAL heap tags (for VAL_TAG collision checks with plain Int).
+pub fn str_arr_obj_itr_mask() -> i32 {
+    STR_TAG | ARR_TAG | OBJ_TAG | ITR_TAG
+}
 
 /// Process-local array / object / iterator tables (J6–J7 thin heap).
 static JIT_ARRAYS: Mutex<Vec<Vec<i32>>> = Mutex::new(Vec::new());
 static JIT_OBJECTS: Mutex<Vec<std::collections::HashMap<String, i32>>> = Mutex::new(Vec::new());
 static JIT_ITERS: Mutex<Vec<(i32, usize)>> = Mutex::new(Vec::new());
+
+/// J9: VM heap bridge for ObjectGet/Set (and DictBuild). Iterators stay compile-deopt.
+#[derive(Clone, Copy)]
+pub struct HeapBridge {
+    pub object_get: fn(i32, i32) -> i32,
+    pub object_set: fn(i32, i32, i32) -> i32,
+    pub dict_build: fn(i32, i32, i32, i32, i32, i32, i32, i32, i32) -> i32,
+    /// Print a VAL_TAG / heap value (VM `value_to_display`); return handle unchanged.
+    pub print_value: fn(i32) -> i32,
+    /// Convert VAL_TAG to STR_TAG for ToStr/ConcatStr (or return input if already str).
+    pub value_to_str: fn(i32) -> i32,
+}
+
+static HEAP_BRIDGE: Mutex<Option<HeapBridge>> = Mutex::new(None);
 
 /// J2/J5: VM registers CallHost bridge (i32-only thin ABI).
 pub fn register_host_bridge(f: fn(u32, &[i32]) -> i32) {
@@ -87,6 +109,27 @@ pub fn clear_host_bridge() {
 
 pub fn host_bridge_installed() -> bool {
     HOST_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+/// J9: install VM-backed Object/Dict trampolines.
+pub fn register_heap_bridge(bridge: HeapBridge) {
+    if let Ok(mut g) = HEAP_BRIDGE.lock() {
+        *g = Some(bridge);
+    }
+}
+
+pub fn clear_heap_bridge() {
+    if let Ok(mut g) = HEAP_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn heap_bridge_installed() -> bool {
+    HEAP_BRIDGE
         .lock()
         .ok()
         .and_then(|g| g.as_ref().map(|_| ()))
@@ -225,9 +268,21 @@ pub fn intern_object_handle(map: std::collections::HashMap<String, i32>) -> i32 
     h | OBJ_TAG
 }
 
-/// True when `n` carries a heap tag (string / array / object / iterator).
+/// True when `n` carries a heap tag (string / array / object / iterator / VM value).
 pub fn is_tagged_handle(n: i32) -> bool {
-    n & (STR_TAG | ARR_TAG | OBJ_TAG | ITR_TAG) != 0
+    n & (STR_TAG | ARR_TAG | OBJ_TAG | ITR_TAG | VAL_TAG) != 0
+}
+
+/// Resolve a ConstStr / interned string handle to UTF-8 (for VM heap key lookup).
+pub fn resolve_str_handle_pub(handle: i32) -> Option<String> {
+    if handle & STR_TAG == 0 {
+        return None;
+    }
+    let raw = (handle & !STR_TAG) as u32 as usize;
+    JIT_STRINGS
+        .lock()
+        .ok()
+        .and_then(|t| t.get(raw).cloned())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -372,6 +427,7 @@ fn new_jit_state() -> SyxResult<JitState> {
     jit_builder.symbol("syx_jit_array_set", syx_jit_array_set as *const u8);
     jit_builder.symbol("syx_jit_object_get", syx_jit_object_get as *const u8);
     jit_builder.symbol("syx_jit_object_set", syx_jit_object_set as *const u8);
+    jit_builder.symbol("syx_jit_dict_build", syx_jit_dict_build as *const u8);
     jit_builder.symbol("syx_jit_make_iter", syx_jit_make_iter as *const u8);
     jit_builder.symbol("syx_jit_iter_next", syx_jit_iter_next as *const u8);
     jit_builder.symbol("syx_jit_safepoint", syx_jit_safepoint as *const u8);
@@ -388,6 +444,7 @@ fn new_jit_state() -> SyxResult<JitState> {
         store_global_id: None,
         call_host_id: None,
         array_build_id: None,
+        dict_build_id: None,
         safepoint_id: None,
         to_str_id: None,
         concat_str_id: None,
@@ -471,11 +528,16 @@ pub fn unsupported_mir_op_reason(op: &MirOp) -> Option<String> {
         | MirOp::ConcatStr
         | MirOp::ArrayGet
         | MirOp::ArraySet => None,
-        // J7: trampolines exist for pure-JIT MIR tests, but VM class Object /
-        // ObjectRef / vtable / for-in still need a full heap bridge — deopt rather
-        // than silent wrong field reads (basic_demo Greeter printed `0`).
-        MirOp::ObjectGet => Some("UnsupportedMirOp(ObjectGet_needs_vm_heap)".into()),
-        MirOp::ObjectSet => Some("UnsupportedMirOp(ObjectSet_needs_vm_heap)".into()),
+        // J9: ObjectGet/Set allowed only with VM heap bridge (live Value handles).
+        MirOp::ObjectGet | MirOp::ObjectSet => {
+            if heap_bridge_installed() {
+                None
+            } else {
+                Some("UnsupportedMirOp(ObjectGet_needs_vm_heap)".into())
+            }
+        }
+        // IteratorNext MIR expects [iter, elem, bool] stack protocol; thin ABI
+        // cannot match yet — keep compile deopt (for-in stays on interpreter).
         MirOp::MakeIterator => Some("UnsupportedMirOp(MakeIterator_needs_vm_heap)".into()),
         MirOp::IteratorNext => Some("UnsupportedMirOp(IteratorNext_needs_vm_heap)".into()),
         MirOp::ConstNumeric { kind, bits } => {
@@ -490,6 +552,7 @@ pub fn unsupported_mir_op_reason(op: &MirOp) -> Option<String> {
             Err(reason) => Some(reason),
         },
         MirOp::ArrayBuild(n) if *n <= 8 => None,
+        MirOp::DictBuild(n) if *n <= 4 && heap_bridge_installed() => None,
         other => Some(format!("UnsupportedMirOp({other:?})")),
     }
 }
@@ -1155,6 +1218,42 @@ fn emit_insn(
                 .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
             stack.push(ret);
         }
+        MirOp::DictBuild(n) => {
+            let n = *n;
+            if n > 4 {
+                return Err(jit_error_at(
+                    format!("UnsupportedMirOp(DictBuild({n}))"),
+                    None,
+                    Span::DUMMY,
+                    "J001",
+                ));
+            }
+            // Stack: … k0, v0, k1, v1, … (pairs); pop 2n then restore order.
+            let mut pairs = Vec::with_capacity((n as usize) * 2);
+            for _ in 0..(n * 2) {
+                pairs.push(pop(builder, stack));
+            }
+            pairs.reverse();
+            while pairs.len() < 8 {
+                pairs.push(builder.ins().iconst(types::I32, 0));
+            }
+            let id = declare_runtime(state, "syx_jit_dict_build", 9, |s| &mut s.dict_build_id)?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let nv = builder.ins().iconst(types::I32, i64::from(n));
+            let call = builder.ins().call(
+                fref,
+                &[
+                    nv, pairs[0], pairs[1], pairs[2], pairs[3], pairs[4], pairs[5], pairs[6],
+                    pairs[7],
+                ],
+            );
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(ret);
+        }
         MirOp::ObjectGet => {
             let key = pop(builder, stack);
             let obj = pop(builder, stack);
@@ -1381,6 +1480,13 @@ extern "C" fn syx_jit_print_i32(v: i32) -> i32 {
             }
         }
     }
+    if v & VAL_TAG != 0 {
+        if let Ok(g) = HEAP_BRIDGE.lock() {
+            if let Some(b) = *g {
+                return (b.print_value)(v);
+            }
+        }
+    }
     println!("{v}");
     v
 }
@@ -1485,7 +1591,7 @@ extern "C" fn syx_jit_array_set(arr: i32, idx: i32, val: i32) -> i32 {
     arr
 }
 
-extern "C" fn syx_jit_object_get(obj: i32, key: i32) -> i32 {
+fn object_get_local(obj: i32, key: i32) -> i32 {
     if obj & OBJ_TAG == 0 {
         return 0;
     }
@@ -1502,7 +1608,7 @@ extern "C" fn syx_jit_object_get(obj: i32, key: i32) -> i32 {
         .unwrap_or(0)
 }
 
-extern "C" fn syx_jit_object_set(obj: i32, key: i32, val: i32) -> i32 {
+fn object_set_local(obj: i32, key: i32, val: i32) -> i32 {
     let key_s = if key & STR_TAG != 0 {
         resolve_str_handle(key)
     } else {
@@ -1523,6 +1629,43 @@ extern "C" fn syx_jit_object_set(obj: i32, key: i32, val: i32) -> i32 {
     }
     table[handle].insert(key_s, val);
     (handle as i32) | OBJ_TAG
+}
+
+extern "C" fn syx_jit_object_get(obj: i32, key: i32) -> i32 {
+    if let Ok(g) = HEAP_BRIDGE.lock() {
+        if let Some(b) = *g {
+            return (b.object_get)(obj, key);
+        }
+    }
+    object_get_local(obj, key)
+}
+
+extern "C" fn syx_jit_object_set(obj: i32, key: i32, val: i32) -> i32 {
+    if let Ok(g) = HEAP_BRIDGE.lock() {
+        if let Some(b) = *g {
+            return (b.object_set)(obj, key, val);
+        }
+    }
+    object_set_local(obj, key, val)
+}
+
+extern "C" fn syx_jit_dict_build(
+    n: i32,
+    k0: i32,
+    v0: i32,
+    k1: i32,
+    v1: i32,
+    k2: i32,
+    v2: i32,
+    k3: i32,
+    v3: i32,
+) -> i32 {
+    if let Ok(g) = HEAP_BRIDGE.lock() {
+        if let Some(b) = *g {
+            return (b.dict_build)(n, k0, v0, k1, v1, k2, v2, k3, v3);
+        }
+    }
+    0
 }
 
 extern "C" fn syx_jit_make_iter(arr: i32) -> i32 {
@@ -1568,14 +1711,27 @@ extern "C" fn syx_jit_safepoint() -> i32 {
     0
 }
 
-extern "C" fn syx_jit_to_str(v: i32) -> i32 {
+fn coerce_to_str_handle(v: i32) -> i32 {
     if v & STR_TAG != 0 {
         return v;
+    }
+    if v & VAL_TAG != 0 {
+        if let Ok(g) = HEAP_BRIDGE.lock() {
+            if let Some(b) = *g {
+                return (b.value_to_str)(v);
+            }
+        }
     }
     intern_string(v.to_string())
 }
 
+extern "C" fn syx_jit_to_str(v: i32) -> i32 {
+    coerce_to_str_handle(v)
+}
+
 extern "C" fn syx_jit_concat_str(a: i32, b: i32) -> i32 {
+    let a = coerce_to_str_handle(a);
+    let b = coerce_to_str_handle(b);
     let left = if a & STR_TAG != 0 {
         resolve_str_handle(a)
     } else {
@@ -1602,6 +1758,7 @@ mod tests {
         let _g = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         invalidate_jit_cache();
         clear_host_bridge();
+        clear_heap_bridge();
         clear_host_names();
         if let Ok(mut g) = JIT_GLOBALS.lock() {
             g.clear();
@@ -1999,8 +2156,9 @@ mod tests {
     }
 
     #[test]
-    fn object_get_deopts_until_vm_heap_bridge() {
+    fn object_get_deopts_without_vm_heap_bridge() {
         with_jit_test(|| {
+            clear_heap_bridge();
             let module = MirModule {
                 functions: vec![flat_fn(
                     "obj_main",
@@ -2018,6 +2176,39 @@ mod tests {
                 err.to_string().contains("ObjectGet_needs_vm_heap"),
                 "{err}"
             );
+        });
+    }
+
+    #[test]
+    fn object_get_compiles_with_heap_bridge() {
+        with_jit_test(|| {
+            register_heap_bridge(HeapBridge {
+                object_get: object_get_local,
+                object_set: object_set_local,
+                dict_build: |_, _, _, _, _, _, _, _, _| 0,
+                print_value: |h| {
+                    println!("{h}");
+                    h
+                },
+                value_to_str: |h| intern_string(h.to_string()),
+            });
+            let module = MirModule {
+                functions: vec![flat_fn(
+                    "obj_main",
+                    vec![
+                        MirOp::ConstI32(0),
+                        MirOp::ConstStr("n".into()),
+                        MirOp::ConstI32(42),
+                        MirOp::ObjectSet,
+                        MirOp::ConstStr("n".into()),
+                        MirOp::ObjectGet,
+                        MirOp::Return,
+                    ],
+                )],
+                ..Default::default()
+            };
+            let entry = compile_hot_function(&module, "obj_main").expect("ObjectGet with bridge");
+            assert_eq!(invoke_native(&entry, &[]).unwrap(), 42);
         });
     }
 
@@ -2046,12 +2237,13 @@ mod tests {
 
     #[test]
     fn object_set_get_trampoline_direct() {
-        // Emit path is deopt-gated; trampolines remain for the future VM heap bridge.
         with_jit_test(|| {
-            let obj = syx_jit_object_set(0, intern_string("n".into()), 42);
+            clear_heap_bridge();
+            let obj = object_set_local(0, intern_string("n".into()), 42);
             assert_ne!(obj & OBJ_TAG, 0);
             let key = intern_string("n".into());
-            assert_eq!(syx_jit_object_get(obj, key), 42);
+            assert_eq!(object_get_local(obj, key), 42);
         });
     }
+
 }

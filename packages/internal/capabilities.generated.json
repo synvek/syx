@@ -25,7 +25,7 @@
       "tests": [
         "jit_suite1_differential"
       ],
-      "notes": "SYX 0.6.0 / J0–J8: default on + honesty deopt + Array/Int Host + examples_jit_diff; Dict/Set/Object/iter still deopt; ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT (ADR-140 + docs/lang/jit-default-on-gate.md)",
+      "notes": "SYX 0.6.0 / J0–J12: default on + VM heap bridge Object/Dict + Array/Int Host + examples_jit_diff (operators,collections); Set/iter/async still deopt; ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT (ADR-140 + docs/lang/jit-default-on-gate.md)",
       "since": "M0-A01"
     },
     {

@@ -202,7 +202,7 @@
 | WASM AOT tier-2C guest 直发 | **GA** | Ladder 70 · ActorCall/Send/Register + TaskSpawn/Join + BeginTry/Catch guest direct |
 | WASM AOT SIMD128 guest 直发 | **GA** | guest-v16 · SIMD16 i8x16 ne MVP（Ladder 133）；Not/neg/abs/umin/umax/load/store/shuffle/sat/compare/extract-replace 继承；SIMD16 全集 → **134+** |
 | Native LLVM tier-2 emit | **已实现** | Ladder 71 · tier-2A/B/C 全矩阵 yes（DictGet/Iterator/tier-2C 直发 + strict parity） |
-| VM JIT tier-2 (Cranelift) | **切片已实现** | ADR-140 / J0–J8 · Suite-2/3 + Array/Int Host；**默认 on** + demo 差分；Object/iter 仍 deopt；`SYX_JIT_TIER2=0` / `--no-jit` 逃生；≠ 全 MirOp / ≠ wasm JIT · [jit-default-on-gate](../../docs/lang/jit-default-on-gate.md) |
+| VM JIT tier-2 (Cranelift) | **切片已实现** | ADR-140 / J0–J12 · 堆桥 Object/Dict + Array/Int Host；**默认 on** + demo allowlist；iterator/Set/async 仍 deopt；`SYX_JIT_TIER2=0` / `--no-jit` 逃生；≠ 全 MirOp / ≠ wasm JIT · [jit-default-on-gate](../../docs/lang/jit-default-on-gate.md) |
 | 浏览器编译器 `syx-compiler-wasm` | **GA** | Ladder 72 · prelude v3 hash parity + Playwright chromium/firefox/webkit stdout hard |
 | Registry publish→install→run | **部分实现** | Ladder 70 lock v9 CDN mirror + signed E2E + Windows `.dll` stdout hard |
 

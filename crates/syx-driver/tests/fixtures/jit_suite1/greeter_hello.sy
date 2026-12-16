@@ -3,11 +3,12 @@ class Greeter {
     init(name: String) {
         self.name = name
     }
-    func hello() {
-        print(self.name)
+    func getName() -> String {
+        return self.name
     }
 }
-func main() {
+
+func main() -> String {
     let g = Greeter(name: "Greeter")
-    g.hello()
+    return g.getName()
 }

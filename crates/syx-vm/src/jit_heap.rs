@@ -1,0 +1,171 @@
+//! J9: VM↔JIT live `Value` handle table + ObjectGet/Set/DictBuild trampolines.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use syx_runtime_core::Value;
+
+static JIT_VALUE_HEAP: Mutex<Vec<Value>> = Mutex::new(Vec::new());
+
+/// Clear live handles (tests / cache invalidate).
+pub fn clear_jit_value_heap() {
+    if let Ok(mut h) = JIT_VALUE_HEAP.lock() {
+        h.clear();
+    }
+}
+
+/// Intern a VM `Value` into a tagged JIT handle (`VAL_TAG` for heap values).
+pub fn intern_jit_value(v: Value) -> i32 {
+    match &v {
+        Value::I32(x) => return *x,
+        Value::I64(x) if *x >= i64::from(i32::MIN) && *x <= i64::from(i32::MAX) => {
+            return *x as i32;
+        }
+        Value::Bool(b) => return i32::from(*b),
+        Value::Nil => return 0,
+        Value::Str(s) => {
+            // Prefer ConstStr-compatible string table so ObjectGet keys match.
+            return syx_cranelift_jit::intern_str_handle(s.clone());
+        }
+        _ => {}
+    }
+    let Ok(mut heap) = JIT_VALUE_HEAP.lock() else {
+        return 0;
+    };
+    let idx = heap.len() as i32;
+    // Cap growth: reuse is fine; demos are short-lived.
+    if idx > 1_000_000 {
+        return 0;
+    }
+    heap.push(v);
+    idx | syx_cranelift_jit::VAL_TAG
+}
+
+/// Resolve a JIT i32 (VAL_TAG / STR / ARR / OBJ / plain) back to `Value`.
+pub fn resolve_jit_value(h: i32) -> Value {
+    // VAL_TAG may collide with large Int bit patterns (e.g. time_now_ms). Only
+    // treat as a live handle when the index is in-range; otherwise fall through.
+    if h & syx_cranelift_jit::VAL_TAG != 0
+        && h & (syx_cranelift_jit::str_arr_obj_itr_mask()) == 0
+    {
+        let idx = (h & !syx_cranelift_jit::VAL_TAG) as u32 as usize;
+        if let Ok(heap) = JIT_VALUE_HEAP.lock() {
+            if let Some(v) = heap.get(idx) {
+                return v.clone();
+            }
+        }
+        // Not a live handle — plain Int that happens to have bit 26 set.
+        return Value::I32(h);
+    }
+    if let Some(s) = syx_cranelift_jit::resolve_str_handle_pub(h) {
+        return Value::Str(s);
+    }
+    match syx_cranelift_jit::materialize_native_result(h) {
+        syx_cranelift_jit::NativeResult::Str(s) => Value::Str(s),
+        syx_cranelift_jit::NativeResult::Array(elems) => {
+            Value::Array(elems.into_iter().map(resolve_jit_value).collect())
+        }
+        syx_cranelift_jit::NativeResult::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(k, v)| (k, resolve_jit_value(v)))
+                .collect(),
+        ),
+        syx_cranelift_jit::NativeResult::I32(v) => Value::I32(v),
+    }
+}
+
+fn resolve_key(key: i32) -> Value {
+    if let Some(s) = syx_cranelift_jit::resolve_str_handle_pub(key) {
+        return Value::Str(s);
+    }
+    resolve_jit_value(key)
+}
+
+fn vm_heap_object_get(obj: i32, key: i32) -> i32 {
+    let obj_v = resolve_jit_value(obj);
+    let key_v = resolve_key(key);
+    let field = obj_v.get_by_key(&key_v);
+    intern_jit_value(field)
+}
+
+fn vm_heap_object_set(obj: i32, key: i32, val: i32) -> i32 {
+    let obj_v = resolve_jit_value(obj);
+    let key_v = resolve_key(key);
+    let val_v = resolve_jit_value(val);
+    let key_mat = Value::materialize_receiver(key_v.clone());
+    let string_key = match &key_mat {
+        Value::Str(s) if !s.is_empty() => Some(s.clone()),
+        Value::Character(c) if !c.is_empty() => Some(c.clone()),
+        _ => None,
+    };
+    let updated = if let Some(k) = string_key {
+        Value::mut_ref_cell_set_field(obj_v, &k, val_v)
+    } else {
+        let resolved = Value::materialize_receiver(obj_v.clone());
+        match resolved {
+            Value::Dict(mut map) => {
+                syx_runtime_core::dict_insert(&mut map, key_v, val_v);
+                Value::write_back_heap_slot(obj_v, Value::Dict(map))
+            }
+            Value::Object(mut map) => {
+                syx_runtime_core::dict_insert(&mut map, key_v, val_v);
+                Value::write_back_heap_slot(obj_v, Value::Object(map))
+            }
+            other => other,
+        }
+    };
+    intern_jit_value(updated)
+}
+
+/// Flat layout from JIT emit (after reverse): `[v0,k0,v1,k1,…]` matching MIR push order.
+fn vm_heap_dict_build(
+    n: i32,
+    a0: i32,
+    a1: i32,
+    a2: i32,
+    a3: i32,
+    a4: i32,
+    a5: i32,
+    a6: i32,
+    a7: i32,
+) -> i32 {
+    let flat = [a0, a1, a2, a3, a4, a5, a6, a7];
+    let take = (n.clamp(0, 4) as usize) * 2;
+    let mut map = HashMap::new();
+    let mut i = 0;
+    while i + 1 < take {
+        let val = resolve_jit_value(flat[i]);
+        let key = resolve_key(flat[i + 1]);
+        syx_runtime_core::dict_insert(&mut map, key, val);
+        i += 2;
+    }
+    // Match VM DictBuild: bare dict without `__type` → Value::Dict.
+    intern_jit_value(Value::Dict(map))
+}
+
+/// Install ObjectGet/Set/DictBuild VM trampolines into Cranelift.
+pub fn ensure_jit_heap_bridge() {
+    if syx_cranelift_jit::heap_bridge_installed() {
+        return;
+    }
+    syx_cranelift_jit::register_heap_bridge(syx_cranelift_jit::HeapBridge {
+        object_get: vm_heap_object_get,
+        object_set: vm_heap_object_set,
+        dict_build: vm_heap_dict_build,
+        print_value: vm_heap_print_value,
+        value_to_str: vm_heap_value_to_str,
+    });
+}
+
+fn vm_heap_print_value(h: i32) -> i32 {
+    let v = resolve_jit_value(h);
+    let text = syx_runtime_core::value_description(&v);
+    println!("{text}");
+    h
+}
+
+fn vm_heap_value_to_str(h: i32) -> i32 {
+    let v = resolve_jit_value(h);
+    let text = syx_runtime_core::value_description(&v);
+    syx_cranelift_jit::intern_str_handle(text)
+}

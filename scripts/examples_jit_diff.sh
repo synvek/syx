@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# J8: allowlist examples — default JIT stdout must match SYX_JIT_TIER2=0 on stable markers.
+# J8/J11: allowlist examples — default JIT stdout must match SYX_JIT_TIER2=0 on stable markers.
 # Usage: scripts/examples_jit_diff.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,7 +15,6 @@ normalize() {
   sed -e 's/[[:space:]]*$//' | awk 'NF{print} END{if(NR) print ""}' | sed '/^$/d'
 }
 
-# Stable markers: exclude Int.random / Hasher debug / other nondeterministic lines.
 filter_hello() { normalize; }
 
 filter_basic() {
@@ -29,7 +28,7 @@ filter_class() {
 }
 
 fail=0
-echo "== J8 examples JIT differential =="
+echo "== J8/J11 examples JIT differential =="
 
 run_diff() {
   local src="$1"
@@ -59,6 +58,31 @@ run_diff() {
   return 0
 }
 
+run_comp_strict() {
+  local only="$1"
+  local label="$2"
+  local tmp
+  tmp=$(mktemp)
+  if ! "$SYX" run --allow-fs --allow-env --allow-net --allow-process \
+    examples/comprehensive_demo -- --only "$only" --strict \
+    >"$tmp" 2>&1; then
+    echo "FAIL: comprehensive_demo $label (JIT on)"
+    tail -40 "$tmp" || true
+    rm -f "$tmp"
+    return 1
+  fi
+  if ! SYX_JIT_TIER2=0 "$SYX" run --allow-fs --allow-env --allow-net --allow-process \
+    examples/comprehensive_demo -- --only "$only" --strict \
+    >/dev/null 2>&1; then
+    echo "FAIL: comprehensive_demo $label (JIT off)"
+    rm -f "$tmp"
+    return 1
+  fi
+  echo "PASS: comprehensive_demo $label"
+  rm -f "$tmp"
+  return 0
+}
+
 echo "-- examples/hello.sy --"
 run_diff examples/hello.sy filter_hello || fail=1
 
@@ -69,16 +93,11 @@ echo "-- examples/class_demo.sy (stable markers) --"
 run_diff examples/class_demo.sy filter_class || fail=1
 
 echo "-- comprehensive_demo --only basics,strings --strict --"
-if ! "$SYX" run --allow-fs --allow-env --allow-net --allow-process \
-  examples/comprehensive_demo -- --only basics,strings --strict \
-  >/tmp/syx-comp-jit-$$.txt 2>&1; then
-  echo "FAIL: comprehensive_demo basics,strings"
-  tail -40 /tmp/syx-comp-jit-$$.txt || true
-  fail=1
-else
-  echo "PASS: comprehensive_demo basics,strings"
-fi
-rm -f /tmp/syx-comp-jit-$$.txt
+run_comp_strict "basics,strings" "basics,strings" || fail=1
+
+# J11: expand allowlist with sync, non-async lang suites.
+echo "-- comprehensive_demo --only operators,collections --strict --"
+run_comp_strict "operators,collections" "operators,collections" || fail=1
 
 if [[ $fail -ne 0 ]]; then
   echo "RESULT: FAIL"

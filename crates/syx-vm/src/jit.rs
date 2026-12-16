@@ -24,13 +24,13 @@ pub fn reset_jit_env_gates() {
     JIT_TIER2_GATE.store(JIT_ENV_UNSET, Ordering::Relaxed);
 }
 
-/// J4/J5: install Int/Bool/Nil CallHost bridge used by Cranelift trampolines.
+/// J4/J5/J9: install CallHost + VM heap Object/Dict bridges for Cranelift trampolines.
 #[cfg(feature = "jit-tier2")]
 pub fn ensure_jit_host_bridge() {
-    if syx_cranelift_jit::host_bridge_installed() {
-        return;
+    if !syx_cranelift_jit::host_bridge_installed() {
+        syx_cranelift_jit::register_host_bridge(jit_int_host_bridge);
     }
-    syx_cranelift_jit::register_host_bridge(jit_int_host_bridge);
+    crate::jit_heap::ensure_jit_heap_bridge();
 }
 
 #[cfg(feature = "jit-tier2")]
@@ -82,75 +82,15 @@ fn jit_int_host_bridge(host_id: u32, args: &[i32]) -> i32 {
 #[cfg(not(feature = "jit-tier2"))]
 pub fn ensure_jit_host_bridge() {}
 
-/// J6/J7: intern VM values into Cranelift tagged handles for native invoke.
+/// J9: map VM `Value` → Cranelift i32 via live handle table (not shallow field copy).
 #[cfg(feature = "jit-tier2")]
 fn value_to_jit_i32(v: &Value) -> i32 {
-    match v {
-        Value::I32(x) => *x,
-        Value::I64(x) if *x >= i64::from(i32::MIN) && *x <= i64::from(i32::MAX) => *x as i32,
-        Value::I64(x) => *x as i32, // thin ABI truncate (matches as_i32)
-        Value::Bool(b) => i32::from(*b),
-        Value::Nil => 0,
-        Value::Str(s) => syx_cranelift_jit::intern_str_handle(s.to_string()),
-        Value::Array(items) => {
-            let elems: Vec<i32> = items.iter().map(value_to_jit_i32).collect();
-            syx_cranelift_jit::intern_array_handle(elems)
-        }
-        Value::Object(map) | Value::Dict(map) => {
-            let m: std::collections::HashMap<String, i32> = map
-                .iter()
-                .map(|(k, val)| (k.clone(), value_to_jit_i32(val)))
-                .collect();
-            syx_cranelift_jit::intern_object_handle(m)
-        }
-        Value::ObjectRef { .. } => {
-            // Include `__vtable_*` / `__type` so ObjectGet in JIT methods sees the same map.
-            if let Some(fields) = Value::object_ref_all_fields(v) {
-                let m: std::collections::HashMap<String, i32> = fields
-                    .into_iter()
-                    .map(|(k, val)| (k, value_to_jit_i32(&val)))
-                    .collect();
-                syx_cranelift_jit::intern_object_handle(m)
-            } else {
-                0
-            }
-        }
-        Value::MutRefCell(_) | Value::HeapSlot { .. } | Value::WeakRef(_) => {
-            let resolved = Value::dispatch_receiver_for_method(v.clone());
-            match &resolved {
-                Value::ObjectRef { .. }
-                | Value::Object(_)
-                | Value::Dict(_)
-                | Value::Array(_)
-                | Value::Str(_) => value_to_jit_i32(&resolved),
-                _ => v.as_i32(),
-            }
-        }
-        other => other.as_i32(),
-    }
+    crate::jit_heap::intern_jit_value(v.clone())
 }
 
 #[cfg(feature = "jit-tier2")]
 fn jit_i32_to_value(n: i32) -> Value {
-    match syx_cranelift_jit::materialize_native_result(n) {
-        syx_cranelift_jit::NativeResult::Str(s) => Value::Str(s.into()),
-        syx_cranelift_jit::NativeResult::I32(v) => {
-            if syx_cranelift_jit::is_tagged_handle(v) {
-                // Nested tagged payloads already expanded by materialize; plain i32.
-                Value::I32(v)
-            } else {
-                Value::I32(v)
-            }
-        }
-        syx_cranelift_jit::NativeResult::Array(elems) => {
-            Value::Array(elems.into_iter().map(jit_i32_to_value).collect())
-        }
-        syx_cranelift_jit::NativeResult::Object(map) => Value::Object(
-            map.into_iter()
-                .map(|(k, v)| (k, jit_i32_to_value(v)))
-                .collect(),
-        ),
-    }
+    crate::jit_heap::resolve_jit_value(n)
 }
 
 #[cfg(test)]
@@ -419,7 +359,10 @@ impl JitCompiler {
         self.compiled.remove(func);
         self.native_meta.remove(func);
         #[cfg(feature = "jit-tier2")]
-        syx_cranelift_jit::invalidate_jit_cache();
+        {
+            syx_cranelift_jit::invalidate_jit_cache();
+            crate::jit_heap::clear_jit_value_heap();
+        }
     }
 
     pub fn invalidate_all(&mut self) {
@@ -427,7 +370,10 @@ impl JitCompiler {
         self.native_meta.clear();
         self.deopt_funcs.clear();
         #[cfg(feature = "jit-tier2")]
-        syx_cranelift_jit::invalidate_jit_cache();
+        {
+            syx_cranelift_jit::invalidate_jit_cache();
+            crate::jit_heap::clear_jit_value_heap();
+        }
     }
 
     pub fn hotspot_count(&self) -> usize {
@@ -517,7 +463,10 @@ pub fn run_with_jit(program: &CompiledProgram, entry: &str) -> SyxResult<()> {
 /// Ladder 36 FQ6: global JIT cache invalidation (GC safepoint).
 pub fn invalidate_all_jit_caches() {
     #[cfg(feature = "jit-tier2")]
-    syx_cranelift_jit::invalidate_jit_cache();
+    {
+        syx_cranelift_jit::invalidate_jit_cache();
+        crate::jit_heap::clear_jit_value_heap();
+    }
 }
 
 #[cfg(test)]
