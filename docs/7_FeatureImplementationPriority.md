@@ -491,7 +491,7 @@ syx test .
 
 ### 23. JIT compilation ✅ default-on subset (J0–J12)
 
-**Status (SYX 0.6.0):** Cranelift VM tier-2 (`runtime.jit.tier2` = `default-on-subset`). **Default on**; VM heap bridge Object/Dict + Array/Int Host; kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`. Linux CI `jit` + `examples_jit_diff.sh` (incl. operators,collections). ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT. Gate: [`lang/jit-default-on-gate.md`](lang/jit-default-on-gate.md).
+**Status (SYX 0.6.0):** Cranelift VM tier-2 (`runtime.jit.tier2` = `default-on-subset`). **Default on**; VM heap bridge Object/Dict/Set + for-in stack ABI + Array/Int Host; kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`. Linux CI `jit` + `examples_jit_diff.sh` (incl. operators,collections,functions). ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT. Gate: [`lang/jit-default-on-gate.md`](lang/jit-default-on-gate.md).
 
 ---
 

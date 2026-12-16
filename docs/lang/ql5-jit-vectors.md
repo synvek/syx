@@ -11,7 +11,7 @@
 |---------|--------|----------|
 | **Cranelift tier-2 Suite-1 pilot** | **in scope** | `crates/syx-cranelift-jit`；`packages/internal/capabilities.toml` `runtime.jit.tier2`；`crates/syx-driver/tests/lang/jit_suite1_differential.rs`；ADR-140 |
 | **默认 on（0.6.0）** | **met (J3)** | kill-switch `SYX_JIT_TIER2=0` / `--no-jit`；[`plan/topics/jit.md`](../../plan/topics/jit.md) · [`jit-default-on-gate`](jit-default-on-gate.md) |
-| **Deopt 原因（UnsupportedMirOp）** | **partial met** | `jit_print_deopts` + **W363** `jit_callhost_deopts` + `jit_conststr_deopts` + **W364** `jit_arraybuild_deopts` + `jit_dictbuild_deopts` + **W365** `jit_setbuild_deopts` + `jit_loadglobal_deopts`；crate 对称；**Not** 全量 MirOp deopt 表 GA |
+| **Deopt 原因（UnsupportedMirOp）** | **partial met** | Suite differential natives（含 SetBuild / for-in）；Witness/CallIndirect/async 仍诚实 deopt；crate 对称；**Not** 全量 MirOp deopt 表 GA |
 | **更多 MirOp / 微基准 / 生产默认** | **unmet** | B-08 正文债；exit scope narrow defers |
 
 ## Thin-open / deepen / floor / exit definition

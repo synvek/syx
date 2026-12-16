@@ -958,7 +958,7 @@ jobs:
           if-no-files-found: ignore
 
   jit:
-    name: JIT tier-2 (J0–J8 demo-correctness)
+    name: JIT tier-2 (J0–J16 for-in/Set)
     # Job soft on unpaid matrix; steps below are fail-closed (J1d/J3/J8).
     continue-on-error: true
     runs-on: ubuntu-latest

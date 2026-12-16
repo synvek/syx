@@ -1,13 +1,14 @@
 ### SYX 0.6.0
 
-#### Highlights (0.6.0 / J0–J12 · VM JIT heap bridge)
+#### Highlights (0.6.0 / J0–J16 · VM JIT for-in / Set)
 
-- feat(JIT): Cranelift tier-2 Suite-2/3 + Array + **VM heap bridge** ObjectGet/Set + DictBuild(≤4); Int CallHost / numeric `__syx_int_*`
+- feat(JIT): Cranelift tier-2 Suite-2/3 + Array + **VM heap bridge** ObjectGet/Set + DictBuild(≤4) + **SetBuild(≤8)**; Int CallHost / numeric `__syx_int_*`
 - feat(JIT): **`syx run` default on**; kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`
 - feat(JIT/J4): honesty fail-closed — oversized/non-i32 `ConstNumeric` / CallHost without bridge deopt
 - feat(JIT/J9–J10): live `Value` handles (`VAL_TAG`); Print/ToStr resolve heap values; Greeter/Dict differential natives
-- test: `jit_suite1_differential` + `scripts/examples_jit_diff.sh` (hello / basic / class + comprehensive basics,strings,**operators,collections**); Linux CI `jit` job
-- docs: [`docs/lang/jit-default-on-gate.md`](docs/lang/jit-default-on-gate.md) · `plan/topics/jit.md` · `plan/01` JIT **3.5/5**
+- feat(JIT/J13–J14): **MakeIterator / IteratorNext** multi-value stack ABI (`[iter, elem, bool]`); array for-in + SetBuild natives
+- test: `jit_suite1_differential` + `scripts/examples_jit_diff.sh` (hello / basic / class + comprehensive basics,strings,operators,collections,**functions**); Linux CI `jit` job
+- docs: [`docs/lang/jit-default-on-gate.md`](docs/lang/jit-default-on-gate.md) · `plan/topics/jit.md` · `plan/01` JIT **3.6/5**
 
 ### SYX 0.5.0
 

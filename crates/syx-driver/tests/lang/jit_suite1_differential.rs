@@ -3,7 +3,7 @@
 //! Enable via `SYX_JIT_TIER2=1`, config/`--jit`, or (J3) production default on.
 //! Pure arith / branch / nested call / Print / ConstStr / CallHost(Int) / LoadGlobal
 //! must compile+invoke native where Suite-2/3 supports them.
-//! DictBuild / SetBuild still deopt (observable reason). ArrayBuild/Get + Int CallHost native.
+//! DictBuild / SetBuild / for-in (MakeIterator+IteratorNext) native via heap bridge.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -310,25 +310,64 @@ fn jit_math_min_host_exact() {
 
 #[test]
 #[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
-fn jit_setbuild_deopts() {
+fn jit_setbuild_natives() {
     let program = compile_prog("setbuild_deopt.sy");
-    let _g = env_lock();
-    std::env::set_var("SYX_JIT_TIER2", "1");
-    syx_vm::reset_jit_env_gates();
-    syx_cranelift_jit::invalidate_jit_cache();
-    let mut vm = WasmVM::new();
-    let func = find_fn(&program, "main");
-    let v = vm
-        .run_function_with_args(func, &program, &[])
-        .expect("SetBuild runs on interpreter after deopt");
-    assert!(!matches!(v, Value::Nil), "expected Set value, got {v:?}");
+    let interp = run_interp(&program, "main", &[]);
+    let (jit, vm) = run_jit(&program, "main", &[]);
+    let interp_n = match Value::resolve_heap_slot(&interp) {
+        Value::Set(s) => s.len(),
+        _ => 0,
+    };
+    let jit_n = match Value::resolve_heap_slot(&jit) {
+        Value::Set(s) => s.len(),
+        _ => 0,
+    };
+    assert!(interp_n >= 2, "interp set size={interp_n}");
+    assert_eq!(interp_n, jit_n, "SetBuild native must match interpreter");
     assert!(
-        vm.jit_deopt_count() >= 1,
-        "expected deopt for SetBuild, got reason={:?}",
+        vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"),
+        "expected SetBuild native, deopt={:?}",
         vm.jit_last_deopt_reason()
     );
-    std::env::remove_var("SYX_JIT_TIER2");
-    syx_vm::reset_jit_env_gates();
+}
+
+#[test]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_for_in_array_natives() {
+    let program = compile_prog("for_in_array.sy");
+    let mir = program.mir_module.as_ref().expect("mir_module");
+    let main = mir
+        .functions
+        .iter()
+        .find(|f| f.name == "main")
+        .expect("main");
+    let has_iter = main
+        .blocks
+        .iter()
+        .flat_map(|b| b.instructions.iter())
+        .chain(main.instructions.iter())
+        .any(|i| matches!(i.op, syx_mir::MirOp::IteratorNext));
+    assert!(has_iter, "for_in_array fixture must contain IteratorNext");
+    let interp = run_interp(&program, "main", &[]);
+    let (jit, vm) = run_jit(&program, "main", &[]);
+    assert_i32(&interp, 6);
+    assert_eq!(
+        interp.as_i32(),
+        jit.as_i32(),
+        "for-in array sum JIT must match interpreter"
+    );
+    assert!(
+        vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"),
+        "expected for-in native, deopt={:?} native={}",
+        vm.jit_last_deopt_reason(),
+        vm.jit_native_call_count()
+    );
+    assert_eq!(
+        vm.jit_deopt_count(),
+        0,
+        "for-in array must not deopt, reason={:?}",
+        vm.jit_last_deopt_reason()
+    );
 }
 
 #[test]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# J8/J11: allowlist examples — default JIT stdout must match SYX_JIT_TIER2=0 on stable markers.
+# J8/J11/J15: allowlist examples — default JIT stdout must match SYX_JIT_TIER2=0 on stable markers.
 # Usage: scripts/examples_jit_diff.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -98,6 +98,10 @@ run_comp_strict "basics,strings" "basics,strings" || fail=1
 # J11: expand allowlist with sync, non-async lang suites.
 echo "-- comprehensive_demo --only operators,collections --strict --"
 run_comp_strict "operators,collections" "operators,collections" || fail=1
+
+# J15: functions suite (no async; closures/HOF may deopt honestly, --strict still green).
+echo "-- comprehensive_demo --only functions --strict --"
+run_comp_strict "functions" "functions" || fail=1
 
 if [[ $fail -ne 0 ]]; then
   echo "RESULT: FAIL"

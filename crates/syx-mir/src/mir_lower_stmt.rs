@@ -944,16 +944,19 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     span: None,
                 },
             );
-            ctx.link(loop_header, body_block);
-            ctx.link(loop_header, exit_block);
             let elem_slot = ctx.alloc_local(name);
             // R-34: bind for-in element type from Array/Set<T> so protocol
             // receivers (e.g. Shape) hit witness CallIndirect, not ObjectGet.
             if let Some(elem_ty) = infer_for_in_elem_type(iterable, ctx) {
                 ctx.local_types.insert(name.clone(), elem_ty);
             }
+            // Store elem/iter on the JumpIfFalse true continuation (same MIR
+            // block), then Jump(body). Cranelift resets the operand stack per
+            // block; keeping stores in the header matches VM [iter,elem,bool]
+            // without cross-block stack params. Shape mirrors if/while:
+            // JumpIfFalse + … + Jump(then) so the block ends in a terminator.
             ctx.emit(
-                body_block,
+                loop_header,
                 MirInstr {
                     dest: None,
                     op: MirOp::StoreLocal(elem_slot),
@@ -961,13 +964,23 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 },
             );
             ctx.emit(
-                body_block,
+                loop_header,
                 MirInstr {
                     dest: None,
                     op: MirOp::StoreLocal(iter_slot),
                     span: None,
                 },
             );
+            ctx.emit(
+                loop_header,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(body_block),
+                    span: None,
+                },
+            );
+            ctx.link(loop_header, body_block);
+            ctx.link(loop_header, exit_block);
             // U-7: continue → header (next), break → exit.
             ctx.loop_stack
                 .push((loop_header, exit_block, label.clone()));

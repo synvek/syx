@@ -4,7 +4,7 @@ mod jit_diag;
 
 use std::collections::HashMap;
 use std::ffi::CString;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use cranelift_codegen::ir::condcodes::IntCC;
@@ -45,6 +45,7 @@ struct JitState {
     call_host_id: Option<FuncId>,
     array_build_id: Option<FuncId>,
     dict_build_id: Option<FuncId>,
+    set_build_id: Option<FuncId>,
     safepoint_id: Option<FuncId>,
     to_str_id: Option<FuncId>,
     concat_str_id: Option<FuncId>,
@@ -80,16 +81,32 @@ static JIT_ARRAYS: Mutex<Vec<Vec<i32>>> = Mutex::new(Vec::new());
 static JIT_OBJECTS: Mutex<Vec<std::collections::HashMap<String, i32>>> = Mutex::new(Vec::new());
 static JIT_ITERS: Mutex<Vec<(i32, usize)>> = Mutex::new(Vec::new());
 
-/// J9: VM heap bridge for ObjectGet/Set (and DictBuild). Iterators stay compile-deopt.
+/// J9/J13/J14: VM heap bridge for Object/Dict/Set + for-in iterators.
 #[derive(Clone, Copy)]
 pub struct HeapBridge {
     pub object_get: fn(i32, i32) -> i32,
     pub object_set: fn(i32, i32, i32) -> i32,
     pub dict_build: fn(i32, i32, i32, i32, i32, i32, i32, i32, i32) -> i32,
+    /// SetBuild(n≤8): flat elems padded to 8; returns VAL_TAG Set.
+    pub set_build: fn(i32, i32, i32, i32, i32, i32, i32, i32, i32) -> i32,
+    /// MakeIterator → VAL_TAG Iterator (Static materialization; Witness → empty next).
+    pub make_iterator: fn(i32) -> i32,
+    /// IteratorNext → bool; writes updated iter/elem via [`store_iter_next_slots`].
+    pub iterator_next: fn(i32) -> i32,
     /// Print a VAL_TAG / heap value (VM `value_to_display`); return handle unchanged.
     pub print_value: fn(i32) -> i32,
     /// Convert VAL_TAG to STR_TAG for ToStr/ConcatStr (or return input if already str).
     pub value_to_str: fn(i32) -> i32,
+}
+
+/// TLS slots for IteratorNext multi-value stack ABI (updated_iter, elem).
+static ITER_NEXT_ITER: AtomicI32 = AtomicI32::new(0);
+static ITER_NEXT_ELEM: AtomicI32 = AtomicI32::new(0);
+
+/// Called from VM heap trampoline before returning IteratorNext bool.
+pub fn store_iter_next_slots(iter: i32, elem: i32) {
+    ITER_NEXT_ITER.store(iter, Ordering::SeqCst);
+    ITER_NEXT_ELEM.store(elem, Ordering::SeqCst);
 }
 
 static HEAP_BRIDGE: Mutex<Option<HeapBridge>> = Mutex::new(None);
@@ -428,8 +445,11 @@ fn new_jit_state() -> SyxResult<JitState> {
     jit_builder.symbol("syx_jit_object_get", syx_jit_object_get as *const u8);
     jit_builder.symbol("syx_jit_object_set", syx_jit_object_set as *const u8);
     jit_builder.symbol("syx_jit_dict_build", syx_jit_dict_build as *const u8);
+    jit_builder.symbol("syx_jit_set_build", syx_jit_set_build as *const u8);
     jit_builder.symbol("syx_jit_make_iter", syx_jit_make_iter as *const u8);
     jit_builder.symbol("syx_jit_iter_next", syx_jit_iter_next as *const u8);
+    jit_builder.symbol("syx_jit_iter_next_iter", syx_jit_iter_next_iter as *const u8);
+    jit_builder.symbol("syx_jit_iter_next_elem", syx_jit_iter_next_elem as *const u8);
     jit_builder.symbol("syx_jit_safepoint", syx_jit_safepoint as *const u8);
     jit_builder.symbol("syx_jit_to_str", syx_jit_to_str as *const u8);
     jit_builder.symbol("syx_jit_concat_str", syx_jit_concat_str as *const u8);
@@ -445,6 +465,7 @@ fn new_jit_state() -> SyxResult<JitState> {
         call_host_id: None,
         array_build_id: None,
         dict_build_id: None,
+        set_build_id: None,
         safepoint_id: None,
         to_str_id: None,
         concat_str_id: None,
@@ -536,10 +557,20 @@ pub fn unsupported_mir_op_reason(op: &MirOp) -> Option<String> {
                 Some("UnsupportedMirOp(ObjectGet_needs_vm_heap)".into())
             }
         }
-        // IteratorNext MIR expects [iter, elem, bool] stack protocol; thin ABI
-        // cannot match yet — keep compile deopt (for-in stays on interpreter).
-        MirOp::MakeIterator => Some("UnsupportedMirOp(MakeIterator_needs_vm_heap)".into()),
-        MirOp::IteratorNext => Some("UnsupportedMirOp(IteratorNext_needs_vm_heap)".into()),
+        // J13: MakeIterator/IteratorNext when VM heap bridge installs multi-value ABI.
+        MirOp::MakeIterator | MirOp::IteratorNext => {
+            if heap_bridge_installed() {
+                None
+            } else {
+                Some(format!(
+                    "UnsupportedMirOp({}_needs_vm_heap)",
+                    match op {
+                        MirOp::MakeIterator => "MakeIterator",
+                        _ => "IteratorNext",
+                    }
+                ))
+            }
+        }
         MirOp::ConstNumeric { kind, bits } => {
             if const_numeric_kind_supported(*kind, *bits) {
                 None
@@ -553,6 +584,7 @@ pub fn unsupported_mir_op_reason(op: &MirOp) -> Option<String> {
         },
         MirOp::ArrayBuild(n) if *n <= 8 => None,
         MirOp::DictBuild(n) if *n <= 4 && heap_bridge_installed() => None,
+        MirOp::SetBuild(n) if *n <= 8 && heap_bridge_installed() => None,
         other => Some(format!("UnsupportedMirOp({other:?})")),
     }
 }
@@ -1254,6 +1286,41 @@ fn emit_insn(
                 .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
             stack.push(ret);
         }
+        MirOp::SetBuild(n) => {
+            let n = *n;
+            if n > 8 {
+                return Err(jit_error_at(
+                    format!("UnsupportedMirOp(SetBuild({n}))"),
+                    None,
+                    Span::DUMMY,
+                    "J001",
+                ));
+            }
+            let mut elems = Vec::with_capacity(n as usize);
+            for _ in 0..n {
+                elems.push(pop(builder, stack));
+            }
+            elems.reverse();
+            while elems.len() < 8 {
+                elems.push(builder.ins().iconst(types::I32, 0));
+            }
+            let id = declare_runtime(state, "syx_jit_set_build", 9, |s| &mut s.set_build_id)?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let nv = builder.ins().iconst(types::I32, i64::from(n));
+            let call = builder.ins().call(
+                fref,
+                &[
+                    nv, elems[0], elems[1], elems[2], elems[3], elems[4], elems[5], elems[6],
+                    elems[7],
+                ],
+            );
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(ret);
+        }
         MirOp::ObjectGet => {
             let key = pop(builder, stack);
             let obj = pop(builder, stack);
@@ -1309,7 +1376,9 @@ fn emit_insn(
             stack.push(ret);
         }
         MirOp::IteratorNext => {
-            // Thin ABI: returns element; sets bit 31 when exhausted (caller should check).
+            // J13 multi-value stack ABI: push [updated_iter, elem, bool] always
+            // (exhausted → bool=0; iter/elem slots cleared). Matches MIR for-in +
+            // JumpIfFalse; StoreLocal(elem/iter) sit on the true continuation.
             let itr = pop(builder, stack);
             let id = state
                 .module
@@ -1319,12 +1388,50 @@ fn emit_insn(
                 })?;
             let fref = state.module.declare_func_in_func(id, &mut builder.func);
             let call = builder.ins().call(fref, &[itr]);
-            let ret = builder
+            let bool_v = builder
                 .inst_results(call)
                 .first()
                 .copied()
                 .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
-            stack.push(ret);
+            let id_iter = state
+                .module
+                .declare_function("syx_jit_iter_next_iter", Linkage::Import, &signature_for(0))
+                .map_err(|e| {
+                    jit_error_at(
+                        format!("JIT declare iter_next_iter: {e}"),
+                        None,
+                        Span::DUMMY,
+                        "J001",
+                    )
+                })?;
+            let fref_iter = state.module.declare_func_in_func(id_iter, &mut builder.func);
+            let call_iter = builder.ins().call(fref_iter, &[]);
+            let iter_v = builder
+                .inst_results(call_iter)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            let id_elem = state
+                .module
+                .declare_function("syx_jit_iter_next_elem", Linkage::Import, &signature_for(0))
+                .map_err(|e| {
+                    jit_error_at(
+                        format!("JIT declare iter_next_elem: {e}"),
+                        None,
+                        Span::DUMMY,
+                        "J001",
+                    )
+                })?;
+            let fref_elem = state.module.declare_func_in_func(id_elem, &mut builder.func);
+            let call_elem = builder.ins().call(fref_elem, &[]);
+            let elem_v = builder
+                .inst_results(call_elem)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(iter_v);
+            stack.push(elem_v);
+            stack.push(bool_v);
         }
         other => {
             return Err(jit_error_at(
@@ -1668,7 +1775,31 @@ extern "C" fn syx_jit_dict_build(
     0
 }
 
+extern "C" fn syx_jit_set_build(
+    n: i32,
+    e0: i32,
+    e1: i32,
+    e2: i32,
+    e3: i32,
+    e4: i32,
+    e5: i32,
+    e6: i32,
+    e7: i32,
+) -> i32 {
+    if let Ok(g) = HEAP_BRIDGE.lock() {
+        if let Some(b) = *g {
+            return (b.set_build)(n, e0, e1, e2, e3, e4, e5, e6, e7);
+        }
+    }
+    0
+}
+
 extern "C" fn syx_jit_make_iter(arr: i32) -> i32 {
+    if let Ok(g) = HEAP_BRIDGE.lock() {
+        if let Some(b) = *g {
+            return (b.make_iterator)(arr);
+        }
+    }
     let Ok(mut t) = JIT_ITERS.lock() else {
         return 0;
     };
@@ -1678,32 +1809,49 @@ extern "C" fn syx_jit_make_iter(arr: i32) -> i32 {
 }
 
 extern "C" fn syx_jit_iter_next(itr: i32) -> i32 {
+    if let Ok(g) = HEAP_BRIDGE.lock() {
+        if let Some(b) = *g {
+            return (b.iterator_next)(itr);
+        }
+    }
+    // Thin fallback (no bridge): set slots + return bool for multi-value emit.
+    store_iter_next_slots(0, 0);
     if itr & ITR_TAG == 0 {
-        return 1 << 31; // exhausted sentinel
+        return 0;
     }
     let raw = (itr & !ITR_TAG) as u32 as usize;
     let Ok(mut iters) = JIT_ITERS.lock() else {
-        return 1 << 31;
+        return 0;
     };
     let Some((arr, idx)) = iters.get_mut(raw) else {
-        return 1 << 31;
+        return 0;
     };
     if *arr & ARR_TAG == 0 {
-        return 1 << 31;
+        return 0;
     }
     let araw = (*arr & !ARR_TAG) as u32 as usize;
     let Ok(arrays) = JIT_ARRAYS.lock() else {
-        return 1 << 31;
+        return 0;
     };
     let Some(a) = arrays.get(araw) else {
-        return 1 << 31;
+        return 0;
     };
     if *idx >= a.len() {
-        return 1 << 31;
+        return 0;
     }
     let v = a[*idx];
     *idx += 1;
-    v
+    let new_itr = (raw as i32) | ITR_TAG;
+    store_iter_next_slots(new_itr, v);
+    1
+}
+
+extern "C" fn syx_jit_iter_next_iter() -> i32 {
+    ITER_NEXT_ITER.load(Ordering::SeqCst)
+}
+
+extern "C" fn syx_jit_iter_next_elem() -> i32 {
+    ITER_NEXT_ELEM.load(Ordering::SeqCst)
 }
 
 extern "C" fn syx_jit_safepoint() -> i32 {
@@ -2067,8 +2215,9 @@ mod tests {
     }
 
     #[test]
-    fn setbuild_refuses_with_observable_reason() {
+    fn setbuild_refuses_without_heap_bridge() {
         with_jit_test(|| {
+            clear_heap_bridge();
             let module = MirModule {
                 functions: vec![flat_fn(
                     "set_main",
@@ -2186,6 +2335,12 @@ mod tests {
                 object_get: object_get_local,
                 object_set: object_set_local,
                 dict_build: |_, _, _, _, _, _, _, _, _| 0,
+                set_build: |_, _, _, _, _, _, _, _, _| 0,
+                make_iterator: |h| h,
+                iterator_next: |_| {
+                    store_iter_next_slots(0, 0);
+                    0
+                },
                 print_value: |h| {
                     println!("{h}");
                     h
@@ -2215,6 +2370,7 @@ mod tests {
     #[test]
     fn make_iterator_deopts_until_vm_heap_bridge() {
         with_jit_test(|| {
+            clear_heap_bridge();
             let module = MirModule {
                 functions: vec![flat_fn(
                     "iter_main",
@@ -2232,6 +2388,42 @@ mod tests {
                 err.to_string().contains("MakeIterator_needs_vm_heap"),
                 "{err}"
             );
+        });
+    }
+
+    #[test]
+    fn make_iterator_compiles_with_heap_bridge() {
+        with_jit_test(|| {
+            register_heap_bridge(HeapBridge {
+                object_get: object_get_local,
+                object_set: object_set_local,
+                dict_build: |_, _, _, _, _, _, _, _, _| 0,
+                set_build: |_, _, _, _, _, _, _, _, _| 0,
+                make_iterator: |h| {
+                    // Echo handle as fake iterator for compile smoke.
+                    h | ITR_TAG
+                },
+                iterator_next: |_| {
+                    store_iter_next_slots(0, 0);
+                    0
+                },
+                print_value: |h| h,
+                value_to_str: |h| intern_string(h.to_string()),
+            });
+            let module = MirModule {
+                functions: vec![flat_fn(
+                    "iter_main",
+                    vec![
+                        MirOp::ConstI32(7),
+                        MirOp::ArrayBuild(1),
+                        MirOp::MakeIterator,
+                        MirOp::Return,
+                    ],
+                )],
+                ..Default::default()
+            };
+            let entry = compile_hot_function(&module, "iter_main").expect("MakeIterator with bridge");
+            let _ = invoke_native(&entry, &[]).expect("invoke");
         });
     }
 

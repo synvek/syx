@@ -1,9 +1,9 @@
-//! J9: VM↔JIT live `Value` handle table + ObjectGet/Set/DictBuild trampolines.
+//! J9/J13/J14: VM↔JIT live `Value` handle table + Object/Dict/Set/Iterator trampolines.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use syx_runtime_core::Value;
+use syx_runtime_core::{platform_int_value, value_equals, IteratorState, Value};
 
 static JIT_VALUE_HEAP: Mutex<Vec<Value>> = Mutex::new(Vec::new());
 
@@ -143,15 +143,134 @@ fn vm_heap_dict_build(
     intern_jit_value(Value::Dict(map))
 }
 
-/// Install ObjectGet/Set/DictBuild VM trampolines into Cranelift.
-pub fn ensure_jit_heap_bridge() {
-    if syx_cranelift_jit::heap_bridge_installed() {
-        return;
+/// J14: SetBuild(n≤8) via live Value handles (dedupe like VM).
+fn vm_heap_set_build(
+    n: i32,
+    e0: i32,
+    e1: i32,
+    e2: i32,
+    e3: i32,
+    e4: i32,
+    e5: i32,
+    e6: i32,
+    e7: i32,
+) -> i32 {
+    let flat = [e0, e1, e2, e3, e4, e5, e6, e7];
+    let take = n.clamp(0, 8) as usize;
+    let mut unique = Vec::new();
+    for h in flat.iter().take(take) {
+        let item = resolve_jit_value(*h);
+        if !unique.iter().any(|u| value_equals(u, &item)) {
+            unique.push(item);
+        }
     }
+    let set = Value::Set(unique);
+    if Value::heap_v4_enabled() {
+        intern_jit_value(Value::alloc_heap_slot(
+            set,
+            syx_runtime_core::HeapSlotKind::Set,
+        ))
+    } else {
+        intern_jit_value(set)
+    }
+}
+
+/// J13: MakeIterator — same materialization as VM `Instruction::MakeIterator` (Static path).
+fn vm_heap_make_iterator(h: i32) -> i32 {
+    let top = resolve_jit_value(h);
+    let witness_next = match top.mut_ref_cell_get_field("__witness_Iterator_next") {
+        Value::I32(fn_idx) if fn_idx >= 0 => Some(fn_idx as u32),
+        Value::I64(fn_idx) if fn_idx >= 0 => Some(fn_idx as u32),
+        _ => None,
+    };
+    if let Some(next_fn) = witness_next {
+        // Witness IteratorNext needs CallIndirect — J13 leaves that on interpreter
+        // (CallIndirect funcs deopt). Store Witness so next returns exhausted.
+        return intern_jit_value(Value::Iterator(Box::new(IteratorState::Witness {
+            obj: Box::new(top),
+            next_fn,
+        })));
+    }
+    let resolved = Value::resolve_heap_slot(&top);
+    let items = match &resolved {
+        Value::Object(map) | Value::Dict(map) => {
+            if let (Some(start), Some(end)) = (map.get("start"), map.get("end")) {
+                let s = start.as_i64();
+                let e = end.as_i64();
+                let inclusive = map.get("inclusive").map(|v| v.as_bool()).unwrap_or(false);
+                if inclusive {
+                    if s <= e {
+                        (s..=e).map(platform_int_value).collect()
+                    } else {
+                        Vec::new()
+                    }
+                } else if s < e {
+                    (s..e).map(platform_int_value).collect()
+                } else {
+                    Vec::new()
+                }
+            } else {
+                vec![top.clone()]
+            }
+        }
+        Value::Array(a) => a.clone(),
+        Value::Str(s) => crate::grapheme::graphemes_vec(s)
+            .into_iter()
+            .map(Value::Character)
+            .collect(),
+        other if other.as_i64() >= 0 => (0..other.as_i64()).map(platform_int_value).collect(),
+        other => vec![other.clone()],
+    };
+    intern_jit_value(Value::Iterator(Box::new(IteratorState::Static {
+        items,
+        index: 0,
+    })))
+}
+
+/// J13: IteratorNext → bool; writes [updated_iter, elem] slots for multi-value push.
+fn vm_heap_iterator_next(h: i32) -> i32 {
+    let iter = resolve_jit_value(h);
+    match iter {
+        Value::Iterator(state) => match *state {
+            IteratorState::Static { items, index } => {
+                if index < items.len() {
+                    let val = items[index].clone();
+                    let new_iter = Value::Iterator(Box::new(IteratorState::Static {
+                        items,
+                        index: index + 1,
+                    }));
+                    let ih = intern_jit_value(new_iter);
+                    let eh = intern_jit_value(val);
+                    syx_cranelift_jit::store_iter_next_slots(ih, eh);
+                    1
+                } else {
+                    syx_cranelift_jit::store_iter_next_slots(0, 0);
+                    0
+                }
+            }
+            IteratorState::Witness { .. } => {
+                // J13: Witness next stays deopt-path; empty iteration under native.
+                syx_cranelift_jit::store_iter_next_slots(0, 0);
+                0
+            }
+        },
+        _ => {
+            syx_cranelift_jit::store_iter_next_slots(0, 0);
+            0
+        }
+    }
+}
+
+/// Install Object/Dict/Set/Iterator VM trampolines into Cranelift.
+pub fn ensure_jit_heap_bridge() {
+    // Always refresh so new trampoline fields (J13/J14) replace older registrations.
     syx_cranelift_jit::register_heap_bridge(syx_cranelift_jit::HeapBridge {
         object_get: vm_heap_object_get,
         object_set: vm_heap_object_set,
         dict_build: vm_heap_dict_build,
+        set_build: vm_heap_set_build,
+        make_iterator: vm_heap_make_iterator,
+        iterator_next: vm_heap_iterator_next,
         print_value: vm_heap_print_value,
         value_to_str: vm_heap_value_to_str,
     });
