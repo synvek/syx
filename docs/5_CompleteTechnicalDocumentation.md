@@ -259,7 +259,7 @@ Source → … → MIR → optimize
 | `syx-stdlib` | Builtin types/methods/host registration | `HostFnId`, `MethodId`, `BUILTIN_TYPES`, manifest |
 | `syx-llvm` | Native AOT (sole backend) | MIR → LLVM / object → `app` |
 | `syx-wasm-emit` | MIR → WASM binary | `emit_wasm` |
-| `syx-cranelift-jit` | Experimental JIT tier-2 (opt-in) | `SYX_JIT_TIER2` / Suite-1; **not** AOT |
+| `syx-cranelift-jit` | JIT tier-2 (**default on** · 0.6.0) | Suite-2/3; kill-switch `=0`/`--no-jit`; **not** AOT |
 
 ### 4.3 Compile-time extension crates
 

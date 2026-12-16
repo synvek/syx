@@ -59,10 +59,10 @@ These are the **default support claims** for SYX as research beta. Do not advert
 
 | Surface | Label | Notes |
 |---------|-------|-------|
-| **JIT** (Suite-1 / Cranelift) | experimental / unpaid | CI job `jit` · `continue-on-error`; **non_default_kpi** |
+| **JIT** (Suite-2/3 / Cranelift) | default-on subset | CI job `jit` · differential step fail-closed; kill-switch `=0`/`--no-jit` |
 | SyxHost / CST deep / true implicit `CallSuper` | park | Not default next |
 
-**C-2c (done):** public FeaturePriority / env-registry / AnalysisReport wording unified to **experimental-real-subset · default off · non_default_kpi** (≠ Stub / ≠ default-on).
+**C-2c (done → J0–J3):** historically **experimental-real-subset · default off**; SYX **0.6.0** raised to **default-on-subset** with kill-switch (≠ full MirOp GA).
 
 ---
 
@@ -137,10 +137,10 @@ These are the **default support claims** for SYX as research beta. Do not advert
 - **Raised** `net.tls.client` → `native=real` (notes cite C-2b-13；≠ skip-verify / server TLS / daemon / `net.tls.server`)
 - Product `native=real` total = **16**
 
-### C-2c (done · JIT experimental label scrub)
-- Public FeaturePriority §23 / env-registry `SYX_JIT_TIER2` / AnalysisReport JIT rows → **experimental-real-subset · default off · non_default_kpi**
-- CI job `jit` stays `continue-on-error`; product `native=real` count unchanged (**16**)
-- ≠ JIT Suite-1 expand / ≠ default-on JIT / ≠ hard KPI
+### C-2c (done · JIT label) → superseded by J0–J3
+- Historical scrub kept experimental labels; **J0–J3** raised FeaturePriority / env-registry to **default-on-subset** with kill-switch
+- CI job `jit` differential step fail-closed (job may remain soft on unpaid runners)
+- ≠ full MirOp GA / ≠ wasm JIT / ≠ language GA
 
 ### C-2d (done · ci.job.* surface align)
 - 8× `ci.job.*` `surface`/`notes` cite live yaml ids: `native-linux` · `native-macos` · `extended-suites` · `jit` · `gui-xvfb` · `windows-smoke` · `book-doctest`

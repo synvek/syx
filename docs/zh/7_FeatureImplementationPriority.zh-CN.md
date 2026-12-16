@@ -1,5 +1,5 @@
 > **现状 SSOT：** [books/shared/implementation-status.md](../../books/shared/implementation-status.md)（SYX **117.0** / Phase **139** · `syx-cache-v1`）。下文优先级矩阵可能滞后；以 status 与 `architecture-decisions.md` 为准。  
-> **许可证：** [Apache-2.0](../../LICENSE) · **原生 AOT：** 仅 LLVM（Cranelift AOT 已移除；JIT tier-2 为 opt-in 实验）。
+> **许可证：** [Apache-2.0](../../LICENSE) · **原生 AOT：** 仅 LLVM（Cranelift AOT 已移除；JIT tier-2 在 SYX **0.6.0** **默认 on**，逃生 `--no-jit`）。
 
 # SYX 语言功能实现优先级清单
 
@@ -492,9 +492,9 @@ syx test .
 
 ---
 
-### 23. JIT 编译 ⚠️ experimental-real-subset
+### 23. JIT 编译 ✅ 默认启用子集（J0–J3）
 
-**现状：** Suite-1 / Cranelift pilot（`runtime.jit.tier2` = `experimental-real-subset`）。经 `SYX_JIT_TIER2=1` 或 `syx --jit` **opt-in**；**默认关闭**。CI job `jit` 为 soft（`continue-on-error`）；**非默认 KPI**。≠ 生产 JIT GA / ≠ 全 MirOp。
+**现状（SYX 0.6.0）：** Cranelift VM tier-2 Suite-2/3 切片（`runtime.jit.tier2` = `default-on-subset`）。`syx run` **默认 on**；逃生 `SYX_JIT_TIER2=0` / `syx --no-jit`。Linux CI job `jit` 跑差分。≠ 全 MirOp GA / ≠ wasm JIT / ≠ 替代 LLVM AOT。闸门：[`lang/jit-default-on-gate.md`](../lang/jit-default-on-gate.md)。
 
 ---
 

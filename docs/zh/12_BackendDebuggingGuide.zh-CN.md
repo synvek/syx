@@ -11,7 +11,7 @@ SYX 可在多条执行路径下运行同一份源码。本指南说明何时使�
 | **VM** | 默认 `syx run`（经 MIR → 字节码） | 日常开发、完整 stdlib、最快迭代 |
 | **Native（LLVM）** | `syx build --native` | 发布、性能、无 VM 依赖 |
 | **WASM** | `syx run --wasm` / `syx build --wasm` | 沙箱 / 浏览器部署（CLI ≠ `compiler.wasm` 子集） |
-| **JIT（实验）** | `SYX_JIT_TIER2=1` + feature（见 status） | Suite-1 子集；**非** AOT、默认关 |
+| **JIT（0.6.0 默认 on）** | 默认启用；`SYX_JIT_TIER2=0` / `--no-jit` 逃生 | Suite-2/3 子集；**非** AOT / ≠ 全 MirOp |
 
 统一 MIR 构建：`build_unified_mir` 为 native / WASM 的单一中端入口（见 [docs/10](./10_BackendParity.zh-CN.md)）。**默认**合并 stdlib 公开符号进 MIR；`SYX_STDLIB_MIR=0` 可关闭。
 

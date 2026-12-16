@@ -10,7 +10,7 @@
 | Cluster | Status | Evidence |
 |---------|--------|----------|
 | **Cranelift tier-2 Suite-1 pilot** | **met** | `crates/syx-cranelift-jit`；`packages/internal/capabilities.toml` `runtime.jit.tier2`；`crates/syx-driver/tests/lang/jit_suite1_differential.rs`；ADR-140 |
-| **Opt-in 默认关** | **met** | `SYX_JIT_TIER2` / `--jit`；[`plan/topics/jit.md`](../../plan/topics/jit.md) |
+| **默认 on（0.6.0）** | **met (J3)** | kill-switch `SYX_JIT_TIER2=0` / `--no-jit`；[`plan/topics/jit.md`](../../plan/topics/jit.md) · [`jit-default-on-gate`](jit-default-on-gate.md) |
 | **Deopt UnsupportedMirOp（七钉）** | **partial met** | `jit_print_deopts`；`jit_callhost_deopts`；`jit_conststr_deopts`；`jit_arraybuild_deopts`；`jit_dictbuild_deopts`；`jit_setbuild_deopts`；`jit_loadglobal_deopts` |
 | **更多 MirOp / 微基准 / 生产默认** | **unmet** | B-08 正文债；exit via scope narrow **defers** production-default / full MirOp / microbench |
 

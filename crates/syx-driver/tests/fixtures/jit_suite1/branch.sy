@@ -1,11 +1,11 @@
 func branch() -> Int {
-    if 1 < 2
-    return 1
- else
-    return 0
-
+    if 1 < 2 {
+        return 1
+    } else {
+        return 0
+    }
 }
 
-func main() {
+func main() -> Int {
+    return branch()
 }
-

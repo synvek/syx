@@ -1333,7 +1333,7 @@ More detail see [`examples/wasm_web/README.md`](../examples/wasm_web/README.md) 
 
 ### JIT (experimental)
 
-`syx-vm` provides `JitCompiler` hot-path count stub for future AOT/JIT fallback; off by default.
+`syx-vm` `JitCompiler` Cranelift tier-2 is **default on** in SYX **0.6.0** (Suite-2/3 slice); kill-switch `SYX_JIT_TIER2=0` / `--no-jit`.
 
 ---
 
@@ -1604,7 +1604,7 @@ See [Native backend](#native-backend).
 
 **not supports AOT.** `syx build --native` **only**uses LLVM.historical Cranelift AOT / `--backend=cranelift` removed.
 
-Experimental **JIT tier-2** (`syx-cranelift-jit`, `SYX_JIT_TIER2=1`) is a separate opt-in path, default off, **not equal to** `syx build --native`.
+**JIT tier-2** (`syx-cranelift-jit`, **default on** in SYX **0.6.0**) accelerates the VM hot path; kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`. It is **not** `syx build --native`.
 
 
 ### `--wasm` produces `main.wasm`, How to run?

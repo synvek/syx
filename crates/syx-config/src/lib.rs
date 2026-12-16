@@ -488,7 +488,7 @@ fn env_falsey_opt_out(name: &str, default: bool) -> bool {
 }
 
 fn jit_tier2_from_env() -> bool {
-    // ADR-140 / M1-D04: default **off** (opt-in via SYX_JIT_TIER2=1 or `syx --jit`).
+    // J3: default **on**; kill-switch `SYX_JIT_TIER2=0` or `syx --no-jit`.
     if let Ok(v) = std::env::var("SYX_JIT_TIER2") {
         if v == "0" || v.eq_ignore_ascii_case("false") {
             return false;
@@ -496,8 +496,9 @@ fn jit_tier2_from_env() -> bool {
         if v == "1" || v.eq_ignore_ascii_case("true") {
             return true;
         }
+        return false;
     }
-    false
+    true
 }
 
 fn llvm_aot_from_env() -> bool {
@@ -552,10 +553,10 @@ mod tests {
     }
 
     #[test]
-    fn config_jit_tier2_default_off() {
+    fn config_jit_tier2_default_on() {
         std::env::remove_var("SYX_JIT_TIER2");
         let cfg = SyxRuntimeConfig::default();
-        assert!(!cfg.jit_tier2);
+        assert!(cfg.jit_tier2);
     }
 
     #[test]

@@ -28,7 +28,7 @@ Evergreen includes `parity_native` and related checks; historical standalone `pa
 ## Native backend (LLVM only)
 
 - `syx build --native` → LLVM AOT; **no** Cranelift AOT (`syx-cranelift` retired).
-- Experimental JIT: `syx-cranelift-jit` + `SYX_JIT_TIER2=1` (Suite-1; off by default; ≠ production default).
+- VM JIT: `syx-cranelift-jit` (Suite-2/3; **default on** in SYX **0.6.0**; kill-switch `SYX_JIT_TIER2=0` / `--no-jit`; ≠ full MirOp GA).
 - Object / link flags: `--object`, `--release`, `full-native` — see [9_UsageGuide.md](9_UsageGuide.md).
 - ObjectRef / host / plugin boundaries: [`docs/adr/architecture-decisions.md`](adr/architecture-decisions.md).
 

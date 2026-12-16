@@ -1335,7 +1335,7 @@ cd examples/wasm_web && npm i && npm run test:gui
 
 ### JIT（实验性）
 
-`syx-vm` 提供 `JitCompiler` 热路径计数 stub，用于未来 AOT/JIT 降级策略，当前默认不启用。
+`syx-vm` 的 `JitCompiler` Cranelift tier-2 在 SYX **0.6.0** **默认启用**（Suite-2/3 切片）；逃生 `SYX_JIT_TIER2=0` / `--no-jit`。
 
 ---
 
@@ -1606,7 +1606,7 @@ file main.o                  # 确认为 object file
 
 **不支持 AOT。** `syx build --native` **仅**走 LLVM。历史上的 Cranelift AOT / `--backend=cranelift` 已移除。
 
-实验性 **JIT tier-2**（`syx-cranelift-jit`，`SYX_JIT_TIER2=1`）是另一条 opt-in 路径，默认关闭，**不等于** `syx build --native`。
+**JIT tier-2**（`syx-cranelift-jit`，SYX **0.6.0** 默认启用）是 VM 热路径加速；逃生 `SYX_JIT_TIER2=0` / `syx --no-jit`，**不等于** `syx build --native`。
 
 
 ### `--wasm` 产出 `main.wasm`，如何运行？

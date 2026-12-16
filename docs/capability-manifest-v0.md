@@ -38,7 +38,8 @@ since = "M0-B02"
 | `implemented` | Production-ready on **all listed backends** (no `noop` / `stub` / `unsupported` columns) |
 | `partial` | Real paths exist; gaps documented (allowed weak backends) |
 | `experimental` | Usable but not GA; may change |
-| `experimental-real-subset` | Opt-in real execution on a documented subset (e.g. JIT Suite-1); default-off; ≠ GA |
+| `experimental-real-subset` | Opt-in real execution on a documented subset (e.g. historical JIT Suite-1); default-off; ≠ GA |
+| `default-on-subset` | Default-on real execution on a documented subset (e.g. VM JIT Suite-2/3 · SYX 0.6.0); kill-switch required; ≠ full GA |
 | `preview` | Narrow / incomplete surface |
 | `unsupported` | Must fail closed (no silent success) |
 | `stub` | Exists but does not execute user semantics |

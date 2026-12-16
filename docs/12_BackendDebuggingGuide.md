@@ -11,7 +11,7 @@ SYX can run the same source on multiple execution paths. This guide explains whe
 | **VM** | Default `syx run` (MIR → bytecode) | Daily development, full stdlib, fastest iteration |
 | **Native (LLVM)** | `syx build --native` | Release builds, performance, no VM dependency |
 | **WASM** | `syx run --wasm` / `syx build --wasm` | Sandbox / browser deployment (CLI ≠ `compiler.wasm` subset) |
-| **JIT (experimental)** | `SYX_JIT_TIER2=1` + feature (see status) | Suite-1 subset; **not** AOT; off by default |
+| **JIT (default on · 0.6.0)** | on by default; `SYX_JIT_TIER2=0` / `--no-jit` | Suite-2/3 subset; **not** AOT / ≠ full MirOp |
 
 Unified MIR build: `build_unified_mir` is the single mid-end entry for native / WASM (see [docs/10](10_BackendParity.md)). **By default** public stdlib symbols are merged into MIR; disable with `SYX_STDLIB_MIR=0`.
 

@@ -958,7 +958,8 @@ jobs:
           if-no-files-found: ignore
 
   jit:
-    name: JIT tier-2
+    name: JIT tier-2 (J0–J3 default-on)
+    # Job soft on unpaid matrix; steps below are fail-closed (J1d/J3).
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -966,38 +967,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Tier-2 default-off / opt-in
+      - name: Tier-2 default-on / kill-switch
         run: |
-          # cargo accepts a single TESTNAME filter; run the two opt-in cases separately.
           cargo test -p syx-vm --features jit-tier2 -- --nocapture tier2_prod_default_when_unset
           cargo test -p syx-vm --features jit-tier2 -- --nocapture tier2_explicit_one_enables
+          cargo test -p syx-vm --features jit-tier2 -- --nocapture tier2_config_cli_enables_without_env
           SYX_JIT_TIER2=0 cargo test -p syx-vm --features jit-tier2 -- --nocapture \
             tier2_explicit_zero_disables_prod_default
-      - name: JIT differential (advisory)
+          cargo test -p syx-cranelift-jit --lib -- --test-threads=1
+      - name: JIT Suite differential (required step)
         run: |
-          set +e
-          timeout 15m script -q -f -c \
-            "env SYX_JIT_TIER2=1 cargo test -p syx-driver --test lang -- jit_suite1_differential --test-threads=1 --nocapture --include-ignored --color=never" \
-            /tmp/jit-diff.out
-          ec=$?
-          # C-7b: step fail-closed; job remains continue-on-error
-          if [ "$ec" -ne 0 ]; then
-            echo "::warning title=jit-differential::exit=$ec (soft)"
-            grep -E 'FAILED|panicked|test result:' /tmp/jit-diff.out | tail -30 || true
-            tail -40 /tmp/jit-diff.out || true
-            exit "$ec"
-          fi
-          exit 0
+          timeout 15m env SYX_JIT_TIER2=1 cargo test -p syx-driver --test lang -- \
+            jit_suite1_differential --test-threads=1 --nocapture --include-ignored --color=never
       - name: JIT opt-out smoke
-        # Avoid evergreen integration:: (Linux hang). Exact smoke nail; quote for YAML.
         run: |
-          set +e
-          # C-7b: step fail-closed; job remains continue-on-error
           timeout 3m env SYX_JIT_TIER2=0 cargo test -p syx-driver --test evergreen \
             -- --exact smoke::manifest_current --test-threads=1 --color=never
-          ec=$?
-          if [ "$ec" -ne 0 ]; then
-            echo "::warning title=jit-optout::exit=$ec (soft)"
-            exit "$ec"
-          fi
-          exit 0

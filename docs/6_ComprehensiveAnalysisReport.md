@@ -192,7 +192,7 @@ This report evaluates the **Rust-implemented SYX toolchain** (Cargo workspace, 1
 | async/await checks | `syx-async` | ⚠️ MVP | Task syntax + async state machine + `async let` |
 | Debug sessions | `syx-debug` | ⚠️ MVP | DAP 3.0: watch, conditional breakpoints, async frames |
 | LSP | `syx-lsp` | ⚠️ MVP | diagnostic spans + incremental didChange + completion/definition |
-| JIT Suite-1 pilot | `syx-vm/jit` | ⚠️ experimental-real-subset | Cranelift Suite-1 opt-in; default off; ≠ GA |
+| JIT Suite-2/3 | `syx-vm/jit` | ✅ default-on-subset (0.6.0) | Cranelift default on; kill-switch `=0`/`--no-jit`; ≠ full MirOp GA |
 
 #### P3 — Lower priority (scaffolding + MVP)
 
@@ -390,7 +390,7 @@ The SYX compiler is written in Rust — implementation language vs target langua
 
 | Feature | Current | Effort | Difficulty |
 |------|----------|--------|------|
-| Real JIT | experimental-real-subset (Suite-1 Cranelift; default off; ≠ GA) | 2 months | High |
+| Real JIT | default-on-subset (Suite-2/3 Cranelift; SYX 0.6.0; ≠ full MirOp GA) | shipped J0–J3 | — |
 | WASM WASI | Bare WASM MVP | 1 month | Medium |
 | Full effect system | Function-level Pure/IO | 1 month | Medium |
 | Full DAP debugger | Stepping stubs | 2 months | High |

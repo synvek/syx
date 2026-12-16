@@ -189,7 +189,7 @@ pub use syx_frontend::{
     prepare_async_module, FrontendArtifact, FrontendOptions, FrontendPipeline, StopAfter,
 };
 
-pub use syx_vm::{current_process_argv, set_process_argv};
+pub use syx_vm::{current_process_argv, reset_jit_env_gates, set_process_argv};
 
 pub use syx_pkg::{
     add_dependency, default_registry_url, install_project, install_project_with_mode,

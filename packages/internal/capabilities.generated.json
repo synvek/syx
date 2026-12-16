@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "0.1",
-    "syx_version": "0.5.0",
+    "syx_version": "0.6.0",
     "phase": 139,
     "schema": "syx-capability-v0"
   },
@@ -9,8 +9,8 @@
     {
       "id": "runtime.jit.tier2",
       "feature": "runtime.jit.tier2",
-      "surface": "SYX_JIT_TIER2 / Cranelift Suite-1 subset",
-      "status": "experimental-real-subset",
+      "surface": "syx run / --jit / --no-jit / SYX_JIT_TIER2 (Cranelift Suite-2/3)",
+      "status": "default-on-subset",
       "backends": {
         "vm": "partial",
         "native": "unsupported",
@@ -25,7 +25,7 @@
       "tests": [
         "jit_suite1_differential"
       ],
-      "notes": "ADR-711 / W367 exit charter (ql5-jit-exit.md; scope narrow; B-08 [x]; Q-L5 checked; ≠ production default); ADR-710 / W366 floor; ADR-709 deepen-3; ADR-708 deepen-2; ADR-707 deepen-1; ADR-706 thin-open; Opt-in SYX_JIT_TIER2=1 + feature jit-tier2: Cranelift lowers/invokes Suite-1 pilot MirOp subset (arith/locals/cmp/branch/call/return); default off; ≠ production JIT GA / ≠ full MirOp / ≠ wasm JIT (ADR-140 / M1-D02)",
+      "notes": "SYX 0.6.0 / J0–J3: default on for VM path; kill-switch SYX_JIT_TIER2=0 / --no-jit; Suite-2/3 slice (Print/ConstStr/globals/CallHost Int); Array/Dict/Set still deopt; ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT (ADR-140 lineage + docs/lang/jit-default-on-gate.md)",
       "since": "M0-A01"
     },
     {

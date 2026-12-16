@@ -1,5 +1,5 @@
 > **Current SSOT:** [books/shared/implementation-status.md](../books/shared/implementation-status.md) (SYX **117.0** / Phase **139** · `syx-cache-v1`). Priority matrices below may lag; trust status and `architecture-decisions.md`.  
-> **License:** [Apache-2.0](../LICENSE) · **Native AOT:** LLVM only (Cranelift AOT removed; JIT tier-2 opt-in experimental).
+> **License:** [Apache-2.0](../LICENSE) · **Native AOT:** LLVM only (Cranelift AOT removed; JIT tier-2 **default on** in SYX **0.6.0**, kill-switch `--no-jit`).
 
 # SYX Language Feature Implementation Priority List
 
@@ -489,9 +489,9 @@ syx test .
 
 ---
 
-### 23. JIT compilation ⚠️ experimental-real-subset
+### 23. JIT compilation ✅ default-on subset (J0–J3)
 
-**Status:** Suite-1 / Cranelift pilot (`runtime.jit.tier2` = `experimental-real-subset`). Opt-in via `SYX_JIT_TIER2=1` or `syx --jit`; **default off**. Soft CI job `jit` (`continue-on-error`); **non-default KPI**. ≠ production JIT GA / ≠ full MirOp.
+**Status (SYX 0.6.0):** Cranelift VM tier-2 Suite-2/3 slice (`runtime.jit.tier2` = `default-on-subset`). **Default on** for `syx run`; kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`. Linux CI job `jit` runs differential. ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT. Gate: [`lang/jit-default-on-gate.md`](lang/jit-default-on-gate.md).
 
 ---
 

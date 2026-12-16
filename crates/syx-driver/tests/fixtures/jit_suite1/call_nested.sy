@@ -1,11 +1,11 @@
-func inc(x) -> Int {
+func inc(x: Int) -> Int {
     return x + 1
 }
 
-func nest(x) -> Int {
+func nest(x: Int) -> Int {
     return inc(x: inc(x: x))
 }
 
-func main() {
+func main() -> Int {
+    return nest(x: 1)
 }
-

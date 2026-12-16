@@ -259,7 +259,7 @@ Source → … → MIR → optimize
 | `syx-stdlib` | 内置类型/方法/Host 注册 | `HostFnId`、`MethodId`、`BUILTIN_TYPES`、manifest |
 | `syx-llvm` | 原生 AOT（sole backend） | MIR → LLVM / object → `app` |
 | `syx-wasm-emit` | MIR → WASM 二进制 | `emit_wasm` |
-| `syx-cranelift-jit` | 实验 JIT tier-2（opt-in） | `SYX_JIT_TIER2` / Suite-1；**非** AOT |
+| `syx-cranelift-jit` | JIT tier-2（**默认 on** · 0.6.0） | Suite-2/3；逃生 `=0`/`--no-jit`；**非** AOT |
 
 ### 4.3 编译期扩展 Crate
 

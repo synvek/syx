@@ -29,7 +29,7 @@ Evergreen 内含 `parity_native` 等；历史独立 `parity_vm` / `parity_wasm` 
 ## Native 后端（LLVM only）
 
 - `syx build --native` → LLVM AOT；**无** Cranelift AOT（`syx-cranelift` 已退役）。
-- 实验 JIT：`syx-cranelift-jit` + `SYX_JIT_TIER2=1`（Suite-1；默认关；≠ 生产默认）。
+- VM JIT：`syx-cranelift-jit`（Suite-2/3；**SYX 0.6.0 默认 on**；逃生 `SYX_JIT_TIER2=0` / `--no-jit`；≠ 全 MirOp GA）。
 - Object / 链接：`--object`、`--release`、`full-native` 见 [9_UsageGuide.md](./9_UsageGuide.zh-CN.md)。
 - ObjectRef / Host / 插件边界见 [`docs/adr/architecture-decisions.md`](../adr/architecture-decisions.md)。
 

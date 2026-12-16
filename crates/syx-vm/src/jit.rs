@@ -16,11 +16,17 @@ const JIT_ENV_TRUE: u8 = 2;
 static JIT_FASTPATH_GATE: AtomicU8 = AtomicU8::new(JIT_ENV_UNSET);
 static JIT_TIER2_GATE: AtomicU8 = AtomicU8::new(JIT_ENV_UNSET);
 
-/// S3-I66: clear cached `SYX_JIT_FASTPATH` / `SYX_JIT_TIER2` gates (tests that mutate env).
-#[cfg(test)]
-pub fn reset_jit_env_gates_for_test() {
+/// Clear cached `SYX_JIT_FASTPATH` / `SYX_JIT_TIER2` gates.
+/// Call after `syx_config::install_runtime_config` so `--jit` / `--no-jit` take effect,
+/// and from tests that mutate env.
+pub fn reset_jit_env_gates() {
     JIT_FASTPATH_GATE.store(JIT_ENV_UNSET, Ordering::Relaxed);
     JIT_TIER2_GATE.store(JIT_ENV_UNSET, Ordering::Relaxed);
+}
+
+#[cfg(test)]
+pub fn reset_jit_env_gates_for_test() {
+    reset_jit_env_gates();
 }
 
 fn env_flag_true(name: &str) -> bool {
@@ -56,8 +62,9 @@ pub struct JitNativeMeta {
 
 /// JIT compiler with hot-path counter and optional Cranelift tier-2.
 ///
-/// **ADR-140 / M1 W4:** when `SYX_JIT_TIER2=1`, Cranelift lowers Suite-1 pilot MirOps and the
-/// VM **invokes** the native entry. Default remains **off**. Unsupported ops → deopt + reason.
+/// **ADR-140 / J0–J3:** Cranelift lowers Suite MirOps and the VM **invokes** the native entry.
+/// Enable via `SYX_JIT_TIER2=1`, `syx --jit`, or (J3) production default on; disable with
+/// `SYX_JIT_TIER2=0` / `--no-jit`. Unsupported ops → deopt + reason.
 #[derive(Debug, Clone)]
 pub struct JitCompiler {
     hot_threshold: u32,
@@ -136,6 +143,7 @@ impl JitCompiler {
             #[cfg(feature = "jit-tier2")]
             if Self::tier2_opt_in_enabled() {
                 if let Some(mir) = program.mir_module.as_ref() {
+                    syx_cranelift_jit::set_host_names(&program.host_fn_names);
                     match syx_cranelift_jit::compile_hot_function(mir, func) {
                         Ok(entry) if entry.native => {
                             self.native_meta.insert(
@@ -198,9 +206,20 @@ impl JitCompiler {
         self.native_meta.get(func)
     }
 
-    /// Invoke Cranelift native entry; returns `Value::I32` result.
+    /// Invoke Cranelift native entry; materializes i32 / tagged-string results.
     #[cfg(feature = "jit-tier2")]
     pub fn invoke_native(&mut self, func: &str, args: &[Value]) -> SyxResult<Option<Value>> {
+        self.invoke_native_with_globals(func, args, None)
+    }
+
+    /// Like `invoke_native`, optionally syncing VM scalar globals through trampolines.
+    #[cfg(feature = "jit-tier2")]
+    pub fn invoke_native_with_globals(
+        &mut self,
+        func: &str,
+        args: &[Value],
+        globals: Option<&mut Vec<Value>>,
+    ) -> SyxResult<Option<Value>> {
         if !self.native_ready(func) {
             return Ok(None);
         }
@@ -212,6 +231,10 @@ impl JitCompiler {
                 "R003",
             )
         })?;
+        if let Some(g) = globals.as_ref() {
+            let ints: Vec<i32> = g.iter().map(|v| v.as_i32()).collect();
+            syx_cranelift_jit::set_scalar_globals(&ints);
+        }
         let iargs: Vec<i32> = args.iter().map(|v| v.as_i32()).collect();
         let entry = syx_cranelift_jit::JitNativeEntry {
             func_name: func.to_string(),
@@ -224,7 +247,22 @@ impl JitCompiler {
         match syx_cranelift_jit::invoke_native(&entry, &iargs) {
             Ok(n) => {
                 self.native_call_count += 1;
-                Ok(Some(Value::I32(n)))
+                if let Some(g) = globals {
+                    let snap = syx_cranelift_jit::snapshot_scalar_globals();
+                    for (i, slot) in snap.into_iter().enumerate() {
+                        if g.len() <= i {
+                            g.resize(i + 1, Value::Nil);
+                        }
+                        // Only write back plain i32 slots (keep non-int Values intact).
+                        if matches!(g[i], Value::I32(_) | Value::I64(_) | Value::Nil) {
+                            g[i] = Value::I32(slot);
+                        }
+                    }
+                }
+                Ok(Some(match syx_cranelift_jit::materialize_native_result(n) {
+                    syx_cranelift_jit::NativeResult::Str(s) => Value::Str(s.into()),
+                    syx_cranelift_jit::NativeResult::I32(v) => Value::I32(v),
+                }))
             }
             Err(e) => {
                 let reason = e.to_string();
@@ -285,18 +323,19 @@ impl JitCompiler {
                 .unwrap_or(false)
     }
 
-    /// ADR-140: production default is **off**.
+    /// J3: production default is **on** (kill-switch: `SYX_JIT_TIER2=0` / `--no-jit`).
     pub fn tier2_prod_default_enabled() -> bool {
-        false
+        true
     }
 
-    /// S3-I66: cached `SYX_JIT_TIER2` opt-in (production default still off).
+    /// Cached gate: explicit env wins; else live `syx_config::jit_tier2` (CLI `--jit` / default).
     pub fn tier2_opt_in_enabled() -> bool {
         load_or_init_gate(&JIT_TIER2_GATE, || match std::env::var("SYX_JIT_TIER2") {
             Ok(v) if v == "0" || v.eq_ignore_ascii_case("false") => false,
             Ok(v) if v == "1" || v.eq_ignore_ascii_case("true") => true,
             Ok(_) => false,
-            Err(_) => Self::tier2_prod_default_enabled(),
+            // Config already folds CLI + env default via `jit_tier2_from_env` / `from_cli`.
+            Err(_) => syx_config::jit_tier2_enabled(),
         })
     }
 
@@ -459,9 +498,72 @@ mod tests {
         reset_jit_env_gates_for_test();
         std::env::remove_var("SYX_JIT_TIER2");
         std::env::remove_var("SYX_NIGHTLY");
+        syx_config::install_runtime_config(syx_config::SyxRuntimeConfig::default());
         reset_jit_env_gates_for_test();
-        assert!(!JitCompiler::tier2_prod_default_enabled());
+        assert!(JitCompiler::tier2_prod_default_enabled());
+        assert!(JitCompiler::tier2_opt_in_enabled());
+        reset_jit_env_gates_for_test();
+    }
+
+    #[test]
+    fn tier2_config_cli_enables_without_env() {
+        let _guard = lock_jit_env();
+        reset_jit_env_gates_for_test();
+        std::env::remove_var("SYX_JIT_TIER2");
+        std::env::remove_var("SYX_NIGHTLY");
+        // Simulate --no-jit then --jit via config only (env unset).
+        let off = syx_config::SyxRuntimeConfig::from_cli(
+            Some(false),
+            None,
+            true,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        );
+        syx_config::install_runtime_config(off);
+        reset_jit_env_gates_for_test();
         assert!(!JitCompiler::tier2_opt_in_enabled());
+        let on = syx_config::SyxRuntimeConfig::from_cli(
+            Some(true),
+            None,
+            true,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        );
+        syx_config::install_runtime_config(on);
+        reset_jit_env_gates_for_test();
+        assert!(JitCompiler::tier2_opt_in_enabled());
         reset_jit_env_gates_for_test();
     }
 
@@ -471,6 +573,31 @@ mod tests {
         reset_jit_env_gates_for_test();
         std::env::remove_var("SYX_JIT_TIER2");
         std::env::set_var("SYX_NIGHTLY", "1");
+        // Force config off so nightly flag alone does not imply tier2 opt-in.
+        let off = syx_config::SyxRuntimeConfig::from_cli(
+            Some(false),
+            None,
+            true,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        );
+        syx_config::install_runtime_config(off);
         reset_jit_env_gates_for_test();
         assert!(JitCompiler::tier2_nightly_default_enabled());
         assert!(!JitCompiler::tier2_opt_in_enabled());

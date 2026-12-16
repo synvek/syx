@@ -237,7 +237,8 @@ pub use ws::{
 mod jit;
 #[cfg(feature = "interpreter")]
 pub use jit::{
-    cranelift_jit_tier2_prod_ready, invalidate_all_jit_caches, run_with_jit, JitCompiler,
+    cranelift_jit_tier2_prod_ready, invalidate_all_jit_caches, reset_jit_env_gates, run_with_jit,
+    JitCompiler,
 };
 
 static ACTOR_LOCKS: LazyLock<Mutex<HashMap<i64, Arc<Mutex<()>>>>> =
@@ -699,7 +700,11 @@ impl VmInstance {
         {
             self.jit.record_call(func.name.as_str());
             let _ = self.jit.maybe_compile(func.name.as_str(), program);
-            if let Some(v) = self.jit.invoke_native(func.name.as_str(), &args)? {
+            if let Some(v) = self.jit.invoke_native_with_globals(
+                func.name.as_str(),
+                &args,
+                Some(&mut self.globals),
+            )? {
                 return Ok(v);
             }
         }

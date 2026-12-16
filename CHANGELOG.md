@@ -1,3 +1,12 @@
+### SYX 0.6.0
+
+#### Highlights (0.6.0 / J0–J3 · VM JIT default-on)
+
+- feat(JIT): Cranelift tier-2 Suite-2/3 slice (Print / ConstStr / globals / CallHost Int trampoline); arity ≤8
+- feat(JIT): **`syx run` default on**; kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`; `--jit` matches config without env
+- test: `jit_suite1_differential` native nails + remaining deopt (Array/Dict/Set); Linux CI step required inside `jit` job
+- docs: [`docs/lang/jit-default-on-gate.md`](docs/lang/jit-default-on-gate.md) · `plan/topics/jit.md` · capability row bump
+
 ### SYX 0.5.0
 
 #### Highlights (0.5.0 / M6–M7)

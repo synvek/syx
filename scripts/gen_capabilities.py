@@ -39,6 +39,7 @@ FEATURE_STATUSES = {
     "partial",
     "experimental",
     "experimental-real-subset",
+    "default-on-subset",
     "preview",
     "unsupported",
     "stub",

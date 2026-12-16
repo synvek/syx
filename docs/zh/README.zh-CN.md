@@ -6,7 +6,7 @@
 
 编号流水线文档默认英文；中文副本在 [`zh/`](./) 目录下，文件名为 `*.zh-CN.md`。
 
-> **当前版本：** SYX **0.5.0** · cache `syx-cache-v1` · audit driver ≥3600 / LSP ≥1700 · 许可证 [Apache-2.0](../../LICENSE)  
+> **当前版本：** SYX **0.6.0** · cache `syx-cache-v1` · audit driver ≥3600 / LSP ≥1700 · 许可证 [Apache-2.0](../../LICENSE)  
 > **原生 AOT：** LLVM sole · **实现状态 SSOT：** [books/shared/implementation-status.md](../../books/shared/implementation-status.md)  
 > **现行 ADR：** [adr/current.md](../adr/current.md) · 历史 stub：[adr/architecture-decisions.md](../adr/architecture-decisions.md) → [`plan/archive/architecture-decisions-historical-ledger.md`](../../plan/archive/architecture-decisions-historical-ledger.md)
 
@@ -80,9 +80,9 @@ examples/            # 示例程序
 
 - Rust 1.85+ · Cargo workspace · macOS / Linux / Windows
 
-## 当前版本（SYX 0.5.0）
+## 当前版本（SYX 0.6.0）
 
-- **语言 / crate：** **0.5.0**（Cargo workspace SSOT）· MIR cache `syx-cache-v1`
+- **语言 / crate：** **0.6.0**（Cargo workspace SSOT）· MIR cache `syx-cache-v1` · VM JIT tier-2 **默认 on**（逃生 `--no-jit` / `SYX_JIT_TIER2=0`）
 - **现行 ADR：** [adr/current.md](../adr/current.md) · 历史 stub：[adr/architecture-decisions.md](../adr/architecture-decisions.md)
 - **Native：** LLVM only
 - **Audit：** driver ≥3600 · LSP ≥1700（见 `scripts/audit_behavioral_tests.sh`；仅 anti-delete ≠ 成熟度 KPI）

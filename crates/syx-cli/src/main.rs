@@ -41,11 +41,11 @@ struct Cli {
     #[arg(long = "backend", global = true, value_name = "BACKEND")]
     backend: Option<String>,
 
-    /// Enable Cranelift JIT tier-2 (opt-in; default off)
+    /// Enable Cranelift JIT tier-2 (default on; redundant unless env forced off)
     #[arg(long = "jit", global = true, action = clap::ArgAction::SetTrue)]
     jit: bool,
 
-    /// Disable Cranelift JIT tier-2 (explicit off; default is already off)
+    /// Disable Cranelift JIT tier-2 (kill-switch; also `SYX_JIT_TIER2=0`)
     #[arg(long = "no-jit", global = true, action = clap::ArgAction::SetTrue, conflicts_with = "jit")]
     no_jit: bool,
 
@@ -460,6 +460,8 @@ fn run() -> miette::Result<()> {
             None
         },
     ));
+    // J0: refresh VM JIT gate cache so `--jit` / `--no-jit` match config (not stale env cache).
+    syx_driver::reset_jit_env_gates();
     let options = driver_options(
         cli.module_dir.as_deref(),
         cli.enable_std,
@@ -1457,7 +1459,8 @@ fn require_syx_target(path: &Path, cmd: &str) -> miette::Result<()> {
              - --gui-visible          Show real OS windows\n\
              - --with-cache           Incremental MIR/prelude disk cache\n\
              - --daemon               Forward to local syx daemon (Unix)\n\
-             - --jit / --llvm-aot     Opt-in codegen backends\n\
+             - --jit / --no-jit       JIT tier-2 (default on; --no-jit kill-switch)\n\
+             - --llvm-aot             Opt-in LLVM AOT backend\n\
  - Permission sandbox is **default on**: ungranted File/Http/Env/… → S024\n\
              - --allow-net/--allow-fs/--allow-env/--allow-process/--allow-plugin\n\
              - --no-permission-sandbox   Opt out (or SYX_PERMISSION_SANDBOX=0)\n\

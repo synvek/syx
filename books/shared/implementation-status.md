@@ -1,6 +1,6 @@
 # SYX 语言特性实现状态
 
-> **最近更新：** 2026-12-15 · SYX **0.5.0** · 活状态表（≤300 行）。
+> **最近更新：** 2026-12-16 · SYX **0.6.0** · 活状态表（≤300 行）。
 > **双轨：** 特性矩阵（本表）与 book-doctest KPI 分开计。Book KPI：`books/language-guide` check **344/344 = 100%**（PR 闸 ≥**95%**，`parse_fail_approx=0`）。本表行状态不以 doctest 通过数抬分。
 > **现行 ADR：** [`docs/adr/current.md`](../../docs/adr/current.md) · [`docs/adr/capabilities-summary.md`](../../docs/adr/capabilities-summary.md)
 > **项目状态：** [`plan/01-project-status.md`](../../plan/01-project-status.md)（语料 KPI + book 闸）
@@ -202,7 +202,7 @@
 | WASM AOT tier-2C guest 直发 | **GA** | Ladder 70 · ActorCall/Send/Register + TaskSpawn/Join + BeginTry/Catch guest direct |
 | WASM AOT SIMD128 guest 直发 | **GA** | guest-v16 · SIMD16 i8x16 ne MVP（Ladder 133）；Not/neg/abs/umin/umax/load/store/shuffle/sat/compare/extract-replace 继承；SIMD16 全集 → **134+** |
 | Native LLVM tier-2 emit | **已实现** | Ladder 71 · tier-2A/B/C 全矩阵 yes（DictGet/Iterator/tier-2C 直发 + strict parity） |
-| VM JIT tier-2 (Cranelift) | **切片已实现** | ADR-140 / M1 W4 · Suite-1 pilot 真子集 opt-in（`SYX_JIT_TIER2=1` / `--jit`）；默认 off；非生产默认 |
+| VM JIT tier-2 (Cranelift) | **切片已实现** | ADR-140 / J0–J3 · Suite-2/3 真子集；**默认 on**（`SYX_JIT_TIER2=0` / `--no-jit` 逃生）；≠ 全 MirOp / ≠ wasm JIT · [jit-default-on-gate](../../docs/lang/jit-default-on-gate.md) |
 | 浏览器编译器 `syx-compiler-wasm` | **GA** | Ladder 72 · prelude v3 hash parity + Playwright chromium/firefox/webkit stdout hard |
 | Registry publish→install→run | **部分实现** | Ladder 70 lock v9 CDN mirror + signed E2E + Windows `.dll` stdout hard |
 

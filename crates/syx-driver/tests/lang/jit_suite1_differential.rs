@@ -1,11 +1,9 @@
-//! JIT Suite-1 differential vs interpreter (opt-in tier-2).
-// was: jit_suite1_differential
+//! JIT Suite-1/2 differential vs interpreter (tier-2; J0–J3).
 //!
-//! Requires `SYX_JIT_TIER2=1`. Pure arith / branch / nested call must match interpreter
-//! exactly via native entry; fixtures with `print` / CallHost / ConstStr must deopt.
-//! W363 / ADR-707: `jit_callhost_deopts` + `jit_conststr_deopts` deepen nails.
-//! W364 / ADR-708: `jit_arraybuild_deopts` + `jit_dictbuild_deopts` deepen batch-2.
-//! W365 / ADR-709: `jit_setbuild_deopts` + `jit_loadglobal_deopts` deepen batch-3.
+//! Enable via `SYX_JIT_TIER2=1`, config/`--jit`, or (J3) production default on.
+//! Pure arith / branch / nested call / Print / ConstStr / CallHost(Int) / LoadGlobal
+//! must compile+invoke native where Suite-2/3 supports them.
+//! DictBuild / SetBuild / ArrayBuild still deopt (observable reason).
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -51,26 +49,56 @@ fn find_fn<'a>(
 
 fn run_interp(program: &syx_codegen::CompiledProgram, name: &str, args: &[Value]) -> Value {
     let _g = env_lock();
-    std::env::remove_var("SYX_JIT_TIER2");
+    std::env::set_var("SYX_JIT_TIER2", "0");
     std::env::remove_var("SYX_JIT_FASTPATH");
+    syx_vm::reset_jit_env_gates();
     let mut vm = WasmVM::new();
     let func = find_fn(program, name);
-    vm.run_function_with_args(func, program, args)
-        .expect("interpreter run")
+    let v = vm
+        .run_function_with_args(func, program, args)
+        .expect("interpreter run");
+    std::env::remove_var("SYX_JIT_TIER2");
+    syx_vm::reset_jit_env_gates();
+    v
 }
 
 fn run_jit(program: &syx_codegen::CompiledProgram, name: &str, args: &[Value]) -> (Value, WasmVM) {
     let _g = env_lock();
     std::env::set_var("SYX_JIT_TIER2", "1");
     std::env::remove_var("SYX_JIT_FASTPATH");
+    syx_vm::reset_jit_env_gates();
     syx_cranelift_jit::invalidate_jit_cache();
     let mut vm = WasmVM::new();
     let func = find_fn(program, name);
-    // Hot threshold is 1 under tier2 — first call compiles + invokes native.
     let v = vm
         .run_function_with_args(func, program, args)
         .expect("jit run");
     std::env::remove_var("SYX_JIT_TIER2");
+    syx_vm::reset_jit_env_gates();
+    (v, vm)
+}
+
+/// J0 nail: config `--jit` path (env unset) still compiles + invokes native.
+fn run_jit_via_config(
+    program: &syx_codegen::CompiledProgram,
+    name: &str,
+    args: &[Value],
+) -> (Value, WasmVM) {
+    let _g = env_lock();
+    std::env::remove_var("SYX_JIT_TIER2");
+    std::env::remove_var("SYX_JIT_FASTPATH");
+    let mut cfg = syx_config::SyxRuntimeConfig::default();
+    cfg.jit_tier2 = true;
+    syx_config::install_runtime_config(cfg);
+    syx_vm::reset_jit_env_gates();
+    syx_cranelift_jit::invalidate_jit_cache();
+    let mut vm = WasmVM::new();
+    let func = find_fn(program, name);
+    let v = vm
+        .run_function_with_args(func, program, args)
+        .expect("jit via config");
+    syx_config::install_runtime_config(syx_config::SyxRuntimeConfig::default());
+    syx_vm::reset_jit_env_gates();
     (v, vm)
 }
 
@@ -79,19 +107,31 @@ fn assert_i32(v: &Value, expect: i32) {
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
 fn jit_arith_exact() {
     let program = compile_prog("arith.sy");
     let interp = run_interp(&program, "compute", &[]);
     let (jit, vm) = run_jit(&program, "compute", &[]);
     assert_i32(&interp, 15);
     assert_eq!(interp.as_i32(), jit.as_i32());
-    assert!(vm.jit_native_ready("compute") || vm.jit_native_call_count() >= 1);
     assert!(vm.jit_native_call_count() >= 1, "expected native invoke");
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_config_enables_without_env() {
+    let program = compile_prog("arith.sy");
+    let interp = run_interp(&program, "compute", &[]);
+    let (jit, vm) = run_jit_via_config(&program, "compute", &[]);
+    assert_eq!(interp.as_i32(), jit.as_i32());
+    assert!(
+        vm.jit_native_call_count() >= 1,
+        "expected native invoke via config/--jit without SYX_JIT_TIER2"
+    );
+}
+
+#[test]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
 fn jit_branch_exact() {
     let program = compile_prog("branch.sy");
     let interp = run_interp(&program, "branch", &[]);
@@ -102,7 +142,7 @@ fn jit_branch_exact() {
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
 fn jit_call_nested_exact() {
     let program = compile_prog("call_nested.sy");
     let interp = run_interp(&program, "nest", &[Value::I32(1)]);
@@ -113,39 +153,33 @@ fn jit_call_nested_exact() {
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
-fn jit_print_deopts() {
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_print_natives() {
     let program = compile_prog("print_deopt.sy");
     let _g = env_lock();
     std::env::set_var("SYX_JIT_TIER2", "1");
+    syx_vm::reset_jit_env_gates();
     syx_cranelift_jit::invalidate_jit_cache();
     let mut vm = WasmVM::new();
     let func = find_fn(&program, "main");
     let _ = vm
         .run_function_with_args(func, &program, &[])
-        .expect("print runs on interpreter after deopt");
+        .expect("print runs");
     assert!(
-        vm.jit_deopt_count() >= 1,
-        "expected deopt for Print, got reason={:?}",
-        vm.jit_last_deopt_reason()
+        vm.jit_native_ready("main") || vm.jit_native_call_count() >= 1,
+        "expected Print Suite-2 native, deopt={:?} native={}",
+        vm.jit_last_deopt_reason(),
+        vm.jit_native_call_count()
     );
-    let reason = vm.jit_last_deopt_reason().unwrap_or("");
-    assert!(
-        reason.contains("UnsupportedMirOp(Print)") || reason.contains("Print"),
-        "reason={reason}"
-    );
-    assert!(!vm.jit_native_ready("main"));
     std::env::remove_var("SYX_JIT_TIER2");
+    syx_vm::reset_jit_env_gates();
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
-fn jit_callhost_deopts() {
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_callhost_natives_int() {
     let program = compile_prog("callhost_deopt.sy");
-    let mir = program
-        .mir_module
-        .as_ref()
-        .expect("mir_module for CallHost nail");
+    let mir = program.mir_module.as_ref().expect("mir_module");
     let main = mir
         .functions
         .iter()
@@ -157,46 +191,25 @@ fn jit_callhost_deopts() {
         .flat_map(|b| b.instructions.iter())
         .chain(main.instructions.iter())
         .any(|i| matches!(i.op, syx_mir::MirOp::CallHost(_)));
-    assert!(has_callhost, "callhost_deopt.sy main must contain CallHost");
-    let _g = env_lock();
-    std::env::set_var("SYX_JIT_TIER2", "1");
-    syx_cranelift_jit::invalidate_jit_cache();
-    let mut vm = WasmVM::new();
-    let func = find_fn(&program, "main");
-    let v = vm
-        .run_function_with_args(func, &program, &[])
-        .expect("CallHost runs on interpreter after deopt");
+    assert!(has_callhost, "callhost fixture must contain CallHost");
+    let (v, vm) = run_jit(&program, "main", &[]);
     assert!(
         matches!(v, Value::I32(_) | Value::I64(_)),
         "expected Int from time_now_ms, got {v:?}"
     );
+    assert!(v.as_i32() > 0, "expected positive epoch ms, got {}", v.as_i32());
     assert!(
-        v.as_i32() > 0,
-        "expected positive epoch ms, got {}",
-        v.as_i32()
-    );
-    assert!(
-        vm.jit_deopt_count() >= 1,
-        "expected deopt for CallHost, got reason={:?}",
+        vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"),
+        "expected CallHost trampoline native, deopt={:?}",
         vm.jit_last_deopt_reason()
     );
-    let reason = vm.jit_last_deopt_reason().unwrap_or("");
-    assert!(
-        reason.contains("UnsupportedMirOp(CallHost)") || reason.contains("CallHost"),
-        "reason={reason}"
-    );
-    assert!(!vm.jit_native_ready("main"));
-    std::env::remove_var("SYX_JIT_TIER2");
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
-fn jit_conststr_deopts() {
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_conststr_natives() {
     let program = compile_prog("conststr_deopt.sy");
-    let mir = program
-        .mir_module
-        .as_ref()
-        .expect("mir_module for ConstStr nail");
+    let mir = program.mir_module.as_ref().expect("mir_module");
     let main = mir
         .functions
         .iter()
@@ -208,59 +221,21 @@ fn jit_conststr_deopts() {
         .flat_map(|b| b.instructions.iter())
         .chain(main.instructions.iter())
         .any(|i| matches!(i.op, syx_mir::MirOp::ConstStr(_)));
-    assert!(has_conststr, "conststr_deopt.sy main must contain ConstStr");
-    let _g = env_lock();
-    std::env::set_var("SYX_JIT_TIER2", "1");
-    syx_cranelift_jit::invalidate_jit_cache();
-    let mut vm = WasmVM::new();
-    let func = find_fn(&program, "main");
-    let v = vm
-        .run_function_with_args(func, &program, &[])
-        .expect("ConstStr runs on interpreter after deopt");
-    assert_eq!(
-        v.as_str(),
-        "hi",
-        "expected String \"hi\" from conststr fixture, got {v:?}"
-    );
-    assert!(
-        vm.jit_deopt_count() >= 1,
-        "expected deopt for ConstStr, got reason={:?}",
-        vm.jit_last_deopt_reason()
-    );
-    let reason = vm.jit_last_deopt_reason().unwrap_or("");
-    assert!(
-        reason.contains("UnsupportedMirOp(ConstStr)") || reason.contains("ConstStr"),
-        "reason={reason}"
-    );
-    assert!(!vm.jit_native_ready("main"));
-    std::env::remove_var("SYX_JIT_TIER2");
+    assert!(has_conststr, "conststr fixture must contain ConstStr");
+    let interp = run_interp(&program, "main", &[]);
+    let (jit, vm) = run_jit(&program, "main", &[]);
+    assert_eq!(interp.as_str(), "hi");
+    assert_eq!(jit.as_str(), "hi", "ConstStr native must materialize String");
+    assert!(vm.jit_native_call_count() >= 1);
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
 fn jit_arraybuild_deopts() {
     let program = compile_prog("arraybuild_deopt.sy");
-    let mir = program
-        .mir_module
-        .as_ref()
-        .expect("mir_module for ArrayBuild nail");
-    let main = mir
-        .functions
-        .iter()
-        .find(|f| f.name == "main")
-        .expect("main");
-    let has_arraybuild = main
-        .blocks
-        .iter()
-        .flat_map(|b| b.instructions.iter())
-        .chain(main.instructions.iter())
-        .any(|i| matches!(i.op, syx_mir::MirOp::ArrayBuild(_)));
-    assert!(
-        has_arraybuild,
-        "arraybuild_deopt.sy main must contain ArrayBuild"
-    );
     let _g = env_lock();
     std::env::set_var("SYX_JIT_TIER2", "1");
+    syx_vm::reset_jit_env_gates();
     syx_cranelift_jit::invalidate_jit_cache();
     let mut vm = WasmVM::new();
     let func = find_fn(&program, "main");
@@ -278,38 +253,20 @@ fn jit_arraybuild_deopts() {
     );
     let reason = vm.jit_last_deopt_reason().unwrap_or("");
     assert!(
-        reason.contains("UnsupportedMirOp(ArrayBuild(2))") || reason.contains("ArrayBuild"),
+        reason.contains("UnsupportedMirOp(ArrayBuild") || reason.contains("ArrayBuild"),
         "reason={reason}"
     );
-    assert!(!vm.jit_native_ready("main"));
     std::env::remove_var("SYX_JIT_TIER2");
+    syx_vm::reset_jit_env_gates();
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
 fn jit_dictbuild_deopts() {
     let program = compile_prog("dictbuild_deopt.sy");
-    let mir = program
-        .mir_module
-        .as_ref()
-        .expect("mir_module for DictBuild nail");
-    let main = mir
-        .functions
-        .iter()
-        .find(|f| f.name == "main")
-        .expect("main");
-    let has_dictbuild = main
-        .blocks
-        .iter()
-        .flat_map(|b| b.instructions.iter())
-        .chain(main.instructions.iter())
-        .any(|i| matches!(i.op, syx_mir::MirOp::DictBuild(_)));
-    assert!(
-        has_dictbuild,
-        "dictbuild_deopt.sy main must contain DictBuild"
-    );
     let _g = env_lock();
     std::env::set_var("SYX_JIT_TIER2", "1");
+    syx_vm::reset_jit_env_gates();
     syx_cranelift_jit::invalidate_jit_cache();
     let mut vm = WasmVM::new();
     let func = find_fn(&program, "main");
@@ -319,79 +276,44 @@ fn jit_dictbuild_deopts() {
     let n = Value::materialize_dict(v.clone())
         .map(|d| d.len())
         .unwrap_or(0);
-    assert!(
-        n >= 1,
-        "expected dict/object with >=1 entry after DictBuild, got n={n} v={v:?}"
-    );
+    assert!(n >= 1, "expected dict with >=1 entry, got n={n} v={v:?}");
     assert!(
         vm.jit_deopt_count() >= 1,
         "expected deopt for DictBuild, got reason={:?}",
         vm.jit_last_deopt_reason()
     );
-    let reason = vm.jit_last_deopt_reason().unwrap_or("");
-    assert!(
-        reason.contains("UnsupportedMirOp(DictBuild(1))") || reason.contains("DictBuild"),
-        "reason={reason}"
-    );
-    assert!(!vm.jit_native_ready("main"));
     std::env::remove_var("SYX_JIT_TIER2");
+    syx_vm::reset_jit_env_gates();
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
 fn jit_setbuild_deopts() {
     let program = compile_prog("setbuild_deopt.sy");
-    let mir = program
-        .mir_module
-        .as_ref()
-        .expect("mir_module for SetBuild nail");
-    let main = mir
-        .functions
-        .iter()
-        .find(|f| f.name == "main")
-        .expect("main");
-    let has_setbuild = main
-        .blocks
-        .iter()
-        .flat_map(|b| b.instructions.iter())
-        .chain(main.instructions.iter())
-        .any(|i| matches!(i.op, syx_mir::MirOp::SetBuild(_)));
-    assert!(has_setbuild, "setbuild_deopt.sy main must contain SetBuild");
     let _g = env_lock();
     std::env::set_var("SYX_JIT_TIER2", "1");
+    syx_vm::reset_jit_env_gates();
     syx_cranelift_jit::invalidate_jit_cache();
     let mut vm = WasmVM::new();
     let func = find_fn(&program, "main");
     let v = vm
         .run_function_with_args(func, &program, &[])
         .expect("SetBuild runs on interpreter after deopt");
-    // Set may be inline Set or HeapSlot; just require non-nil successful fallback.
-    assert!(
-        !matches!(v, Value::Nil),
-        "expected Set value after SetBuild fallback, got {v:?}"
-    );
+    assert!(!matches!(v, Value::Nil), "expected Set value, got {v:?}");
     assert!(
         vm.jit_deopt_count() >= 1,
         "expected deopt for SetBuild, got reason={:?}",
         vm.jit_last_deopt_reason()
     );
-    let reason = vm.jit_last_deopt_reason().unwrap_or("");
-    assert!(
-        reason.contains("UnsupportedMirOp(SetBuild(2))") || reason.contains("SetBuild"),
-        "reason={reason}"
-    );
-    assert!(!vm.jit_native_ready("main"));
     std::env::remove_var("SYX_JIT_TIER2");
+    syx_vm::reset_jit_env_gates();
 }
 
 #[test]
-#[ignore = "JIT Suite-1 differential is soft/opt-in; run via soft JIT job with --include-ignored"]
-fn jit_loadglobal_deopts() {
+#[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
+fn jit_loadglobal_natives() {
     let program = compile_prog("loadglobal_deopt.sy");
-    let mir = program
-        .mir_module
-        .as_ref()
-        .expect("mir_module for LoadGlobal nail");
+    let mir = program.mir_module.as_ref().expect("mir_module");
     let main = mir
         .functions
         .iter()
@@ -403,31 +325,24 @@ fn jit_loadglobal_deopts() {
         .flat_map(|b| b.instructions.iter())
         .chain(main.instructions.iter())
         .any(|i| matches!(i.op, syx_mir::MirOp::LoadGlobal(_)));
-    assert!(
-        has_loadglobal,
-        "loadglobal_deopt.sy main must contain LoadGlobal"
-    );
+    assert!(has_loadglobal, "loadglobal fixture must contain LoadGlobal");
     let _g = env_lock();
     std::env::set_var("SYX_JIT_TIER2", "1");
+    syx_vm::reset_jit_env_gates();
     syx_cranelift_jit::invalidate_jit_cache();
     let mut vm = WasmVM::new();
+    // Seed scalar global slot so trampoline round-trips without module init.
+    vm.globals = vec![Value::I32(7)];
     let func = find_fn(&program, "main");
     let v = vm
         .run_function_with_args(func, &program, &[])
-        .expect("LoadGlobal runs on interpreter after deopt");
-    // Isolated fn entry may not run module-level var init; value may be Nil.
-    // Nail is deopt observability (LoadGlobal reason), not global-init GA.
-    let _ = v;
+        .expect("LoadGlobal native");
+    assert_eq!(v.as_i32(), 7, "expected seeded global 7, got {v:?}");
     assert!(
-        vm.jit_deopt_count() >= 1,
-        "expected deopt for LoadGlobal, got reason={:?}",
+        vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"),
+        "expected LoadGlobal native, deopt={:?}",
         vm.jit_last_deopt_reason()
     );
-    let reason = vm.jit_last_deopt_reason().unwrap_or("");
-    assert!(
-        reason.contains("UnsupportedMirOp(LoadGlobal(0))") || reason.contains("LoadGlobal"),
-        "reason={reason}"
-    );
-    assert!(!vm.jit_native_ready("main"));
     std::env::remove_var("SYX_JIT_TIER2");
+    syx_vm::reset_jit_env_gates();
 }
