@@ -81,6 +81,11 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                         used.insert(aot::Import::TakeRtI32);
                         used.insert(aot::Import::TakeCatchPc);
                     }
+                    // Static super (no vtable). Host runs init-body adopt for `_init`.
+                    MirOp::CallSuper(_) => {
+                        used.insert(aot::Import::CallSuper);
+                        used.insert(aot::Import::TakeCatchPc);
+                    }
                     MirOp::CallHost(_) => {
                         used.insert(aot::Import::CallHost);
                     }
@@ -562,6 +567,7 @@ fn build_emit_plan(module: &MirModule, aot: bool) -> EmitPlan {
                     | aot::Import::TakeRtI32
                     | aot::Import::MakeClosure
                     | aot::Import::CallFn
+                    | aot::Import::CallSuper
                     | aot::Import::CallHost
                     | aot::Import::TakeCatchPc
                     | aot::Import::ActorCall
@@ -1014,7 +1020,11 @@ fn leaves_guest_cond_i32(op: &MirOp) -> bool {
 fn leaves_guest_call_stub(op: &MirOp) -> bool {
     matches!(
         op,
-        MirOp::Call(_) | MirOp::CallIndirect(_) | MirOp::CallHost(_) | MirOp::Print
+        MirOp::Call(_)
+            | MirOp::CallIndirect(_)
+            | MirOp::CallHost(_)
+            | MirOp::CallSuper(_)
+            | MirOp::Print
     )
 }
 
@@ -1258,6 +1268,43 @@ fn catch_br(br_to_loop: u32) -> Option<u32> {
     } else {
         None
     }
+}
+
+/// Static `CallSuper`: fn index in, RT result stays on the runtime stack.
+/// Missing callees are a compile diagnostic (no silent index 0 / panic).
+fn emit_call_super(
+    body: &mut Function,
+    module: &MirModule,
+    plan: &EmitPlan,
+    name: &str,
+    br_to_loop: u32,
+) {
+    let Some(idx) = module.functions.iter().position(|f| f.name == name) else {
+        aot_emit_hard_fail(&format!(
+            "CallSuper({name}) has no module function (unsupported; no silent fallback)"
+        ));
+        emit_wasm_instr(body, &WasmInstr::Unreachable);
+        return;
+    };
+    if !plan.aot_import_map.contains_key(&aot::Import::CallSuper)
+        || !plan.aot_import_map.contains_key(&aot::Import::TakeCatchPc)
+    {
+        aot_emit_hard_fail(&format!(
+            "CallSuper({name}) is unsupported on this WASM emit path (no silent fallback)"
+        ));
+        emit_wasm_instr(body, &WasmInstr::Unreachable);
+        return;
+    }
+    emit_wasm_instr(body, &WasmInstr::I32Const(idx as i32));
+    emit_wasm_instr(
+        body,
+        &WasmInstr::Call(plan.aot_import(aot::Import::CallSuper)),
+    );
+    emit_wasm_instr(
+        body,
+        &WasmInstr::Call(plan.aot_import(aot::Import::TakeCatchPc)),
+    );
+    emit_call_host_take_catch(body, br_to_loop);
 }
 
 /// Wave A W18 / ADR-362: after CallHost (i32 result on stack), dispatch pending catch
@@ -5541,8 +5588,15 @@ fn emit_mir_instr(
             );
             return;
         }
+        if let MirOp::CallSuper(name) = &instr.op {
+            emit_call_super(body, module, plan, name, br_to_loop);
+            return;
+        }
         // Ban silent catch-all emit_mir_exec on sync AOT hot path.
-        aot_emit_hard_fail(&format!("unmapped AOT sync opcode: {:?}", instr.op));
+        aot_emit_hard_fail(&format!(
+            "unmapped AOT opcode {:?}: unsupported on the WASM backend (no silent fallback)",
+            instr.op
+        ));
         emit_wasm_instr(body, &WasmInstr::Unreachable);
         return;
     }
@@ -6328,6 +6382,9 @@ fn emit_mir_instr(
             }
             emit_wasm_instr(body, &WasmInstr::Return);
         }
+        MirOp::CallSuper(name) => {
+            emit_call_super(body, module, plan, name, br_to_loop);
+        }
         MirOp::Call(name) => {
             if plan.aot {
                 if let Some(idx) = module.functions.iter().position(|f| f.name == *name) {
@@ -6715,7 +6772,7 @@ fn emit_mir_instr(
                 emit_mir_exec(body, o, a, b, false, catch_br(br_to_loop));
             } else {
                 aot_emit_hard_fail(&format!(
-                    "unmapped sync opcode (no mir_exec catch-all): {:?}",
+                    "unmapped AOT opcode {:?}: unsupported on the WASM backend (no silent fallback)",
                     instr.op
                 ));
                 emit_wasm_instr(body, &WasmInstr::Unreachable);

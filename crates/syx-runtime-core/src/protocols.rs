@@ -4,7 +4,7 @@ use syx_stdlib::type_name_with_alias;
 
 use crate::hasher::hash_value;
 use crate::numeric::{display_numeric, value_kind};
-use crate::Value;
+use crate::{HeapSlotKind, Value};
 
 /// Max length for `description` / `debugDescription` / `print` collection output.
 pub const DESCRIPTION_MAX_LEN: usize = 2048;
@@ -384,6 +384,28 @@ pub fn value_compare(a: &Value, b: &Value) -> std::cmp::Ordering {
             }
         }
         _ => std::cmp::Ordering::Equal,
+    }
+}
+
+/// Lexicographic order when both sides are text (`String` / `Character`, including
+/// heap-slot strings). `None` leaves numeric compare in charge.
+pub fn text_value_ordering(a: &Value, b: &Value) -> Option<std::cmp::Ordering> {
+    fn is_text(v: &Value) -> bool {
+        match Value::resolve_heap_slot(v) {
+            Value::Str(_) | Value::Character(_) => true,
+            _ => matches!(
+                v,
+                Value::HeapSlot {
+                    kind: HeapSlotKind::String,
+                    ..
+                }
+            ),
+        }
+    }
+    if is_text(a) && is_text(b) {
+        Some(value_compare(a, b))
+    } else {
+        None
     }
 }
 

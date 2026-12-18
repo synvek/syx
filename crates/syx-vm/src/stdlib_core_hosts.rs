@@ -1438,10 +1438,7 @@ pub fn host_math_float32_mul_add(stack: &mut Vec<Value>) -> SyxResult<()> {
 // --- Process ---
 
 pub fn host_process_args(stack: &mut Vec<Value>) -> SyxResult<()> {
-    let args: Vec<Value> = current_process_argv()
-        .into_iter()
-        .map(Value::Str)
-        .collect();
+    let args: Vec<Value> = current_process_argv().into_iter().map(Value::Str).collect();
     stack.push(Value::Array(args));
     Ok(())
 }
@@ -1457,10 +1454,7 @@ mod process_argv_tests {
             "alice".into(),
             "--verbose".into(),
         ]));
-        assert_eq!(
-            current_process_argv(),
-            vec!["app.sy", "alice", "--verbose"]
-        );
+        assert_eq!(current_process_argv(), vec!["app.sy", "alice", "--verbose"]);
         set_process_argv(None);
         // Falling back to env args — at least the test binary name is present.
         assert!(!current_process_argv().is_empty());

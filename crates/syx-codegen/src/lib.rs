@@ -2263,6 +2263,7 @@ impl CodeGenerator {
                 body,
                 catch_name,
                 catch_body,
+                catch_pattern,
                 ..
             } => {
                 let catch_start = out.len();
@@ -2280,11 +2281,43 @@ impl CodeGenerator {
                 out.push(Instruction::Catch);
                 let slot = self.alloc_local(catch_name);
                 out.push(Instruction::StoreLocal(slot));
+                // `catch E.bad` / `catch E.bad(let n)`: case mismatch rethrows; payload binds.
+                let mut jump_fail: Option<usize> = None;
+                if let Some(pattern) = catch_pattern {
+                    let case_name = match pattern {
+                        Expr::Member { name, .. } => Some(name),
+                        Expr::VariantPattern { variant, .. } => Some(variant),
+                        _ => None,
+                    };
+                    if let Some(case) = case_name {
+                        out.push(Instruction::LoadLocal(slot));
+                        out.push(Instruction::ConstStr("case".into()));
+                        out.push(Instruction::ObjectGet);
+                        out.push(Instruction::ConstStr(case.to_string()));
+                        out.push(Instruction::StrEq);
+                        jump_fail = Some(out.len());
+                        out.push(Instruction::JumpIfFalse(0));
+                        self.bind_switch_pattern_bindings(pattern, slot, out);
+                    }
+                }
                 for s in catch_body {
                     self.compile_stmt(s, out, spans)?;
                 }
+                let jump_after_body = out.len();
+                out.push(Instruction::Jump(0));
+                if let Some(jf) = jump_fail {
+                    let rethrow = out.len();
+                    if let Instruction::JumpIfFalse(ref mut target) = out[jf] {
+                        *target = rethrow;
+                    }
+                    out.push(Instruction::LoadLocal(slot));
+                    out.push(Instruction::ThrowError);
+                }
                 let end = out.len();
                 if let Instruction::Jump(ref mut target) = out[jump_end] {
+                    *target = end;
+                }
+                if let Instruction::Jump(ref mut target) = out[jump_after_body] {
                     *target = end;
                 }
             }
@@ -3185,6 +3218,14 @@ impl CodeGenerator {
                         }
                     }
                     if self.expr_is_array_like(object) {
+                        if name.as_str() == "contains"
+                            && args.iter().any(|a| a.label.as_deref() == Some("where"))
+                        {
+                            if let Some(idx) = host_fn_index_by_name("__syx_array_contains_where") {
+                                out.push(Instruction::CallHost(idx));
+                                return Ok(());
+                            }
+                        }
                         if self.try_emit_hosted_collection_call("Array", name.as_str(), out) {
                             return Ok(());
                         }
@@ -3582,10 +3623,16 @@ impl CodeGenerator {
             }
             Expr::Assign { name, value, .. } => {
                 self.compile_expr(value, out)?;
-                if let Some(ty) = self.infer_expr_type(value) {
-                    self.var_types.insert(name.clone(), ty);
+                if is_pattern_wildcard(name) {
+                    // `_ = expr` evaluates for side effects and drops the result.
+                    // Do not insert a `_` local or store into an existing one.
+                    out.push(Instruction::Pop);
+                } else {
+                    if let Some(ty) = self.infer_expr_type(value) {
+                        self.var_types.insert(name.clone(), ty);
+                    }
+                    self.compile_store_binding(name, out)?;
                 }
-                self.compile_store_binding(name, out)?;
             }
             Expr::Await { expr, .. } => {
                 if self.in_async {
@@ -5237,6 +5284,10 @@ fn collect_closure_free_vars(
                 visit_expr(index, bound, outer_locals, seen, free);
             }
             // R-35: include Assign/CompoundAssign targets so mut captures are seen.
+            // Discard `_ =` must not capture a binding named `_`.
+            Expr::Assign { name, value, .. } if is_pattern_wildcard(name) => {
+                visit_expr(value, bound, outer_locals, seen, free);
+            }
             Expr::Assign { name, value, .. } | Expr::CompoundAssign { name, value, .. } => {
                 if !bound.contains(name)
                     && outer_locals.contains_key(name)

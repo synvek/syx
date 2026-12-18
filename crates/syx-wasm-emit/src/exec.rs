@@ -167,6 +167,8 @@ pub mod aot {
     pub const GET_RETURN: &str = "__syx_aot_get_return";
     /// User-fn / host calls off mir_exec allowlist.
     pub const CALL_FN: &str = "__syx_aot_call_fn";
+    /// Static `CallSuper` (no vtable). `_init` adopts the subclass `self`.
+    pub const CALL_SUPER: &str = "__syx_aot_call_super";
     pub const CALL_HOST: &str = "__syx_aot_call_host";
     /// Wave A W18 / ADR-362: after guest `call_indirect`, poll pending catch (passthrough i32).
     pub const TAKE_CATCH_PC: &str = "__syx_aot_take_catch_pc";
@@ -274,6 +276,7 @@ pub mod aot {
         EndFn,
         GetReturn,
         CallFn,
+        CallSuper,
         CallHost,
         TakeCatchPc,
         SetFnIndex,
@@ -379,6 +382,7 @@ pub mod aot {
                 Self::EndFn => END_FN,
                 Self::GetReturn => GET_RETURN,
                 Self::CallFn => CALL_FN,
+                Self::CallSuper => CALL_SUPER,
                 Self::CallHost => CALL_HOST,
                 Self::TakeCatchPc => TAKE_CATCH_PC,
                 Self::SetFnIndex => SET_FN_INDEX,
@@ -407,6 +411,7 @@ pub mod aot {
                 | Self::DictBuild
                 | Self::SetBuild
                 | Self::CallHost
+                | Self::CallSuper
                 | Self::TakeCatchPc
                 | Self::BindResult => host::TYPE_I32_TO_I32,
                 Self::LoadLocal

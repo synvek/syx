@@ -127,40 +127,43 @@ pub fn dict_len(map: &HashMap<String, Value>) -> usize {
     n
 }
 
-pub fn dict_keys(map: &HashMap<String, Value>) -> Vec<Value> {
-    let mut out = Vec::new();
+/// Stable key/value order for Dictionary.keys / .values (lexicographic on
+/// string keys; complex-key buckets sorted by the key's debug description).
+/// HashMap iteration order otherwise differs across VM vs JIT heap builds.
+fn dict_entries_sorted(map: &HashMap<String, Value>) -> Vec<(Value, Value)> {
+    let mut entries: Vec<(String, Value, Value)> = Vec::new();
     for (k, v) in map {
         if k.starts_with(PREFIX) {
             if let Value::Array(pairs) = v {
                 let mut i = 0;
-                while i < pairs.len() {
-                    out.push(pairs[i].clone());
+                while i + 1 < pairs.len() {
+                    let key = pairs[i].clone();
+                    let val = pairs[i + 1].clone();
+                    let sort_key = format!("{key:?}");
+                    entries.push((sort_key, key, val));
                     i += 2;
                 }
             }
         } else {
-            out.push(Value::Str(k.clone()));
+            entries.push((k.clone(), Value::Str(k.clone()), v.clone()));
         }
     }
-    out
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    entries.into_iter().map(|(_, k, v)| (k, v)).collect()
+}
+
+pub fn dict_keys(map: &HashMap<String, Value>) -> Vec<Value> {
+    dict_entries_sorted(map)
+        .into_iter()
+        .map(|(k, _)| k)
+        .collect()
 }
 
 pub fn dict_values(map: &HashMap<String, Value>) -> Vec<Value> {
-    let mut out = Vec::new();
-    for (k, v) in map {
-        if k.starts_with(PREFIX) {
-            if let Value::Array(pairs) = v {
-                let mut i = 1;
-                while i < pairs.len() {
-                    out.push(pairs[i].clone());
-                    i += 2;
-                }
-            }
-        } else {
-            out.push(v.clone());
-        }
-    }
-    out
+    dict_entries_sorted(map)
+        .into_iter()
+        .map(|(_, v)| v)
+        .collect()
 }
 
 /// Build a dict from stack pairs (key, value) in reverse pop order.

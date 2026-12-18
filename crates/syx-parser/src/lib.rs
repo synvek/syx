@@ -4,8 +4,9 @@ use parser_diag::parser_error_at;
 use smol_str::SmolStr;
 use std::collections::HashMap;
 use syx_ast::{
-    AccessLevel, Attribute, AttributeArg, BinOp, CallArg, ClosureBody, CompoundAssignOp, Decl,
-    Expr, Literal, Module, Param, ParamLabel, Stmt, TypeExpr, UnaryOp, WherePred,
+    is_pattern_wildcard, AccessLevel, Attribute, AttributeArg, BinOp, CallArg, ClosureBody,
+    CompoundAssignOp, Decl, Expr, Literal, Module, Param, ParamLabel, Stmt, TypeExpr, UnaryOp,
+    WherePred,
 };
 use syx_diagnostics::{SourceFile, Span, SyxDiagnostic, SyxResult};
 use syx_lexer::{InterpPart, Lexer, Token, TokenKind};
@@ -13,6 +14,17 @@ use syx_lexer::{InterpPart, Lexer, Token, TokenKind};
 /// Local copy of semantic `typealias_parser_enabled` (env defaults on).
 /// Kept here so `syx-parser` does not depend on `syx-semantic` (avoids a cycle for
 /// semantic unit tests that parse source strings).
+fn type_expr_is_void(ty: &TypeExpr) -> bool {
+    match ty {
+        TypeExpr::Void => true,
+        TypeExpr::Named { name, generics } if generics.is_empty() && name.as_str() == "Void" => {
+            true
+        }
+        TypeExpr::Tuple { elements } if elements.is_empty() => true,
+        _ => false,
+    }
+}
+
 fn typealias_parser_enabled() -> bool {
     let parser_gate = std::env::var("SYX_TYPEALIAS_PARSER")
         .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
@@ -704,7 +716,7 @@ impl Parser {
             None
         };
         where_clause.extend(self.parse_where_clause()?);
-        let body = if self.check(TokenKind::LBrace) {
+        let mut body = if self.check(TokenKind::LBrace) {
             self.advance();
             self.parse_block_stmts()?
         } else if body_required {
@@ -714,6 +726,8 @@ impl Parser {
             self.match_kind(TokenKind::Semicolon);
             Vec::new()
         };
+        // `func two() -> Int { 2 }` / `func name() -> String { "Ada" }`.
+        self.apply_single_expr_return(&return_type, &mut body);
         let span = Span::merge(start, self.previous().span);
         Ok(Decl::Function {
             span,
@@ -731,6 +745,32 @@ impl Parser {
             is_override,
             is_final,
         })
+    }
+
+    /// A single non-void expression body is the return value (`{ 2 }`, `{ "Ada" }`).
+    fn apply_single_expr_return(&self, return_type: &Option<TypeExpr>, body: &mut Vec<Stmt>) {
+        let Some(rt) = return_type else {
+            return;
+        };
+        if type_expr_is_void(rt) || body.len() != 1 {
+            return;
+        }
+        let stmt = body.pop().expect("single statement");
+        match stmt {
+            // Literals and bare names: `{ 2 }` / `{ "Ada" }` / `{ v }`.
+            // A lone call such as `{ print(1) }` stays a statement so non-void
+            // functions do not start returning Void.
+            Stmt::Expr {
+                span,
+                expr: expr @ (Expr::Literal { .. } | Expr::Ident { .. }),
+            } => {
+                body.push(Stmt::Return {
+                    span,
+                    value: Some(expr),
+                });
+            }
+            other => body.push(other),
+        }
     }
 
     /// Type params with optional inline constraints: `<T>`, `<T: Equatable>`, `<T: P, U>`.
@@ -1694,6 +1734,15 @@ impl Parser {
             if self.check(TokenKind::RBrace) {
                 break;
             }
+            // Same as class/actor bodies: `var v: T; func get() …` is one declaration list.
+            while self.match_kind(TokenKind::Semicolon) {}
+            if self.check(TokenKind::RBrace) {
+                break;
+            }
+            self.skip_newlines();
+            if self.check(TokenKind::RBrace) {
+                break;
+            }
             // Legacy bare field: `x: Int` (no var/let).
             if matches!(self.peek().kind, TokenKind::Identifier(_))
                 && matches!(self.peek_ahead(1).map(|t| &t.kind), Some(TokenKind::Colon))
@@ -1927,6 +1976,20 @@ impl Parser {
 
     /// Parse parameter external label and internal name (`_ name`, `label name`, or `name`).
     fn parse_param_name(&mut self) -> SyxResult<(ParamLabel, SmolStr)> {
+        // `func contains(where predicate:)` — `where` stays a keyword. It is an
+        // external label only when the next token is the internal name.
+        if matches!(self.peek().kind, TokenKind::Where) {
+            let next_is_name = self.peek_ahead(1).is_some_and(|t| {
+                matches!(t.kind, TokenKind::Identifier(_))
+                    || Self::soft_keyword_ident(&t.kind).is_some()
+            });
+            if next_is_name {
+                self.advance();
+                let internal = self
+                    .consume_identifier("Expected internal parameter name after external label")?;
+                return Ok((ParamLabel::Named(SmolStr::new("where")), internal));
+            }
+        }
         let first = self.consume_identifier("Expected parameter name")?;
         if first.as_str() == "_" {
             let name = self.consume_identifier("Expected internal parameter name after '_'")?;
@@ -3516,15 +3579,30 @@ impl Parser {
             let enum_name = self.consume_identifier("Expected error type in catch pattern")?;
             self.consume(TokenKind::Dot, "Expected '.' in catch pattern")?;
             let case_name = self.consume_identifier("Expected case name in catch pattern")?;
-            let pattern = Expr::Member {
-                span: Span::merge(pat_start, self.previous().span),
-                object: Box::new(Expr::Ident {
-                    span: pat_start,
+            // `catch E.bad` | `catch E.bad(let n)` — payload binds like `case .bad(let n)`.
+            let bindings = self.parse_variant_payload_bindings()?;
+            if bindings.is_empty() {
+                let pattern = Expr::Member {
+                    span: Span::merge(pat_start, self.previous().span),
+                    object: Box::new(Expr::Ident {
+                        span: pat_start,
+                        name: enum_name,
+                    }),
+                    name: case_name,
+                };
+                (SmolStr::new("__catch"), None, Some(pattern))
+            } else {
+                let pattern = Expr::VariantPattern {
+                    span: Span::merge(pat_start, self.previous().span),
+                    variant: case_name,
+                    bindings,
+                };
+                let catch_type = Some(TypeExpr::Named {
                     name: enum_name,
-                }),
-                name: case_name,
-            };
-            (SmolStr::new("__catch"), None, Some(pattern))
+                    generics: vec![],
+                });
+                (SmolStr::new("__catch"), catch_type, Some(pattern))
+            }
         } else if self.check_identifier_name()
             || Self::soft_keyword_ident(&self.peek().kind).is_some()
         {
@@ -3555,6 +3633,37 @@ impl Parser {
     fn looks_like_typed_catch_pattern(&self) -> bool {
         self.check_identifier_name()
             && matches!(self.peek_ahead(1).map(|t| &t.kind), Some(TokenKind::Dot))
+    }
+
+    /// Associated payload of `E.bad(let n)` / `.bad(code: let c, _)`.
+    /// Absent `(` yields no bindings (`catch E.bad`).
+    fn parse_variant_payload_bindings(&mut self) -> SyxResult<Vec<(Option<SmolStr>, SmolStr)>> {
+        let mut bindings = Vec::new();
+        if !self.match_kind(TokenKind::LParen) {
+            return Ok(bindings);
+        }
+        while !self.check(TokenKind::RParen) && !self.is_at_end() {
+            let label = if self.peek_is_label_colon() {
+                let lab = self.consume_identifier("Expected associated label")?;
+                self.consume(TokenKind::Colon, "Expected ':' after associated label")?;
+                Some(lab)
+            } else {
+                None
+            };
+            if self.check_identifier("_") {
+                self.advance();
+                bindings.push((label, SmolStr::new("_")));
+            } else {
+                self.consume(TokenKind::Let, "Expected 'let' in catch pattern")?;
+                let name = self.consume_identifier("Expected binding name")?;
+                bindings.push((label, name));
+            }
+            if !self.match_kind(TokenKind::Comma) {
+                break;
+            }
+        }
+        self.consume(TokenKind::RParen, "Expected ')' after catch pattern")?;
+        Ok(bindings)
     }
 
     fn lookup_local_fn(&self, name: &SmolStr) -> Option<SmolStr> {
@@ -4322,6 +4431,16 @@ impl Parser {
             let value = self.parse_expr()?;
             let end = expr_span(&value);
             return match expr {
+                // `_ = expr` is discard assignment (Swift wildcard). The node stays
+                // `Assign` with name `_` so later passes can see `is_pattern_wildcard`
+                // and evaluate `expr` without binding or storing `_`.
+                Expr::Ident { name, span } if is_pattern_wildcard(name.as_str()) => {
+                    Ok(Expr::Assign {
+                        span: Span::merge(span, end),
+                        name,
+                        value: Box::new(value),
+                    })
+                }
                 Expr::Ident { name, span } => Ok(Expr::Assign {
                     span: Span::merge(span, end),
                     name,
@@ -4862,9 +4981,12 @@ impl Parser {
         );
         if zero_param {
             let stmts = self.parse_stmts_until_rbrace()?;
+            // `{ print($0) }` does not start with `$`, but `$N` is still an implicit param
+            // (same shorthand as `{ $0 < $1 }` / `sorted(by:)`).
+            let params = Self::shorthand_params_from_stmts(&stmts);
             return Ok(Expr::Closure {
                 span: Span::merge(start_span, self.previous().span),
-                params: Vec::new(),
+                params,
                 return_type: None,
                 body: ClosureBody::Block(stmts),
             });
@@ -4930,6 +5052,181 @@ impl Parser {
         Ok(stmts)
     }
 
+    fn shorthand_param(index: u32) -> Param {
+        Param {
+            name: SmolStr::new(format!("${index}")),
+            external_label: ParamLabel::Same,
+            ty: None,
+            default: None,
+            isolated: false,
+            sending: false,
+            attrs: vec![],
+        }
+    }
+
+    /// `$0`…`$max` used in a statement-bodied closure, ignoring nested closures.
+    fn shorthand_params_from_stmts(stmts: &[Stmt]) -> Vec<Param> {
+        let mut max = None;
+        for stmt in stmts {
+            Self::note_shorthand_stmt(stmt, &mut max);
+        }
+        let Some(max_idx) = max else {
+            return Vec::new();
+        };
+        (0..=max_idx).map(Self::shorthand_param).collect()
+    }
+
+    fn note_shorthand_expr(expr: &Expr, max: &mut Option<u32>) {
+        if matches!(expr, Expr::Closure { .. }) {
+            return;
+        }
+        if let Some(idx) = Self::max_shorthand_index(expr) {
+            *max = Some(max.map_or(idx, |m| m.max(idx)));
+        }
+    }
+
+    fn note_shorthand_stmt(stmt: &Stmt, max: &mut Option<u32>) {
+        match stmt {
+            Stmt::Expr { expr, .. } | Stmt::Print { expr, .. } | Stmt::Throw { expr, .. } => {
+                Self::note_shorthand_expr(expr, max);
+            }
+            Stmt::Return { value, .. } => {
+                if let Some(value) = value {
+                    Self::note_shorthand_expr(value, max);
+                }
+            }
+            Stmt::VarDecl { init, .. } => {
+                if let Some(init) = init {
+                    Self::note_shorthand_expr(init, max);
+                }
+            }
+            Stmt::If {
+                condition,
+                then_branch,
+                else_branch,
+                ..
+            } => {
+                Self::note_shorthand_expr(condition, max);
+                for s in then_branch {
+                    Self::note_shorthand_stmt(s, max);
+                }
+                if let Some(else_branch) = else_branch {
+                    for s in else_branch {
+                        Self::note_shorthand_stmt(s, max);
+                    }
+                }
+            }
+            Stmt::While {
+                condition, body, ..
+            }
+            | Stmt::RepeatWhile {
+                condition, body, ..
+            } => {
+                Self::note_shorthand_expr(condition, max);
+                for s in body {
+                    Self::note_shorthand_stmt(s, max);
+                }
+            }
+            Stmt::ForIn { iterable, body, .. } => {
+                Self::note_shorthand_expr(iterable, max);
+                for s in body {
+                    Self::note_shorthand_stmt(s, max);
+                }
+            }
+            Stmt::Block { stmts, .. } | Stmt::Seq { stmts, .. } => {
+                for s in stmts {
+                    Self::note_shorthand_stmt(s, max);
+                }
+            }
+            Stmt::Try {
+                body, catch_body, ..
+            } => {
+                for s in body {
+                    Self::note_shorthand_stmt(s, max);
+                }
+                for s in catch_body {
+                    Self::note_shorthand_stmt(s, max);
+                }
+            }
+            Stmt::Switch {
+                subject,
+                cases,
+                default,
+                ..
+            } => {
+                Self::note_shorthand_expr(subject, max);
+                for case in cases {
+                    Self::note_shorthand_expr(&case.pattern, max);
+                    if let Some(guard) = &case.guard {
+                        Self::note_shorthand_expr(guard, max);
+                    }
+                    for s in &case.body {
+                        Self::note_shorthand_stmt(s, max);
+                    }
+                }
+                if let Some(default) = default {
+                    for s in default {
+                        Self::note_shorthand_stmt(s, max);
+                    }
+                }
+            }
+            Stmt::IfCase {
+                pattern,
+                subject,
+                body,
+                else_branch,
+                ..
+            } => {
+                Self::note_shorthand_expr(pattern, max);
+                Self::note_shorthand_expr(subject, max);
+                for s in body {
+                    Self::note_shorthand_stmt(s, max);
+                }
+                if let Some(else_branch) = else_branch {
+                    for s in else_branch {
+                        Self::note_shorthand_stmt(s, max);
+                    }
+                }
+            }
+            Stmt::IfLet {
+                pattern,
+                body,
+                else_branch,
+                ..
+            } => {
+                Self::note_shorthand_expr(pattern, max);
+                for s in body {
+                    Self::note_shorthand_stmt(s, max);
+                }
+                if let Some(else_branch) = else_branch {
+                    for s in else_branch {
+                        Self::note_shorthand_stmt(s, max);
+                    }
+                }
+            }
+            Stmt::GuardLet {
+                pattern,
+                body,
+                else_branch,
+                ..
+            } => {
+                Self::note_shorthand_expr(pattern, max);
+                for s in body {
+                    Self::note_shorthand_stmt(s, max);
+                }
+                for s in else_branch {
+                    Self::note_shorthand_stmt(s, max);
+                }
+            }
+            Stmt::MacroInvoke { args, .. } => {
+                for arg in args {
+                    Self::note_shorthand_expr(arg, max);
+                }
+            }
+            Stmt::Break { .. } | Stmt::Continue { .. } => {}
+        }
+    }
+
     fn max_shorthand_index(expr: &Expr) -> Option<u32> {
         let mut max = None;
         fn walk(e: &Expr, max: &mut Option<u32>) {
@@ -4979,6 +5276,10 @@ impl Parser {
                         walk(el, max);
                     }
                 }
+                Expr::Assign { value, .. }
+                | Expr::CompoundAssign { value, .. }
+                | Expr::MemberAssign { value, .. }
+                | Expr::IndexAssign { value, .. } => walk(value, max),
                 _ => {}
             }
         }
@@ -5328,6 +5629,12 @@ impl Parser {
                             self.advance();
                             Some(name)
                         }
+                        // `contains(where:)` — keyword, but a label when `:` follows.
+                        TokenKind::Where => {
+                            self.advance();
+                            self.advance();
+                            Some(SmolStr::new("where"))
+                        }
                         _ => None,
                     }
                 } else {
@@ -5430,6 +5737,9 @@ impl Parser {
             TokenKind::Default => Some("default"),
             // SA-1-04: Swift-shaped `Int.random(in:)` / `func random(in upperBound: Int)`
             TokenKind::In => Some("in"),
+            // M14: `String.repeat` / `"ab".repeat(3)`. Statement `repeat { } while` still
+            // matches `TokenKind::Repeat` before expression parsing.
+            TokenKind::Repeat => Some("repeat"),
             _ => None,
         }
     }

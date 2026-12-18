@@ -49,6 +49,18 @@ pub fn trim_program_to_entry_reachability(program: &mut CompiledProgram) {
         let Some(func) = program.functions.get(idx) else {
             continue;
         };
+        // Hashable set/dict membership calls `{T}_==` / `{T}_hash_into` from the
+        // host, not from a MIR Call. Keep those shells when `{T}_init` is live.
+        if let Some(type_name) = func.name.strip_suffix("_init") {
+            for suffix in ["_==", "_hash_into"] {
+                let shell = SmolStr::new(format!("{type_name}{suffix}"));
+                if let Some(&callee) = name_to_index.get(shell.as_str()) {
+                    if reachable.insert(callee) {
+                        queue.push_back(callee);
+                    }
+                }
+            }
+        }
         for ins in &func.instructions {
             if matches!(ins, Instruction::CallIndirect(_)) {
                 // Conservative: indirect calls may target any function index on the stack.
@@ -120,6 +132,11 @@ pub fn trim_program_to_entry_reachability(program: &mut CompiledProgram) {
                 }
             }
         }
+        // JIT compiles `mir_module`, not the remapped bytecode. Trailing hosts
+        // (`__syx_set_subtracting`, `__syx_array_is_empty`, …) sit after the
+        // mutable plugin segment, so a stale absolute index aliases a plugin
+        // host (arity 0 → `0`) once `host_fn_names` is slimmed.
+        remap_mir_call_hosts(program, &host_old_to_new);
         program.host_fn_names = new_hosts;
     }
 
@@ -145,6 +162,36 @@ fn call_targets(ins: &Instruction) -> Vec<u32> {
         // R-33: protocol/class witness slots store fn indices via ConstFnIndex.
         Instruction::ConstFnIndex(i) => vec![i],
         _ => Vec::new(),
+    }
+}
+
+/// Rewrite `MirOp::CallHost` to the slimmed `host_fn_names` index space.
+fn remap_mir_call_hosts(program: &mut CompiledProgram, host_old_to_new: &[Option<u32>]) {
+    let remap_fn = |func: &mut syx_mir::MirFunction| {
+        for ins in &mut func.instructions {
+            remap_mir_host_op(&mut ins.op, host_old_to_new);
+        }
+        for block in &mut func.blocks {
+            for ins in &mut block.instructions {
+                remap_mir_host_op(&mut ins.op, host_old_to_new);
+            }
+        }
+    };
+    if let Some(mir) = program.mir_module.as_mut() {
+        for func in &mut mir.functions {
+            remap_fn(func);
+        }
+    }
+    for func in program.mir_functions.values_mut() {
+        remap_fn(func);
+    }
+}
+
+fn remap_mir_host_op(op: &mut syx_mir::MirOp, host_old_to_new: &[Option<u32>]) {
+    if let syx_mir::MirOp::CallHost(i) = op {
+        if let Some(Some(n)) = host_old_to_new.get(*i as usize) {
+            *i = *n;
+        }
     }
 }
 
@@ -279,5 +326,72 @@ mod tests {
             "ConstFnIndex must remap to kept Counter_next; got {:?}",
             init.instructions[0]
         );
+    }
+
+    fn mir_host(op: syx_mir::MirOp) -> syx_mir::MirFunction {
+        let insn = syx_mir::MirInstr {
+            dest: None,
+            op,
+            span: None,
+        };
+        syx_mir::MirFunction {
+            name: SmolStr::new("main"),
+            param_count: 0,
+            local_count: 0,
+            entry: 0,
+            blocks: vec![syx_mir::MirBlock {
+                id: 0,
+                instructions: vec![insn.clone()],
+                successors: vec![],
+            }],
+            instructions: vec![insn],
+            local_names: vec![],
+            local_types: vec![],
+            init_body_pc: 0,
+            init_wrap_pc: 0,
+            owner_module: None,
+        }
+    }
+
+    #[test]
+    fn trim_remaps_mir_call_host_into_slim_host_table() {
+        let mut program = CompiledProgram {
+            functions: vec![
+                fu("main", vec![Instruction::CallHost(1), Instruction::Return]),
+                fu("dead", vec![Instruction::Return]),
+            ],
+            entry_point: SmolStr::new("main"),
+            host_fn_names: vec!["__syx_set_count".into(), "__syx_set_subtracting".into()],
+            mir_module: Some(syx_mir::MirModule {
+                functions: vec![mir_host(syx_mir::MirOp::CallHost(1))],
+                ..syx_mir::MirModule::default()
+            }),
+            ..CompiledProgram::default()
+        };
+        program
+            .mir_functions
+            .insert(SmolStr::new("main"), mir_host(syx_mir::MirOp::CallHost(1)));
+        trim_program_to_entry_reachability(&mut program);
+        assert_eq!(
+            program.host_fn_names,
+            vec!["__syx_set_subtracting".to_string()]
+        );
+        assert!(matches!(
+            program.functions[0].instructions[0],
+            Instruction::CallHost(0)
+        ));
+        let mir = program.mir_module.as_ref().unwrap();
+        assert!(matches!(
+            mir.functions[0].instructions[0].op,
+            syx_mir::MirOp::CallHost(0)
+        ));
+        assert!(matches!(
+            mir.functions[0].blocks[0].instructions[0].op,
+            syx_mir::MirOp::CallHost(0)
+        ));
+        assert!(matches!(
+            program.mir_functions["main"].blocks[0].instructions[0].op,
+            syx_mir::MirOp::CallHost(0)
+        ));
     }
 }

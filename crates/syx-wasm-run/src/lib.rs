@@ -234,7 +234,47 @@ pub struct WasmStore {
     pub ctx: Arc<WasmRunContext>,
     pub wasi: Option<Arc<Mutex<WasiHost>>>,
     /// Wave A W202 / ADR-546: host CallHost failure without active try (VM embed parity).
+    /// Also set when an AOT import hits a runtime error that used to panic.
     pub host_fail: Option<SyxDiagnostic>,
+}
+
+/// Record the first runtime diagnostic and trap so execution does not continue
+/// with a short stack (the old `panic!("aot …")` path).
+fn note_rt_failure(caller: &mut Caller<'_, WasmStore>, err: SyxDiagnostic) -> wasmtime::Error {
+    if caller.data().host_fail.is_none() {
+        caller.data_mut().host_fail = Some(err);
+    }
+    wasmtime::Error::msg("syx aot runtime diagnostic")
+}
+
+fn exec_aot(
+    caller: &mut Caller<'_, WasmStore>,
+    op_code: u32,
+    a: i32,
+    b: i32,
+    memory: &mut [u8],
+) -> Result<i32, wasmtime::Error> {
+    match caller.data_mut().rt.exec(op_code, a, b, 0, memory) {
+        Ok(v) => Ok(v),
+        Err(e) => Err(note_rt_failure(caller, e)),
+    }
+}
+
+fn prefer_host_fail(
+    store: &mut Store<WasmStore>,
+    trap: &wasmtime::Error,
+    what: &str,
+) -> SyxDiagnostic {
+    if let Some(e) = store.data_mut().host_fail.take() {
+        e
+    } else {
+        wasm_run_error_at(
+            format!("WASM trap while invoking '{what}': {trap}"),
+            None,
+            Span::DUMMY,
+            "W506",
+        )
+    }
 }
 
 pub struct WasmRunResult {
@@ -1099,7 +1139,9 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                 .func_wrap(
                     host::MODULE,
                     import.name(),
-                    move |mut caller: Caller<'_, WasmStore>, op_code: i32| {
+                    move |mut caller: Caller<'_, WasmStore>,
+                          op_code: i32|
+                          -> Result<(), wasmtime::Error> {
                         let mut owned = Vec::new();
                         let memory: &mut [u8] = if let Some(mem) =
                             caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1110,11 +1152,8 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                         } else {
                             &mut owned
                         };
-                        caller
-                            .data_mut()
-                            .rt
-                            .exec(op_code as u32, 0, 0, 0, memory)
-                            .unwrap_or_else(|e| panic!("aot stack_op: {e}"));
+                        exec_aot(&mut caller, op_code as u32, 0, 0, memory)?;
+                        Ok(())
                     },
                 )
                 .map_err(|e| {
@@ -1337,7 +1376,11 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                 .func_wrap(
                     host::MODULE,
                     import.name(),
-                    move |mut caller: Caller<'_, WasmStore>, op: i32, a: i32, b: i32| -> i32 {
+                    move |mut caller: Caller<'_, WasmStore>,
+                          op: i32,
+                          a: i32,
+                          b: i32|
+                          -> Result<i32, wasmtime::Error> {
                         let mut owned = Vec::new();
                         let memory: &mut [u8] = if let Some(mem) =
                             caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1348,11 +1391,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                         } else {
                             &mut owned
                         };
-                        caller
-                            .data_mut()
-                            .rt
-                            .exec(op as u32, a, b, 0, memory)
-                            .unwrap_or_else(|e| panic!("aot exec_op: {e}"))
+                        exec_aot(&mut caller, op as u32, a, b, memory)
                     },
                 )
                 .map_err(|e| {
@@ -1419,6 +1458,36 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             -(catch + 2)
                         } else {
                             passthrough
+                        }
+                    },
+                )
+                .map_err(|e| {
+                    wasm_run_error_at(
+                        format!("Failed to link `{import_name}`: {e}"),
+                        None,
+                        Span::DUMMY,
+                        "W501",
+                    )
+                })?;
+            continue;
+        }
+        if import.name() == aot::CALL_SUPER {
+            let import_name = import.name().to_string();
+            linker
+                .func_wrap(
+                    host::MODULE,
+                    import.name(),
+                    move |mut caller: Caller<'_, WasmStore>,
+                          fn_idx: i32|
+                          -> Result<i32, wasmtime::Error> {
+                        // Interpreted against the MIR string pool, not guest memory offsets.
+                        match caller
+                            .data_mut()
+                            .rt
+                            .call_super(fn_idx.max(0) as usize, &mut [])
+                        {
+                            Ok(()) => Ok(0),
+                            Err(e) => Err(note_rt_failure(&mut caller, e)),
                         }
                     },
                 )
@@ -1540,7 +1609,9 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     .func_wrap(
                         host::MODULE,
                         import.name(),
-                        move |mut caller: Caller<'_, WasmStore>, a: i32| -> i32 {
+                        move |mut caller: Caller<'_, WasmStore>,
+                              a: i32|
+                              -> Result<i32, wasmtime::Error> {
                             let mut owned = Vec::new();
                             let memory: &mut [u8] = if let Some(mem) =
                                 caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1551,18 +1622,15 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             } else {
                                 &mut owned
                             };
-                            let rt = &mut caller.data_mut().rt;
-                            let result = rt
-                                .exec(op_code, a, 0, 0, memory)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"));
+                            let result = exec_aot(&mut caller, op_code, a, 0, memory)?;
                             // Wave A W18 / ADR-362: CallHost under try → pending_catch → guest dispatch.
                             if op_code == op::CALL_HOST {
-                                let catch = rt.take_catch_pc();
+                                let catch = caller.data_mut().rt.take_catch_pc();
                                 if catch >= 0 {
-                                    return -(catch + 2);
+                                    return Ok(-(catch + 2));
                                 }
                             }
-                            result
+                            Ok(result)
                         },
                     )
                     .map_err(|e| {
@@ -1667,7 +1735,10 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     .func_wrap(
                         host::MODULE,
                         import.name(),
-                        move |mut caller: Caller<'_, WasmStore>, off: i32, len: i32| -> i32 {
+                        move |mut caller: Caller<'_, WasmStore>,
+                              off: i32,
+                              len: i32|
+                              -> Result<i32, wasmtime::Error> {
                             let mut owned = Vec::new();
                             let memory: &mut [u8] = if let Some(mem) =
                                 caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1678,11 +1749,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             } else {
                                 &mut owned
                             };
-                            caller
-                                .data_mut()
-                                .rt
-                                .exec(op_code, off, len, 0, memory)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"))
+                            exec_aot(&mut caller, op_code, off, len, memory)
                         },
                     )
                     .map_err(|e| {
@@ -1701,7 +1768,10 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     .func_wrap(
                         host::MODULE,
                         import.name(),
-                        move |mut caller: Caller<'_, WasmStore>, _left: i32, _right: i32| -> i32 {
+                        move |mut caller: Caller<'_, WasmStore>,
+                              _left: i32,
+                              _right: i32|
+                              -> Result<i32, wasmtime::Error> {
                             let mut owned = Vec::new();
                             let memory: &mut [u8] = if let Some(mem) =
                                 caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1712,11 +1782,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             } else {
                                 &mut owned
                             };
-                            caller
-                                .data_mut()
-                                .rt
-                                .exec(op::CONCAT_STR, 0, 0, 0, memory)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"))
+                            exec_aot(&mut caller, op::CONCAT_STR, 0, 0, memory)
                         },
                     )
                     .map_err(|e| {
@@ -1733,7 +1799,9 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     .func_wrap(
                         host::MODULE,
                         import.name(),
-                        move |mut caller: Caller<'_, WasmStore>, _v: i32| -> i32 {
+                        move |mut caller: Caller<'_, WasmStore>,
+                              _v: i32|
+                              -> Result<i32, wasmtime::Error> {
                             let mut owned = Vec::new();
                             let memory: &mut [u8] = if let Some(mem) =
                                 caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1744,11 +1812,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             } else {
                                 &mut owned
                             };
-                            caller
-                                .data_mut()
-                                .rt
-                                .exec(op::TO_STR, 0, 0, 0, memory)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"))
+                            exec_aot(&mut caller, op::TO_STR, 0, 0, memory)
                         },
                     )
                     .map_err(|e| {
@@ -1769,7 +1833,10 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     .func_wrap(
                         host::MODULE,
                         import.name(),
-                        move |mut caller: Caller<'_, WasmStore>, a: i32, b: i32| -> i32 {
+                        move |mut caller: Caller<'_, WasmStore>,
+                              a: i32,
+                              b: i32|
+                              -> Result<i32, wasmtime::Error> {
                             let mut owned = Vec::new();
                             let memory: &mut [u8] = if let Some(mem) =
                                 caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1780,11 +1847,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             } else {
                                 &mut owned
                             };
-                            caller
-                                .data_mut()
-                                .rt
-                                .exec(op_code, a, b, 0, memory)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"))
+                            exec_aot(&mut caller, op_code, a, b, memory)
                         },
                     )
                     .map_err(|e| {
@@ -1802,13 +1865,12 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     .func_wrap(
                         host::MODULE,
                         import.name(),
-                        move |mut caller: Caller<'_, WasmStore>, a: i32, b: i32| -> i32 {
+                        move |mut caller: Caller<'_, WasmStore>,
+                              a: i32,
+                              b: i32|
+                              -> Result<i32, wasmtime::Error> {
                             let mut owned = Vec::new();
-                            caller
-                                .data_mut()
-                                .rt
-                                .exec(op_code, a, b, 0, &mut owned)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"))
+                            exec_aot(&mut caller, op_code, a, b, &mut owned)
                         },
                     )
                     .map_err(|e| {
@@ -1825,7 +1887,9 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     .func_wrap(
                         host::MODULE,
                         import.name(),
-                        move |mut caller: Caller<'_, WasmStore>, _val: i32| -> i32 {
+                        move |mut caller: Caller<'_, WasmStore>,
+                              _val: i32|
+                              -> Result<i32, wasmtime::Error> {
                             let mut owned = Vec::new();
                             let memory: &mut [u8] = if let Some(mem) =
                                 caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1836,12 +1900,10 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             } else {
                                 &mut owned
                             };
-                            let rt = &mut caller.data_mut().rt;
                             // Guest ConstStr/ConcatStr leave the value on the RT stack;
                             // do not overwrite with the wasm i32 handle (often 0).
-                            rt.exec(op::PRINT, 0, 0, 0, memory)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"));
-                            0
+                            exec_aot(&mut caller, op::PRINT, 0, 0, memory)?;
+                            Ok(0)
                         },
                     )
                     .map_err(|e| {
@@ -1906,7 +1968,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     .func_wrap(
                         host::MODULE,
                         import.name(),
-                        move |mut caller: Caller<'_, WasmStore>| -> i32 {
+                        move |mut caller: Caller<'_, WasmStore>| -> Result<i32, wasmtime::Error> {
                             let mut owned = Vec::new();
                             let memory: &mut [u8] = if let Some(mem) =
                                 caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1917,11 +1979,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             } else {
                                 &mut owned
                             };
-                            caller
-                                .data_mut()
-                                .rt
-                                .exec(op_code, 0, 0, 0, memory)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"))
+                            exec_aot(&mut caller, op_code, 0, 0, memory)
                         },
                     )
                     .map_err(|e| {
@@ -1941,7 +1999,10 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                     .func_wrap(
                         host::MODULE,
                         import.name(),
-                        move |mut caller: Caller<'_, WasmStore>, slot: i32, scratch: i32| {
+                        move |mut caller: Caller<'_, WasmStore>,
+                              slot: i32,
+                              scratch: i32|
+                              -> Result<(), wasmtime::Error> {
                             let mut owned = Vec::new();
                             let memory: &mut [u8] = if let Some(mem) =
                                 caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1952,11 +2013,8 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             } else {
                                 &mut owned
                             };
-                            let _ = caller
-                                .data_mut()
-                                .rt
-                                .exec(op_code, slot, scratch, 0, memory)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"));
+                            exec_aot(&mut caller, op_code, slot, scratch, memory)?;
+                            Ok(())
                         },
                     )
                     .map_err(|e| {
@@ -1979,7 +2037,7 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                               lo1: i32,
                               hi0: i32,
                               hi1: i32|
-                              -> i32 {
+                              -> Result<i32, wasmtime::Error> {
                             let mut owned = Vec::new();
                             let memory: &mut [u8] = if let Some(mem) =
                                 caller.get_export("memory").and_then(|e| e.into_memory())
@@ -1990,11 +2048,9 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                             } else {
                                 &mut owned
                             };
-                            let rt = &mut caller.data_mut().rt;
-                            let _ = rt.exec(op::SET_CONST128_LO, lo0, lo1, 0, memory);
-                            let _ = rt.exec(op::SET_CONST128_HI, hi0, hi1, 0, memory);
-                            rt.exec(op::CONST_NUMERIC128, kind, 0, 0, memory)
-                                .unwrap_or_else(|e| panic!("aot import: {e}"))
+                            exec_aot(&mut caller, op::SET_CONST128_LO, lo0, lo1, memory)?;
+                            exec_aot(&mut caller, op::SET_CONST128_HI, hi0, hi1, memory)?;
+                            exec_aot(&mut caller, op::CONST_NUMERIC128, kind, 0, memory)
                         },
                     )
                     .map_err(|e| {
@@ -2272,7 +2328,12 @@ fn uses_interpreter_string_pool(op_code: u32) -> bool {
     )
 }
 
-fn mir_exec_dispatch(caller: &mut Caller<'_, WasmStore>, op: i32, a: i32, b: i32) -> i32 {
+fn mir_exec_dispatch(
+    caller: &mut Caller<'_, WasmStore>,
+    op: i32,
+    a: i32,
+    b: i32,
+) -> Result<i32, wasmtime::Error> {
     let op_code = op as u32;
     let mut owned = Vec::new();
     let memory_mut: &mut [u8] = if matches!(
@@ -2295,21 +2356,18 @@ fn mir_exec_dispatch(caller: &mut Caller<'_, WasmStore>, op: i32, a: i32, b: i32
     } else {
         &mut owned
     };
-    let rt = &mut caller.data_mut().rt;
-    let result = rt
-        .exec(op_code, a, b, 0, memory_mut)
-        .unwrap_or_else(|e| panic!("{e}"));
+    let result = exec_aot(caller, op_code, a, b, memory_mut)?;
     if op_code == syx_mir_run::op::GET_RETURN
         || op_code == syx_mir_run::op::POP_BOOL
         || op_code == syx_mir_run::op::PEEK_IS_NIL
     {
-        return result;
+        return Ok(result);
     }
-    let catch = rt.take_catch_pc();
+    let catch = caller.data_mut().rt.take_catch_pc();
     if catch >= 0 {
-        return -(catch + 2);
+        return Ok(-(catch + 2));
     }
-    -1
+    Ok(-1)
 }
 
 /// VM runs every `__init_global` before `main`. WASM exports that function but
@@ -2321,14 +2379,8 @@ fn invoke_wasm_init_global(
     let Ok(init) = instance.get_typed_func::<(), i32>(&mut *store, "__init_global") else {
         return Ok(());
     };
-    init.call(&mut *store, ()).map_err(|e| {
-        wasm_run_error_at(
-            format!("WASM trap while invoking `__init_global`: {e}"),
-            None,
-            Span::DUMMY,
-            "W506",
-        )
-    })?;
+    init.call(&mut *store, ())
+        .map_err(|e| prefer_host_fail(store, &e, "__init_global"))?;
     if let Some(e) = store.data_mut().host_fail.take() {
         return Err(e);
     }
@@ -2390,7 +2442,11 @@ pub fn run_wasm_capture(
         .func_wrap(
             host::MODULE,
             host::MIR_EXEC,
-            |mut caller: Caller<'_, WasmStore>, op: i32, a: i32, b: i32| -> i32 {
+            |mut caller: Caller<'_, WasmStore>,
+             op: i32,
+             a: i32,
+             b: i32|
+             -> Result<i32, wasmtime::Error> {
                 mir_exec_dispatch(&mut caller, op, a, b)
             },
         )
@@ -2441,14 +2497,9 @@ pub fn run_wasm_capture(
     if entry != "__init_global" {
         invoke_wasm_init_global(&instance, &mut store)?;
     }
-    let exit_code = func.call(&mut store, ()).map_err(|e| {
-        wasm_run_error_at(
-            format!("WASM trap while invoking '{entry}': {e}"),
-            None,
-            Span::DUMMY,
-            "W506",
-        )
-    })?;
+    let exit_code = func
+        .call(&mut store, ())
+        .map_err(|e| prefer_host_fail(&mut store, &e, entry))?;
     syx_mir_run::unpin_active_mir_runtime();
     syx_vm::clear_mir_closure_executor();
     if let Some(e) = store.data_mut().host_fail.take() {
@@ -2720,6 +2771,64 @@ func main() {
         assert_eq!(
             run_wasm_with_module(&wasm, "main", Some(&module)).unwrap(),
             42
+        );
+    }
+
+    #[test]
+    fn nil_numeric_is_diagnostic_not_panic() {
+        let module = simple_main(vec![
+            MirInstr {
+                dest: None,
+                op: MirOp::ConstNil,
+                span: None,
+            },
+            MirInstr {
+                dest: None,
+                op: MirOp::ConstI32(1),
+                span: None,
+            },
+            MirInstr {
+                dest: None,
+                op: MirOp::Add { kind: 0 },
+                span: None,
+            },
+            MirInstr {
+                dest: None,
+                op: MirOp::Return,
+                span: None,
+            },
+        ]);
+        let wasm = syx_wasm_emit::emit_wasm_with_options(&module, true).expect("emit");
+        let err = run_wasm_with_module(&wasm, "main", Some(&module))
+            .expect_err("nil arithmetic must be a diagnostic");
+        assert_eq!(err.code.as_deref(), Some("R003"), "{err}");
+        assert!(
+            err.message.contains("Nil"),
+            "expected Nil diagnostic, got {err}"
+        );
+    }
+
+    #[test]
+    fn call_super_missing_callee_is_compile_diagnostic() {
+        let module = simple_main(vec![
+            MirInstr {
+                dest: None,
+                op: MirOp::CallSuper("Missing_speak".into()),
+                span: None,
+            },
+            MirInstr {
+                dest: None,
+                op: MirOp::Return,
+                span: None,
+            },
+        ]);
+        let err = syx_wasm_emit::emit_wasm_with_options(&module, true)
+            .expect_err("missing CallSuper callee");
+        assert_eq!(err.code.as_deref(), Some("W001"), "{err}");
+        let msg = err.message;
+        assert!(
+            msg.contains("CallSuper(Missing_speak)") && msg.contains("no module function"),
+            "expected a clear CallSuper diagnostic, got {msg}"
         );
     }
 

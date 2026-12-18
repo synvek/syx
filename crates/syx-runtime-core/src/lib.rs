@@ -39,7 +39,8 @@ pub use numeric::{
     value_from_numeric, value_from_numeric128, value_kind,
 };
 pub use protocols::{
-    ensure_object_id, is_hasher, make_object_identifier, value_compare, value_compare_int,
+    ensure_object_id, is_hasher, make_object_identifier, text_value_ordering, value_compare,
+    value_compare_int,
     value_debug_description, value_description, value_equals, value_identical, value_object_id,
     OBJECT_ID_KEY,
 };

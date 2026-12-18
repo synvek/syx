@@ -1385,6 +1385,16 @@ fn format_stmt(stmt: &Stmt, out: &mut String, indent: usize) -> SyxResult<()> {
             out.push_str(&pad);
             if let Some(pat) = catch_pattern {
                 out.push_str("} catch ");
+                // VariantPattern prints `.bad(let n)`; prefix the enum from the catch type.
+                if let (
+                    Some(syx_ast::TypeExpr::Named { name, generics }),
+                    Expr::VariantPattern { .. },
+                ) = (catch_type.as_ref(), pat)
+                {
+                    if generics.is_empty() {
+                        out.push_str(name);
+                    }
+                }
                 format_expr(pat, out, indent)?;
                 out.push_str(" {\n");
             } else if catch_name == "error" && catch_type.is_none() {
