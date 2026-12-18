@@ -1,47 +1,47 @@
-# name|category|expected_substring
+# name|category
 # categories: promised | unsupported | gap
-# promised counts toward gate; unsupported/gap are skip-denom.
+# promised: exact stdout vs name.expected (P0-5); wrong_value must be 0 for gate.
 # Syntax-gap SSOT: docs/adr/syntax-gap-decisions.md (gap = deferred; unsupported = era-rejected)
-struct_mut|promised|2
-value_sem|promised|1
-ref_sem|promised|9
-ext|promised|6
-switch_range|promised|mid
-guard_let|promised|3
-str_ops|promised|2
-generic_fn|promised|7
-while_break|promised|0
-observer|promised|didSet
-super_call|promised|b
-init_inherit|promised|5
-set_ops|promised|true
-int_parse|promised|42
-string_interp_expr|promised|n=3
-char_iter|promised|2
-equatable_struct|promised|true
-try_opt|promised|nil
-async_fn|promised|5
-sort_by|promised|[3, 2, 1]
-result_isok|promised|true
-for_twice|promised|0
-computed|promised|6
-arr_of_struct_method|promised|4
-protocol_array|promised|3
-opt_chain_method|promised|7
-enum_raw|promised|1
-print_struct|promised|P(x: 1)
-closure_cap|promised|1
-proto_default|promised|1
-static_m|promised|5
-optional_map|promised|6
-actor_basic|promised|1
-generic_stack|promised|3
-tuple|promised|1
-enum_method|promised|1
-inout|unsupported|
-defer|unsupported|
-dict_iter|promised|1
-reduce|promised|6
-throws_rethrow|promised|c
-nested_fn|promised|4
-if_case_wild|promised|79
+struct_mut|promised
+value_sem|promised
+ref_sem|promised
+ext|promised
+switch_range|promised
+guard_let|promised
+str_ops|promised
+generic_fn|promised
+while_break|promised
+observer|promised
+super_call|promised
+init_inherit|promised
+set_ops|promised
+int_parse|promised
+string_interp_expr|promised
+char_iter|promised
+equatable_struct|promised
+try_opt|promised
+async_fn|promised
+sort_by|promised
+result_isok|promised
+for_twice|promised
+computed|promised
+arr_of_struct_method|promised
+protocol_array|promised
+opt_chain_method|promised
+enum_raw|promised
+print_struct|promised
+closure_cap|promised
+proto_default|promised
+static_m|promised
+optional_map|promised
+actor_basic|promised
+generic_stack|promised
+tuple|promised
+enum_method|promised
+inout|unsupported
+defer|unsupported
+dict_iter|promised
+reduce|promised
+throws_rethrow|promised
+nested_fn|promised
+if_case_wild|promised

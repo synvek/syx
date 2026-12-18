@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# J8/J11/J15/J19/J23/J27: allowlist examples — default JIT stdout must match SYX_JIT_TIER2=0 on stable markers.
+# J8/J11/J15/J19/J23/J27: allowlist examples — SYX_JIT_TIER2=1 stdout must match SYX_JIT_TIER2=0 on stable markers.
 # Usage: scripts/examples_jit_diff.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,7 +36,7 @@ run_diff() {
   local tmp_on tmp_off
   tmp_on=$(mktemp)
   tmp_off=$(mktemp)
-  if ! "$SYX" run "$src" >"$tmp_on" 2>&1; then
+  if ! SYX_JIT_TIER2=1 "$SYX" run "$src" >"$tmp_on" 2>&1; then
     echo "RUN FAIL (JIT on): $src"
     head -20 "$tmp_on"
     rm -f "$tmp_on" "$tmp_off"
@@ -63,7 +63,7 @@ run_comp_strict() {
   local label="$2"
   local tmp
   tmp=$(mktemp)
-  if ! "$SYX" run --allow-fs --allow-env --allow-net --allow-process \
+  if ! SYX_JIT_TIER2=1 "$SYX" run --allow-fs --allow-env --allow-net --allow-process \
     examples/comprehensive_demo -- --only "$only" --strict \
     >"$tmp" 2>&1; then
     echo "FAIL: comprehensive_demo $label (JIT on)"
