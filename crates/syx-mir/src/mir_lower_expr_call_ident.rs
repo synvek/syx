@@ -648,6 +648,38 @@ pub(crate) fn lower_expr_call_ident(
         );
         return;
     }
+    // M19: `String(format: fmt, …)` → CallHost(StringFormat) with args Array.
+    if name.as_str() == "String"
+        && args
+            .first()
+            .and_then(|a| a.label.as_deref())
+            == Some("format")
+    {
+        let rest = args.len().saturating_sub(1);
+        if !lower_args_early {
+            for arg in args {
+                let r = ctx.fresh_reg();
+                lower_expr(&arg.value, r, ctx, block);
+            }
+        }
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::ArrayBuild(rest as u32),
+                span: None,
+            },
+        );
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: Some(dest),
+                op: MirOp::CallHost(host_fn_index(HostFnId::StringFormat)),
+                span: None,
+            },
+        );
+        return;
+    }
     // `String(i)` / `String(1)` converts via value description. The String class
     // ctor installs a Comparable witness (`String_compare`) that is not a callee.
     if name.as_str() == "String" && args.len() == 1 {

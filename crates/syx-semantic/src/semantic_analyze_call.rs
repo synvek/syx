@@ -1217,6 +1217,18 @@ impl SemanticAnalyzer {
                         ))));
                     }
                 }
+                // M19: `String(format: …)` → String (narrow printf subset via CallHost).
+                if name.as_str() == "String"
+                    && args
+                        .first()
+                        .and_then(|a| a.label.as_deref())
+                        == Some("format")
+                {
+                    for arg in args {
+                        self.analyze_expr(&arg.value)?;
+                    }
+                    return Ok(TypeId::String);
+                }
                 // `String(1)` / `String(i)` is text conversion, not the String class ctor
                 // (that ctor returns Named("String"), which disagrees with TypeId::String).
                 if name.as_str() == "String" && args.len() == 1 {

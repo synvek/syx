@@ -114,6 +114,7 @@ mod s020_bag_honesty;
 mod set_element_check;
 mod sorted_by_struct;
 mod stmt_semicolon;
+mod string_format;
 mod string_subscript_oob;
 mod struct_book_first_slice;
 mod struct_protocol;

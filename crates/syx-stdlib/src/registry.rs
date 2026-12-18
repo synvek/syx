@@ -782,6 +782,8 @@ pub enum HostFnId {
     HeapSlotUniquify,
     /// R-32: `Int(String)` → platform Int or Nil (`Int?`).
     IntFromString,
+    /// M19: `String(format:)` narrow subset (`%@` / `%d`/`%i` / `%%`); template + args Array.
+    StringFormat,
 }
 
 impl HostFnId {
@@ -900,6 +902,7 @@ impl HostFnId {
             Self::ArrayAppend => "__syx_array_append",
             Self::HeapSlotUniquify => "__syx_heap_slot_uniquify",
             Self::IntFromString => "__syx_int_from_string",
+            Self::StringFormat => "__syx_string_format",
             Self::LeadingZeros128 => "__syx_leading_zeros128",
             Self::SimdShuffle => "__syx_simd_shuffle",
             Self::SimdAnd => "__syx_simd_and",
@@ -2056,6 +2059,7 @@ impl HostFnId {
             Self::ArrayAppend,
             Self::HeapSlotUniquify,
             Self::IntFromString,
+            Self::StringFormat,
         ]
     }
 }
@@ -4414,7 +4418,8 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::ArrayFlatMap
         | HostFnId::HttpBodyStreamOpenOpts
         | HostFnId::HttpBodyStreamReadChunk
-        | HostFnId::StringCharAt => (2, 1),
+        | HostFnId::StringCharAt
+        | HostFnId::StringFormat => (2, 1),
         // Type / Xml·Reflect / Udp / scalar / Ws thin (UdpSendTo (4,1) / Verify (3,1) deferred)
         HostFnId::XmlParse
         | HostFnId::ReflectType
@@ -5102,6 +5107,7 @@ pub fn host_fn_return_type(id: HostFnId) -> &'static str {
         HostFnId::ArrayAppend => "Nil",
         HostFnId::HeapSlotUniquify => "Unknown",
         HostFnId::IntFromString => "Int?",
+        HostFnId::StringFormat => "String",
         HostFnId::LeadingZeros128 => "Int",
         HostFnId::SimdI8AllTrue | HostFnId::SimdI8AnyTrue => "Bool",
         HostFnId::SimdShuffle => "Unknown",

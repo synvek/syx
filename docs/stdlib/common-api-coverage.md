@@ -50,4 +50,5 @@ Status for the usual `Array` / `Dictionary` / `Set` / `String` surface (language
 | `replacingOccurrences`, `matches` | ok |
 | `normalizedNFC`, `normalizedNFD`, `caseFolded` | ok |
 | `repeat(count)` instance `"ab".repeat(3)` → `ababab` (`count <= 0` → `""`) | ok |
-| `s[range]`, `String(format:)` | unsupported |
+| `s[range]` | unsupported |
+| `String(format:)` narrow (`%@`, `%d`/`%i`, `%%`; missing arg / other specifiers → **R003**) | ok |

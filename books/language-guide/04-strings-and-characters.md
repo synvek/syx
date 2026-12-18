@@ -260,7 +260,7 @@ func main() {
 | opaque `String.Index` | **Int grapheme offset** (O(n) random access; ≠ opaque Index) |
 | `s[i]` returns `Character` | Returns a grapheme `Character` |
 | `s[range]` slicing | `s.substring(start, end)` |
-| `String(format:)` | **Not implemented**; use interpolation or `Int.toString()` |
+| `String(format:)` | **Narrow subset**: `%@`, `%d`/`%i`, `%%` (missing arg / other specifiers → **R003**); prefer interpolation for general text |
 | `count` | `.count` (consistent) |
 | `String == String` | Grapheme-cluster sequence equality |
 | `String` literal interpolation | Compatible with Swift's `\(expr)` syntax |

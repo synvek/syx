@@ -2747,6 +2747,76 @@ pub fn host_heap_slot_uniquify(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
+/// M19: `String(format:)` narrow subset — `%@`, `%d`/`%i`, `%%`.
+/// Stack: template, then args Array (CallHost pops args first).
+pub fn host_string_format(stack: &mut Vec<Value>) -> SyxResult<()> {
+    let replacements = stack.pop().unwrap_or(Value::Array(vec![]));
+    let template = stack.pop().unwrap_or(Value::Str(String::new()));
+    let fmt = match Value::resolve_heap_slot(&template) {
+        Value::Str(s) => s,
+        other => other.as_str(),
+    };
+    let args = Value::materialize_array(replacements).unwrap_or_default();
+    match string_format_narrow(&fmt, &args) {
+        Ok(s) => {
+            stack.push(Value::Str(s));
+            Ok(())
+        }
+        Err(msg) => Err(vm_error_at(msg, None, Span::DUMMY, "R003")),
+    }
+}
+
+fn string_format_narrow(fmt: &str, args: &[Value]) -> Result<String, String> {
+    let mut out = String::new();
+    let mut chars = fmt.chars().peekable();
+    let mut ai = 0usize;
+    while let Some(c) = chars.next() {
+        if c != '%' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('%') => out.push('%'),
+            Some('@') => {
+                let v = args.get(ai).ok_or_else(|| {
+                    format!("String(format:): missing argument for %@ at index {ai}")
+                })?;
+                out.push_str(&syx_runtime_core::value_description(v));
+                ai += 1;
+            }
+            Some('d') | Some('i') => {
+                let v = args.get(ai).ok_or_else(|| {
+                    format!("String(format:): missing argument for %d at index {ai}")
+                })?;
+                let n = match Value::resolve_heap_slot(v) {
+                    Value::I32(x) => x as i64,
+                    Value::I64(x) => x,
+                    Value::U32(x) => x as i64,
+                    Value::U64(x) => x as i64,
+                    Value::Bool(b) => i64::from(b),
+                    other => {
+                        return Err(format!(
+                            "String(format:): %d expects Int, got {}",
+                            syx_runtime_core::value_description(&other)
+                        ));
+                    }
+                };
+                out.push_str(&n.to_string());
+                ai += 1;
+            }
+            Some(other) => {
+                return Err(format!(
+                    "String(format:): unsupported specifier '%{other}' (narrow subset: %@ %d %i %%)"
+                ));
+            }
+            None => {
+                return Err("String(format:): trailing '%'".into());
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// R-32: parse trimmed decimal `String` → platform Int, else Nil (`Int?`).
 pub fn host_int_from_string(stack: &mut Vec<Value>) -> SyxResult<()> {
     let raw = stack.pop().unwrap_or(Value::Nil);
@@ -3821,6 +3891,7 @@ pub fn host_fn_for(id: HostFnId) -> Option<HostFn> {
         HostFnId::ArrayAppend => host_array_append,
         HostFnId::HeapSlotUniquify => host_heap_slot_uniquify,
         HostFnId::IntFromString => host_int_from_string,
+        HostFnId::StringFormat => host_string_format,
         HostFnId::LeadingZeros128 => host_leading_zeros128,
         HostFnId::FmtPrint => crate::stdlib_core_hosts::host_fmt_print,
         HostFnId::FmtPrintLine => crate::stdlib_core_hosts::host_fmt_print_line,

@@ -259,7 +259,7 @@ func main() {
 | opaque `String.Index` | **Int grapheme offset**（O(n) 随机访问；≠ opaque Index） |
 | `s[i]` 返回 `Character` | 返回 grapheme `Character` |
 | `s[range]` 切片 | `s.substring(start, end)` |
-| `String(format:)` | **未实现**；用插值或 `Int.toString()` |
+| `String(format:)` | **窄子集**：`%@`、`%d`/`%i`、`%%`（缺参/其它说明符 → **R003**）；一般文本仍优先插值 |
 | `count` | `.count`（一致） |
 | `String == String` | 字素簇序列相等 |
 | `String` 字面量插值 | 兼容 Swift `\(expr)` 语法 |
