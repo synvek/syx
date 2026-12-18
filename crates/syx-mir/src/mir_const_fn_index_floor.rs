@@ -86,13 +86,14 @@ fn demote_ops(ops: &mut [MirInstr], known: &HashSet<SmolStr>) {
 pub fn demote_unresolved_const_fn_index(module: &mut MirModule) {
     let known: HashSet<SmolStr> = module.functions.iter().map(|f| f.name.clone()).collect();
     for func in &mut module.functions {
-        if !func.blocks.is_empty() {
-            for block in &mut func.blocks {
-                demote_ops(&mut block.instructions, &known);
-            }
-        } else {
-            demote_ops(&mut func.instructions, &known);
+        // Codegen emits `instructions`, while the ConstFnIndex floor walks
+        // `blocks` when they exist. Demote both so a witness
+        // `ConstFnIndex("{Type}_compare")` that is only flattened into
+        // `instructions` cannot survive as MIR003.
+        for block in &mut func.blocks {
+            demote_ops(&mut block.instructions, &known);
         }
+        demote_ops(&mut func.instructions, &known);
     }
 }
 
@@ -146,10 +147,7 @@ mod tests {
                 flat_fn("helper", vec![MirOp::Return]),
                 flat_fn(
                     "main",
-                    vec![
-                        MirOp::ConstFnIndex("helper".into()),
-                        MirOp::Return,
-                    ],
+                    vec![MirOp::ConstFnIndex("helper".into()), MirOp::Return],
                 ),
             ],
             ..Default::default()
@@ -162,10 +160,7 @@ mod tests {
         let mir = MirModule {
             functions: vec![flat_fn(
                 "main",
-                vec![
-                    MirOp::ConstFnIndex("Int8_equals".into()),
-                    MirOp::Return,
-                ],
+                vec![MirOp::ConstFnIndex("Int8_equals".into()), MirOp::Return],
             )],
             ..Default::default()
         };
@@ -173,8 +168,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR080"));
         let text = format!("{err}");
         assert!(
-            text.contains("Int8_equals")
-                && text.contains("unknown ConstFnIndex"),
+            text.contains("Int8_equals") && text.contains("unknown ConstFnIndex"),
             "{text}"
         );
     }
@@ -184,10 +178,7 @@ mod tests {
         let mut mir = MirModule {
             functions: vec![flat_fn(
                 "main",
-                vec![
-                    MirOp::ConstFnIndex("Int8_equals".into()),
-                    MirOp::Return,
-                ],
+                vec![MirOp::ConstFnIndex("Int8_equals".into()), MirOp::Return],
             )],
             ..Default::default()
         };
@@ -197,6 +188,46 @@ mod tests {
             MirOp::ConstI32(-1)
         ));
         verify_mir_const_fn_index_floor(&mir).expect("demoted");
+    }
+
+    #[test]
+    fn demote_flat_instructions_when_blocks_present() {
+        let ops = vec![
+            instr(MirOp::ConstFnIndex("Double_compare".into())),
+            instr(MirOp::Return),
+        ];
+        let mut mir = MirModule {
+            functions: vec![MirFunction {
+                name: SmolStr::new("Double_init"),
+                param_count: 0,
+                local_count: 0,
+                entry: 0,
+                blocks: vec![MirBlock {
+                    id: 0,
+                    instructions: ops.clone(),
+                    successors: vec![],
+                }],
+                instructions: ops,
+                local_names: vec![],
+                local_types: vec![],
+                init_body_pc: 0,
+                init_wrap_pc: 0,
+                owner_module: None,
+            }],
+            ..Default::default()
+        };
+        demote_unresolved_const_fn_index(&mut mir);
+        assert!(
+            matches!(
+                mir.functions[0].blocks[0].instructions[0].op,
+                MirOp::ConstI32(-1)
+            ),
+            "blocks must demote"
+        );
+        assert!(
+            matches!(mir.functions[0].instructions[0].op, MirOp::ConstI32(-1)),
+            "flat instructions must demote too (codegen reads this list)"
+        );
     }
 
     #[test]

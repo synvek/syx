@@ -65,12 +65,8 @@ impl MirFnIndex {
     }
 
     pub fn require(&self, name: &SmolStr) -> SyxResult<FuncId> {
-        self.resolve(name).ok_or_else(|| {
-            mir_error(
-                format!("MIR fn index: unknown callee '{name}'"),
-                "MIR003",
-            )
-        })
+        self.resolve(name)
+            .ok_or_else(|| mir_error(format!("MIR fn index: unknown callee '{name}'"), "MIR003"))
     }
 
     pub fn len(&self) -> usize {

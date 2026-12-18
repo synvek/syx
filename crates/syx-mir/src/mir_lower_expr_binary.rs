@@ -6,8 +6,8 @@ use crate::binop_operator_symbol;
 use crate::expr_is_opaque_operand;
 use crate::expr_is_string_like;
 use crate::expr_simd_type;
-use crate::literal_expr_type_name;
 use crate::infer_object_type_name;
+use crate::literal_expr_type_name;
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_types::{MirInstr, MirOp};
@@ -218,10 +218,9 @@ pub(crate) fn lower_expr_binary(
             return;
         }
     }
-    if let (Some((la, ea)), Some((lb, eb))) = (
-        expr_simd_type(left, ctx),
-        expr_simd_type(right, ctx),
-    ) {
+    if let (Some((la, ea)), Some((lb, eb))) =
+        (expr_simd_type(left, ctx), expr_simd_type(right, ctx))
+    {
         if la == lb && ea == eb {
             let mir_op = match op {
                 BinOp::Add => MirOp::SimdAdd,

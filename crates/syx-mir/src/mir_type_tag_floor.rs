@@ -231,10 +231,7 @@ fn verify_branch_instr_stream(
                     return Ok(());
                 };
                 if matches!(cond, Tag::I32 | Tag::Str | Tag::Nil) {
-                    return Err(branch_error(
-                        func_name,
-                        "condition must be Bool|Unknown",
-                    ));
+                    return Err(branch_error(func_name, "condition must be Bool|Unknown"));
                 }
             }
             MirOp::Add { .. } => {
@@ -290,10 +287,7 @@ fn verify_nil_branch_instr_stream(
                 return Ok(());
             };
             if matches!(cond, Tag::Bool | Tag::Str | Tag::I32) {
-                return Err(nil_branch_error(
-                    func_name,
-                    "condition must be Nil|Unknown",
-                ));
+                return Err(nil_branch_error(func_name, "condition must be Nil|Unknown"));
             }
             if cond == Tag::Nil {
                 tags.pop();

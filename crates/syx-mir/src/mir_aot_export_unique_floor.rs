@@ -14,10 +14,7 @@ use smol_str::SmolStr;
 use syx_diagnostics::SyxResult;
 
 fn export_unique_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
-    mir_error(
-        format!("internal compiler error: {detail}"),
-        "MIR029",
-    )
+    mir_error(format!("internal compiler error: {detail}"), "MIR029")
 }
 
 /// Thin floor: `aot_export_roots` names must be unique; else MIR029.
@@ -87,8 +84,7 @@ mod tests {
         assert_eq!(err.code.as_deref(), Some("MIR029"));
         let text = format!("{err}");
         assert!(
-            text.contains("duplicate")
-                && text.contains("aot_export_roots"),
+            text.contains("duplicate") && text.contains("aot_export_roots"),
             "{text}"
         );
     }

@@ -10,10 +10,7 @@ use crate::mir_types::MirModule;
 use syx_diagnostics::SyxResult;
 
 fn export_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
-    mir_error(
-        format!("internal compiler error: {detail}"),
-        "MIR019",
-    )
+    mir_error(format!("internal compiler error: {detail}"), "MIR019")
 }
 
 /// Thin floor: non-empty `aot_export_roots` must resolve to `functions[].name`; else MIR019.

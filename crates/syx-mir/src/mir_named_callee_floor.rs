@@ -39,10 +39,7 @@ fn verify_instr_stream(
         };
         if let Some(name) = name {
             if index.resolve(name).is_none() {
-                return Err(callee_error(
-                    func_name,
-                    &format!("unknown callee '{name}'"),
-                ));
+                return Err(callee_error(func_name, &format!("unknown callee '{name}'")));
             }
         }
     }
@@ -172,10 +169,7 @@ mod tests {
         let mir = MirModule {
             functions: vec![flat_fn(
                 "main",
-                vec![
-                    MirOp::ConstFnIndex("Int8_equals".into()),
-                    MirOp::Return,
-                ],
+                vec![MirOp::ConstFnIndex("Int8_equals".into()), MirOp::Return],
             )],
             ..Default::default()
         };

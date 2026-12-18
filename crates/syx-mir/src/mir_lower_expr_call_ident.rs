@@ -7,14 +7,17 @@ use crate::mir_lower_type_members::merged_class_fields;
 use crate::mir_module_index::FieldDefaultLit;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::{
-    expr_as_i32_literal, expr_is_string_like, service_resolve_type_name,
+    expr_as_i32_literal, expr_is_string_like, infer_expr_init_type, service_resolve_type_name,
     simd_element_from_array_arg, simd_element_from_reduce_arg, simd_reduce_add_shape,
     type_arg_from_expr,
 };
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr};
 use syx_mono::mangle_name;
-use syx_stdlib::{host_fn_id_by_name, host_fn_index, host_fn_index_by_name, HostFnId};
+use syx_stdlib::{
+    from_type_name, host_fn_id_by_name, host_fn_index, host_fn_index_by_name, is_float, is_integer,
+    resolve_alias, HostFnId,
+};
 
 /// Push a field-default literal onto the MIR stack (memberwise / empty-init pads).
 pub(crate) fn emit_field_default_lit(ctx: &mut LowerCtx, block: u32, lit: &FieldDefaultLit) {
@@ -139,6 +142,17 @@ pub(crate) fn lower_expr_call_ident(
                 },
             );
         }
+        // Print consumes each argument and pushes nothing. The call is still an
+        // expression, so yield Nil — otherwise `Stmt::Expr` Pop underflows (MIR024)
+        // when `@Around` advice is a `print(...)` expression rather than `Stmt::Print`.
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: Some(dest),
+                op: MirOp::ConstNil,
+                span: None,
+            },
+        );
         ctx.active_block = block;
         return;
     }
@@ -634,6 +648,28 @@ pub(crate) fn lower_expr_call_ident(
         );
         return;
     }
+    // `String(i)` / `String(1)` converts via value description. The String class
+    // ctor installs a Comparable witness (`String_compare`) that is not a callee.
+    if name.as_str() == "String" && args.len() == 1 {
+        if !lower_args_early {
+            let r = ctx.fresh_reg();
+            lower_expr(&args[0].value, r, ctx, block);
+        }
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: Some(dest),
+                op: MirOp::CallHost(host_fn_index(HostFnId::ValueDescription)),
+                span: None,
+            },
+        );
+        return;
+    }
+    // `Double(3)` / `Int(3.5)` are numeric conversions, not Comparable
+    // witnesses (`Double_compare`) and not `{Type}_init` object ctors.
+    if emit_numeric_ctor_cast(name, args, dest, ctx, block, lower_args_early) {
+        return;
+    }
     if ctx.module.dataclass_names.contains(name)
         || ctx.module.actor_types.contains(name)
         || ctx.module.class_types.contains_key(name)
@@ -672,6 +708,7 @@ pub(crate) fn lower_expr_call_ident(
                     } else if let Some(lit) = ctx.module.lookup_field_default(name, field) {
                         emit_field_default_lit(ctx, block, &lit);
                     } else {
+                        // Legitimate: omitted memberwise field with no literal default.
                         ctx.emit(
                             block,
                             MirInstr {
@@ -736,6 +773,7 @@ pub(crate) fn lower_expr_call_ident(
                     } else if let Some(lit) = ctx.module.lookup_field_default(name, field) {
                         emit_field_default_lit(ctx, block, &lit);
                     } else {
+                        // Legitimate: omitted memberwise field with no literal default.
                         ctx.emit(
                             block,
                             MirInstr {
@@ -841,6 +879,12 @@ pub(crate) fn lower_expr_call_ident(
             );
             return;
         }
+        // `name()` inside a method is `self.name()`, not Call("name").
+        // Protocol requirements dispatch through the witness slot; a copied
+        // default on the concrete type calls `{Type}_{method}`.
+        if try_lower_implicit_self_call(name, args, dest, ctx, block, lower_args_early) {
+            return;
+        }
     }
     let call_name = if ctx.module.generic_templates.contains(name) {
         // Prefer local binding types (ADR-324: Ident ≠ type name).
@@ -895,6 +939,7 @@ pub(crate) fn lower_expr_call_ident(
                 span: None,
             },
         );
+        // Legitimate: read the value out of a mut-ref cell (`__syx_ref`).
         ctx.emit(
             block,
             MirInstr {
@@ -915,4 +960,280 @@ pub(crate) fn lower_expr_call_ident(
             );
         }
     }
+}
+
+/// `Double(3)` / `Int(3.5)`: one numeric argument → `NumericCast`.
+/// Returns false for `Int(String)` and non-numeric callees so those keep their paths.
+fn emit_numeric_ctor_cast(
+    name: &str,
+    args: &[CallArg],
+    dest: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+    lower_args_early: bool,
+) -> bool {
+    if args.len() != 1 {
+        return false;
+    }
+    let Some(to_k) = from_type_name(name) else {
+        return false;
+    };
+    if !is_integer(to_k) && !is_float(to_k) {
+        return false;
+    }
+    if expr_is_string_like(&args[0].value, ctx) {
+        return false;
+    }
+    let Some(from_name) = infer_expr_init_type(&args[0].value, ctx) else {
+        return false;
+    };
+    let Some(from_k) = from_type_name(from_name.as_str()) else {
+        return false;
+    };
+    if !is_integer(from_k) && !is_float(from_k) {
+        return false;
+    }
+    if !lower_args_early {
+        let r = ctx.fresh_reg();
+        lower_expr(&args[0].value, r, ctx, block);
+    }
+    let from_r = resolve_alias(from_k);
+    let to_r = resolve_alias(to_k);
+    if from_r != to_r {
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: Some(dest),
+                op: MirOp::NumericCast {
+                    from: from_r.to_byte(),
+                    to: to_r.to_byte(),
+                },
+                span: None,
+            },
+        );
+    }
+    true
+}
+
+enum ImplicitSelfTarget {
+    /// Concrete `{Type}_{method}` (or a protocol default that has a real body).
+    Direct(SmolStr),
+    /// Requirement with no body: `__witness_{Protocol}_{method}` + CallIndirect.
+    Witness { protocol: SmolStr, method: SmolStr },
+}
+
+fn enclosing_nominal_type(ctx: &LowerCtx) -> Option<SmolStr> {
+    let type_name = crate::class_name_from_mangled(ctx.func_name.as_str())?;
+    let known = ctx.module.protocol_names.contains(&type_name)
+        || ctx.module.class_types.contains_key(&type_name)
+        || ctx.module.dataclass_names.contains(&type_name)
+        || ctx.module.actor_types.contains(&type_name)
+        || ctx.module.enum_classes.contains(&type_name);
+    if known {
+        Some(type_name)
+    } else {
+        None
+    }
+}
+
+fn concrete_declares_method(ctx: &LowerCtx, type_name: &SmolStr, method: &SmolStr) -> bool {
+    let key = (type_name.clone(), method.clone());
+    ctx.module.extension_method_returns.contains_key(&key)
+        || ctx.module.extension_methods.contains(&key)
+        || ctx
+            .module
+            .class_vtables
+            .get(type_name)
+            .is_some_and(|vt| vt.contains_key(method))
+}
+
+fn implicit_self_target(
+    ctx: &LowerCtx,
+    type_name: &SmolStr,
+    method: &SmolStr,
+) -> Option<ImplicitSelfTarget> {
+    if ctx.module.protocol_names.contains(type_name) {
+        let is_req = ctx
+            .module
+            .protocol_methods
+            .get(type_name)
+            .is_some_and(|ms| ms.iter().any(|m| m == method));
+        if !is_req {
+            return None;
+        }
+        let key = (type_name.clone(), method.clone());
+        if ctx.module.protocol_default_methods.contains_key(&key) {
+            return Some(ImplicitSelfTarget::Direct(SmolStr::new(format!(
+                "{type_name}_{method}"
+            ))));
+        }
+        return Some(ImplicitSelfTarget::Witness {
+            protocol: type_name.clone(),
+            method: method.clone(),
+        });
+    }
+    if concrete_declares_method(ctx, type_name, method) {
+        return Some(ImplicitSelfTarget::Direct(SmolStr::new(format!(
+            "{type_name}_{method}"
+        ))));
+    }
+    None
+}
+
+fn spill_prelowered_args(ctx: &mut LowerCtx, block: u32, argc: usize) -> Vec<u32> {
+    let mut slots = Vec::with_capacity(argc);
+    for i in (0..argc).rev() {
+        let slot = ctx.alloc_local(&SmolStr::new(format!(
+            "__syx_iself_arg_{}_{i}",
+            ctx.next_reg
+        )));
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::StoreLocal(slot),
+                span: None,
+            },
+        );
+        slots.push(slot);
+    }
+    slots.reverse();
+    slots
+}
+
+/// Bare `method()` in an instance method → load `self` and call the method.
+fn try_lower_implicit_self_call(
+    name: &SmolStr,
+    args: &[CallArg],
+    dest: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+    lower_args_early: bool,
+) -> bool {
+    let Some(type_name) = enclosing_nominal_type(ctx) else {
+        return false;
+    };
+    let Some(&self_slot) = ctx.locals.get(&SmolStr::new("self")) else {
+        return false;
+    };
+    let Some(target) = implicit_self_target(ctx, &type_name, name) else {
+        return false;
+    };
+    match target {
+        ImplicitSelfTarget::Direct(call_name) => {
+            let spilled = if lower_args_early && !args.is_empty() {
+                spill_prelowered_args(ctx, block, args.len())
+            } else {
+                Vec::new()
+            };
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(self_slot),
+                    span: None,
+                },
+            );
+            if lower_args_early {
+                for slot in spilled {
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::LoadLocal(slot),
+                            span: None,
+                        },
+                    );
+                }
+            } else {
+                for arg in args {
+                    lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                }
+            }
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::Call(call_name),
+                    span: None,
+                },
+            );
+        }
+        ImplicitSelfTarget::Witness { protocol, method } => {
+            let arg_slots = if lower_args_early {
+                spill_prelowered_args(ctx, block, args.len())
+            } else {
+                let mut slots = Vec::with_capacity(args.len());
+                for (i, arg) in args.iter().enumerate() {
+                    let slot = ctx.alloc_local(&SmolStr::new(format!(
+                        "__syx_iself_arg_{}_{i}",
+                        ctx.next_reg
+                    )));
+                    lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::StoreLocal(slot),
+                            span: None,
+                        },
+                    );
+                    slots.push(slot);
+                }
+                slots
+            };
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(self_slot),
+                    span: None,
+                },
+            );
+            for slot in &arg_slots {
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::LoadLocal(*slot),
+                        span: None,
+                    },
+                );
+            }
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(self_slot),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(format!("__witness_{protocol}_{method}")),
+                    span: None,
+                },
+            );
+            // Legitimate: load the protocol witness slot, then CallIndirect.
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::ObjectGet,
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::CallIndirect((1 + args.len()) as u32),
+                    span: None,
+                },
+            );
+        }
+    }
+    true
 }

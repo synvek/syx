@@ -2,6 +2,7 @@
 //! Extracted in S2-I203 (zero semantics; crate-private).
 
 use crate::binop_operator_symbol;
+use crate::bound_method_recv;
 use crate::emit_integer_narrow_cast_if_needed;
 use crate::extension_or_hosted_return_type;
 use crate::infer_expr_init_type;
@@ -107,23 +108,30 @@ fn emit_enum_case_guard(
 ) {
     let (enum_name, case) = match pattern {
         Expr::Member { object, name, .. } => match object.as_ref() {
-            Expr::Ident { name: enum_name, .. } => (enum_name.clone(), name.clone()),
+            Expr::Ident {
+                name: enum_name, ..
+            } => (Some(enum_name.clone()), name.clone()),
             _ => {
                 emit_always_rethrow(ctx, block, rethrow);
                 return;
             }
         },
+        // `catch E.bad(let n)` stores the case on VariantPattern (enum name is the catch type).
+        Expr::VariantPattern { variant, .. } => (None, variant.clone()),
         _ => {
             emit_always_rethrow(ctx, block, rethrow);
             return;
         }
     };
-    let Some(tag) = ctx
-        .module
-        .enum_case_tags
-        .get(&(enum_name, case))
-        .copied()
-    else {
+    let tag = if let Some(enum_name) = enum_name {
+        ctx.module.enum_case_tags.get(&(enum_name, case)).copied()
+    } else {
+        ctx.module
+            .enum_case_tags
+            .iter()
+            .find_map(|((_, name), tag)| if name == &case { Some(*tag) } else { None })
+    };
+    let Some(tag) = tag else {
         emit_always_rethrow(ctx, block, rethrow);
         return;
     };
@@ -143,6 +151,7 @@ fn emit_enum_case_guard(
             span: None,
         },
     );
+    // Legitimate: enum payload tag field, not an unresolved method.
     ctx.emit(
         block,
         MirInstr {
@@ -255,6 +264,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
         }
         Stmt::Return { value: None, .. } => {
             let nil_reg = ctx.fresh_reg();
+            // Legitimate: bare `return` yields nil.
             ctx.emit(
                 block,
                 MirInstr {
@@ -378,6 +388,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                         if let Expr::Member {
                             object,
                             name: method,
+                            span: member_span,
                             ..
                         } = callee.as_ref()
                         {
@@ -395,7 +406,9 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                                         ctx.local_types.get(type_name).cloned()
                                     }
                                 }
-                                _ => infer_object_type_name(object, ctx),
+                                _ => infer_object_type_name(object, ctx).or_else(|| {
+                                    bound_method_recv(*member_span, method.as_str(), ctx)
+                                }),
                             };
                             if let Some(type_name) = recv_ty {
                                 if matches!(type_name.as_str(), "BigInt" | "Result") {
@@ -471,6 +484,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 }
             } else {
                 let nil_reg = ctx.fresh_reg();
+                // Legitimate: `var x` with no initializer is nil.
                 ctx.emit(
                     block,
                     MirInstr {
@@ -550,6 +564,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     span: None,
                 },
             );
+            // Legitimate: nil sentinel for `if let` / `guard let` (ValueNe), not a missing value.
             ctx.emit(
                 cur,
                 MirInstr {
@@ -649,6 +664,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     span: None,
                 },
             );
+            // Legitimate: nil sentinel for `if let` / `guard let` (ValueNe), not a missing value.
             ctx.emit(
                 cur,
                 MirInstr {
@@ -837,11 +853,21 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.active_block = loop_header;
             lower_expr(condition, cond_reg, ctx, loop_header);
             let cond_end = ctx.active_block;
+            // After JumpIfFalse, emit explicit Jump(body). `&&`/`||` create
+            // trailing cond blocks; fallthrough is not the pre-allocated body_block.
             ctx.emit(
                 cond_end,
                 MirInstr {
                     dest: None,
                     op: MirOp::JumpIfFalse(exit_block),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                cond_end,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Jump(body_block),
                     span: None,
                 },
             );
@@ -1087,6 +1113,8 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             );
             if let (Some(pattern), Some(rethrow)) = (catch_pattern, rethrow_block) {
                 emit_enum_case_guard(pattern, catch_slot, ctx, catch_block, rethrow);
+                // Payload `let n` is in scope after the tag check (same bind as `switch`).
+                bind_pattern(pattern, catch_slot, ctx, catch_block);
             }
             for s in catch_body {
                 lower_stmt(s, ctx, ctx.active_block);
@@ -1185,34 +1213,43 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     );
                     current_block = guard_block;
                 }
+                // Print/Return emit the op on `active_block` but lower the operand
+                // into the `block` argument. Passing the stale case entry after an
+                // `if` puts `print(v)` / `return "ok"` in the merge with an empty
+                // stack (JIT prints 0) while the VM shared stack leaks the previous
+                // payload. Follow `active_block`, same as try/while bodies.
+                ctx.active_block = current_block;
                 for s in &case.body {
-                    lower_stmt(s, ctx, current_block);
+                    lower_stmt(s, ctx, ctx.active_block);
                 }
+                let body_end = ctx.active_block;
                 ctx.emit(
-                    current_block,
+                    body_end,
                     MirInstr {
                         dest: None,
                         op: MirOp::Jump(end_block),
                         span: None,
                     },
                 );
-                ctx.link(current_block, end_block);
+                ctx.link(body_end, end_block);
                 ctx.active_block = next_block;
                 current_block = next_block;
             }
             if let Some(body) = default {
+                ctx.active_block = current_block;
                 for s in body {
-                    lower_stmt(s, ctx, current_block);
+                    lower_stmt(s, ctx, ctx.active_block);
                 }
+                let body_end = ctx.active_block;
                 ctx.emit(
-                    current_block,
+                    body_end,
                     MirInstr {
                         dest: None,
                         op: MirOp::Jump(end_block),
                         span: None,
                     },
                 );
-                ctx.link(current_block, end_block);
+                ctx.link(body_end, end_block);
             } else if current_block != end_block {
                 // No default: last case already uses `end_block` as its failure
                 // target; do not emit Jump(end) on end itself (infinite loop).

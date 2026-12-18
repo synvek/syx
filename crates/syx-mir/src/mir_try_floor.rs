@@ -25,7 +25,13 @@ fn try_error(func_name: &SmolStr, detail: &str) -> syx_diagnostics::SyxDiagnosti
     )
 }
 
-fn verify_instr_stream(func_name: &SmolStr, instructions: &[MirInstr], depth: &mut i32, begins: &mut u32, catches: &mut u32) -> SyxResult<()> {
+fn verify_instr_stream(
+    func_name: &SmolStr,
+    instructions: &[MirInstr],
+    depth: &mut i32,
+    begins: &mut u32,
+    catches: &mut u32,
+) -> SyxResult<()> {
     for instr in instructions {
         match &instr.op {
             MirOp::BeginTry(_) => {
@@ -226,10 +232,7 @@ mod tests {
     #[test]
     fn rejects_unclosed_begin() {
         let mir = MirModule {
-            functions: vec![flat_fn(
-                "bad",
-                vec![MirOp::BeginTry(0), MirOp::Return],
-            )],
+            functions: vec![flat_fn("bad", vec![MirOp::BeginTry(0), MirOp::Return])],
             ..Default::default()
         };
         let err = verify_mir_try_floor(&mir).expect_err("unclosed");

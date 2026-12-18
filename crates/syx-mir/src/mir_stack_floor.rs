@@ -65,12 +65,7 @@ fn verify_function_stack_floor(
         // may inherit stack slots across edges; without φ we must not pretend
         // height=0 (false MIR004 on Print / multi-arg Call). Non-entry streams
         // are skipped until a CFG-aware pass lands.
-        return verify_instr_stream(
-            &func.name,
-            &func.blocks[0].instructions,
-            callees,
-            by_index,
-        );
+        return verify_instr_stream(&func.name, &func.blocks[0].instructions, callees, by_index);
     }
     verify_instr_stream(&func.name, &func.instructions, callees, by_index)
 }
@@ -227,10 +222,7 @@ mod tests {
                     },
                     MirBlock {
                         id: 1,
-                        instructions: vec![
-                            instr(MirOp::Dup),
-                            instr(MirOp::Return),
-                        ],
+                        instructions: vec![instr(MirOp::Dup), instr(MirOp::Return)],
                         successors: vec![],
                     },
                 ],
@@ -297,10 +289,7 @@ mod tests {
         let caller = flat_fn(
             "main",
             0,
-            vec![
-                MirOp::Call(SmolStr::new("needs2")),
-                MirOp::Return,
-            ],
+            vec![MirOp::Call(SmolStr::new("needs2")), MirOp::Return],
         );
         let mir = MirModule {
             functions: vec![caller, callee],

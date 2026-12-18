@@ -4,7 +4,7 @@
 use crate::demote_unresolved_const_fn_index;
 use crate::lower_function_with_params;
 use crate::lower_type_members;
-use crate::mir_module_index::ModuleIndex;
+use crate::mir_module_index::{MirCallBinding, ModuleIndex};
 use crate::mir_types::MirModule;
 use indexmap::{IndexMap, IndexSet};
 use smol_str::SmolStr;
@@ -67,9 +67,33 @@ pub fn lower_module_with_extra_extensions_kinds_and_source(
     source: Option<&SourceFile>,
     expr_type_names: &IndexMap<(u32, u32), SmolStr>,
 ) -> SyxResult<MirModule> {
+    lower_module_with_call_bindings(
+        module,
+        extra_extensions,
+        callable_extensions,
+        imported_class_types,
+        contextual_numeric_kinds,
+        source,
+        expr_type_names,
+        &IndexMap::new(),
+    )
+}
+
+/// Like [`lower_module_with_extra_extensions_kinds_and_source`], plus semantic call bindings.
+pub fn lower_module_with_call_bindings(
+    module: &Module,
+    extra_extensions: &IndexSet<(SmolStr, SmolStr)>,
+    callable_extensions: &IndexSet<SmolStr>,
+    imported_class_types: &IndexSet<SmolStr>,
+    contextual_numeric_kinds: &IndexMap<u32, NumericKind>,
+    source: Option<&SourceFile>,
+    expr_type_names: &IndexMap<(u32, u32), SmolStr>,
+    call_bindings: &IndexMap<(u32, u32), MirCallBinding>,
+) -> SyxResult<MirModule> {
     let mut module_idx = ModuleIndex::from_module(module);
     module_idx.contextual_numeric_kinds = contextual_numeric_kinds.clone();
     module_idx.expr_type_names = expr_type_names.clone();
+    module_idx.call_bindings = call_bindings.clone();
     module_idx.source = source.cloned();
     for ty in imported_class_types {
         module_idx

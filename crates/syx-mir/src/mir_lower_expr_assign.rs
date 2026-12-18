@@ -5,8 +5,9 @@ use crate::emit_integer_narrow_cast_if_needed;
 use crate::infer_expr_init_type;
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
+use crate::mir_types::{MirInstr, MirOp};
 use smol_str::SmolStr;
-use syx_ast::Expr;
+use syx_ast::{is_pattern_wildcard, Expr};
 
 pub(crate) fn lower_expr_assign(
     name: &SmolStr,
@@ -16,6 +17,19 @@ pub(crate) fn lower_expr_assign(
     block: u32,
 ) {
     lower_expr(value, dest, ctx, block);
+    // Discard assignment: pop the value. Never `StoreLocal`/`StoreGlobal` a `_` slot.
+    if is_pattern_wildcard(name) {
+        let cur = ctx.active_block;
+        ctx.emit(
+            cur,
+            MirInstr {
+                dest: None,
+                op: MirOp::Pop,
+                span: None,
+            },
+        );
+        return;
+    }
     if let Some(to_name) = ctx.local_types.get(name).cloned() {
         if let Some(from_name) = infer_expr_init_type(value, ctx) {
             emit_integer_narrow_cast_if_needed(

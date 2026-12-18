@@ -14,13 +14,15 @@ pub(crate) fn lower_expr_ternary(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
-    // S1-I7: `cond ? then : else` → JumpIfFalse + merge.
+    // Emit branches from the live block after condition (nested `?:` / `&&`
+    // may split blocks). Always JumpIfFalse + Jump(then).
     lower_expr(condition, dest, ctx, block);
+    let cond_block = ctx.active_block;
     let then_block = ctx.fresh_block();
     let else_block = ctx.fresh_block();
     let end_block = ctx.fresh_block();
     ctx.emit(
-        block,
+        cond_block,
         MirInstr {
             dest: None,
             op: MirOp::JumpIfFalse(else_block),
@@ -28,34 +30,40 @@ pub(crate) fn lower_expr_ternary(
         },
     );
     ctx.emit(
-        block,
+        cond_block,
         MirInstr {
             dest: None,
             op: MirOp::Jump(then_block),
             span: None,
         },
     );
-    ctx.link(block, then_block);
-    ctx.link(block, else_block);
+    ctx.link(cond_block, then_block);
+    ctx.link(cond_block, else_block);
+    // Literals/idents emit into the `block` arg but do not set active_block —
+    // force it so the merge Jump lands on the then/else arm, not cond_block.
+    ctx.active_block = then_block;
     lower_expr(then_branch, dest, ctx, then_block);
+    let then_end = ctx.active_block;
     ctx.emit(
-        then_block,
+        then_end,
         MirInstr {
             dest: None,
             op: MirOp::Jump(end_block),
             span: None,
         },
     );
-    ctx.link(then_block, end_block);
+    ctx.link(then_end, end_block);
+    ctx.active_block = else_block;
     lower_expr(else_branch, dest, ctx, else_block);
+    let else_end = ctx.active_block;
     ctx.emit(
-        else_block,
+        else_end,
         MirInstr {
             dest: None,
             op: MirOp::Jump(end_block),
             span: None,
         },
     );
-    ctx.link(else_block, end_block);
+    ctx.link(else_end, end_block);
     ctx.active_block = end_block;
 }

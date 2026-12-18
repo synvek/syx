@@ -3,7 +3,7 @@
 
 use smol_str::SmolStr;
 use std::collections::HashSet;
-use syx_ast::{ClosureBody, Expr, Stmt};
+use syx_ast::{is_pattern_wildcard, ClosureBody, Expr, Stmt};
 
 /// Free names from the outer frame, plus those mutated via Assign/CompoundAssign (R-35).
 pub(crate) struct ClosureFreeVars {
@@ -76,6 +76,10 @@ pub(crate) fn collect_closure_free_vars_detailed(
                 visit_expr(index, bound, outer_locals, seen, free, mutated);
             }
             // R-35: LHS is a free var (and mutated) when it names an outer local.
+            // Discard `_ =` does not capture or mutate a binding named `_`.
+            Expr::Assign { name, value, .. } if is_pattern_wildcard(name) => {
+                visit_expr(value, bound, outer_locals, seen, free, mutated);
+            }
             Expr::Assign { name, value, .. } | Expr::CompoundAssign { name, value, .. } => {
                 note_free(name, bound, outer_locals, seen, free);
                 if !bound.contains(name) && outer_locals.contains_key(name) {

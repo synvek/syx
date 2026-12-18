@@ -265,10 +265,7 @@ mod tests {
         assert_eq!(mir_op_underflow_code(&MirOp::Dup), Some("MIR032"));
         assert_eq!(mir_op_underflow_code(&MirOp::Pop), Some("MIR024"));
         assert_eq!(mir_op_underflow_code(&MirOp::And), Some("MIR051"));
-        assert_eq!(
-            mir_op_underflow_code(&MirOp::ArrayBuild(3)),
-            Some("MIR017")
-        );
+        assert_eq!(mir_op_underflow_code(&MirOp::ArrayBuild(3)), Some("MIR017"));
         assert_eq!(mir_op_underflow_code(&MirOp::Add { kind: 0 }), None);
         assert_eq!(mir_op_underflow_code(&MirOp::StoreLocal(0)), None);
     }

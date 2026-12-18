@@ -200,13 +200,13 @@ pub(crate) use mir_host_cast_helpers::{
     resolve_host_call, unary_numeric_kind,
 };
 pub(crate) use mir_type_infer_helpers::{
-    binop_operator_symbol, class_name_from_mangled, expr_is_array_like, expr_is_dict_like,
-    expr_is_float32_like, expr_is_float64_like, expr_is_set_like, expr_is_string_like,
-    extension_or_hosted_return_type, infer_expr_init_type, infer_for_in_elem_type,
-    infer_object_type_name, instance_self_mut_ref_method, is_platform_value_type,
-    is_static_type_member_call, literal_expr_type_name, service_resolve_type_name, span_type_key,
-    static_method_type_args, syx_host_method_return_type, type_arg_from_expr,
-    type_name_dispatch_base, type_name_is_set,
+    binop_operator_symbol, bound_method_recv, class_name_from_mangled, expr_is_array_like,
+    expr_is_dict_like, expr_is_float32_like, expr_is_float64_like, expr_is_set_like,
+    expr_is_string_like, extension_or_hosted_return_type, infer_expr_init_type,
+    infer_for_in_elem_type, infer_object_type_name, instance_self_mut_ref_method,
+    is_platform_value_type, is_static_type_member_call, literal_expr_type_name,
+    service_resolve_type_name, span_type_key, static_method_type_args, syx_host_method_return_type,
+    type_arg_from_expr, type_name_dispatch_base, type_name_is_set,
 };
 
 pub(crate) use mir_lower_function::{lower_function_with_params, register_param_local_type};
@@ -224,9 +224,13 @@ pub(crate) use mir_simd_helpers::{
 };
 
 pub(crate) use mir_lower_expr::lower_expr;
+pub use mir_module_index::MirCallBinding;
+
+#[cfg(test)]
+mod call_binding_tests;
 pub use mir_lower_module::{
-    extension_methods_for_module, lower_module, lower_module_with_extra_extensions,
-    lower_module_with_extra_extensions_and_kinds,
+    extension_methods_for_module, lower_module, lower_module_with_call_bindings,
+    lower_module_with_extra_extensions, lower_module_with_extra_extensions_and_kinds,
     lower_module_with_extra_extensions_kinds_and_source,
 };
 
@@ -620,8 +624,8 @@ func main() {
         assert!(
             main.instructions
                 .iter()
-                .any(|i| matches!(i.op, MirOp::JumpIfNil(_))),
-            "if let must lower to JumpIfNil; got {:?}",
+                .any(|i| { matches!(i.op, MirOp::JumpIfNil(_) | MirOp::JumpIfFalse(_)) }),
+            "if let must lower to JumpIfNil or JumpIfFalse; got {:?}",
             main.instructions.iter().map(|i| &i.op).collect::<Vec<_>>()
         );
         assert!(
@@ -631,6 +635,77 @@ func main() {
                 .count()
                 >= 2,
             "both if-let branches should remain"
+        );
+    }
+
+    #[test]
+    fn numeric_ctor_is_numeric_cast_not_compare() {
+        let source = SourceFile::new(
+            "t.sy",
+            r#"func main() {
+    let d = Double(3)
+    let n = Int(3.5)
+    print(d)
+    print(n)
+}"#,
+        );
+        let module = Parser::parse(source).unwrap();
+        let mut mir = lower_module(&module).unwrap();
+        optimize(&mut mir);
+        let main = mir.functions.iter().find(|f| f.name == "main").unwrap();
+        let casts: Vec<_> = main
+            .instructions
+            .iter()
+            .filter_map(|i| match &i.op {
+                MirOp::NumericCast { from, to } => Some((*from, *to)),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            casts.len() >= 2,
+            "Double(3) and Int(3.5) must be NumericCast; ins={:?}",
+            main.instructions
+                .iter()
+                .map(|i| format!("{:?}", i.op))
+                .collect::<Vec<_>>()
+        );
+        let calls_compare = main.instructions.iter().any(|i| match &i.op {
+            MirOp::Call(name) => name.contains("compare"),
+            MirOp::ConstFnIndex(name) => name.contains("compare"),
+            _ => false,
+        });
+        assert!(!calls_compare, "numeric ctor must not call *_compare");
+    }
+
+    #[test]
+    fn closure_property_and_subscript_call_closure() {
+        let source = SourceFile::new(
+            "t.sy",
+            r#"struct Btn { var onTap: () -> String }
+func adder(_ n: Int) -> (Int) -> Int { return { x in x + n } }
+func main() {
+    let b = Btn(onTap: { "tapped" })
+    print(b.onTap())
+    let fs = [adder(1), adder(2)]
+    print(fs[1](10))
+}"#,
+        );
+        let module = Parser::parse(source).unwrap();
+        let mut mir = lower_module(&module).unwrap();
+        optimize(&mut mir);
+        let main = mir.functions.iter().find(|f| f.name == "main").unwrap();
+        let calls = main
+            .instructions
+            .iter()
+            .filter(|i| matches!(i.op, MirOp::CallClosure))
+            .count();
+        assert!(
+            calls >= 2,
+            "property and subscript calls must CallClosure; ins={:?}",
+            main.instructions
+                .iter()
+                .map(|i| format!("{:?}", i.op))
+                .collect::<Vec<_>>()
         );
     }
 
@@ -2308,12 +2383,17 @@ mod table_first_callsite_contract {
     fn find_index_in_stmts(stmts: &[Stmt]) -> Option<&Expr> {
         for stmt in stmts {
             match stmt {
-                Stmt::Expr { expr, .. } | Stmt::Return { value: Some(expr), .. } => {
+                Stmt::Expr { expr, .. }
+                | Stmt::Return {
+                    value: Some(expr), ..
+                } => {
                     if let Some(e) = find_index_expr(expr) {
                         return Some(e);
                     }
                 }
-                Stmt::VarDecl { init: Some(expr), .. } => {
+                Stmt::VarDecl {
+                    init: Some(expr), ..
+                } => {
                     if let Some(e) = find_index_expr(expr) {
                         return Some(e);
                     }

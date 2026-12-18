@@ -163,10 +163,7 @@ mod tests {
     #[test]
     fn oob_load_mir012() {
         let mir = MirModule {
-            functions: vec![flat_fn(
-                "bad",
-                vec![MirOp::LoadGlobal(0), MirOp::Return],
-            )],
+            functions: vec![flat_fn("bad", vec![MirOp::LoadGlobal(0), MirOp::Return])],
             global_count: 0,
             ..Default::default()
         };

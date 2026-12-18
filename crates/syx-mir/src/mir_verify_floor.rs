@@ -90,7 +90,6 @@ pub fn verify_mir_cfg_floor(module: &MirModule) -> SyxResult<()> {
     Ok(())
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;

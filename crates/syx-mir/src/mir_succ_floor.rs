@@ -8,7 +8,12 @@ use indexmap::IndexSet;
 use smol_str::SmolStr;
 use syx_diagnostics::SyxResult;
 
-fn succ_error(_kind: &str, func_name: &SmolStr, detail: &str, code: &str) -> syx_diagnostics::SyxDiagnostic {
+fn succ_error(
+    _kind: &str,
+    func_name: &SmolStr,
+    detail: &str,
+    code: &str,
+) -> syx_diagnostics::SyxDiagnostic {
     mir_error(
         format!("internal compiler error: {detail} in '{func_name}'"),
         code,
@@ -40,6 +45,8 @@ fn verify_function_succ(func: &MirFunction) -> SyxResult<()> {
         if block.instructions.is_empty() {
             continue;
         }
+        // Collect explicit edge targets from jump-like ops in this block.
+        let mut edge_targets: IndexSet<u32> = IndexSet::new();
         // MIR023: terminator Jump*/JumpIf* target ∈ successors
         if let Some(last) = block.instructions.last() {
             if let Some(t) = crate::mir_op_jump_target(&last.op) {
@@ -57,8 +64,12 @@ fn verify_function_succ(func: &MirFunction) -> SyxResult<()> {
             }
         }
         for instr in &block.instructions {
+            if let Some(t) = crate::mir_op_jump_target(&instr.op) {
+                edge_targets.insert(t);
+            }
             // MIR084: any JumpIfFalse/JumpIfNil
             if let Some((t, label)) = crate::mir_op_conditional_jump_target(&instr.op) {
+                edge_targets.insert(t);
                 if !block.successors.contains(&t) {
                     return Err(succ_error(
                         "jump-if-succ",
@@ -73,6 +84,7 @@ fn verify_function_succ(func: &MirFunction) -> SyxResult<()> {
             }
             // MIR083: BindResult
             if let MirOp::BindResult(t) = instr.op {
+                edge_targets.insert(t);
                 if !block.successors.contains(&t) {
                     return Err(succ_error(
                         "bind-result-succ",
@@ -87,6 +99,7 @@ fn verify_function_succ(func: &MirFunction) -> SyxResult<()> {
             }
             // MIR085: BeginTry
             if let MirOp::BeginTry(t) = instr.op {
+                edge_targets.insert(t);
                 if !block.successors.contains(&t) {
                     return Err(succ_error(
                         "begin-try-succ",
@@ -96,6 +109,27 @@ fn verify_function_succ(func: &MirFunction) -> SyxResult<()> {
                             block.id
                         ),
                         "MIR085",
+                    ));
+                }
+            }
+        }
+        // Conditional-jump blocks must not rely on silent fallthrough —
+        // every linked successor needs an explicit Jump / JumpIf* edge.
+        let has_cond = block
+            .instructions
+            .iter()
+            .any(|i| crate::mir_op_conditional_jump_target(&i.op).is_some());
+        if has_cond {
+            for &succ in &block.successors {
+                if !edge_targets.contains(&succ) {
+                    return Err(succ_error(
+                        "succ-edge",
+                        &func.name,
+                        &format!(
+                            "successor {succ} has no matching jump edge in block {}",
+                            block.id
+                        ),
+                        "MIR023",
                     ));
                 }
             }
@@ -267,5 +301,39 @@ mod tests {
         };
         let err = verify_mir_succ_floor(&mir).expect_err("MIR084");
         assert_eq!(err.code.as_deref(), Some("MIR084"));
+    }
+
+    #[test]
+    fn cond_succ_without_jump_edge_mir023() {
+        // Linked body successor but only JumpIfFalse(exit) — missing Jump(body).
+        let mir = MirModule {
+            functions: vec![mk(
+                "fallthrough",
+                vec![
+                    MirBlock {
+                        id: 0,
+                        instructions: vec![
+                            instr(MirOp::ConstBool(true)),
+                            instr(MirOp::JumpIfFalse(2)),
+                        ],
+                        successors: vec![1, 2],
+                    },
+                    MirBlock {
+                        id: 1,
+                        instructions: vec![instr(MirOp::Return)],
+                        successors: vec![],
+                    },
+                    MirBlock {
+                        id: 2,
+                        instructions: vec![instr(MirOp::Return)],
+                        successors: vec![],
+                    },
+                ],
+            )],
+            ..Default::default()
+        };
+        let err = verify_mir_succ_floor(&mir).expect_err("MIR023 succ-edge");
+        assert_eq!(err.code.as_deref(), Some("MIR023"));
+        assert!(format!("{err}").contains("no matching jump edge"));
     }
 }

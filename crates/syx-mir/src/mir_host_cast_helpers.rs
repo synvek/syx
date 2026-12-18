@@ -178,7 +178,14 @@ pub(crate) fn emit_hosted_collection_call(
     for arg in args {
         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
     }
-    let op = if is_hosted_collection_method(type_base, method.as_str()) {
+    let contains_where = type_base == "Array"
+        && method.as_str() == "contains"
+        && args.iter().any(|a| a.label.as_deref() == Some("where"));
+    let op = if contains_where {
+        host_fn_index_by_name("__syx_array_contains_where")
+            .map(MirOp::CallHost)
+            .unwrap_or_else(|| collection_method_mir_op(type_base, method.as_str(), ctx))
+    } else if is_hosted_collection_method(type_base, method.as_str()) {
         collection_method_mir_op(type_base, method.as_str(), ctx)
     } else if type_base == "Array" {
         if let Some(m) = lookup_array_method(method) {

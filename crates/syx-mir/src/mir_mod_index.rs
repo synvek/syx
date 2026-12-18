@@ -79,12 +79,8 @@ impl MirModIndex {
     }
 
     pub fn require(&self, name: &SmolStr) -> SyxResult<ModuleId> {
-        self.resolve(name).ok_or_else(|| {
-            mir_error(
-                format!("MIR mod index: unknown module '{name}'"),
-                "MIR008",
-            )
-        })
+        self.resolve(name)
+            .ok_or_else(|| mir_error(format!("MIR mod index: unknown module '{name}'"), "MIR008"))
     }
 
     pub fn len(&self) -> usize {

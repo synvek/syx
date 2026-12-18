@@ -383,6 +383,7 @@ pub(crate) fn append_protocol_stub_functions(mir: &mut MirModule, module_idx: &M
             if mir.functions.iter().any(|f| f.name == name) {
                 continue;
             }
+            // Legitimate: protocol requirement with no default body returns nil.
             let stub = vec![
                 MirInstr {
                     dest: None,
@@ -498,12 +499,7 @@ pub(crate) fn lower_extension_convenience_init_shell(
     ins.push(mir_op(MirOp::DictBuild((lit_fields.len() + 1) as u32)));
     ins.push(mir_op(MirOp::Return));
     // next_reg counts Num dest slots that need local storage.
-    mir_shell_fn(
-        SmolStr::new(format!("{type_name}_init")),
-        0,
-        next_reg,
-        ins,
-    )
+    mir_shell_fn(SmolStr::new(format!("{type_name}_init")), 0, next_reg, ins)
 }
 
 /// predicted arity-qualified MIR names for overloaded type methods in `module`.
@@ -515,18 +511,10 @@ pub fn collect_arity_overload_mir_names(module: &syx_ast::Module) -> IndexSet<Sm
         // Advertise a generous arity band; real lowers emit exact `__a{N}`.
         for arity in 0usize..=8 {
             out.insert(mangle_type_method_name(
-                type_name,
-                method,
-                false,
-                true,
-                arity,
+                type_name, method, false, true, arity,
             ));
             out.insert(mangle_type_method_name(
-                type_name,
-                method,
-                true,
-                true,
-                arity,
+                type_name, method, true, true, arity,
             ));
         }
     }

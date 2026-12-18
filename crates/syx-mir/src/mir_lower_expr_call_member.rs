@@ -7,15 +7,16 @@ use crate::mir_lower_expr_range::{lower_range_contains_mir, range_bounds_from_ex
 use crate::mir_module_index::remap_platform_int_extension_call;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::{
-    emit_hosted_collection_call, expr_as_i32_literal, expr_is_array_like, expr_is_dict_like,
-    expr_is_float32_like, expr_is_float64_like, expr_is_set_like, expr_is_string_like,
-    infer_object_type_name, is_hosted_collection_method, is_platform_value_type,
-    member_host_simd_lowers_own_args, method_id_mir_op, resolve_host_call,
+    bound_method_recv, emit_hosted_collection_call, expr_as_i32_literal, expr_is_array_like,
+    expr_is_dict_like, expr_is_float32_like, expr_is_float64_like, expr_is_set_like,
+    expr_is_string_like, infer_object_type_name, is_hosted_collection_method,
+    is_platform_value_type, member_host_simd_lowers_own_args, method_id_mir_op, resolve_host_call,
     simd_element_from_array_arg, simd_element_from_reduce_arg, simd_member_lanes_element,
     static_method_type_args, type_name_dispatch_base, MemberCallKind,
 };
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr};
+use syx_diagnostics::Span;
 use syx_mono::mangle_name;
 use syx_stdlib::{
     host_fn_index, host_fn_index_by_name, lookup_array_method, lookup_dict_method,
@@ -25,6 +26,7 @@ use syx_stdlib::{
 pub(crate) fn lower_expr_call_member(
     object: &Box<Expr>,
     name: &SmolStr,
+    member_span: Span,
     args: &[CallArg],
     dest: u32,
     ctx: &mut LowerCtx,
@@ -127,6 +129,7 @@ pub(crate) fn lower_expr_call_member(
                         );
                     }
                 }
+                // Legitimate: `hash(into:)` is void; the call expression yields nil.
                 ctx.emit(
                     block,
                     MirInstr {
@@ -171,6 +174,7 @@ pub(crate) fn lower_expr_call_member(
                     "type '{type_name}' has no hash(into:) implementation; use a Core Hashable extension, data class + @Hashable, or define func hash(into:)"
                 ),
             );
+            // Legitimate: diagnostic sink after C020; the call has no value.
             ctx.emit(
                 block,
                 MirInstr {
@@ -650,8 +654,13 @@ pub(crate) fn lower_expr_call_member(
                 .contains_key(&(mod_name.clone(), name.clone()))
         {
             let init_fn = SmolStr::new(format!("{mod_name}_{name}_init"));
-            for arg in args {
-                lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+            // Static enum cases are ArgsEarly — the shell already pushed the
+            // payload. Lowering again leaves a duplicate on the VM stack
+            // (`describe(ok(5))` then returns the previous payload 200).
+            if member_kind != MemberCallKind::ArgsEarly {
+                for arg in args {
+                    lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                }
             }
             ctx.emit(
                 block,
@@ -665,9 +674,11 @@ pub(crate) fn lower_expr_call_member(
         }
         if matches!(mod_name.as_str(), "Result" | "BigInt") {
             let qualified = SmolStr::new(format!("{mod_name}_{name}"));
-            for arg in args {
-                let r = ctx.fresh_reg();
-                lower_expr(&arg.value, r, ctx, block);
+            if member_kind != MemberCallKind::ArgsEarly {
+                for arg in args {
+                    let r = ctx.fresh_reg();
+                    lower_expr(&arg.value, r, ctx, block);
+                }
             }
             ctx.emit(
                 block,
@@ -823,7 +834,10 @@ pub(crate) fn lower_expr_call_member(
             return;
         }
     }
-    if let Some(type_name) = infer_object_type_name(object, ctx) {
+    // Span→type first; semantic call binding when that entry missed the receiver.
+    let type_name = infer_object_type_name(object, ctx)
+        .or_else(|| bound_method_recv(member_span, name.as_str(), ctx));
+    if let Some(type_name) = type_name {
         // E19: `x.map { … }` on `T?` / `Optional<T>` — do not peel to `T` then Call `T_map`.
         let is_optional_recv =
             type_name.as_str().ends_with('?') || type_name.as_str().starts_with("Optional<");
@@ -913,6 +927,7 @@ pub(crate) fn lower_expr_call_member(
                     span: None,
                 },
             );
+            // Legitimate: `opt.map` on nil yields nil.
             ctx.emit(
                 nil_block,
                 MirInstr {
@@ -1096,6 +1111,7 @@ pub(crate) fn lower_expr_call_member(
                         span: None,
                     },
                 );
+                // Legitimate: load a Closure field, then CallClosure. Not method dispatch.
                 ctx.emit(
                     block,
                     MirInstr {
@@ -1320,23 +1336,48 @@ pub(crate) fn lower_expr_call_member(
             return;
         }
     }
-    if let Some(method) = lookup_array_method(name) {
-        lower_expr(object, ctx.fresh_reg(), ctx, block);
-        for arg in args {
-            let r = ctx.fresh_reg();
-            lower_expr(&arg.value, r, ctx, block);
+    // Array MethodId by name when the receiver is untyped or Array.
+    // A call-resolution binding for a non-Array type must not take this host.
+    let bound_non_array = bound_method_recv(member_span, name.as_str(), ctx)
+        .is_some_and(|t| type_name_dispatch_base(&t).as_str() != "Array");
+    if !bound_non_array {
+        if name.as_str() == "contains" && args.iter().any(|a| a.label.as_deref() == Some("where")) {
+            if let Some(idx) = host_fn_index_by_name("__syx_array_contains_where") {
+                lower_expr(object, ctx.fresh_reg(), ctx, block);
+                for arg in args {
+                    lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                }
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::CallHost(idx),
+                        span: None,
+                    },
+                );
+                return;
+            }
         }
-        ctx.emit(
-            block,
-            MirInstr {
-                dest: Some(dest),
-                op: method_id_mir_op(method, "Array", name.as_str(), ctx),
-                span: None,
-            },
-        );
-        return;
+        if let Some(method) = lookup_array_method(name) {
+            lower_expr(object, ctx.fresh_reg(), ctx, block);
+            for arg in args {
+                let r = ctx.fresh_reg();
+                lower_expr(&arg.value, r, ctx, block);
+            }
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: method_id_mir_op(method, "Array", name.as_str(), ctx),
+                    span: None,
+                },
+            );
+            return;
+        }
     }
     // E2: unresolved member call must not silently ObjectGet (drops args → nil).
+    // Remaining ObjectGet is only the non-strict dynamic bag: no span→type and
+    // no call-resolution binding named this method. Resolved methods Call above.
     if syx_config::mir_strict_enabled() {
         ctx.set_error_with_code(
             Some("MIR090"),

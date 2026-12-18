@@ -52,8 +52,7 @@ pub(crate) fn mir_shell_fn(
 /// Dataclass/Struct init/copy/describe/hash shells for native/WASM
 /// (mirrors codegen type shells; W467 / ADR-811: Struct joined DataClass on MIR path).
 pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
-    let mut protocol_methods: indexmap::IndexMap<SmolStr, Vec<SmolStr>> =
-        indexmap::IndexMap::new();
+    let mut protocol_methods: indexmap::IndexMap<SmolStr, Vec<SmolStr>> = indexmap::IndexMap::new();
     for decl in &module.decls {
         if let Decl::Protocol {
             name,

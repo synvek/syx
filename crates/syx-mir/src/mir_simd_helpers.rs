@@ -334,10 +334,7 @@ fn parse_simd_type(type_name: &str) -> Option<(u8, syx_stdlib::NumericKind)> {
     from_type_name(elem).map(|k| (lanes, k))
 }
 
-pub(crate) fn expr_simd_type(
-    expr: &Expr,
-    ctx: &LowerCtx,
-) -> Option<(u8, syx_stdlib::NumericKind)> {
+pub(crate) fn expr_simd_type(expr: &Expr, ctx: &LowerCtx) -> Option<(u8, syx_stdlib::NumericKind)> {
     if let Expr::Ident { name, .. } = expr {
         return ctx
             .local_types

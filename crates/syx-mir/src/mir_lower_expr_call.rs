@@ -108,10 +108,13 @@ pub(crate) fn lower_expr_call(
                 span_type_key(call_span),
             );
         }
-        Expr::Member { object, name, .. } => {
+        Expr::Member {
+            object, name, span, ..
+        } => {
             lower_expr_call_member(
                 object,
                 name,
+                *span,
                 args,
                 dest,
                 ctx,
@@ -121,7 +124,9 @@ pub(crate) fn lower_expr_call(
             );
         }
         // E4: `a?.f()` is Call(OptionalChain) — must method-dispatch, not field ObjectGet.
-        Expr::OptionalChain { object, name, .. } => {
+        Expr::OptionalChain {
+            object, name, span, ..
+        } => {
             lower_expr(object, dest, ctx, block);
             let cur = ctx.active_block;
             let nil_block = ctx.fresh_block();
@@ -155,6 +160,7 @@ pub(crate) fn lower_expr_call(
             lower_expr_call_member(
                 object,
                 name,
+                *span,
                 args,
                 dest,
                 ctx,
@@ -182,6 +188,7 @@ pub(crate) fn lower_expr_call(
                     span: None,
                 },
             );
+            // Legitimate: `a?.f()` on nil yields nil. Not an unresolved callee.
             ctx.emit(
                 nil_block,
                 MirInstr {
@@ -200,6 +207,26 @@ pub(crate) fn lower_expr_call(
             );
             ctx.link(nil_block, end);
             ctx.active_block = end;
+        }
+        // `fs[1](10)` — subscript yields a closure; invoke it.
+        Expr::Index { .. } => {
+            if !lower_args_early {
+                for arg in args {
+                    let r = ctx.fresh_reg();
+                    lower_expr(&arg.value, r, ctx, block);
+                    block = ctx.active_block;
+                }
+            }
+            lower_expr(callee, dest, ctx, block);
+            let cur = ctx.active_block;
+            ctx.emit(
+                cur,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::CallClosure,
+                    span: None,
+                },
+            );
         }
         _ => {
             if let Some((root_type, property, optional)) = keypath_from_callee(callee) {

@@ -36,7 +36,9 @@ fn verify_instr_stream(
                 if *b >= fn_count {
                     return Err(fn_lit_error(
                         func_name,
-                        &format!("CallWitness({a}, {b}) method index out of range (fn_count={fn_count})"),
+                        &format!(
+                            "CallWitness({a}, {b}) method index out of range (fn_count={fn_count})"
+                        ),
                     ));
                 }
             }
@@ -67,10 +69,7 @@ fn verify_function_fn_lit_floor(func: &MirFunction, fn_count: u32) -> SyxResult<
 
 /// Thin floor: CallWitness / AwaitSuspend.resume_fn must be `< functions.len()`; else MIR015.
 pub fn verify_mir_fn_lit_floor(module: &MirModule) -> SyxResult<()> {
-    verify_mir_fn_lit_floor_functions(
-        module.functions.len() as u32,
-        module.functions.iter(),
-    )
+    verify_mir_fn_lit_floor_functions(module.functions.len() as u32, module.functions.iter())
 }
 
 /// Same as [`verify_mir_fn_lit_floor`] over an explicit function list + bound.
@@ -130,12 +129,10 @@ mod tests {
     #[test]
     fn call_witness_in_range_ok() {
         let mir = MirModule {
-            functions: vec![
-                flat_fn(
-                    "main",
-                    vec![MirOp::CallWitness(0, 0), MirOp::Return],
-                ),
-            ],
+            functions: vec![flat_fn(
+                "main",
+                vec![MirOp::CallWitness(0, 0), MirOp::Return],
+            )],
             ..Default::default()
         };
         verify_mir_fn_lit_floor(&mir).expect("in range");

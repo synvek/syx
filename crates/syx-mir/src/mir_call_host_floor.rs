@@ -140,10 +140,7 @@ mod tests {
                 entry: 0,
                 blocks: vec![MirBlock {
                     id: 0,
-                    instructions: vec![
-                        instr(MirOp::CallHost(u32::MAX - 1)),
-                        instr(MirOp::Return),
-                    ],
+                    instructions: vec![instr(MirOp::CallHost(u32::MAX - 1)), instr(MirOp::Return)],
                     successors: vec![],
                 }],
                 instructions: vec![],

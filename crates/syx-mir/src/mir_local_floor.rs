@@ -153,11 +153,7 @@ mod tests {
     #[test]
     fn oob_load_mir011() {
         let mir = MirModule {
-            functions: vec![flat_fn(
-                "bad",
-                1,
-                vec![MirOp::LoadLocal(1), MirOp::Return],
-            )],
+            functions: vec![flat_fn("bad", 1, vec![MirOp::LoadLocal(1), MirOp::Return])],
             ..Default::default()
         };
         let err = verify_mir_local_floor(&mir).expect_err("OOB Load");

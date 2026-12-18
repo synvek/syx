@@ -16,10 +16,7 @@ use crate::mir_types::{MirFunction, MirModule};
 use syx_diagnostics::SyxResult;
 
 fn consistency_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
-    mir_error(
-        format!("internal compiler error: {detail}"),
-        "MIR082",
-    )
+    mir_error(format!("internal compiler error: {detail}"), "MIR082")
 }
 
 /// Thin floor: owned defs must agree with [`MirFnIndex`] same-name same-slot.
@@ -147,10 +144,7 @@ mod tests {
         .expect_err("missing");
         assert_eq!(err.code.as_deref(), Some("MIR082"));
         let text = format!("{err}");
-        assert!(
-            text.contains("missing from MirFnIndex"),
-            "{text}"
-        );
+        assert!(text.contains("missing from MirFnIndex"), "{text}");
     }
 
     #[test]
@@ -158,18 +152,13 @@ mod tests {
         // Two names in FnIndex, but owned function list order differs from index slots.
         let funcs = vec![flat_fn("a", Some(0)), flat_fn("b", Some(0))];
         // Build FnIndex as if order were b, a → a resolves to FuncId(1) not 0.
-        let swapped = MirFnIndex::build_from_names(
-            [SmolStr::new("b"), SmolStr::new("a")].iter(),
-        )
-        .expect("swapped");
+        let swapped = MirFnIndex::build_from_names([SmolStr::new("b"), SmolStr::new("a")].iter())
+            .expect("swapped");
         let err = verify_mir_def_fn_consistency_floor_functions(&swapped, 1, funcs.iter())
             .expect_err("slot");
         assert_eq!(err.code.as_deref(), Some("MIR082"));
         let text = format!("{err}");
-        assert!(
-            text.contains("MirFnIndex resolves to FuncId"),
-            "{text}"
-        );
+        assert!(text.contains("MirFnIndex resolves to FuncId"), "{text}");
     }
 
     #[test]

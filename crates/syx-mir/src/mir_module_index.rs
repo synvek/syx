@@ -144,6 +144,13 @@ pub(crate) fn field_default_from_expr(expr: &Expr) -> Option<FieldDefaultLit> {
     }
 }
 
+/// Callee binding copied from semantic analysis. Separate from span→type names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MirCallBinding {
+    Free(SmolStr),
+    Method { recv: SmolStr, method: SmolStr },
+}
+
 #[derive(Debug, Default, Clone)]
 pub(crate) struct ModuleIndex {
     pub(crate) class_types: IndexMap<SmolStr, Vec<SmolStr>>,
@@ -204,6 +211,9 @@ pub(crate) struct ModuleIndex {
     /// Semantic type table: expr `(span.start, span.start+len)` → nominal type name.
     /// Inner and outer exprs that share a start offset stay distinct.
     pub(crate) expr_type_names: IndexMap<(u32, u32), SmolStr>,
+    /// Semantic call resolution: callee `(span.start, span.start+len)` → binding.
+    /// Member dispatch prefers this when `expr_type_names` misses the receiver.
+    pub(crate) call_bindings: IndexMap<(u32, u32), MirCallBinding>,
     /// Top-level `let`/`var` annotated types (`arr: Array<Int>` → for mono mangling).
     pub(crate) global_types: IndexMap<SmolStr, SmolStr>,
     /// R-36: optional source for MIR001/C020 Display `file:line:col`.
@@ -390,12 +400,33 @@ impl ModuleIndex {
                     // `let p = x.joining(...); p.normalized()` keeps recv typed
                     // (else MIR falls through to ObjectGet of the method name).
                     idx.dataclass_names.insert(name.clone());
+                    for (field, ty) in fields {
+                        if mir_type_expr_name(ty).as_deref() == Some("Closure") {
+                            idx.class_field_types
+                                .entry(name.clone())
+                                .or_default()
+                                .insert(field.clone(), SmolStr::new("Closure"));
+                        }
+                    }
                     let mut field_names: Vec<SmolStr> =
                         fields.iter().map(|(f, _)| f.clone()).collect();
                     for member in members {
                         if let Some(fname) = syx_ast::var_global_stored_field_name(member) {
                             if !field_names.iter().any(|f| f == &fname) {
                                 field_names.push(fname);
+                            }
+                        }
+                        if let Decl::VarGlobal {
+                            name: field, ty, ..
+                        } = member
+                        {
+                            if ty.as_ref().and_then(mir_type_expr_name).as_deref()
+                                == Some("Closure")
+                            {
+                                idx.class_field_types
+                                    .entry(name.clone())
+                                    .or_default()
+                                    .insert(field.clone(), SmolStr::new("Closure"));
                             }
                         }
                         if let Decl::VarGlobal {
@@ -540,23 +571,26 @@ impl ModuleIndex {
                     for member in members {
                         if let Decl::VarGlobal {
                             name: field,
-                            ty: Some(field_ty),
+                            ty,
                             init,
                             ..
                         } = member
                         {
                             let key = syx_ast::var_global_stored_field_name(member)
                                 .unwrap_or_else(|| field.clone());
-                            if let Some(ty_name) = mir_type_expr_name(field_ty) {
-                                idx.class_field_types
-                                    .entry(name.clone())
-                                    .or_default()
-                                    .insert(key.clone(), ty_name);
+                            if let Some(field_ty) = ty {
+                                if let Some(ty_name) = mir_type_expr_name(field_ty) {
+                                    idx.class_field_types
+                                        .entry(name.clone())
+                                        .or_default()
+                                        .insert(key.clone(), ty_name);
+                                }
                             }
                             // R-35 / U-33…U-37: Int / Bool / String / Double / unary Neg + Int→float.
+                            // Untyped `var n = 0` still pads the synthetic init (else Nil).
                             if let Some(init_expr) = init {
                                 if let Some(lit) = field_default_from_expr(init_expr) {
-                                    let ty_name = mir_type_expr_name(field_ty);
+                                    let ty_name = ty.as_ref().and_then(mir_type_expr_name);
                                     let lit = promote_int_default_for_float_field(
                                         lit,
                                         ty_name.as_ref().map(|s| s.as_str()),

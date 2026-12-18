@@ -2,7 +2,7 @@
 //! Extracted in S2-I208 (zero semantics; crate-private).
 
 use crate::mir_lower_ctx::LowerCtx;
-use crate::mir_module_index::ModuleIndex;
+use crate::mir_module_index::{MirCallBinding, ModuleIndex};
 use smol_str::SmolStr;
 use syx_ast::{BinOp, CallArg, ClosureBody, Expr, Literal, Stmt, UnaryOp};
 use syx_diagnostics::Span;
@@ -398,6 +398,35 @@ fn contains_open_param(name: &str, ctx: &LowerCtx) -> bool {
 
 pub(crate) fn span_type_key(span: Span) -> (u32, u32) {
     (span.start, span.start.saturating_add(span.len))
+}
+
+/// Receiver type from the semantic call-resolution table, keyed by the member callee span.
+/// Used when `expr_type_names` has no usable entry for the receiver expression.
+pub(crate) fn bound_method_recv(
+    callee_span: Span,
+    method: &str,
+    ctx: &LowerCtx,
+) -> Option<SmolStr> {
+    let MirCallBinding::Method {
+        recv,
+        method: bound,
+    } = ctx.module.call_bindings.get(&span_type_key(callee_span))?
+    else {
+        return None;
+    };
+    if bound.as_str() != method {
+        return None;
+    }
+    let name = normalize_dispatch_type_name(recv.clone());
+    if name.is_empty()
+        || matches!(
+            name.as_str(),
+            "_" | "Unknown" | "Void" | "InferenceVar" | "ErrorType"
+        )
+    {
+        return None;
+    }
+    Some(name)
 }
 
 fn expr_type_key(expr: &Expr) -> (u32, u32) {
@@ -1215,9 +1244,7 @@ mod table_first_tests {
     fn ctx_seeded(entries: &[((u32, u32), &str)], known: &[&str]) -> LowerCtx {
         let mut module = ModuleIndex::default();
         for name in known {
-            module
-                .class_types
-                .insert(SmolStr::new(*name), Vec::new());
+            module.class_types.insert(SmolStr::new(*name), Vec::new());
             module.dataclass_names.insert(SmolStr::new(*name));
         }
         for &((start, end), ty) in entries {

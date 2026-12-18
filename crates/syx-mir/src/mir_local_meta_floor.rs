@@ -123,7 +123,6 @@ pub fn verify_mir_local_meta_floor_functions<'a>(
     Ok(())
 }
 
-
 pub fn verify_mir_local_debug_floor(module: &MirModule) -> SyxResult<()> {
     verify_mir_local_debug_floor_functions(module.functions.iter())
 }
@@ -216,13 +215,7 @@ mod tests {
     #[test]
     fn local_names_len_mir018() {
         let mir = MirModule {
-            functions: vec![flat_fn(
-                "bad",
-                0,
-                2,
-                vec![SmolStr::new("only")],
-                vec![],
-            )],
+            functions: vec![flat_fn("bad", 0, 2, vec![SmolStr::new("only")], vec![])],
             ..Default::default()
         };
         let err = verify_mir_local_meta_floor(&mir).expect_err("names len");

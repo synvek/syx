@@ -33,15 +33,24 @@ fn is_trackable(op: &MirOp) -> bool {
     is_call_host_op(op) || is_suite1_pilot_mir_op(op)
 }
 
-fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>, by_index: &[u32]) -> Option<(u32, u32)> {
+fn stack_effect(
+    op: &MirOp,
+    callees: &IndexMap<SmolStr, u32>,
+    by_index: &[u32],
+) -> Option<(u32, u32)> {
     match op {
         MirOp::CallHost(idx) => host_fn_arity(*idx),
         MirOp::ConstI32(_)
         | MirOp::ConstStr(_)
         | MirOp::ConstBool(_)
         | MirOp::ConstNil
-        | MirOp::LoadLocal(_) | MirOp::LoadGlobal(_) => Some((0, 1)),
-        MirOp::StoreLocal(_) | MirOp::StoreGlobal(_) | MirOp::Pop | MirOp::Throw | MirOp::ReturnErr => Some((1, 0)),
+        | MirOp::LoadLocal(_)
+        | MirOp::LoadGlobal(_) => Some((0, 1)),
+        MirOp::StoreLocal(_)
+        | MirOp::StoreGlobal(_)
+        | MirOp::Pop
+        | MirOp::Throw
+        | MirOp::ReturnErr => Some((1, 0)),
         MirOp::Dup => Some((1, 2)),
         MirOp::ArraySet => Some((3, 1)),
         MirOp::ObjectSet => Some((3, 1)),
@@ -57,14 +66,41 @@ fn stack_effect(op: &MirOp, callees: &IndexMap<SmolStr, u32>, by_index: &[u32]) 
         MirOp::AwaitSuspend { .. } => Some((1, 1)),
         MirOp::IteratorNext => Some((1, 1)),
         MirOp::CallClosure => Some((1, 1)),
-        MirOp::Add { .. } | MirOp::Sub { .. } | MirOp::Mul { .. } | MirOp::Div { .. } | MirOp::Mod { .. } | MirOp::Eq | MirOp::Ne | MirOp::Lt { .. } | MirOp::Le { .. } | MirOp::Gt { .. } | MirOp::Ge { .. } | MirOp::And | MirOp::Or | MirOp::ConcatStr | MirOp::ValueEq | MirOp::ValueNe | MirOp::RefEq | MirOp::RefNe | MirOp::ArrayGet | MirOp::ObjectGet | MirOp::OpaqueValueEq | MirOp::BitAnd { .. } | MirOp::BitOr { .. } | MirOp::BitXor { .. } | MirOp::Shl { .. } | MirOp::Shr { .. } => {
-            Some((2, 1))
-        }
+        MirOp::Add { .. }
+        | MirOp::Sub { .. }
+        | MirOp::Mul { .. }
+        | MirOp::Div { .. }
+        | MirOp::Mod { .. }
+        | MirOp::Eq
+        | MirOp::Ne
+        | MirOp::Lt { .. }
+        | MirOp::Le { .. }
+        | MirOp::Gt { .. }
+        | MirOp::Ge { .. }
+        | MirOp::And
+        | MirOp::Or
+        | MirOp::ConcatStr
+        | MirOp::ValueEq
+        | MirOp::ValueNe
+        | MirOp::RefEq
+        | MirOp::RefNe
+        | MirOp::ArrayGet
+        | MirOp::ObjectGet
+        | MirOp::OpaqueValueEq
+        | MirOp::BitAnd { .. }
+        | MirOp::BitOr { .. }
+        | MirOp::BitXor { .. }
+        | MirOp::Shl { .. }
+        | MirOp::Shr { .. } => Some((2, 1)),
         MirOp::Print => Some((1, 0)),
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
         MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
         MirOp::Return => None, // handled inline (Nil pad)
-        MirOp::Call(name) | MirOp::ActorCall(name) | MirOp::ActorSend(name) | MirOp::TaskSpawn(name) | MirOp::CallSuper(name) => callees.get(name).map(|&n| (n, 1)),
+        MirOp::Call(name)
+        | MirOp::ActorCall(name)
+        | MirOp::ActorSend(name)
+        | MirOp::TaskSpawn(name)
+        | MirOp::CallSuper(name) => callees.get(name).map(|&n| (n, 1)),
         MirOp::ArrayBuild(n) | MirOp::SetBuild(n) => Some((*n, 1)),
         MirOp::DictBuild(n) => Some((n.saturating_mul(2), 1)),
         MirOp::MakeClosure(_, cap) => Some((*cap, 1)),
@@ -140,7 +176,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::CallSuper(_) => "CallSuper",
         MirOp::CallWitness(_, _) => "CallWitness",
         MirOp::CallIndirect(_) => "CallIndirect",
-                MirOp::ArrayBuild(_) => "ArrayBuild",
+        MirOp::ArrayBuild(_) => "ArrayBuild",
         MirOp::DictBuild(_) => "DictBuild",
         MirOp::SetBuild(_) => "SetBuild",
         MirOp::MakeClosure(_, _) => "MakeClosure",
@@ -221,7 +257,6 @@ fn callee_param_counts<'a>(
     map
 }
 
-
 fn param_counts_by_index<'a>(functions: &[&'a MirFunction]) -> Vec<u32> {
     functions.iter().map(|f| f.param_count).collect()
 }
@@ -286,10 +321,7 @@ mod tests {
     #[test]
     fn no_call_host_ok() {
         let mir = MirModule {
-            functions: vec![flat_fn(
-                "main",
-                vec![MirOp::ConstI32(1), MirOp::Return],
-            )],
+            functions: vec![flat_fn("main", vec![MirOp::ConstI32(1), MirOp::Return])],
             ..Default::default()
         };
         verify_mir_call_host_arity_floor(&mir).expect("no CallHost");
@@ -470,11 +502,7 @@ mod tests {
         let mir = MirModule {
             functions: vec![flat_fn(
                 "bad",
-                vec![
-                    MirOp::ConstI32(1),
-                    MirOp::CallHost(idx),
-                    MirOp::Return,
-                ],
+                vec![MirOp::ConstI32(1), MirOp::CallHost(idx), MirOp::Return],
             )],
             ..Default::default()
         };

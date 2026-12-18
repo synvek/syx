@@ -69,9 +69,7 @@ fn verify_function_flat_blocks_floor(func: &MirFunction) -> SyxResult<()> {
     if block_sum != flat_len {
         return Err(flat_blocks_error(
             &func.name,
-            &format!(
-                "sum(block.instructions) ({block_sum}) != instructions.len() ({flat_len})"
-            ),
+            &format!("sum(block.instructions) ({block_sum}) != instructions.len() ({flat_len})"),
         ));
     }
     Ok(())
@@ -112,9 +110,7 @@ fn fn_name_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
 
 fn verify_function_fn_name_floor(index: usize, func: &MirFunction) -> SyxResult<()> {
     if func.name.is_empty() {
-        return Err(fn_name_error(&format!(
-            "empty functions[{index}].name"
-        )));
+        return Err(fn_name_error(&format!("empty functions[{index}].name")));
     }
     Ok(())
 }
@@ -126,9 +122,7 @@ fn module_names_error(detail: &str) -> syx_diagnostics::SyxDiagnostic {
 fn verify_module_module_names_floor(module: &MirModule) -> SyxResult<()> {
     for (index, name) in module.module_names.iter().enumerate() {
         if name.is_empty() {
-            return Err(module_names_error(&format!(
-                "empty module_names[{index}]"
-            )));
+            return Err(module_names_error(&format!("empty module_names[{index}]")));
         }
     }
     Ok(())
@@ -158,7 +152,6 @@ pub fn verify_mir_layout_floor_functions<'a>(
     }
     Ok(())
 }
-
 
 pub fn verify_mir_block_id_floor(module: &MirModule) -> SyxResult<()> {
     verify_mir_block_id_floor_functions(module.functions.iter())
