@@ -5,11 +5,11 @@ use crate::embedded_std;
 use crate::query;
 use crate::GLOBALS_PACKAGES_REL;
 use crate::{
-    apply_meta_passes, compile_project_with_options,
-    core_prelude_generic_class_methods, core_prelude_import_symbols, ensure_project_lock,
-    expand_core_value_builtin_modules, expand_macros, export_symbols,
-    inject_core_collection_builtins, inject_imported_dataclass_decls, prepare_async_module, register_imported_macros_from_parsed, resolve_module,
-    should_desugar_top_level_stmts, DriverOptions, ModuleGraph,
+    apply_meta_passes, compile_project_with_options, core_prelude_generic_class_methods,
+    core_prelude_import_symbols, ensure_project_lock, expand_core_value_builtin_modules,
+    expand_macros, export_symbols, inject_core_collection_builtins,
+    inject_imported_dataclass_decls, prepare_async_module, register_imported_macros_from_parsed,
+    resolve_module, should_desugar_top_level_stmts, DriverOptions, ModuleGraph,
 };
 use indexmap::IndexMap;
 use smol_str::SmolStr;

@@ -47,12 +47,7 @@ fn format_file(path: &Path, allow_lossy: bool) -> SyxResult<()> {
     let source = SourceFile::new(path.display().to_string(), text);
     // S2-I151 / ADR stage2-s2-04-fmt-write-migration: write shares `--check` SSOT
     // (`format_dry_run` / `format_dry_run_with`; refuse-lossy default).
-    let report = format_dry_run_with(
-        &source,
-        FormatPolicy {
-            allow_lossy,
-        },
-    )?;
+    let report = format_dry_run_with(&source, FormatPolicy { allow_lossy })?;
     std::fs::write(path, report.formatted).map_err(|e| {
         driver_error_at(
             format!("Failed to write {}: {e}", path.display()),
@@ -195,14 +190,12 @@ pub fn format_check_path(path: &Path) -> SyxResult<FormatCheckReport> {
 }
 
 /// `--check` with explicit `allow_lossy` (CLI `--allow-lossy`).
-pub fn format_check_path_with_policy(path: &Path, allow_lossy: bool) -> SyxResult<FormatCheckReport> {
+pub fn format_check_path_with_policy(
+    path: &Path,
+    allow_lossy: bool,
+) -> SyxResult<FormatCheckReport> {
     format_check_path_with(path, |source| {
-        format_dry_run_with(
-            source,
-            FormatPolicy {
-                allow_lossy,
-            },
-        )
+        format_dry_run_with(source, FormatPolicy { allow_lossy })
     })
 }
 

@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_stack_floor, MirBlock, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_stack_floor, MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -71,7 +69,10 @@ fn rejects_add_underflow() {
     let err = verify_mir_stack_floor(&mir).expect_err("Add underflow");
     assert_eq!(err.code.as_deref(), Some("MIR004"), "{err}");
     let text = format!("{err}");
-    assert!(text.contains("stack underflow") && text.contains("Add"), "{text}");
+    assert!(
+        text.contains("stack underflow") && text.contains("Add"),
+        "{text}"
+    );
     assert!(
         text.to_lowercase().contains("internal compiler error"),
         "ICE tone missing: {text}"
@@ -100,10 +101,7 @@ fn rejects_call_arity_underflow() {
     let caller = flat_fn(
         "main",
         0,
-        vec![
-            MirOp::Call(SmolStr::new("needs2")),
-            MirOp::Return,
-        ],
+        vec![MirOp::Call(SmolStr::new("needs2")), MirOp::Return],
     );
     let mir = MirModule {
         functions: vec![caller, callee],
@@ -172,7 +170,9 @@ fn hooks_and_symbols_exist() {
     let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_stack_floor.rs"))
         .expect("mir_stack_floor.rs");
     assert!(
-        api.contains("verify_mir_stack_floor") && api.contains("MIR004") && api.contains("mir_op_underflow_code"),
+        api.contains("verify_mir_stack_floor")
+            && api.contains("MIR004")
+            && api.contains("mir_op_underflow_code"),
         "stack floor API + MIR004"
     );
 
@@ -189,8 +189,8 @@ fn hooks_and_symbols_exist() {
         "unify must call verify_mir facade"
     );
 
-    let codegen = std::fs::read_to_string(root.join("crates/syx-codegen/src/lib.rs"))
-        .expect("codegen");
+    let codegen =
+        std::fs::read_to_string(root.join("crates/syx-codegen/src/lib.rs")).expect("codegen");
     assert!(
         codegen.contains("verify_mir_functions"),
         "codegen must call verify_mir_functions facade"

@@ -55,10 +55,7 @@ fn verify_api_rejects_bad_entry() {
     };
     let err = verify_mir_cfg_floor(&mir).expect_err("bad entry must MIR002");
     assert_eq!(err.code.as_deref(), Some("MIR002"), "{err}");
-    assert!(
-        format!("{err}").contains("bad entry"),
-        "{err}"
-    );
+    assert!(format!("{err}").contains("bad entry"), "{err}");
 }
 
 #[test]
@@ -116,5 +113,8 @@ fn hooks_and_symbols_exist() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    assert!(facade.contains("verify_mir_cfg_floor"), "facade/wiring must mention verify_mir_cfg_floor");
+    assert!(
+        facade.contains("verify_mir_cfg_floor"),
+        "facade/wiring must mention verify_mir_cfg_floor"
+    );
 }

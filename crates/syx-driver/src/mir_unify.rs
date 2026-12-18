@@ -403,14 +403,9 @@ fn mir_fn_named_callees(func: &MirFunction) -> Vec<SmolStr> {
 
 /// Pull transitive Call* callees from `pool` into `selected` (stdlib MIR link).
 /// Mirrors interpret-path [`crate::stdlib_fastpath::link_stdlib_callees`] for MIR fragments.
-pub(crate) fn link_stdlib_mir_call_closure(
-    selected: &mut Vec<MirFunction>,
-    pool: &[MirFunction],
-) {
-    let pool_map: std::collections::HashMap<SmolStr, &MirFunction> = pool
-        .iter()
-        .map(|f| (f.name.clone(), f))
-        .collect();
+pub(crate) fn link_stdlib_mir_call_closure(selected: &mut Vec<MirFunction>, pool: &[MirFunction]) {
+    let pool_map: std::collections::HashMap<SmolStr, &MirFunction> =
+        pool.iter().map(|f| (f.name.clone(), f)).collect();
     let mut have: std::collections::HashSet<SmolStr> =
         selected.iter().map(|f| f.name.clone()).collect();
     let mut queue: std::collections::VecDeque<SmolStr> = std::collections::VecDeque::new();
@@ -859,7 +854,8 @@ pub(crate) fn build_mir_from_graph(
     let prelude_extensions = collect_stdlib_extension_methods(graph);
     let mut mir = syx_mir::MirModule::default();
     // Populate ordered module identity stems (stem collision → MIR008).
-    mir.module_names = syx_mir::collect_module_names_from_paths(graph.order.iter().map(|p| p.as_path()))?;
+    mir.module_names =
+        syx_mir::collect_module_names_from_paths(graph.order.iter().map(|p| p.as_path()))?;
     let exports_by_dep: IndexMap<PathBuf, IndexMap<SmolStr, TypeId>> = graph
         .modules
         .iter()
@@ -947,7 +943,8 @@ pub(crate) fn build_mir_from_graph(
     let imported_classes = imported_class_type_names(&import_symbols);
     let int_kinds = contextual_numeric_kinds_from_semantic(&semantic);
     let expr_types = crate::compile_to_program::expr_type_names_from_semantic(&semantic);
-    let mut entry_mir = syx_mir::lower_module_with_extra_extensions_kinds_and_source(
+    let call_bindings = crate::compile_to_program::call_bindings_from_semantic(&semantic);
+    let mut entry_mir = syx_mir::lower_module_with_call_bindings(
         &mono_module,
         &prelude_extensions,
         &callable_extensions,
@@ -955,6 +952,7 @@ pub(crate) fn build_mir_from_graph(
         &int_kinds,
         Some(&entry.source),
         &expr_types,
+        &call_bindings,
     )?;
     // VM `compile_with_mir` emits `__init_global` for VarGlobal inits. The WASM
     // module is this MIR; without the shell, LoadGlobal stays nil (static String

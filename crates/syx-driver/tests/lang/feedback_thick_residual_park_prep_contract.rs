@@ -29,8 +29,7 @@ fn adr_and_census_four_buckets_ok() {
         assert!(adr.contains(needle), "C-8g ADR must contain: {needle}");
     }
 
-    let census =
-        read_rel("plan/harness/census-docs/feedback-thick-residual-park-prep-census.md");
+    let census = read_rel("plan/harness/census-docs/feedback-thick-residual-park-prep-census.md");
     for needle in [
         "C-8g",
         "lossless",

@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_try_floor, MirBlock, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_try_floor, MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -76,10 +74,7 @@ fn rejects_endtry_without_begin() {
 #[test]
 fn rejects_unclosed_begin() {
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "bad",
-            vec![MirOp::BeginTry(0), MirOp::Return],
-        )],
+        functions: vec![flat_fn("bad", vec![MirOp::BeginTry(0), MirOp::Return])],
         ..Default::default()
     };
     let err = verify_mir_try_floor(&mir).expect_err("unclosed");
@@ -137,10 +132,7 @@ fn accepts_propagating_throw() {
 #[test]
 fn compile_from_mir_rejects_orphan_catch() {
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "main",
-            vec![MirOp::Catch, MirOp::Return],
-        )],
+        functions: vec![flat_fn("main", vec![MirOp::Catch, MirOp::Return])],
         ..Default::default()
     };
     let mut program = CompiledProgram::default();
@@ -173,10 +165,7 @@ fn hooks_and_symbols_exist() {
     let try_c = body
         .find("verify_mir_try_floor_functions")
         .expect("try codegen");
-    assert!(
-        try_c > mod_c,
-        "codegen try floor must follow MirModIndex"
-    );
+    assert!(try_c > mod_c, "codegen try floor must follow MirModIndex");
 
     let api = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_try_floor.rs"))
         .expect("mir_try_floor.rs");

@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_def_floor, MirFunction, MirInstr, MirModule, MirOp, MirDefIndex,
-};
+use syx_mir::{verify_mir_def_floor, MirDefIndex, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -96,8 +94,7 @@ fn compile_from_mir_accepts_all_none() {
         ..Default::default()
     };
     let mut program = CompiledProgram::default();
-    CodeGenerator::compile_from_mir(&mir, &empty_module(), &mut program)
-        .expect("all None OK");
+    CodeGenerator::compile_from_mir(&mir, &empty_module(), &mut program).expect("all None OK");
     assert!(!program.functions.is_empty());
 }
 
@@ -153,8 +150,8 @@ fn hooks_after_try_and_populate_user_owner() {
             && api.contains("MirDefIndex")
     );
 
-    let types = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_types.rs"))
-        .expect("mir_types");
+    let types =
+        std::fs::read_to_string(root.join("crates/syx-mir/src/mir_types.rs")).expect("mir_types");
     assert!(
         types.contains("owner_module"),
         "MirFunction must carry owner_module"

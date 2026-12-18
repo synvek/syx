@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_aot_export_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_aot_export_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -107,5 +105,8 @@ fn hooks_after_local_debug() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    assert!(facade.contains("verify_mir_aot_export_floor"), "facade/wiring must mention verify_mir_aot_export_floor");
+    assert!(
+        facade.contains("verify_mir_aot_export_floor"),
+        "facade/wiring must mention verify_mir_aot_export_floor"
+    );
 }

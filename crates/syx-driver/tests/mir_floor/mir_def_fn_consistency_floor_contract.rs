@@ -4,8 +4,8 @@ use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
 use syx_mir::{
-    verify_mir_def_fn_consistency_floor, verify_mir_def_fn_consistency_floor_functions,
-    MirFnIndex, MirFunction, MirInstr, MirModule, MirOp,
+    verify_mir_def_fn_consistency_floor, verify_mir_def_fn_consistency_floor_functions, MirFnIndex,
+    MirFunction, MirInstr, MirModule, MirOp,
 };
 
 fn empty_module() -> Module {
@@ -51,10 +51,7 @@ fn rejects_stale_fn_index_missing() {
     .expect_err("missing");
     assert_eq!(err.code.as_deref(), Some("MIR082"), "{err}");
     let text = format!("{err}");
-    assert!(
-        text.contains("missing from MirFnIndex"),
-        "{text}"
-    );
+    assert!(text.contains("missing from MirFnIndex"), "{text}");
 }
 
 #[test]
@@ -62,14 +59,11 @@ fn rejects_stale_fn_index_wrong_slot() {
     let funcs = vec![flat_fn("a", Some(0)), flat_fn("b", Some(0))];
     let swapped =
         MirFnIndex::build_from_names([SmolStr::new("b"), SmolStr::new("a")].iter()).expect("swap");
-    let err = verify_mir_def_fn_consistency_floor_functions(&swapped, 1, funcs.iter())
-        .expect_err("slot");
+    let err =
+        verify_mir_def_fn_consistency_floor_functions(&swapped, 1, funcs.iter()).expect_err("slot");
     assert_eq!(err.code.as_deref(), Some("MIR082"), "{err}");
     let text = format!("{err}");
-    assert!(
-        text.contains("MirFnIndex resolves to FuncId"),
-        "{text}"
-    );
+    assert!(text.contains("MirFnIndex resolves to FuncId"), "{text}");
 }
 
 #[test]
@@ -147,10 +141,9 @@ fn hooks_after_call_host_arity() {
         .expect("def-fn consistency codegen");
     // P1-1b: order enforced in mir_verify.rs; facade contains both (dual fns break find-order).
 
-    let api = std::fs::read_to_string(
-        root.join("crates/syx-mir/src/mir_def_fn_consistency_floor.rs"),
-    )
-    .expect("mir_def_fn_consistency_floor.rs");
+    let api =
+        std::fs::read_to_string(root.join("crates/syx-mir/src/mir_def_fn_consistency_floor.rs"))
+            .expect("mir_def_fn_consistency_floor.rs");
     assert!(
         api.contains("MIR082")
             && api.contains("MirDefIndex")

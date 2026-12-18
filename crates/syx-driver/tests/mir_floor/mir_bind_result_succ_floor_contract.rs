@@ -141,10 +141,7 @@ fn empty_ok() {
 #[test]
 fn flat_instructions_abandon_ok() {
     let mir = MirModule {
-        functions: vec![flat(
-            "main",
-            vec![MirOp::BindResult(9), MirOp::Return],
-        )],
+        functions: vec![flat("main", vec![MirOp::BindResult(9), MirOp::Return])],
         ..Default::default()
     };
     verify_mir_bind_result_succ_floor(&mir).expect("flat abandon");

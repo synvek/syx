@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_global_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_global_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -40,10 +38,7 @@ fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
 #[test]
 fn rejects_oob_load() {
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "bad",
-            vec![MirOp::LoadGlobal(0), MirOp::Return],
-        )],
+        functions: vec![flat_fn("bad", vec![MirOp::LoadGlobal(0), MirOp::Return])],
         global_count: 0,
         ..Default::default()
     };
@@ -95,10 +90,7 @@ fn empty_ok() {
 #[test]
 fn compile_from_mir_rejects_oob_load() {
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "main",
-            vec![MirOp::LoadGlobal(0), MirOp::Return],
-        )],
+        functions: vec![flat_fn("main", vec![MirOp::LoadGlobal(0), MirOp::Return])],
         global_count: 0,
         ..Default::default()
     };
@@ -130,8 +122,7 @@ fn hooks_after_local_and_schema() {
     let unify = std::fs::read_to_string(root.join("crates/syx-driver/src/mir_unify.rs"))
         .expect("mir_unify.rs");
     assert!(
-        unify.contains("absorb_fragment_global_count")
-            && unify.contains("absorb_mir_global_count"),
+        unify.contains("absorb_fragment_global_count") && unify.contains("absorb_mir_global_count"),
         "unify must populate/absorb global_count"
     );
     let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
@@ -141,8 +132,8 @@ fn hooks_after_local_and_schema() {
         "facade sequences local then global floors"
     );
 
-    let types = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_types.rs"))
-        .expect("mir_types");
+    let types =
+        std::fs::read_to_string(root.join("crates/syx-mir/src/mir_types.rs")).expect("mir_types");
     assert!(
         types.contains("global_count"),
         "MirModule must carry global_count"

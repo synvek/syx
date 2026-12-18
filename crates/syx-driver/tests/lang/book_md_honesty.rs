@@ -39,7 +39,9 @@ fn ch06_labeled_break_not_full_implemented() {
         "en Ch06 status must mark labeled break/continue Partially"
     );
     assert!(
-        en.contains("| `break label` | Exits the loop with the given label (**Partially implemented**)"),
+        en.contains(
+            "| `break label` | Exits the loop with the given label (**Partially implemented**)"
+        ),
         "en Ch06 mid-table break label must be Partially"
     );
     assert!(
@@ -138,7 +140,8 @@ fn ch10_mutating_swift_diff_partial() {
         .find(|l| l.contains("`mutating func`"))
         .expect("en Swift-diff mutating row");
     assert!(
-        diff_en.contains("**Partially implemented**") && !diff_en.contains("**Implemented** (Phase"),
+        diff_en.contains("**Partially implemented**")
+            && !diff_en.contains("**Implemented** (Phase"),
         "en Ch10 Swift-diff mutating must be Partially; got {diff_en}"
     );
     assert!(
@@ -179,7 +182,9 @@ fn ch17_typed_throws_honesty() {
         "en Ch17 honesty must keep rethrows Not implemented"
     );
     assert!(
-        zh.contains("诚实（C-8d）") && zh.contains("≠") && (zh.contains("GA") || zh.contains("residual")),
+        zh.contains("诚实（C-8d）")
+            && zh.contains("≠")
+            && (zh.contains("GA") || zh.contains("residual")),
         "zh Ch17 must 诚实（C-8d）typed throws ≠ GA"
     );
     assert!(

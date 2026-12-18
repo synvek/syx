@@ -43,10 +43,7 @@ fn rejects_unknown_const_fn_index() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
-            vec![
-                MirOp::ConstFnIndex("Int8_equals".into()),
-                MirOp::Return,
-            ],
+            vec![MirOp::ConstFnIndex("Int8_equals".into()), MirOp::Return],
         )],
         ..Default::default()
     };
@@ -54,8 +51,7 @@ fn rejects_unknown_const_fn_index() {
     assert_eq!(err.code.as_deref(), Some("MIR080"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("Int8_equals")
-            && text.contains("unknown ConstFnIndex"),
+        text.contains("Int8_equals") && text.contains("unknown ConstFnIndex"),
         "{text}"
     );
 }
@@ -94,10 +90,7 @@ fn demote_then_floor_ok() {
     let mut mir = MirModule {
         functions: vec![flat_fn(
             "main",
-            vec![
-                MirOp::ConstFnIndex("Int8_equals".into()),
-                MirOp::Return,
-            ],
+            vec![MirOp::ConstFnIndex("Int8_equals".into()), MirOp::Return],
         )],
         ..Default::default()
     };
@@ -111,10 +104,7 @@ fn compile_from_mir_demotes_missing_shell() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
-            vec![
-                MirOp::ConstFnIndex("Int8_equals".into()),
-                MirOp::Return,
-            ],
+            vec![MirOp::ConstFnIndex("Int8_equals".into()), MirOp::Return],
         )],
         ..Default::default()
     };
@@ -144,5 +134,8 @@ fn hooks_after_call_closure_stack() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    assert!(facade.contains("verify_mir_const_fn_index_floor"), "facade/wiring must mention verify_mir_const_fn_index_floor");
+    assert!(
+        facade.contains("verify_mir_const_fn_index_floor"),
+        "facade/wiring must mention verify_mir_const_fn_index_floor"
+    );
 }

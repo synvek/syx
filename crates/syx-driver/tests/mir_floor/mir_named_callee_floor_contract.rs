@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_named_callee_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_named_callee_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -89,10 +87,7 @@ fn const_fn_index_not_scanned() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "main",
-            vec![
-                MirOp::ConstFnIndex("Int8_equals".into()),
-                MirOp::Return,
-            ],
+            vec![MirOp::ConstFnIndex("Int8_equals".into()), MirOp::Return],
         )],
         ..Default::default()
     };
@@ -140,9 +135,7 @@ fn hooks_after_fn_lit() {
 
     let unify = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    let lit_u = unify
-        .find("verify_mir_fn_lit_floor")
-        .expect("fn-lit unify");
+    let lit_u = unify.find("verify_mir_fn_lit_floor").expect("fn-lit unify");
     let callee_u = unify
         .find("verify_mir_named_callee_floor_functions")
         .expect("named-callee unify");

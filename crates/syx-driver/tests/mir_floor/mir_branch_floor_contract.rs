@@ -48,10 +48,7 @@ fn rejects_i32_cond() {
     let err = verify_mir_branch_floor(&mir).expect_err("I32 cond");
     assert_eq!(err.code.as_deref(), Some("MIR006"), "{err}");
     let text = format!("{err}");
-    assert!(
-        text.contains("branch condition tag")
-            && text.contains("JumpIfFalse")
-    );
+    assert!(text.contains("branch condition tag") && text.contains("JumpIfFalse"));
 }
 
 #[test]

@@ -103,8 +103,7 @@ fn aot_mir_exec_only_incompatible_with_guest_control() {
     .expect_err("mir_exec_only + ConstStr must fail W001 (MIR_EXEC_ONLY)");
     assert_eq!(err.code.as_deref(), Some("W001"));
     assert!(
-        err.message.contains("MIR_EXEC_ONLY")
-            || err.message.contains("guest control"),
+        err.message.contains("MIR_EXEC_ONLY") || err.message.contains("guest control"),
         "expected MIR_EXEC_ONLY / guest-control incompatibility, got: {}",
         err.message
     );

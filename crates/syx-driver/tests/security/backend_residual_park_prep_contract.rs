@@ -95,9 +95,7 @@ fn native_real_floor_and_tls_server_partial_ok() {
 
     let ci = read_rel(".github/workflows/ci.yml");
     // macOS job stays soft; full-native-linux stays required (no continue-on-error on that job header region).
-    let macos = ci
-        .find("native-macos:")
-        .expect("native-macos job");
+    let macos = ci.find("native-macos:").expect("native-macos job");
     let macos_slice = &ci[macos..macos + 200.min(ci.len() - macos)];
     assert!(
         macos_slice.contains("continue-on-error: true"),

@@ -1,4 +1,4 @@
-//! E11 for-in scope, E12 struct computed memberwise, E8 Result.isOk.
+//! for-in / if-let binding scopes, struct computed memberwise, Result.isOk.
 
 use syx_driver::{compile_and_run_embedded, DriverOptions};
 
@@ -22,9 +22,9 @@ fn run_err_code(src: &str) -> Option<String> {
         .and_then(|e| e.code)
 }
 
-/// E11: two `for i in …` in the same function must not S001.
+/// Two `for i in …` in the same function must not S001.
 #[test]
-fn e11_for_in_reuse_loop_var() {
+fn for_in_reuse_loop_var() {
     let printed = run_printed(
         r#"
 func main() {
@@ -40,9 +40,9 @@ func main() {
     );
 }
 
-/// E11: nested for with same name in inner scope is fine.
+/// Nested for with same name in inner scope is fine.
 #[test]
-fn e11_for_in_nested_ok() {
+fn for_in_nested_ok() {
     let printed = run_printed(
         r#"
 func main() {
@@ -58,9 +58,43 @@ func main() {
     );
 }
 
-/// E11: after for-in, the loop name must not leak into outer scope.
+/// Two `if let x` in one function must not S001, and each body sees its `x`.
 #[test]
-fn e11_for_in_binding_does_not_leak() {
+fn if_let_reuses_binding_name() {
+    let printed = run_printed(
+        r#"
+func main() {
+    let a: Int? = 1
+    if let x = a { print(x) }
+    if let x = a { print(x + 1) }
+}
+"#,
+    );
+    assert_eq!(
+        printed.iter().map(|s| s.trim()).collect::<Vec<_>>(),
+        vec!["1", "2"],
+        "printed={printed:?}"
+    );
+}
+
+/// `if let` binding does not leak past the success body.
+#[test]
+fn if_let_binding_does_not_leak() {
+    let code = run_err_code(
+        r#"
+func main() {
+    let a: Int? = 1
+    if let x = a { print(x) }
+    print(x)
+}
+"#,
+    );
+    assert_eq!(code.as_deref(), Some("S002"), "got={code:?}");
+}
+
+/// After for-in, the loop name must not leak into outer scope.
+#[test]
+fn for_in_binding_does_not_leak() {
     let code = run_err_code(
         r#"
 func main() {
@@ -72,9 +106,9 @@ func main() {
     assert_eq!(code.as_deref(), Some("S002"), "got={code:?}");
 }
 
-/// E12: struct computed property is not a memberwise ctor argument.
+/// Struct computed property is not a memberwise ctor argument.
 #[test]
-fn e12_struct_computed_not_memberwise_arg() {
+fn struct_computed_not_memberwise_arg() {
     let printed = run_printed(
         r#"
 struct R {
@@ -92,9 +126,9 @@ func main() { print(R(w: 3).area) }
     );
 }
 
-/// E12: two stored fields still require both labels.
+/// Two stored fields still require both labels.
 #[test]
-fn e12_struct_stored_fields_still_arity() {
+fn struct_stored_fields_still_arity() {
     let code = run_err_code(
         r#"
 struct P {
@@ -107,9 +141,9 @@ func main() { print(P(x: 1)) }
     assert_eq!(code.as_deref(), Some("S061"), "got={code:?}");
 }
 
-/// E12: class computed property path remains usable (control).
+/// Class computed property path remains usable (control).
 #[test]
-fn e12_class_computed_control() {
+fn class_computed_control() {
     let printed = run_printed(
         r#"
 class C {
@@ -128,9 +162,9 @@ func main() { print(C(w: 4).area) }
     );
 }
 
-/// E8: Result.isOk / isErr return Bool, not the payload (host CallHost path).
+/// Result.isOk / isErr return Bool, not the payload (host CallHost path).
 #[test]
-fn e8_result_is_ok_is_err_bool() {
+fn result_is_ok_is_err_bool() {
     let printed = run_printed(
         r#"
 func main() {
@@ -146,9 +180,9 @@ func main() {
     );
 }
 
-/// E8: err payload path.
+/// Err payload path.
 #[test]
-fn e8_result_is_err_on_err() {
+fn result_is_err_on_err() {
     let printed = run_printed(
         r#"
 func main() {
@@ -172,9 +206,9 @@ func main() {
     );
 }
 
-/// E8: tutorial/17 resultDemo shape — four true (via CallHost).
+/// tutorial/17 resultDemo shape — four true (via CallHost).
 #[test]
-fn e8_result_demo_four_true() {
+fn result_demo_four_true() {
     let printed = run_printed(
         r#"
 func main() {

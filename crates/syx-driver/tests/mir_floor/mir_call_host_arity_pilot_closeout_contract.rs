@@ -1,9 +1,7 @@
 //! HostFn arity pilot closeout — fixed-arity expand track closed; dual/variable remain None.
 
 use smol_str::SmolStr;
-use syx_mir::{
-    verify_mir_call_host_arity_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_call_host_arity_floor, MirFunction, MirInstr, MirModule, MirOp};
 use syx_stdlib::{host_fn_arity, host_fn_index, HostFnId};
 
 fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
@@ -63,7 +61,10 @@ fn fixed_arity_pilot_exactly_622() {
         .filter(|id| host_fn_arity(host_fn_index(**id)).is_none())
         .count();
     // Honesty: 622 fixed + 10 deferred (incl. RandomNextInt64); total 632.
-    assert_eq!(n_some, 622, "fixed-arity pilot size {n_some} != 622 at closeout");
+    assert_eq!(
+        n_some, 622,
+        "fixed-arity pilot size {n_some} != 622 at closeout"
+    );
     assert_eq!(n_none, 10, "deferred None count {n_none} != 10 at closeout");
     assert_eq!(HostFnId::all().len(), 632);
 }

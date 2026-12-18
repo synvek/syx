@@ -101,7 +101,9 @@ func main() {
         "printed={printed:?}"
     );
     assert!(
-        printed.iter().any(|l| l.trim() == "25" || l.trim() == "25.0"),
+        printed
+            .iter()
+            .any(|l| l.trim() == "25" || l.trim() == "25.0"),
         "printed={printed:?}"
     );
 }

@@ -197,7 +197,11 @@ fn jit_callhost_natives_int() {
         matches!(v, Value::I32(_) | Value::I64(_)),
         "expected Int from time_now_ms, got {v:?}"
     );
-    assert!(v.as_i32() > 0, "expected positive epoch ms, got {}", v.as_i32());
+    assert!(
+        v.as_i32() > 0,
+        "expected positive epoch ms, got {}",
+        v.as_i32()
+    );
     assert!(
         vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"),
         "expected CallHost trampoline native, deopt={:?}",
@@ -225,7 +229,11 @@ fn jit_conststr_natives() {
     let interp = run_interp(&program, "main", &[]);
     let (jit, vm) = run_jit(&program, "main", &[]);
     assert_eq!(interp.as_str(), "hi");
-    assert_eq!(jit.as_str(), "hi", "ConstStr native must materialize String");
+    assert_eq!(
+        jit.as_str(),
+        "hi",
+        "ConstStr native must materialize String"
+    );
     assert!(vm.jit_native_call_count() >= 1);
 }
 
@@ -290,11 +298,18 @@ fn jit_math_min_host_exact() {
                 .chain(f.instructions.iter())
                 .any(|i| matches!(i.op, syx_mir::MirOp::CallHost(_)))
         });
-    assert!(any_callhost, "math_min fixture must contain CallHost somewhere");
+    assert!(
+        any_callhost,
+        "math_min fixture must contain CallHost somewhere"
+    );
     let interp = run_interp(&program, "main", &[]);
     let (jit, vm) = run_jit(&program, "main", &[]);
     assert_i32(&interp, 5);
-    assert_eq!(interp.as_i32(), jit.as_i32(), "Math.min JIT must match interpreter");
+    assert_eq!(
+        interp.as_i32(),
+        jit.as_i32(),
+        "Math.min JIT must match interpreter"
+    );
     assert!(
         vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main") || vm.jit_deopt_count() >= 1,
         "expected native or honest deopt, deopt={:?} native={}",
@@ -306,7 +321,6 @@ fn jit_math_min_host_exact() {
         assert!(vm.jit_native_call_count() >= 1 || vm.jit_native_ready("main"));
     }
 }
-
 
 #[test]
 #[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]
@@ -418,7 +432,12 @@ fn jit_for_in_witness_natives() {
             .iter()
             .flat_map(|b| b.instructions.iter())
             .chain(f.instructions.iter())
-            .any(|i| matches!(i.op, syx_mir::MirOp::IteratorNext | syx_mir::MirOp::MakeIterator))
+            .any(|i| {
+                matches!(
+                    i.op,
+                    syx_mir::MirOp::IteratorNext | syx_mir::MirOp::MakeIterator
+                )
+            })
     });
     assert!(has_iter, "for_in_witness fixture must contain iterator ops");
     let interp = run_interp(&program, "main", &[]);
@@ -749,7 +768,12 @@ fn jit_numeric_cast_natives() {
             .iter()
             .flat_map(|b| b.instructions.iter())
             .chain(f.instructions.iter())
-            .any(|i| matches!(i.op, syx_mir::MirOp::Add { kind: 0 } | syx_mir::MirOp::NumericCast { .. }))
+            .any(|i| {
+                matches!(
+                    i.op,
+                    syx_mir::MirOp::Add { kind: 0 } | syx_mir::MirOp::NumericCast { .. }
+                )
+            })
     });
     assert!(
         has_narrow_add,
@@ -787,7 +811,10 @@ fn jit_call_closure_natives() {
                 )
             })
     });
-    assert!(has_cl, "call_closure fixture must contain MakeClosure/CallClosure");
+    assert!(
+        has_cl,
+        "call_closure fixture must contain MakeClosure/CallClosure"
+    );
     let interp = run_interp(&program, "main", &[]);
     let (jit, vm) = run_jit(&program, "main", &[]);
     assert_i32(&interp, 42);
@@ -863,7 +890,10 @@ fn jit_callindirect_vtable_natives() {
         .flat_map(|b| b.instructions.iter())
         .chain(main.instructions.iter())
         .any(|i| matches!(i.op, syx_mir::MirOp::CallIndirect(_)));
-    assert!(has_ci, "callindirect_vtable fixture must contain CallIndirect");
+    assert!(
+        has_ci,
+        "callindirect_vtable fixture must contain CallIndirect"
+    );
     let interp = run_interp(&program, "main", &[]);
     let (jit, vm) = run_jit(&program, "main", &[]);
     assert_i32(&interp, 42);
@@ -899,7 +929,8 @@ fn jit_greeter_hello_natives() {
         "ObjectGet via VM heap must not return empty/0"
     );
     let get_ready = program.functions.iter().any(|f| {
-        f.name.contains("getName") && (vm.jit_native_ready(&f.name) || vm.jit_native_call_count() >= 1)
+        f.name.contains("getName")
+            && (vm.jit_native_ready(&f.name) || vm.jit_native_call_count() >= 1)
     });
     assert!(
         get_ready || vm.jit_native_call_count() >= 1,
@@ -1026,7 +1057,10 @@ fn jit_arraybuild16_natives() {
             .chain(f.instructions.iter())
             .any(|i| matches!(i.op, syx_mir::MirOp::ArrayBuild(n) if n >= 9))
     });
-    assert!(has_arr12, "arraybuild16 fixture must contain ArrayBuild(n≥9)");
+    assert!(
+        has_arr12,
+        "arraybuild16 fixture must contain ArrayBuild(n≥9)"
+    );
     let interp = run_interp(&program, "main", &[]);
     let (jit, vm) = run_jit(&program, "main", &[]);
     assert_i32(&interp, 12);
@@ -1284,7 +1318,6 @@ fn jit_random_in_range_natives() {
         vm.jit_last_deopt_reason()
     );
 }
-
 
 #[test]
 #[ignore = "JIT Suite differential; run via CI jit job with --include-ignored"]

@@ -1,9 +1,7 @@
 //! HostFn arity pilot expand31 — MIR081 covers Orm (4,1)+ + rem (3,1)/(4,1)/(6,1).
 
 use smol_str::SmolStr;
-use syx_mir::{
-    verify_mir_call_host_arity_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_call_host_arity_floor, MirFunction, MirInstr, MirModule, MirOp};
 use syx_stdlib::{host_fn_arity, host_fn_index, HostFnId};
 
 fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
@@ -54,11 +52,7 @@ fn expand31_table_samples_match_vm() {
         (HostFnId::TlsServe, 6, 1),
     ];
     for &(id, pop, push) in samples {
-        assert_eq!(
-            host_fn_arity(idx(id)),
-            Some((pop, push)),
-            "{id:?} arity"
-        );
+        assert_eq!(host_fn_arity(idx(id)), Some((pop, push)), "{id:?} arity");
     }
 }
 
@@ -76,7 +70,10 @@ fn orm_find_where_on_underflow_mir081() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "bad",
-            vec![MirOp::CallHost(idx(HostFnId::OrmFindWhereOn)), MirOp::Return],
+            vec![
+                MirOp::CallHost(idx(HostFnId::OrmFindWhereOn)),
+                MirOp::Return,
+            ],
         )],
         ..Default::default()
     };

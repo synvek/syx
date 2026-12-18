@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_local_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_local_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -40,11 +38,7 @@ fn flat_fn(name: &str, local_count: u32, ops: Vec<MirOp>) -> MirFunction {
 #[test]
 fn rejects_oob_load() {
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "bad",
-            1,
-            vec![MirOp::LoadLocal(1), MirOp::Return],
-        )],
+        functions: vec![flat_fn("bad", 1, vec![MirOp::LoadLocal(1), MirOp::Return])],
         ..Default::default()
     };
     let err = verify_mir_local_floor(&mir).expect_err("OOB Load");
@@ -95,11 +89,7 @@ fn empty_ok() {
 #[test]
 fn compile_from_mir_rejects_oob_load() {
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "main",
-            0,
-            vec![MirOp::LoadLocal(0), MirOp::Return],
-        )],
+        functions: vec![flat_fn("main", 0, vec![MirOp::LoadLocal(0), MirOp::Return])],
         ..Default::default()
     };
     let mut program = CompiledProgram::default();
@@ -134,7 +124,9 @@ fn hooks_after_def() {
 
     let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs (codegen order via facade)");
-    let def_c = body.find("verify_mir_def_floor_functions").expect("def codegen");
+    let def_c = body
+        .find("verify_mir_def_floor_functions")
+        .expect("def codegen");
     let loc_c = body
         .find("verify_mir_local_floor_functions")
         .expect("local codegen");

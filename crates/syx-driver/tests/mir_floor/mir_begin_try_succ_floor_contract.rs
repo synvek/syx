@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_begin_try_succ_floor, MirBlock, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_begin_try_succ_floor, MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -149,10 +147,7 @@ fn empty_ok() {
 #[test]
 fn flat_instructions_abandon_ok() {
     let mir = MirModule {
-        functions: vec![flat(
-            "main",
-            vec![MirOp::BeginTry(9), MirOp::Return],
-        )],
+        functions: vec![flat("main", vec![MirOp::BeginTry(9), MirOp::Return])],
         ..Default::default()
     };
     verify_mir_begin_try_succ_floor(&mir).expect("flat abandon");

@@ -48,7 +48,10 @@ fn gc_churn_stress_quad_two_plus_lines() {
     assert!(host_echo_lines(&mir) >= 2, "C-1d host echo (mir): {mir:?}");
 
     let (_, wasm) = run_wasm_source_printed(&path, "main", &opts()).unwrap();
-    assert!(host_echo_lines(&wasm) >= 2, "C-1d host echo (wasm): {wasm:?}");
+    assert!(
+        host_echo_lines(&wasm) >= 2,
+        "C-1d host echo (wasm): {wasm:?}"
+    );
 
     std::env::set_var("SYX_NATIVE_STRICT", "1");
     std::env::remove_var("SYX_NATIVE_C_STUB");

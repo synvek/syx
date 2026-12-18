@@ -4,8 +4,8 @@
 use crate::compile_cache::{load_prelude_snapshot, store_prelude_snapshot};
 use crate::embedded_std;
 use crate::{
-    collect_stdlib_extension_methods, compile_to_program, merge_stdlib_mono_instances, mir_merge_stdlib_function,
-    resolve_module, DriverOptions, ModuleGraph, ModuleUnit,
+    collect_stdlib_extension_methods, compile_to_program, merge_stdlib_mono_instances,
+    mir_merge_stdlib_function, resolve_module, DriverOptions, ModuleGraph, ModuleUnit,
 };
 use indexmap::IndexMap;
 use smol_str::SmolStr;

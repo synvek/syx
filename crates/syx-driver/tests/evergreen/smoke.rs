@@ -185,9 +185,9 @@ fn inprocess_timeout_and_cli_merge() {
 fn embed_seccomp_non_linux_null() {
     use std::ffi::CString;
     use std::sync::Mutex;
-    use syx_driver::embed_v2::syx_embed_v2_run;
     #[cfg(target_os = "linux")]
     use syx_driver::embed_v2::syx_embed_v2_free;
+    use syx_driver::embed_v2::syx_embed_v2_run;
 
     static LOCK: Mutex<()> = Mutex::new(());
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -217,8 +217,8 @@ fn embed_seccomp_non_linux_null() {
 #[test]
 fn hooks_and_mode_labels() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
-        .expect("embed_v2");
+    let embed =
+        std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs")).expect("embed_v2");
     assert!(
         embed.contains("embed_seccomp_mvp_enabled")
             && embed.contains("try_install_seccomp_netdeny"),
@@ -263,9 +263,9 @@ fn hooks_and_mode_labels() {
 fn embed_rss_non_linux_null() {
     use std::ffi::CString;
     use std::sync::Mutex;
-    use syx_driver::embed_v2::syx_embed_v2_run;
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     use syx_driver::embed_v2::syx_embed_v2_free;
+    use syx_driver::embed_v2::syx_embed_v2_run;
 
     static LOCK: Mutex<()> = Mutex::new(());
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -314,11 +314,10 @@ fn jobobject_hooks_and_fail_closed() {
             && jo.contains("MODE_JOB_OBJECT_MEMORY_WIRED"),
         "jobobject_windows must wire CreateJobObject + PROCESS_MEMORY_LIMIT"
     );
-    let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
-        .expect("embed_v2");
+    let embed =
+        std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs")).expect("embed_v2");
     assert!(
-        embed.contains("try_apply_rss_hard_wall")
-            && embed.contains("target_os = \"windows\""),
+        embed.contains("try_apply_rss_hard_wall") && embed.contains("target_os = \"windows\""),
         "embed must dispatch RSS hard wall to Windows Job Object"
     );
     let mac = std::fs::read_to_string(root.join("crates/syx-macro/src/external_sandbox.rs"))
@@ -379,8 +378,8 @@ fn macos_seatbelt_hooks_and_fail_closed() {
             && sb.contains("sandbox-exec"),
         "macos_sandbox must wire sandbox_init + no-network"
     );
-    let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
-        .expect("embed_v2");
+    let embed =
+        std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs")).expect("embed_v2");
     assert!(
         embed.contains("embed_macos_sandbox_enabled")
             && embed.contains("sandbox-exec")
@@ -390,8 +389,7 @@ fn macos_seatbelt_hooks_and_fail_closed() {
     let mac = std::fs::read_to_string(root.join("crates/syx-macro/src/external_sandbox.rs"))
         .expect("sandbox");
     assert!(
-        mac.contains("SYX_MACRO_MACOS_SANDBOX")
-            && mac.contains("try_install_seatbelt_netdeny"),
+        mac.contains("SYX_MACRO_MACOS_SANDBOX") && mac.contains("try_install_seatbelt_netdeny"),
         "macro must install Seatbelt in child"
     );
 
@@ -429,22 +427,25 @@ fn permission_sandbox_default_on_and_opt_out() {
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
 
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let cfg_src = std::fs::read_to_string(root.join("crates/syx-config/src/lib.rs")).expect("config");
+    let cfg_src =
+        std::fs::read_to_string(root.join("crates/syx-config/src/lib.rs")).expect("config");
     assert!(
         cfg_src.contains("env_falsey_opt_out(\"SYX_PERMISSION_SANDBOX\", true)"),
         "PermissionGrants must default-on via env_falsey_opt_out"
     );
     let cli = std::fs::read_to_string(root.join("crates/syx-cli/src/main.rs")).expect("cli");
     assert!(
-        cli.contains("no-permission-sandbox")
-            && cli.contains("no_permission_sandbox"),
+        cli.contains("no-permission-sandbox") && cli.contains("no_permission_sandbox"),
         "CLI must expose --no-permission-sandbox three-state"
     );
 
     let prev_env = std::env::var("SYX_PERMISSION_SANDBOX").ok();
     std::env::remove_var("SYX_PERMISSION_SANDBOX");
     let def = PermissionGrants::default();
-    assert!(def.sandbox, "C-5h: Default sandbox must be on when env unset");
+    assert!(
+        def.sandbox,
+        "C-5h: Default sandbox must be on when env unset"
+    );
     std::env::set_var("SYX_PERMISSION_SANDBOX", "0");
     let off = PermissionGrants::default();
     assert!(!off.sandbox, "C-5h: SYX_PERMISSION_SANDBOX=0 must opt out");
@@ -455,11 +456,32 @@ fn permission_sandbox_default_on_and_opt_out() {
 
     // from_cli three-state: Some(false) forces off even if Default would be on.
     let cfg = SyxRuntimeConfig::from_cli(
-        None, None, true, None, None, None, None, None, None, None, None, None, None, None,
+        None,
+        None,
+        true,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
         Some(false),
-        None, None, None, None, None, None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
     );
-    assert!(!cfg.permission.sandbox, "C-5h: from_cli(Some(false)) must opt out");
+    assert!(
+        !cfg.permission.sandbox,
+        "C-5h: from_cli(Some(false)) must opt out"
+    );
 }
 
 #[test]
@@ -482,8 +504,8 @@ fn seccomp_allowlist_hooks_and_mutex() {
             && filt.contains("futex"),
         "seccomp_linux must wire default-deny allowlist"
     );
-    let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
-        .expect("embed_v2");
+    let embed =
+        std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs")).expect("embed_v2");
     assert!(
         embed.contains("embed_seccomp_allowlist_enabled")
             && embed.contains("SYX_EMBED_SECCOMP_ALLOWLIST")
@@ -576,8 +598,8 @@ fn memory_cli_merge_and_hooks() {
     syx_config::install_runtime_config(SyxRuntimeConfig::default());
 
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let embed = std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs"))
-        .expect("embed_v2");
+    let embed =
+        std::fs::read_to_string(root.join("crates/syx-driver/src/embed_v2.rs")).expect("embed_v2");
     assert!(
         embed.contains("try_apply_rss_hard_wall")
             && embed.contains("try_apply_rss_hard_wall_for_pid")
@@ -588,11 +610,11 @@ fn memory_cli_merge_and_hooks() {
     let mac = std::fs::read_to_string(root.join("crates/syx-macro/src/external_sandbox.rs"))
         .expect("sandbox");
     assert!(
-        mac.contains("SYX_MACRO_RSS_MB")
-            && mac.contains("try_set_as_limit_bytes"),
+        mac.contains("SYX_MACRO_RSS_MB") && mac.contains("try_set_as_limit_bytes"),
         "macro must wire RLIMIT_AS + fail-closed"
     );
-    let rl = std::fs::read_to_string(root.join("crates/syx-macro/src/rlimit_linux.rs")).expect("rl");
+    let rl =
+        std::fs::read_to_string(root.join("crates/syx-macro/src/rlimit_linux.rs")).expect("rl");
     assert!(
         rl.contains("RLIMIT_AS") && rl.contains("prlimit") && rl.contains("MODE_RLIMIT_AS_WIRED"),
         "rlimit_linux must use prlimit(RLIMIT_AS)"

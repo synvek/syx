@@ -48,10 +48,7 @@ fn rejects_i32_cond() {
     let err = verify_mir_nil_branch_floor(&mir).expect_err("I32");
     assert_eq!(err.code.as_deref(), Some("MIR007"), "{err}");
     let text = format!("{err}");
-    assert!(
-        text.contains("nil-branch condition tag")
-            && text.contains("JumpIfNil")
-    );
+    assert!(text.contains("nil-branch condition tag") && text.contains("JumpIfNil"));
 }
 
 #[test]

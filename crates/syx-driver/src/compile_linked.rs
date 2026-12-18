@@ -355,7 +355,11 @@ fn strip_package_local_imports(source: &str, local_stems: &indexmap::IndexSet<St
 fn merge_package_unit_source(
     root: &Path,
     main_rel: &str,
-) -> SyxResult<(PathBuf, String, Vec<(smol_str::SmolStr, std::ops::Range<usize>)>)> {
+) -> SyxResult<(
+    PathBuf,
+    String,
+    Vec<(smol_str::SmolStr, std::ops::Range<usize>)>,
+)> {
     let main_path = root.join(main_rel);
     let files = package_unit_sy_files(root, main_rel)?;
     let stems = package_local_stems(&files);
@@ -378,7 +382,10 @@ fn merge_package_unit_source(
         }
         merged.push('\n');
         let end = merged.len();
-        ranges.push((smol_str::SmolStr::new(file.display().to_string()), start..end));
+        ranges.push((
+            smol_str::SmolStr::new(file.display().to_string()),
+            start..end,
+        ));
     }
     Ok((main_path, merged, ranges))
 }

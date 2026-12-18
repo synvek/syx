@@ -1,9 +1,7 @@
 //! HostFn arity pilot expand6 — MIR081 covers Channel*/OsDisk*/Process* (pop≥1).
 
 use smol_str::SmolStr;
-use syx_mir::{
-    verify_mir_call_host_arity_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_call_host_arity_floor, MirFunction, MirInstr, MirModule, MirOp};
 use syx_stdlib::{host_fn_arity, host_fn_index, HostFnId};
 
 fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
@@ -55,11 +53,7 @@ fn expand6_table_samples_match_vm() {
         (HostFnId::ProcessBuilderCreate, 2, 1),
     ];
     for &(id, pop, push) in samples {
-        assert_eq!(
-            host_fn_arity(idx(id)),
-            Some((pop, push)),
-            "{id:?} arity"
-        );
+        assert_eq!(host_fn_arity(idx(id)), Some((pop, push)), "{id:?} arity");
     }
 }
 

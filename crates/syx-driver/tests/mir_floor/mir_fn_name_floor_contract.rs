@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_fn_name_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_fn_name_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -43,10 +41,7 @@ fn rejects_empty_name() {
     let err = verify_mir_fn_name_floor(&mir).expect_err("empty name");
     assert_eq!(err.code.as_deref(), Some("MIR025"), "{err}");
     let text = format!("{err}");
-    assert!(
-        text.contains("empty") && text.contains("name"),
-        "{text}"
-    );
+    assert!(text.contains("empty") && text.contains("name"), "{text}");
 }
 
 #[test]

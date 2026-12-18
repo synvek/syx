@@ -56,7 +56,11 @@ fn compile_ok(src: &str) {
                 .map(|e| format!("{:?}:{}", e.code, e.message))
                 .collect::<Vec<_>>()
         ),
-        Err(d) => panic!("expected Ok, got Err {}:{}", d.code.as_deref().unwrap_or("?"), d.message),
+        Err(d) => panic!(
+            "expected Ok, got Err {}:{}",
+            d.code.as_deref().unwrap_or("?"),
+            d.message
+        ),
     }
 }
 
@@ -1639,10 +1643,7 @@ func main() {
         "no `type_checker` / `is_integer_narrowing` change",
         "C-0e-1",
     ] {
-        assert!(
-            adr.contains(needle),
-            "C-0e-2 ADR must contain: {needle}"
-        );
+        assert!(adr.contains(needle), "C-0e-2 ADR must contain: {needle}");
     }
 
     let census = {
@@ -2418,9 +2419,7 @@ func main() {
 fn bytes_concat_array_uint8_compile_ok() {
     let host = workspace_packages_internal_host();
     assert!(
-        host.contains(
-            "static func bytes_concat(a: Array<UInt8>, b: Array<UInt8>) -> Array<UInt8>"
-        ),
+        host.contains("static func bytes_concat(a: Array<UInt8>, b: Array<UInt8>) -> Array<UInt8>"),
         "SyxHost.bytes_concat must take Array<UInt8> args"
     );
     assert!(
@@ -2436,9 +2435,7 @@ fn bytes_concat_array_uint8_compile_ok() {
         std::fs::read_to_string(path).expect("read text/mod.sy")
     };
     assert!(
-        text.contains(
-            "concat(a: Array<UInt8>, b: Array<UInt8>) -> Array<UInt8>"
-        ),
+        text.contains("concat(a: Array<UInt8>, b: Array<UInt8>) -> Array<UInt8>"),
         "Bytes.concat must declare Array<UInt8> args"
     );
 }
@@ -2454,9 +2451,7 @@ fn bytes_slice_int_bounds_compile_ok() {
         "SyxHost.bytes_slice must take Int bounds"
     );
     assert!(
-        !host.contains(
-            "static func bytes_slice(data: Array<UInt8>, start: String, end: String)"
-        ),
+        !host.contains("static func bytes_slice(data: Array<UInt8>, start: String, end: String)"),
         "SyxHost.bytes_slice must not keep String bounds"
     );
     let text = {
@@ -2508,7 +2503,9 @@ fn channel_select_default_array_compile_ok() {
         "SyxHost.channel_select_default must take Array channels"
     );
     assert!(
-        !host.contains("static func channel_select_default(channels: String, miss: String) -> Array"),
+        !host.contains(
+            "static func channel_select_default(channels: String, miss: String) -> Array"
+        ),
         "SyxHost.channel_select_default must not keep String channels"
     );
     let sync = {
@@ -3879,7 +3876,9 @@ fn metrics_log_encode_orm_facade_batch_compile_ok() {
         std::fs::read_to_string(path).expect("read crypto/mod.sy")
     };
     assert!(
-        crypto.contains("pbkdf2(password: String, salt: String, iterations: Int, dkLen: Int) -> String"),
+        crypto.contains(
+            "pbkdf2(password: String, salt: String, iterations: Int, dkLen: Int) -> String"
+        ),
         "Crypto.pbkdf2 must declare Int iterations/dkLen"
     );
     let text = {
@@ -4442,16 +4441,13 @@ func main() { Outer().wrap(1) }
         );
     }
     assert!(
-        adr.contains("≠ unlock#3 fail-closed **实装**")
-            || adr.contains("≠ unlock#3 fail-closed"),
+        adr.contains("≠ unlock#3 fail-closed **实装**") || adr.contains("≠ unlock#3 fail-closed"),
         "C-0v8g ADR must non-claim unlock#3 install"
     );
 
     let census = {
         let path = manifest
-            .join(
-                "../../plan/harness/census-docs/methodid-unlock3-fail-closed-park-prep-census.md",
-            )
+            .join("../../plan/harness/census-docs/methodid-unlock3-fail-closed-park-prep-census.md")
             .canonicalize()
             .expect("canonicalize C-0v8g census");
         std::fs::read_to_string(path).expect("read C-0v8g census")

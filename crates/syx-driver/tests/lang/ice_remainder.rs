@@ -94,7 +94,10 @@ func main() {
 "#;
     let (code, printed) = run(src);
     assert_eq!(code, 0, "printed={printed:?}");
-    assert_eq!(printed.iter().map(|s| s.trim()).collect::<Vec<_>>(), ["false"]);
+    assert_eq!(
+        printed.iter().map(|s| s.trim()).collect::<Vec<_>>(),
+        ["false"]
+    );
 }
 
 #[test]
@@ -109,7 +112,9 @@ func main() {
     let (code, printed) = run_allow_env(src);
     assert_eq!(code, 0, "printed={printed:?}");
     assert!(
-        printed.iter().any(|s| s.trim() == "true" || s.trim() == "false"),
+        printed
+            .iter()
+            .any(|s| s.trim() == "true" || s.trim() == "false"),
         "expected bool print, got {printed:?}"
     );
 }

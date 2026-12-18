@@ -1,9 +1,7 @@
 //! HostFn arity pilot expand37 — MIR081 covers void shape window (0,0)/(1,0)/(2,0).
 
 use smol_str::SmolStr;
-use syx_mir::{
-    verify_mir_call_host_arity_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_call_host_arity_floor, MirFunction, MirInstr, MirModule, MirOp};
 use syx_stdlib::{host_fn_arity, host_fn_index, HostFnId};
 
 fn flat_fn(name: &str, ops: Vec<MirOp>) -> MirFunction {
@@ -54,11 +52,7 @@ fn expand37_table_samples_match_vm() {
         (HostFnId::ServicePut, 2, 0),
     ];
     for &(id, pop, push) in samples {
-        assert_eq!(
-            host_fn_arity(idx(id)),
-            Some((pop, push)),
-            "{id:?} arity"
-        );
+        assert_eq!(host_fn_arity(idx(id)), Some((pop, push)), "{id:?} arity");
     }
 }
 
@@ -89,10 +83,7 @@ fn http_shutdown_empty_stack_ok() {
     let mir = MirModule {
         functions: vec![flat_fn(
             "ok",
-            vec![
-                MirOp::CallHost(idx(HostFnId::HttpShutdown)),
-                MirOp::Return,
-            ],
+            vec![MirOp::CallHost(idx(HostFnId::HttpShutdown)), MirOp::Return],
         )],
         ..Default::default()
     };

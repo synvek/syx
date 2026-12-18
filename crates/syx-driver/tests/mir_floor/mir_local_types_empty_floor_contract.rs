@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_local_types_empty_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_local_types_empty_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -84,11 +82,7 @@ fn empty_module_ok() {
 fn compile_from_mir_rejects_empty_slot() {
     // len == local_count so MIR018 passes; empty slot → MIR030.
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "main",
-            1,
-            vec![SmolStr::new("")],
-        )],
+        functions: vec![flat_fn("main", 1, vec![SmolStr::new("")])],
         ..Default::default()
     };
     let mut program = CompiledProgram::default();

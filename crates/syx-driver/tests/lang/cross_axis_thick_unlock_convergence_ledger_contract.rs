@@ -1,4 +1,4 @@
-//! Cross-axis thick-unlock convergence ledger — meta four buckets; index nine ADRs; park 
+//! Cross-axis thick-unlock convergence ledger — meta four buckets; index nine ADRs; park
 
 fn repo_root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -16,7 +16,7 @@ fn assert_file(rel: &str) {
     assert!(p.is_file(), "missing indexed artifact: {rel}");
 }
 
-/// ADR + census must inventory meta four buckets and keep park 
+/// ADR + census must inventory meta four buckets and keep park
 #[test]
 fn adr_and_census_meta_buckets_ok() {
     let adr = read_rel("docs/adr/cross-axis-thick-unlock-ledger.md");
@@ -42,9 +42,8 @@ fn adr_and_census_meta_buckets_ok() {
         assert!(adr.contains(needle), "C-0z ADR must contain: {needle}");
     }
 
-    let census = read_rel(
-        "plan/harness/census-docs/cross-axis-thick-unlock-convergence-ledger-census.md",
-    );
+    let census =
+        read_rel("plan/harness/census-docs/cross-axis-thick-unlock-convergence-ledger-census.md");
     for needle in [
         "C-0z",
         "语义",

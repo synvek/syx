@@ -6,10 +6,6 @@ use crate::cache_fingerprint::{
     dependency_tree_digest, hash_source, module_hash,
 };
 use crate::driver_options::project_cache_dir;
-use syx_farm::{
-    cache_remote_push_enabled, fetch_cache_remote, push_cache_remote_nodes,
-    record_cache_remote_fetch,
-};
 use crate::module_ref::ModuleRef;
 use crate::{
     compile_module_recursive, ensure_project_lock, DriverOptions, ModuleGraph, ModuleUnit,
@@ -20,6 +16,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use syx_codegen::CompiledProgram;
 use syx_diagnostics::{SourceFile, SyxResult};
+use syx_farm::{
+    cache_remote_push_enabled, fetch_cache_remote, push_cache_remote_nodes,
+    record_cache_remote_fetch,
+};
 use syx_pkg::{load_manifest, load_resolved_packages};
 
 /// Census nail (S3-I49): dedicated prelude snapshot loads (disk).

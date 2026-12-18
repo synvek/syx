@@ -24,12 +24,10 @@ fn adr_census_keywords_ok() {
         "Corrected ledger",
         "≠ dual",
     ] {
-        assert!(
-            adr.contains(needle),
-            "C-3fz ADR must contain: {needle}"
-        );
+        assert!(adr.contains(needle), "C-3fz ADR must contain: {needle}");
     }
-    let census = read_rel("plan/harness/census-docs/c-3fz-hostfn-arity-pilot-honesty-repair-census.md");
+    let census =
+        read_rel("plan/harness/census-docs/c-3fz-hostfn-arity-pilot-honesty-repair-census.md");
     for needle in [
         "C-3fz",
         "622",

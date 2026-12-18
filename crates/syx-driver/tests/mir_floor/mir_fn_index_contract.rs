@@ -151,8 +151,8 @@ fn hooks_and_symbols_exist() {
         facade.contains("MirFnIndex::build") && facade.contains("verify_mir_cfg_floor"),
         "verify_mir must build MirFnIndex after CFG floor"
     );
-    let codegen = std::fs::read_to_string(root.join("crates/syx-codegen/src/lib.rs"))
-        .expect("codegen");
+    let codegen =
+        std::fs::read_to_string(root.join("crates/syx-codegen/src/lib.rs")).expect("codegen");
     assert!(
         codegen.contains("MirFnIndex::build_from_functions"),
         "codegen unique path builds MirFnIndex from functions"

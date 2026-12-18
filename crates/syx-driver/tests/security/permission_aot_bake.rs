@@ -95,8 +95,7 @@ fn aot_bake_no_permission_sandbox_runs_without_env() {
             allow_plugin: false,
         },
         || {
-            let Some((code, stdout, stderr)) =
-                build_and_run_cleared_env("opt_out", ENV_GET_SRC)
+            let Some((code, stdout, stderr)) = build_and_run_cleared_env("opt_out", ENV_GET_SRC)
             else {
                 return;
             };
@@ -124,8 +123,7 @@ fn aot_bake_allow_env_runs_without_env_var() {
             allow_plugin: false,
         },
         || {
-            let Some((code, stdout, stderr)) =
-                build_and_run_cleared_env("allow_env", ENV_GET_SRC)
+            let Some((code, stdout, stderr)) = build_and_run_cleared_env("allow_env", ENV_GET_SRC)
             else {
                 return;
             };

@@ -34,7 +34,6 @@ pub use build_syx::{
 mod cache_fingerprint;
 mod check_project;
 mod compile_cache;
-mod diagnostic_sink;
 mod compile_file_context;
 mod compile_linked;
 mod compile_to_program;
@@ -42,6 +41,7 @@ mod cranelift_stubs;
 #[cfg(unix)]
 mod daemon;
 mod debug_repl;
+mod diagnostic_sink;
 mod doc_project;
 mod driver_diag;
 mod driver_options;
@@ -64,33 +64,33 @@ mod test_runner;
 mod thin_host;
 pub(crate) use driver_diag::driver_error_at;
 
-use cache_fingerprint::{
-    dependency_hashes_still_valid, dependency_tree_digest, hash_source,
-};
+use cache_fingerprint::{dependency_hashes_still_valid, dependency_tree_digest, hash_source};
 
 pub use compile_cache::{incremental_cache_path, purge_stale_incremental_caches};
+pub use lsp_ide::{
+    analyze_document_for_lsp, definition_for_global_builtin, definition_for_qualified_symbol,
+    definition_for_symbol, diagnostics_for_source, enrich_semantic_spans,
+    find_definition_in_module, find_references_in_module, find_references_in_project,
+    go_to_type_for_symbol, import_module_suggestions, macro_expand_preview, name_span_in_container,
+    parse_for_lsp_completion, span_to_lsp_range, workspace_symbols_for_project, LspDocument,
+};
 pub use syx_farm::{
-    cache_remote_push_enabled, cache_remote_report, default_farm_cache_url, farm_tcp_encode_err,
-    farm_tcp_encode_get, farm_tcp_encode_miss, farm_tcp_encode_ok, farm_tcp_encode_put,
-    farm_tcp_handle_request, farm_tcp_parse_response, farm_tcp_roundtrip, fetch_cache_remote,
-    fetch_cache_remote_hardened, push_cache_remote, push_cache_remote_nodes,
-    record_cache_remote_fetch, record_cache_remote_push, spawn_farm_tcp_node, FarmTcpResponse,
-    farm_lease_acquire, farm_lease_acquire_tenant, farm_lease_acquire_tenant_token,
-    farm_lease_auth_clear_configured, farm_lease_auth_configure, farm_lease_auth_configure_ha,
-    farm_lease_auth_configure_raft, farm_lease_auth_is_configured,
-    farm_lease_bind_host_is_loopback, farm_lease_cluster_os_dual_process_ga,
-    farm_lease_concrete_local_ipv4, farm_lease_ha_digest, farm_lease_ha_v3_digest,
-    farm_lease_host_is_documentation, farm_lease_hsm_digest_bound_doctor_export,
-    farm_lease_hsm_digest_streaming_doctor_export, farm_lease_hsm_key_id_doctor_export,
-    farm_lease_hsm_key_label_doctor_export, farm_lease_hsm_multi_slot_doctor_export,
-    farm_lease_hsm_ref_bound_doctor_export, farm_lease_hsm_session_pin_doctor_export,
-    farm_lease_hsm_sign_bound_doctor_export, farm_lease_hsm_sign_verify_doctor_export,
-    farm_lease_kms_bridge_adapter_name, farm_lease_kms_bridge_mvp_ready,
-    farm_lease_kms_bridge_sign_rotate, farm_lease_legacy_grant_tenant,
-    farm_lease_legacy_loopback_member_urls_non_ga, farm_lease_member_digest,
-    farm_lease_member_regions_cross_host_ga, farm_lease_member_regions_os_dual_process_ga,
-    farm_lease_member_regions_real_connect_ga, farm_lease_members_v2_digest,
-    farm_lease_multidc_digest, farm_lease_multidc_discover_active,
+    cache_remote_push_enabled, cache_remote_report, default_farm_cache_url, farm_lease_acquire,
+    farm_lease_acquire_tenant, farm_lease_acquire_tenant_token, farm_lease_auth_clear_configured,
+    farm_lease_auth_configure, farm_lease_auth_configure_ha, farm_lease_auth_configure_raft,
+    farm_lease_auth_is_configured, farm_lease_bind_host_is_loopback,
+    farm_lease_cluster_os_dual_process_ga, farm_lease_concrete_local_ipv4, farm_lease_ha_digest,
+    farm_lease_ha_v3_digest, farm_lease_host_is_documentation,
+    farm_lease_hsm_digest_bound_doctor_export, farm_lease_hsm_digest_streaming_doctor_export,
+    farm_lease_hsm_key_id_doctor_export, farm_lease_hsm_key_label_doctor_export,
+    farm_lease_hsm_multi_slot_doctor_export, farm_lease_hsm_ref_bound_doctor_export,
+    farm_lease_hsm_session_pin_doctor_export, farm_lease_hsm_sign_bound_doctor_export,
+    farm_lease_hsm_sign_verify_doctor_export, farm_lease_kms_bridge_adapter_name,
+    farm_lease_kms_bridge_mvp_ready, farm_lease_kms_bridge_sign_rotate,
+    farm_lease_legacy_grant_tenant, farm_lease_legacy_loopback_member_urls_non_ga,
+    farm_lease_member_digest, farm_lease_member_regions_cross_host_ga,
+    farm_lease_member_regions_os_dual_process_ga, farm_lease_member_regions_real_connect_ga,
+    farm_lease_members_v2_digest, farm_lease_multidc_digest, farm_lease_multidc_discover_active,
     farm_lease_multidc_probe_timeout, farm_lease_multihost_digest, farm_lease_os_child_try_serve,
     farm_lease_pkcs11_active_slot_id, farm_lease_pkcs11_bridge_adapter_name,
     farm_lease_pkcs11_bridge_digest, farm_lease_pkcs11_bridge_mvp_ready,
@@ -141,21 +141,19 @@ pub use syx_farm::{
     farm_lease_wal_checkpoint, farm_lease_wal_compact_digest, farm_lease_wal_crc_digest,
     farm_lease_wal_read_snapshot, farm_lease_wal_replay, farm_lease_wal_snap_digest,
     farm_lease_wal_snapshot_log_len, farm_lease_wal_validate_snapshot_authority,
-    load_runtime_member_binds, load_runtime_member_regions, parse_region_tagged_members,
+    farm_tcp_encode_err, farm_tcp_encode_get, farm_tcp_encode_miss, farm_tcp_encode_ok,
+    farm_tcp_encode_put, farm_tcp_handle_request, farm_tcp_parse_response, farm_tcp_roundtrip,
+    fetch_cache_remote, fetch_cache_remote_hardened, load_runtime_member_binds,
+    load_runtime_member_regions, parse_region_tagged_members, push_cache_remote,
+    push_cache_remote_nodes, record_cache_remote_fetch, record_cache_remote_push,
     spawn_farm_lease_authority, spawn_farm_lease_ha, spawn_farm_lease_ha_v3, spawn_farm_lease_raft,
-    spawn_farm_lease_raft_multihost, spawn_farm_lease_raft_runtime, FarmLeaseHaCluster,
-    FarmLeaseHaV3Cluster, FarmLeaseRaftCluster, FarmMemberRegion, FarmPkcs11Bridge,
-    ENV_DYN_MEMBERS_GA, ENV_FARM_LEASE_MEMBERS, ENV_FARM_LEASE_MEMBERS_FILE,
-    ENV_FARM_PKCS11_KEY_ID_FILE, ENV_FARM_PKCS11_KEY_LABEL_FILE, ENV_FARM_PKCS11_PIN_FILE,
-    ENV_FARM_PKCS11_SLOT_FILE, ENV_FARM_PKCS11_SO, FARM_LEASE_DEFAULT_TOKEN,
-    FARM_LEASE_MULTIDC_PROBE_TIMEOUT_MS, FARM_LEASE_RAFT_MULTIHOST_BINDS, FARM_LEASE_RAFT_PORTS,
-};
-pub use lsp_ide::{
-    analyze_document_for_lsp, definition_for_global_builtin, definition_for_qualified_symbol,
-    definition_for_symbol, diagnostics_for_source, enrich_semantic_spans,
-    find_definition_in_module, find_references_in_module, find_references_in_project,
-    go_to_type_for_symbol, import_module_suggestions, macro_expand_preview, name_span_in_container,
-    parse_for_lsp_completion, span_to_lsp_range, workspace_symbols_for_project, LspDocument,
+    spawn_farm_lease_raft_multihost, spawn_farm_lease_raft_runtime, spawn_farm_tcp_node,
+    FarmLeaseHaCluster, FarmLeaseHaV3Cluster, FarmLeaseRaftCluster, FarmMemberRegion,
+    FarmPkcs11Bridge, FarmTcpResponse, ENV_DYN_MEMBERS_GA, ENV_FARM_LEASE_MEMBERS,
+    ENV_FARM_LEASE_MEMBERS_FILE, ENV_FARM_PKCS11_KEY_ID_FILE, ENV_FARM_PKCS11_KEY_LABEL_FILE,
+    ENV_FARM_PKCS11_PIN_FILE, ENV_FARM_PKCS11_SLOT_FILE, ENV_FARM_PKCS11_SO,
+    FARM_LEASE_DEFAULT_TOKEN, FARM_LEASE_MULTIDC_PROBE_TIMEOUT_MS, FARM_LEASE_RAFT_MULTIHOST_BINDS,
+    FARM_LEASE_RAFT_PORTS,
 };
 
 pub mod build_syx;
@@ -181,7 +179,6 @@ pub use lsp_completion::{
     patch_source_for_member_completion, receiver_expr_at_offset, receiver_for_completion,
     receiver_type_at_position,
 };
-
 
 use module_ref::ModuleRef;
 pub use syx_frontend::{
@@ -266,9 +263,7 @@ pub use run_wasm::{
 };
 
 pub use compile_cache::compile_with_cache;
-pub(crate) use compile_cache::{
-    bincode_encode, cache_entry_fresh, CachedModuleUnit,
-};
+pub(crate) use compile_cache::{bincode_encode, cache_entry_fresh, CachedModuleUnit};
 
 #[cfg(unix)]
 pub use daemon::{

@@ -15,7 +15,7 @@ fn read_rel(rel: &str) -> String {
     std::fs::read_to_string(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
-/// ADR + census must inventory four thick buckets and keep 不插队 / park 
+/// ADR + census must inventory four thick buckets and keep 不插队 / park
 #[test]
 fn adr_and_census_four_buckets_ok() {
     let adr = read_rel("docs/adr/mir-hostfn-defid-park-prep.md");
@@ -30,10 +30,7 @@ fn adr_and_census_four_buckets_ok() {
         "C-3 remains `[~]`",
         "no new MIR",
     ] {
-        assert!(
-            adr.contains(needle),
-            "C-3fy ADR must contain: {needle}"
-        );
+        assert!(adr.contains(needle), "C-3fy ADR must contain: {needle}");
     }
 
     let census = read_rel("plan/harness/census-docs/c-3fy-mir-thick-residual-park-prep-census.md");

@@ -164,9 +164,7 @@ fn product_crate_string_literals_forbid_c_ids() {
                 if contains_c_id(&lit) {
                     leaks.push(format!(
                         "{}:{line_hint}: {lit}",
-                        path.strip_prefix(&workspace)
-                            .unwrap_or(&path)
-                            .display()
+                        path.strip_prefix(&workspace).unwrap_or(&path).display()
                     ));
                 }
             }

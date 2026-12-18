@@ -12,7 +12,7 @@ use syx_mir::{lower_module, optimize};
 use syx_mono::monomorphize_module;
 use syx_parser::Parser;
 use syx_pkg::SyxManifest;
-use syx_semantic::{SemanticAnalyzer, TypeId};
+use syx_semantic::{CallBinding, SemanticAnalyzer, TypeId};
 
 fn use_mir_pipeline() -> bool {
     true
@@ -57,6 +57,26 @@ pub(crate) fn expr_type_names_from_semantic(
         .collect()
 }
 
+/// Semantic call bindings for MIR. Keyed by callee and `Call` span `(start, start+len)`.
+pub(crate) fn call_bindings_from_semantic(
+    semantic: &SemanticAnalyzer,
+) -> indexmap::IndexMap<(u32, u32), syx_mir::MirCallBinding> {
+    semantic
+        .call_resolutions
+        .iter()
+        .map(|(&key, binding)| {
+            let mapped = match binding {
+                CallBinding::Free(name) => syx_mir::MirCallBinding::Free(name.clone()),
+                CallBinding::Method { recv, method } => syx_mir::MirCallBinding::Method {
+                    recv: recv.clone(),
+                    method: method.clone(),
+                },
+            };
+            (key, mapped)
+        })
+        .collect()
+}
+
 pub(crate) fn compile_to_program(
     module: &syx_ast::Module,
     module_key: &Path,
@@ -78,13 +98,14 @@ pub(crate) fn compile_to_program(
     );
     let int_kinds = contextual_numeric_kinds_from_semantic(semantic);
     let expr_types = expr_type_names_from_semantic(semantic);
+    let call_bindings = call_bindings_from_semantic(semantic);
     let source = std::fs::read_to_string(source_name)
         .ok()
         .map(|text| SourceFile::new(source_name, text));
     if let Some(src) = source.as_ref() {
         program.debug_source = Some(src.clone());
     }
-    let mut mir = syx_mir::lower_module_with_extra_extensions_kinds_and_source(
+    let mut mir = syx_mir::lower_module_with_call_bindings(
         &mono_module,
         prelude_extensions,
         &program.functions.iter().map(|f| f.name.clone()).collect(),
@@ -92,6 +113,7 @@ pub(crate) fn compile_to_program(
         &int_kinds,
         source.as_ref(),
         &expr_types,
+        &call_bindings,
     )?;
     // Prelude modules lower alone (Float.bitWidth → Call Float32_bitWidth);
     // Pull missing named callees from already-loaded stdlib graph before

@@ -8,6 +8,7 @@ mod permission_aot_bake;
 mod permission_env;
 mod permission_fs;
 mod permission_grants;
+mod permission_jit;
 mod permission_lock;
 mod permission_plugin;
 mod permission_process;

@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_call_host_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_call_host_floor, MirFunction, MirInstr, MirModule, MirOp};
 use syx_stdlib::{host_fn_index, HostFnId};
 
 fn empty_module() -> Module {
@@ -119,7 +117,10 @@ fn hooks_after_global() {
     let host_u = unify
         .find("verify_mir_call_host_floor")
         .expect("call-host unify");
-    assert!(host_u > glob_u, "unify call-host floor must follow global floor");
+    assert!(
+        host_u > glob_u,
+        "unify call-host floor must follow global floor"
+    );
 
     let body = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs (codegen order via facade)");

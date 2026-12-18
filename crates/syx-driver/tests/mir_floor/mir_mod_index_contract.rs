@@ -5,8 +5,8 @@ use std::path::Path;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
 use syx_mir::{
-    collect_module_names_from_paths, MirBlock, MirFunction, MirInstr, MirModIndex, MirModule, MirOp,
-    ModuleId,
+    collect_module_names_from_paths, MirBlock, MirFunction, MirInstr, MirModIndex, MirModule,
+    MirOp, ModuleId,
 };
 
 fn empty_module() -> Module {
@@ -88,8 +88,8 @@ fn empty_module_names_ok() {
 fn stem_collision_rejects_mir008() {
     let a = Path::new("/tmp/pkg/a/util.sy");
     let b = Path::new("/tmp/pkg/b/util.sy");
-    let err = collect_module_names_from_paths([a, b].into_iter())
-        .expect_err("same stem different paths");
+    let err =
+        collect_module_names_from_paths([a, b].into_iter()).expect_err("same stem different paths");
     assert_eq!(err.code.as_deref(), Some("MIR008"), "{err}");
     assert!(format!("{err}").contains("duplicate module stem"));
 }
@@ -136,5 +136,8 @@ fn hooks_and_symbols_exist() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    assert!(facade.contains("MirModIndex::build"), "facade/wiring must mention MirModIndex::build");
+    assert!(
+        facade.contains("MirModIndex::build"),
+        "facade/wiring must mention MirModIndex::build"
+    );
 }

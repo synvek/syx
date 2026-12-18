@@ -90,11 +90,7 @@ fn expect_runtime_ok(src: &str, grants: Grants) {
             assert_eq!(code, 0, "printed={printed:?}");
             assert!(printed.iter().any(|l| l.trim() == "1"), "{printed:?}");
         }
-        Err(e) => assert_ne!(
-            e.code.as_deref(),
-            Some("S024"),
-            "must not S024: {e:?}"
-        ),
+        Err(e) => assert_ne!(e.code.as_deref(), Some("S024"), "must not S024: {e:?}"),
     }
 }
 

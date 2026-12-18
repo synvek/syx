@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_aot_export_unique_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_aot_export_unique_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -45,8 +43,7 @@ fn rejects_duplicate_roots() {
     assert_eq!(err.code.as_deref(), Some("MIR029"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("duplicate")
-            && text.contains("aot_export_roots"),
+        text.contains("duplicate") && text.contains("aot_export_roots"),
         "{text}"
     );
 }
@@ -107,5 +104,8 @@ fn hooks_after_succ_unique() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    assert!(facade.contains("verify_mir_aot_export_unique_floor"), "facade/wiring must mention verify_mir_aot_export_unique_floor");
+    assert!(
+        facade.contains("verify_mir_aot_export_unique_floor"),
+        "facade/wiring must mention verify_mir_aot_export_unique_floor"
+    );
 }

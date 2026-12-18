@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_flat_blocks_floor, MirBlock, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_flat_blocks_floor, MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -63,8 +61,7 @@ fn rejects_count_mismatch() {
     assert_eq!(err.code.as_deref(), Some("MIR022"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("sum(block.instructions)")
-            && text.contains("instructions.len()"),
+        text.contains("sum(block.instructions)") && text.contains("instructions.len()"),
         "{text}"
     );
 }

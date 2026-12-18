@@ -36,12 +36,7 @@ fn inventory_rows(census: &str) -> Vec<Vec<&str>> {
     rows
 }
 
-const CLASSES: &[&str] = &[
-    "parked_honest",
-    "book_ahead",
-    "legacy_accept",
-    "doc_debt",
-];
+const CLASSES: &[&str] = &["parked_honest", "book_ahead", "legacy_accept", "doc_debt"];
 
 #[test]
 fn inventory_exists_with_min_rows_and_classes() {
@@ -132,7 +127,10 @@ fn inventory_seeds_callsuper_convenience_legacy_bare() {
         .iter()
         .find(|r| r[0] == "F19" || r[1].contains("unmarked mutating"))
         .expect("F19 unmarked mutating row must exist");
-    assert_eq!(f19[4], "parked_honest", "F19 must be parked_honest after C-8e");
+    assert_eq!(
+        f19[4], "parked_honest",
+        "F19 must be parked_honest after C-8e"
+    );
 }
 
 #[test]

@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_fn_lit_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_fn_lit_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -49,10 +47,7 @@ fn rejects_call_witness_oob() {
     let err = verify_mir_fn_lit_floor(&mir).expect_err("method OOB");
     assert_eq!(err.code.as_deref(), Some("MIR015"), "{err}");
     let text = format!("{err}");
-    assert!(
-        text.contains("CallWitness"),
-        "{text}"
-    );
+    assert!(text.contains("CallWitness"), "{text}");
 }
 
 #[test]
@@ -82,10 +77,7 @@ fn rejects_await_resume_oob() {
 #[test]
 fn call_witness_in_range_ok() {
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "ok",
-            vec![MirOp::CallWitness(0, 0), MirOp::Return],
-        )],
+        functions: vec![flat_fn("ok", vec![MirOp::CallWitness(0, 0), MirOp::Return])],
         ..Default::default()
     };
     verify_mir_fn_lit_floor(&mir).expect("in range");
@@ -154,5 +146,8 @@ fn hooks_after_param_local() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let facade = std::fs::read_to_string(root.join("crates/syx-mir/src/mir_verify.rs"))
         .expect("mir_verify.rs");
-    assert!(facade.contains("verify_mir_fn_lit_floor"), "facade/wiring must mention verify_mir_fn_lit_floor");
+    assert!(
+        facade.contains("verify_mir_fn_lit_floor"),
+        "facade/wiring must mention verify_mir_fn_lit_floor"
+    );
 }

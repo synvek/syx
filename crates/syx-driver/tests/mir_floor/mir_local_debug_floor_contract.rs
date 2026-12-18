@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_local_debug_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_local_debug_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -42,12 +40,7 @@ fn flat_fn(
 #[test]
 fn rejects_names_mismatch() {
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "bad",
-            2,
-            vec![SmolStr::new("only")],
-            vec![],
-        )],
+        functions: vec![flat_fn("bad", 2, vec![SmolStr::new("only")], vec![])],
         ..Default::default()
     };
     let err = verify_mir_local_debug_floor(&mir).expect_err("names");
@@ -106,12 +99,7 @@ fn empty_module_ok() {
 #[test]
 fn compile_from_mir_rejects_mismatch() {
     let mir = MirModule {
-        functions: vec![flat_fn(
-            "main",
-            2,
-            vec![SmolStr::new("x")],
-            vec![],
-        )],
+        functions: vec![flat_fn("main", 2, vec![SmolStr::new("x")], vec![])],
         ..Default::default()
     };
     let mut program = CompiledProgram::default();

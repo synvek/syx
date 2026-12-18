@@ -3,9 +3,7 @@
 use smol_str::SmolStr;
 use syx_ast::Module;
 use syx_codegen::{CodeGenerator, CompiledProgram};
-use syx_mir::{
-    verify_mir_init_pc_floor, MirFunction, MirInstr, MirModule, MirOp,
-};
+use syx_mir::{verify_mir_init_pc_floor, MirFunction, MirInstr, MirModule, MirOp};
 
 fn empty_module() -> Module {
     Module {
@@ -46,8 +44,7 @@ fn rejects_body_gt_wrap() {
     assert_eq!(err.code.as_deref(), Some("MIR020"), "{err}");
     let text = format!("{err}");
     assert!(
-        text.contains("init_body_pc")
-            && text.contains("init_wrap_pc"),
+        text.contains("init_body_pc") && text.contains("init_wrap_pc"),
         "{text}"
     );
 }
