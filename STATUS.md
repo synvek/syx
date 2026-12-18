@@ -4,14 +4,14 @@ Workspace **0.6.1** · correctness-recovery era · **≠ language GA** · JIT **
 
 | Gate | Number |
 |------|--------|
-| Corpus (interpreter) | `passed=79 failed=0` · `corpus_gate_ok=1` |
+| Corpus (default path) | `passed=79 failed=0` · `corpus_gate_ok=1` |
 | Conformance (promised) | exact stdout · `wrong_value=0` · 41/41 |
 | Appendix C public regression | 39/39 promised · `appendix_c_ok=1` |
 | Wasm behavior suite | 46/46 |
 | Book-doctest | 344/344 (PR ≥95%) |
 | Explicit JIT↔VM differential | `scripts/jit_vm_differential.sh` · `jit_vm_diff_ok=1` |
 | JIT parity summary (maintainer) | combined **254/254 = 100%** |
-| P1-5 readiness (maintainer) | **5/5 prerequisites green**; product default-on **landed** (M18 · three-config gate) |
+| P1-5 readiness (maintainer) | **5/5** + product default-on (M18); M19 WIP land + `String(format:)` narrow |
 
 Private held-out and plan ledgers are maintainer-local (not published here).
 
