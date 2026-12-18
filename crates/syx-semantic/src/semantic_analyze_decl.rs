@@ -59,6 +59,7 @@ impl SemanticAnalyzer {
                 self.current_function_is_throws = throws_type.is_some();
                 let prev_eq_params = std::mem::take(&mut self.current_equatable_params);
                 let prev_type_params = std::mem::take(&mut self.current_type_params);
+                let prev_constraints = std::mem::take(&mut self.current_type_param_constraints);
                 for tp in type_params {
                     self.current_type_params.insert(tp.clone());
                 }
@@ -111,6 +112,8 @@ impl SemanticAnalyzer {
                     if !self.is_protocol_constraint(pred.constraint.as_str())
                         && !Self::is_associated_type_constraint(pred.constraint.as_str())
                     {
+                        self.current_type_params = prev_type_params;
+                        self.current_type_param_constraints = prev_constraints;
                         return Err(self.error_at(
                             format!(
                                 "Unknown protocol constraint '{}' in where clause",
@@ -120,6 +123,10 @@ impl SemanticAnalyzer {
                             "S009",
                         ));
                     }
+                    self.current_type_param_constraints
+                        .entry(pred.type_name.clone())
+                        .or_default()
+                        .push(pred.constraint.clone());
                 }
                 let prev_untyped = std::mem::take(&mut self.current_untyped_params);
                 for param in &params {
@@ -162,6 +169,7 @@ impl SemanticAnalyzer {
                 self.current_function_is_throws = prev_throws;
                 self.current_equatable_params = prev_eq_params;
                 self.current_type_params = prev_type_params;
+                self.current_type_param_constraints = prev_constraints;
                 self.current_untyped_params = prev_untyped;
                 self.local_ref_bindings = prev_local_refs;
                 self.main_actor_mutable_locals = prev_main_actor_mutable;
@@ -323,18 +331,32 @@ impl SemanticAnalyzer {
             }
             Decl::Class { name, members, .. } => {
                 let mut field_names: Vec<&str> = Vec::new();
+                // Stored properties first so `var n = 0` is Int before methods
+                // type-check `n += 1` (else the hole stays `_` and S004).
                 for member in members {
                     if let Decl::VarGlobal { name: field, .. } = member {
                         field_names.push(field.as_str());
+                        self.analyze_type_member(name, member, false)?;
                     }
-                    self.analyze_type_member(name, member, false)?;
+                }
+                for member in members {
+                    if !matches!(member, Decl::VarGlobal { .. }) {
+                        self.analyze_type_member(name, member, false)?;
+                    }
                 }
                 syx_meta::register_type(name.as_str(), field_names);
                 Ok(())
             }
             Decl::Actor { name, members, .. } => {
                 for member in members {
-                    self.analyze_type_member(name, member, true)?;
+                    if matches!(member, Decl::VarGlobal { .. }) {
+                        self.analyze_type_member(name, member, true)?;
+                    }
+                }
+                for member in members {
+                    if !matches!(member, Decl::VarGlobal { .. }) {
+                        self.analyze_type_member(name, member, true)?;
+                    }
                 }
                 Ok(())
             }

@@ -4,7 +4,8 @@
 use crate::semantic_analyzer::SemanticAnalyzer;
 use crate::semantic_helpers::block_definitely_exits;
 use crate::{
-    borrow_regions_v7_enabled, expr_span, Scope, Symbol, TypeId, MAX_COLLECTED_DIAGNOSTICS,
+    borrow_regions_v7_enabled, expr_span, type_expr_to_id, Scope, Symbol, TypeId,
+    MAX_COLLECTED_DIAGNOSTICS,
 };
 use smol_str::SmolStr;
 use std::collections::HashSet;
@@ -12,6 +13,47 @@ use syx_ast::{is_pattern_wildcard, AccessLevel, Expr, Literal, Stmt};
 use syx_diagnostics::SyxResult;
 
 impl SemanticAnalyzer {
+    /// Associated-value binding type for `case .c(let r)` from the enum payload.
+    fn enum_variant_binding_type(
+        &self,
+        subject_ty: &TypeId,
+        variant: &SmolStr,
+        label: &Option<SmolStr>,
+        index: usize,
+    ) -> TypeId {
+        let TypeId::Named(enum_name) = subject_ty else {
+            return TypeId::InferenceVar;
+        };
+        let Some(fields) = self
+            .enum_case_field_types
+            .get(&(enum_name.clone(), variant.clone()))
+        else {
+            return TypeId::InferenceVar;
+        };
+        let te = if let Some(label) = label {
+            fields
+                .iter()
+                .find(|(name, _)| name == label)
+                .map(|(_, ty)| ty)
+        } else {
+            fields.get(index).map(|(_, ty)| ty)
+        };
+        te.map(type_expr_to_id).unwrap_or(TypeId::InferenceVar)
+    }
+
+    /// Record the inferred result of a desugared `static let` / computed getter.
+    fn note_synthesized_getter_return(&mut self, fn_name: &SmolStr, ty: TypeId) {
+        self.function_return_types
+            .insert(fn_name.clone(), ty.clone());
+        for (type_name, methods) in self.class_methods.iter_mut() {
+            for (method, slot) in methods.iter_mut() {
+                if fn_name.as_str() == format!("{type_name}_{method}") {
+                    *slot = ty.clone();
+                }
+            }
+        }
+    }
+
     pub(crate) fn analyze_block(&mut self, stmts: &[Stmt]) -> SyxResult<()> {
         let mut child = Scope {
             parent: Some(Box::new(std::mem::take(&mut self.scope))),
@@ -193,7 +235,19 @@ impl SemanticAnalyzer {
                         }
                     }
                     if let Some(fn_name) = self.current_function.clone() {
-                        if let Some(expected) = self.function_return_types.get(&fn_name).cloned() {
+                        if let Some(mut expected) =
+                            self.function_return_types.get(&fn_name).cloned()
+                        {
+                            // `static let k = 1` desugars to `__get_k` with no return
+                            // annotation, which collect records as Void.
+                            if matches!(expected, TypeId::Void)
+                                && fn_name.contains("__get_")
+                                && !found.is_inference_hole()
+                                && !matches!(found, TypeId::Void | TypeId::ErrorType)
+                            {
+                                self.note_synthesized_getter_return(&fn_name, found.clone());
+                                expected = found.clone();
+                            }
                             self.check_assignable_with_literal(
                                 expected.clone(),
                                 found.clone(),
@@ -400,7 +454,7 @@ impl SemanticAnalyzer {
                 catch_name,
                 catch_type,
                 catch_body,
-                ..
+                catch_pattern,
             } => {
                 self.try_depth += 1;
                 self.analyze_block(body)?;
@@ -427,7 +481,30 @@ impl SemanticAnalyzer {
                 )?;
                 // Persist for IDE hover after the catch scope is popped (locals
                 // must beat host globals such as Math constant host `e`).
-                self.track_binding(catch_name.clone(), catch_ty, span.start);
+                self.track_binding(catch_name.clone(), catch_ty.clone(), span.start);
+                // `catch E.bad(let n)` — payload names are in scope for the catch body.
+                if let Some(Expr::VariantPattern {
+                    variant, bindings, ..
+                }) = catch_pattern
+                {
+                    for (i, (label, bind)) in bindings.iter().enumerate() {
+                        if is_pattern_wildcard(bind) {
+                            continue;
+                        }
+                        let ty = self.enum_variant_binding_type(&catch_ty, variant, label, i);
+                        self.define_in_scope(
+                            &mut catch_scope,
+                            Symbol {
+                                name: bind.clone(),
+                                ty: ty.clone(),
+                                mutable: false,
+                                access: AccessLevel::Internal,
+                            },
+                            *span,
+                        )?;
+                        self.track_binding(bind.clone(), ty, span.start);
+                    }
+                }
                 std::mem::swap(&mut self.scope, &mut catch_scope);
                 self.analyze_block(catch_body)?;
                 self.scope = *self.scope.parent.take().unwrap_or_default();
@@ -495,16 +572,20 @@ impl SemanticAnalyzer {
                         parent: Some(Box::new(std::mem::take(&mut self.scope))),
                         ..Default::default()
                     };
-                    if let Expr::VariantPattern { bindings, .. } = pattern {
-                        for (_label, bind) in bindings {
+                    if let Expr::VariantPattern {
+                        variant, bindings, ..
+                    } = pattern
+                    {
+                        for (i, (label, bind)) in bindings.iter().enumerate() {
                             if is_pattern_wildcard(bind) {
                                 continue;
                             }
+                            let ty = self.enum_variant_binding_type(&subject_ty, variant, label, i);
                             self.define_in_scope(
                                 &mut case_scope,
                                 Symbol {
                                     name: bind.clone(),
-                                    ty: TypeId::InferenceVar,
+                                    ty,
                                     mutable: false,
                                     access: AccessLevel::Internal,
                                 },
@@ -590,12 +671,20 @@ impl SemanticAnalyzer {
                         "S015",
                     ));
                 }
+                // Bindings are visible in the success body only (same child-scope
+                // pattern as for-in). The else branch stays in the parent.
+                let mut child = Scope {
+                    parent: Some(Box::new(std::mem::take(&mut self.scope))),
+                    ..Default::default()
+                };
+                std::mem::swap(&mut self.scope, &mut child);
+                let mut bind_err = Ok(());
                 if let Expr::VariantPattern { bindings, .. } = pattern {
                     for (_label, bind) in bindings {
                         if is_pattern_wildcard(bind) {
                             continue;
                         }
-                        self.define_symbol(
+                        if let Err(err) = self.define_symbol(
                             Symbol {
                                 name: bind.clone(),
                                 ty: TypeId::InferenceVar,
@@ -603,23 +692,38 @@ impl SemanticAnalyzer {
                                 access: AccessLevel::Internal,
                             },
                             *span,
-                        )?;
+                        ) {
+                            bind_err = Err(err);
+                            break;
+                        }
                     }
                 }
-                if let Expr::TuplePattern { bindings, .. } = pattern {
-                    for bind in bindings {
-                        self.define_symbol(
-                            Symbol {
-                                name: bind.clone(),
-                                ty: TypeId::InferenceVar,
-                                mutable: false,
-                                access: AccessLevel::Internal,
-                            },
-                            *span,
-                        )?;
+                if bind_err.is_ok() {
+                    if let Expr::TuplePattern { bindings, .. } = pattern {
+                        for bind in bindings {
+                            if let Err(err) = self.define_symbol(
+                                Symbol {
+                                    name: bind.clone(),
+                                    ty: TypeId::InferenceVar,
+                                    mutable: false,
+                                    access: AccessLevel::Internal,
+                                },
+                                *span,
+                            ) {
+                                bind_err = Err(err);
+                                break;
+                            }
+                        }
                     }
                 }
-                self.analyze_block(body)?;
+                let body_res = if bind_err.is_ok() {
+                    self.analyze_block(body)
+                } else {
+                    Ok(())
+                };
+                self.scope = *self.scope.parent.take().unwrap_or_default();
+                bind_err?;
+                body_res?;
                 if let Some(else_b) = else_branch {
                     self.analyze_block(else_b)?;
                 }
@@ -635,7 +739,14 @@ impl SemanticAnalyzer {
             } => {
                 let bind_ty = self.infer_pattern_type(pattern)?;
                 self.analyze_expr(pattern)?;
-                self.define_symbol(
+                // `if let` binding is scoped to the success body, so a later
+                // `if let x` in the same function does not S001.
+                let mut child = Scope {
+                    parent: Some(Box::new(std::mem::take(&mut self.scope))),
+                    ..Default::default()
+                };
+                std::mem::swap(&mut self.scope, &mut child);
+                let define_res = self.define_symbol(
                     Symbol {
                         name: name.clone(),
                         ty: bind_ty,
@@ -643,8 +754,15 @@ impl SemanticAnalyzer {
                         access: AccessLevel::Internal,
                     },
                     *span,
-                )?;
-                self.analyze_block(body)?;
+                );
+                let body_res = if define_res.is_ok() {
+                    self.analyze_block(body)
+                } else {
+                    Ok(())
+                };
+                self.scope = *self.scope.parent.take().unwrap_or_default();
+                define_res?;
+                body_res?;
                 if let Some(else_b) = else_branch {
                     self.analyze_block(else_b)?;
                 }
@@ -660,15 +778,8 @@ impl SemanticAnalyzer {
             } => {
                 let bind_ty = self.infer_pattern_type(pattern)?;
                 self.analyze_expr(pattern)?;
-                self.define_symbol(
-                    Symbol {
-                        name: name.clone(),
-                        ty: bind_ty,
-                        mutable: false,
-                        access: AccessLevel::Internal,
-                    },
-                    *span,
-                )?;
+                // Else runs when the binding failed, so it must not see `name`.
+                // The success continuation (body / following statements) does.
                 self.analyze_block(else_branch)?;
                 // U-18: `guard let` else must exit (S027; ≠ MainActor S020).
                 if !block_definitely_exits(else_branch) {
@@ -678,6 +789,15 @@ impl SemanticAnalyzer {
                         "S027",
                     ));
                 }
+                self.define_symbol(
+                    Symbol {
+                        name: name.clone(),
+                        ty: bind_ty,
+                        mutable: false,
+                        access: AccessLevel::Internal,
+                    },
+                    *span,
+                )?;
                 self.analyze_block(body)?;
                 Ok(())
             }

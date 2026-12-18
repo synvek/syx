@@ -252,10 +252,24 @@ impl SemanticAnalyzer {
                         }
                     }
                 }
-                if let Some(expr) = init {
-                    self.analyze_expr(expr)?;
+                let init_ty = if let Some(expr) = init {
+                    Some(self.analyze_expr(expr)?)
+                } else {
+                    None
+                };
+                let annotated = ty.as_ref().map(type_expr_to_id);
+                // `var n = 0` has no annotation; collect stored InferenceVar (`_`).
+                // Ground the slot from the initializer before method bodies see it.
+                if annotated.is_none() {
+                    if let Some(found) = init_ty.clone() {
+                        if !found.is_inference_hole()
+                            && !matches!(found, TypeId::ErrorType | TypeId::Void)
+                        {
+                            self.note_inferred_stored_field(type_name, name, found);
+                        }
+                    }
                 }
-                let field_ty = ty.as_ref().map(type_expr_to_id).unwrap_or(TypeId::Unknown);
+                let field_ty = annotated.or(init_ty).unwrap_or(TypeId::Unknown);
                 if let Some(stmts) = will_set {
                     let mut obs_scope = Scope {
                         parent: Some(Box::new(std::mem::take(&mut self.scope))),
@@ -825,7 +839,8 @@ impl SemanticAnalyzer {
             return;
         }
         // E16: `nil` is typed as Optional(InferenceVar); mirror assignability soft-hole.
-        let opt_hole = |ty: &TypeId| matches!(ty, TypeId::Optional(inner) if inner.is_inference_hole());
+        let opt_hole =
+            |ty: &TypeId| matches!(ty, TypeId::Optional(inner) if inner.is_inference_hole());
         if opt_hole(lt) || opt_hole(rt) {
             return;
         }
@@ -935,7 +950,11 @@ impl SemanticAnalyzer {
         Self::subst_type_id(rt, type_params, type_args)
     }
 
-    pub(crate) fn subst_type_id(ty: &TypeId, type_params: &[SmolStr], type_args: &[SmolStr]) -> TypeId {
+    pub(crate) fn subst_type_id(
+        ty: &TypeId,
+        type_params: &[SmolStr],
+        type_args: &[SmolStr],
+    ) -> TypeId {
         match ty {
             TypeId::Named(n) | TypeId::GenericParam(n) => {
                 if let Some(idx) = type_params.iter().position(|p| p == n) {

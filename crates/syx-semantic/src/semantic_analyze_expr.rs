@@ -8,7 +8,7 @@ use crate::{
     Scope, Symbol, TypeId,
 };
 use smol_str::SmolStr;
-use syx_ast::{AccessLevel, BinOp, Expr, Literal, Stmt, TypeExpr, UnaryOp};
+use syx_ast::{is_pattern_wildcard, AccessLevel, BinOp, Expr, Literal, Stmt, TypeExpr, UnaryOp};
 use syx_diagnostics::SyxResult;
 use syx_stdlib::{
     default_float_kind, default_integer_kind, from_suffix, int_range, is_float,
@@ -640,8 +640,11 @@ impl SemanticAnalyzer {
                     UnaryOp::Try | UnaryOp::TryPropagate => Ok(ty),
                 }
             }
-            Expr::Call { callee, args, .. } => {
+            Expr::Call {
+                callee, args, span, ..
+            } => {
                 let ret = self.analyze_call(callee, args)?;
+                self.alias_call_resolution(callee, *span);
                 for arg in args {
                     if let Expr::Borrow {
                         expr,
@@ -790,6 +793,11 @@ impl SemanticAnalyzer {
             Expr::Assign {
                 name, value, span, ..
             } => {
+                // `_ = expr`: evaluate for side effects. Do not resolve, rebind, or track `_`.
+                if is_pattern_wildcard(name) {
+                    let _ty = self.analyze_expr(value)?;
+                    return Ok(TypeId::Void);
+                }
                 self.check_main_actor_after_await(name, *span);
                 let (_mutable, sym_ty, is_enclosing_field) = match self.resolve_assign_target(name)
                 {
@@ -1157,9 +1165,7 @@ impl SemanticAnalyzer {
                                                 | Expr::IndexAssign { .. }
                                         ) =>
                                     {
-                                        self.expr_types
-                                            .get(&crate::expr_span_start(expr))
-                                            .cloned()
+                                        self.expr_types.get(&crate::expr_span_start(expr)).cloned()
                                     }
                                     _ => None,
                                 });

@@ -412,6 +412,7 @@ impl SemanticAnalyzer {
                     attrs,
                     superclass,
                     conformances,
+                    type_params,
                     members,
                     ..
                 } => {
@@ -425,7 +426,11 @@ impl SemanticAnalyzer {
                         self.service_class_names.insert(name.clone());
                     }
                     if let Some(base) = superclass {
-                        if !self.class_names.contains(base) {
+                        // Parser may put a lone `: Proto` in `superclass`; protocols are
+                        // also in `class_names` for binding — do not treat them as bases.
+                        if self.protocol_names.contains(base) {
+                            // Conformance is recorded via `conformances` / later analyze.
+                        } else if !self.class_names.contains(base) {
                             self.errors.push(self.error_at(
                                 format!("Unknown superclass '{base}' for class '{name}'"),
                                 *span,
@@ -437,6 +442,11 @@ impl SemanticAnalyzer {
                     }
                     self.class_names.insert(name.clone());
                     self.type_decl_spans.insert(name.clone(), *span);
+                    // `class Box<T>` init args infer like data-class / struct ctors.
+                    if !type_params.is_empty() {
+                        self.generic_type_ctors
+                            .insert(name.clone(), type_params.clone());
+                    }
                     let mut methods = Vec::new();
                     let mut fields: Vec<(SmolStr, TypeId)> = Vec::new();
                     let mut prop_getters: IndexMap<SmolStr, TypeId> = IndexMap::new();
@@ -450,8 +460,10 @@ impl SemanticAnalyzer {
                             ..
                         } = member
                         {
-                            let field_ty =
-                                ty.as_ref().map(type_expr_to_id).unwrap_or(TypeId::InferenceVar);
+                            let field_ty = ty
+                                .as_ref()
+                                .map(|t| type_expr_to_id_with_type_params(t, type_params))
+                                .unwrap_or(TypeId::InferenceVar);
                             fields.push((field.clone(), field_ty));
                             if computed_getter.is_some() && computed_setter.is_none() {
                                 self.getter_only_properties
@@ -499,39 +511,53 @@ impl SemanticAnalyzer {
                             if *is_final {
                                 self.final_methods.insert((name.clone(), method.clone()));
                             }
+                            // Protocol names are also registered in `class_methods` so
+                            // `: Proto` binding works; fulfilling a protocol requirement
+                            // is not a class `override` (Swift-aligned).
                             if let Some(base) = superclass {
-                                if let Some(base_methods) = self.class_methods.get(base) {
-                                    if let Some((_, base_ret)) =
-                                        base_methods.iter().find(|(m, _)| m == method)
-                                    {
-                                        if !*is_override {
-                                            self.errors.push(self.error_at(
-                                                format!(
-                                                    "Method '{method}' overrides '{base}.{method}' but is missing 'override'"
-                                                ),
-                                                *mspan,
-                                                "S052",
-                                            ));
-                                        }
-                                        if &ret != base_ret {
-                                            self.errors.push(self.error_at(
-                                                format!(
-                                                    "Override of '{base}.{method}' has incompatible return type"
-                                                ),
-                                                *mspan,
-                                                "S053",
-                                            ));
-                                        }
-                                        if self
-                                            .final_methods
-                                            .contains(&(base.clone(), method.clone()))
+                                let base_is_protocol = self.protocol_names.contains(base);
+                                if !base_is_protocol {
+                                    if let Some(base_methods) = self.class_methods.get(base) {
+                                        if let Some((_, base_ret)) =
+                                            base_methods.iter().find(|(m, _)| m == method)
                                         {
+                                            if !*is_override {
+                                                self.errors.push(self.error_at(
+                                                    format!(
+                                                        "Method '{method}' overrides '{base}.{method}' but is missing 'override'"
+                                                    ),
+                                                    *mspan,
+                                                    "S052",
+                                                ));
+                                            }
+                                            if &ret != base_ret {
+                                                self.errors.push(self.error_at(
+                                                    format!(
+                                                        "Override of '{base}.{method}' has incompatible return type"
+                                                    ),
+                                                    *mspan,
+                                                    "S053",
+                                                ));
+                                            }
+                                            if self
+                                                .final_methods
+                                                .contains(&(base.clone(), method.clone()))
+                                            {
+                                                self.errors.push(self.error_at(
+                                                    format!(
+                                                        "Method '{base}.{method}' is final and cannot be overridden"
+                                                    ),
+                                                    *mspan,
+                                                    "S054",
+                                                ));
+                                            }
+                                        } else if *is_override {
                                             self.errors.push(self.error_at(
                                                 format!(
-                                                    "Method '{base}.{method}' is final and cannot be overridden"
+                                                    "'override' method '{method}' does not override any method in '{base}'"
                                                 ),
                                                 *mspan,
-                                                "S054",
+                                                "S051",
                                             ));
                                         }
                                     } else if *is_override {
@@ -544,9 +570,10 @@ impl SemanticAnalyzer {
                                         ));
                                     }
                                 } else if *is_override {
+                                    // `: Protocol` is not a superclass; `override` is invalid.
                                     self.errors.push(self.error_at(
                                         format!(
-                                            "'override' method '{method}' does not override any method in '{base}'"
+                                            "'override' method '{method}' in '{name}' has no superclass"
                                         ),
                                         *mspan,
                                         "S051",
@@ -596,7 +623,9 @@ impl SemanticAnalyzer {
                                     .iter()
                                     .map(|p| {
                                         p.ty.as_ref()
-                                            .map(type_expr_to_id)
+                                            .map(|t| {
+                                                type_expr_to_id_with_type_params(t, type_params)
+                                            })
                                             .unwrap_or(TypeId::InferenceVar)
                                     })
                                     .collect(),
@@ -608,7 +637,7 @@ impl SemanticAnalyzer {
                         if let Decl::Function {
                             name: method,
                             params,
-                            type_params,
+                            type_params: method_type_params,
                             where_clause,
                             attrs,
                             ..
@@ -623,25 +652,27 @@ impl SemanticAnalyzer {
                                     .collect(),
                             );
                             // Mangled method params for Member Unknown→ground sink.
-                            if type_params.is_empty() {
+                            if method_type_params.is_empty() {
                                 self.function_params.insert(
                                     method_name.clone(),
                                     params
                                         .iter()
                                         .map(|p| {
                                             p.ty.as_ref()
-                                                .map(type_expr_to_id)
+                                                .map(|t| {
+                                                    type_expr_to_id_with_type_params(t, type_params)
+                                                })
                                                 .unwrap_or(TypeId::InferenceVar)
                                         })
                                         .collect(),
                                 );
                             }
-                            if !type_params.is_empty()
+                            if !method_type_params.is_empty()
                                 && attrs.iter().any(|a| a.name.as_str() == "static")
                             {
                                 self.generic_functions.insert(
                                     method_name,
-                                    (type_params.clone(), where_clause.clone()),
+                                    (method_type_params.clone(), where_clause.clone()),
                                 );
                             }
                         }
@@ -703,7 +734,10 @@ impl SemanticAnalyzer {
                     let field_types: Vec<(SmolStr, TypeId)> = members
                         .iter()
                         .filter_map(|m| {
-                            if let Decl::VarGlobal { name: field, ty, .. } = m {
+                            if let Decl::VarGlobal {
+                                name: field, ty, ..
+                            } = m
+                            {
                                 let field_ty = ty
                                     .as_ref()
                                     .map(type_expr_to_id)
@@ -846,10 +880,7 @@ impl SemanticAnalyzer {
                     let field_types: Vec<(SmolStr, TypeId)> = fields
                         .iter()
                         .map(|(f, ty)| {
-                            (
-                                f.clone(),
-                                type_expr_to_id_with_type_params(ty, type_params),
-                            )
+                            (f.clone(), type_expr_to_id_with_type_params(ty, type_params))
                         })
                         .collect();
                     self.dataclass_fields
@@ -906,10 +937,7 @@ impl SemanticAnalyzer {
                     let mut field_types: Vec<(SmolStr, TypeId)> = fields
                         .iter()
                         .map(|(f, ty)| {
-                            (
-                                f.clone(),
-                                type_expr_to_id_with_type_params(ty, type_params),
-                            )
+                            (f.clone(), type_expr_to_id_with_type_params(ty, type_params))
                         })
                         .collect();
                     // Parallel to field_types: true when memberwise arg may be omitted.
@@ -919,8 +947,7 @@ impl SemanticAnalyzer {
                         // E12: skip computed properties in memberwise field_types.
                         if syx_ast::var_global_is_computed(member) {
                             if let Decl::VarGlobal { name: field, .. } = member {
-                                if let Some(idx) =
-                                    field_types.iter().position(|(f, _)| f == field)
+                                if let Some(idx) = field_types.iter().position(|(f, _)| f == field)
                                 {
                                     field_types.remove(idx);
                                     if idx < field_has_default.len() {
@@ -997,7 +1024,10 @@ impl SemanticAnalyzer {
                                         .map(|p| {
                                             p.ty.as_ref()
                                                 .map(|ty| {
-                                                    type_expr_to_id_with_type_params(ty, type_params)
+                                                    type_expr_to_id_with_type_params(
+                                                        ty,
+                                                        type_params,
+                                                    )
                                                 })
                                                 .unwrap_or(TypeId::InferenceVar)
                                         })
@@ -1320,7 +1350,12 @@ impl SemanticAnalyzer {
                     self.collect_decls(std::slice::from_ref(item.as_ref()))?;
                 }
                 Decl::ExportList { .. } => {}
-                Decl::Protocol { name, span, .. } => {
+                Decl::Protocol {
+                    name,
+                    span,
+                    methods,
+                    ..
+                } => {
                     // Local protocols used as `: Protocol` superclass syntax (protocol binding).
                     self.class_names.insert(name.clone());
                     self.protocol_names.insert(name.clone());
@@ -1334,6 +1369,27 @@ impl SemanticAnalyzer {
                             access: AccessLevel::Internal,
                         },
                     );
+                    // Requirements must be visible before later extension bodies
+                    // (`extension P { func f() { req() } }`) even if the protocol
+                    // decl is analyzed after the extension.
+                    let mut proto_methods: Vec<(SmolStr, TypeId)> = Vec::new();
+                    for m in methods {
+                        if let Decl::Function {
+                            name: method,
+                            return_type,
+                            ..
+                        } = m
+                        {
+                            let ret = return_type
+                                .as_ref()
+                                .map(type_expr_to_id)
+                                .unwrap_or(TypeId::Void);
+                            proto_methods.push((method.clone(), ret));
+                        }
+                    }
+                    if !proto_methods.is_empty() && !self.class_methods.contains_key(name) {
+                        self.class_methods.insert(name.clone(), proto_methods);
+                    }
                 }
             }
         }

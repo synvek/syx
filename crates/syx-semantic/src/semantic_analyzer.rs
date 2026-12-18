@@ -34,6 +34,15 @@ use syx_stdlib::{
     register_builtins as stdlib_register_builtins, HostFnId, MethodId,
 };
 
+/// Resolved callee recorded for one call. Keyed by callee span, not by a bare start offset.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CallBinding {
+    /// Free function or type constructor (`Point(...)` stores `Point`).
+    Free(SmolStr),
+    /// `recv.method` after semantic member resolution. `recv` is the nominal type name.
+    Method { recv: SmolStr, method: SmolStr },
+}
+
 #[derive(Debug, Default)]
 pub struct SemanticAnalyzer {
     pub globals: IndexMap<SmolStr, Symbol>,
@@ -47,6 +56,10 @@ pub struct SemanticAnalyzer {
     pub expr_types: IndexMap<u32, TypeId>,
     /// Full span `(start, start+len)` → inferred type. Keeps inner exprs that share a start.
     pub expr_span_types: IndexMap<(u32, u32), TypeId>,
+    /// Callee span `(start, start+len)` → resolved free function or method.
+    /// Also copied onto the surrounding `Call` span. MIR uses this when the
+    /// receiver's span→type entry is missing.
+    pub call_resolutions: IndexMap<(u32, u32), CallBinding>,
     /// All bindings seen during analysis (for IDE; last shadow wins).
     pub all_bindings: IndexMap<SmolStr, TypeId>,
     /// Each binding with its source offset, so completion can pick the declaration
@@ -140,6 +153,8 @@ pub struct SemanticAnalyzer {
     pub(crate) current_equatable_params: HashSet<SmolStr>,
     /// S1-I6: open type params of the function currently under analysis (`T`, `U`, …).
     pub(crate) current_type_params: HashSet<SmolStr>,
+    /// Protocol bounds of those params (`func greet<T: Named>` / `where T: Named`).
+    pub(crate) current_type_param_constraints: IndexMap<SmolStr, Vec<SmolStr>>,
     /// Parameter names with no type annotation in the current function body.
     pub(crate) current_untyped_params: HashSet<SmolStr>,
     /// P0d: contextual types for untyped closure params (e.g. `Array.map` element).
@@ -795,6 +810,8 @@ impl SemanticAnalyzer {
                     // S1-I14: Core extensions (no HostFn+1): hasSuffix / replacingOccurrences.
                     || method == "hasSuffix"
                     || method == "replacingOccurrences"
+                    // M14: instance `"ab".repeat(3)` (keyword `repeat` is also the loop).
+                    || method == "repeat"
             }
             _ => false,
         };
@@ -809,7 +826,33 @@ impl SemanticAnalyzer {
         ));
     }
 
+    /// `x.name()` when `x: T` and `T: Named` uses the protocol requirement's return type.
+    fn protocol_constraint_member_type(&self, object_ty: &TypeId, method: &str) -> Option<TypeId> {
+        let param = match object_ty {
+            TypeId::GenericParam(n) | TypeId::Named(n) => n,
+            _ => return None,
+        };
+        if !self.current_type_params.contains(param) {
+            return None;
+        }
+        let protos = self.current_type_param_constraints.get(param)?;
+        let method_name = SmolStr::new(method);
+        let getter = SmolStr::new(format!("__get_{method}"));
+        for proto in protos {
+            if let Some(ty) = self.method_return_on_type(proto, &method_name) {
+                return Some(ty);
+            }
+            if let Some(ty) = self.method_return_on_type(proto, &getter) {
+                return Some(ty);
+            }
+        }
+        None
+    }
+
     pub(crate) fn infer_member_type(&self, object_ty: &TypeId, method: &str) -> TypeId {
+        if let Some(ty) = self.protocol_constraint_member_type(object_ty, method) {
+            return ty;
+        }
         if method == "copy" {
             if let TypeId::Named(n) = object_ty {
                 if self.dataclass_names.contains(n) {
@@ -836,7 +879,7 @@ impl SemanticAnalyzer {
             if method == "isEmpty" || method == "hasSuffix" {
                 return TypeId::Bool;
             }
-            if method == "replacingOccurrences" {
+            if method == "replacingOccurrences" || method == "repeat" {
                 return TypeId::String;
             }
             if let Some(m) = lookup_string_method(method) {
@@ -848,12 +891,18 @@ impl SemanticAnalyzer {
                 // sorted/reverse/filter preserve element type (≠ Array<Unknown>).
                 if matches!(
                     m,
-                    MethodId::ArrSorted | MethodId::ArrReverse | MethodId::ArrFilter
+                    MethodId::ArrSorted
+                        | MethodId::ArrReverse
+                        | MethodId::ArrReversed
+                        | MethodId::ArrFilter
                 ) {
                     return TypeId::Array(elem.clone());
                 }
-                if m == MethodId::ArrPopLast {
+                if m == MethodId::ArrPopLast || m == MethodId::ArrFirst || m == MethodId::ArrLast {
                     return TypeId::Optional(elem.clone());
+                }
+                if m == MethodId::ArrRemoveAt {
+                    return elem.as_ref().clone();
                 }
                 return type_name_to_id(method_return_type(m));
             }
@@ -903,6 +952,10 @@ impl SemanticAnalyzer {
                 return match m {
                     MethodId::DictKeys => TypeId::Array(key.clone()),
                     MethodId::DictValues => TypeId::Array(value.clone()),
+                    MethodId::DictMapValues | MethodId::DictMerge => TypeId::Dictionary {
+                        key: key.clone(),
+                        value: value.clone(),
+                    },
                     _ => type_name_to_id(method_return_type(m)),
                 };
             }

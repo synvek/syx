@@ -26,7 +26,7 @@ pub const MAX_COLLECTED_DIAGNOSTICS: usize = 64;
 
 pub use feature_gates::*;
 pub use semantic_analyzer::{
-    clear_package_file_ranges, set_package_file_ranges, SemanticAnalyzer,
+    clear_package_file_ranges, set_package_file_ranges, CallBinding, SemanticAnalyzer,
 };
 pub use semantic_type_codec::{
     demangle_mono_name, mark_generic_params, normalize_type_arg_name, simd_lanes_from_type_name,
