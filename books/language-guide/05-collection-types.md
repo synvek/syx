@@ -39,11 +39,13 @@ func main() {
 
 | Method | Signature | Description |
 |------|------|------|
-| `.count` | `Int` | Number of elements (test emptiness with `.count == 0`; there is no `.isEmpty`) |
-| `.contains(item)` | `Bool` | Membership test (`Equatable`; there is no predicate version `.contains(where:)`) |
+| `.count` | `Int` | Number of elements |
+| `.isEmpty` | `Bool` | `true` when there are no elements |
+| `.contains(item)` | `Bool` | Membership test (`Equatable`) |
+| `.contains(where:)` | `Bool` | True if any element satisfies the predicate (empty → false; host `__syx_array_contains_where`) |
 | `.sorted()` | `Array<T>` | Ascending sort (a new array) |
 | `.sortBy(comparator)` | `Array<T>` | Custom comparison (the facade still uses bare `Array` / `Function`; ≠ `.sorted(by:)`) |
-| `.reverse()` | `Array<T>` | Reversed (a new array; the real name is `.reverse()`, ≠ `.reversed()`) |
+| `.reverse()` / `.reversed()` | `Array<T>` | Reversed copy (`.reversed()` is the same copy as `.reverse()`) |
 | `.chunked(size)` | `Array<Array<T>>` | Chunk by length (the facade still uses `Array<Array>`) |
 | `.zip(other)` | `Array<Array<T>>` | Pair with `other` (when both sides share `T`; otherwise `Array<Array<Object>>`, ≠ a silent `Array<Array<T>>`; the facade still uses a bare `Array`) |
 | `.joined(sep:)` | `String` | Join into a string with a separator |
@@ -52,13 +54,16 @@ func main() {
 | `.reduce(initial, combine)` | `U` | HOF (**GA**); `U` is inferred from `initial` (the facade still uses `initial: Int` / `-> Int` / `Function`, ≠ mono). Combine is a **closure**; operator-as-function `reduce(0, +)` is **Implemented** (desugars to `{ $0 + $1 }`; [syntax-gap ADR](../../docs/adr/syntax-gap-decisions.md)) |
 | `.flatMap(transform)` | `Array<U>` | HOF (**GA**); when the closure result is `Array<U>`, one level is unwrapped to `Array<U>`, otherwise it is treated as a single element (the facade still uses `Function`, ≠ mono) |
 | `.append(item)` | `Void` | Append |
+| `.first` | `T?` | First element (`nil` if empty); force-unwrap with `!` |
+| `.last` | `T?` | Last element (`nil` if empty); force-unwrap with `!` |
 | `.popLast()` | `T?` | Remove and return the last element (`nil` if empty); promised probe `generic_stack` |
+| `.remove(at:)` | `T` | Remove and return the element at `index` (out of bounds → **R003**; `let` → **S060**) |
 
 > **Mutability:** `append` and subscript assignment (`a[i] = v`) on a `let` binding → **S060**; nested through a value-type field (`s.arr[i] = v` / `s.arr.append`) → **S060** too; use `var`.
 
 Free functions **`min` / `max`** (e.g. `min(1, 2)`) are **Implemented**. Instance **`Array.min` / `Array.max`** are **Not implemented** — use free `min`/`max` or `reduce`.
 
-There is also a facade `.binarySearch` (still `item: Int`). **Not implemented** (calling them → **S002**): `.isEmpty`, `.first` / `.last`, `.reversed()`, `.remove(at:)` / `.removeAll()`, `.index(of:)`, `.slice`, `.contains(where:)`, `.allSatisfy`, `.forEach`, `.min()`, `.max()`. Use `for` to iterate.
+There is also a facade `.binarySearch` (still `item: Int`). **Implemented**: `.forEach` (visits each element in order; closure shorthand `$0`), `.isEmpty`, `.last`, `.reversed()`, `.remove(at:)` (returns the removed element; out of bounds → **R003**), `.contains(where:)` (true if any element satisfies the predicate; empty → false). **Not implemented** (calling them → **S002**): `.removeAll()`, `.index(of:)`, `.slice`, `.allSatisfy`, `.min()`, `.max()`. Use `for` to iterate.
 
 ### Array Literals and Inference
 
@@ -105,16 +110,19 @@ print(s.contains(2))              // true
 
 | Method | Description |
 |------|------|
-| `.count` | Number of elements (test emptiness with `.count == 0`; there is no `.isEmpty`) |
+| `.count` | Number of elements |
+| `.isEmpty` | `true` when there are no elements |
 | `.contains(item)` | Membership test (**requires** elements conform to `Equatable`) |
 | `.insert(item)` | Insert (ignored if already present) |
 | `.remove(item)` | Whether removal succeeded (`Bool`; ≠ Swift's Optional) |
 | `.union(other)` | Union |
 | `.intersection(other)` | Intersection |
+| `.subtracting(other)` | Difference (new set; receiver unchanged) |
+| `.forEach(body)` | Visit each element in insertion order (`$0` is the element; receiver unchanged) |
 
-**Not implemented** (calling them → **S002**): `.isEmpty`, `.subtraction`, `.forEach`. Use `for` to iterate.
+**Implemented**: `.isEmpty`, `.subtracting(other)` (elements of the receiver that are not in `other`; same value equality as `.union`), `.forEach` (insertion order; closure `(element)` or `$0`; receiver unchanged). **Not implemented** (calling it → **S002**): the gap spelling `.subtraction`.
 
-> **Storage back end:** at runtime this is `Value::Set(Vec<Value>)`, deduplicated linearly by `value_equals` and preserving insertion order; `.insert` / `.contains` / `.remove` / `.union` / `.intersection` all share the same predicate. This is **≠** a hash table and **≠** a user `hash(into:)`. The product facade lives in `packages/core/builtins/collections/set.sy` (instance `contains`/`insert`/`remove` and the static forms all go through the `__syx_set_*` Host).
+> **Storage back end:** at runtime this is `Value::Set(Vec<Value>)`, deduplicated linearly by `value_equals` and preserving insertion order; `.insert` / `.contains` / `.remove` / `.union` / `.intersection` / `.subtracting` all share the same predicate. This is **≠** a hash table and **≠** a user `hash(into:)`. The product facade lives in `packages/core/builtins/collections/set.sy` (instance `contains`/`insert`/`remove` and the static forms all go through the `__syx_set_*` Host).
 
 ## Dictionary
 
@@ -129,22 +137,26 @@ print(byId[2])                   // 4 (Optional<Int>)
 
 > **Key distinction:** when the parser sees **`[key: value, …]`** (first element followed by `:`), it is a Dictionary; **`[elem, …]`** (first element followed by `,` or `]`) is an Array. The two syntaxes do not conflict.
 
-> **Storage back end (String-shell):** at runtime `Value::Dict` is still a `HashMap<String, Value>` (isomorphic to `Object`). `String` keys slot in directly; non-`String` keys (`Int`, classes, …) go into key/value slots encoded internally with `\x1fsyx:`. To user code, `.keys()` / `.count` expose **logical keys / entry counts** (the decoded `Int` etc.), without leaking the encoded string. When hashes collide but keys differ, entries coexist in a bucket chain (equal keys replace values). This is **≠** the completed true Value-key shell of `HashMap<Value, Value>`. The product facade lives in `packages/core/builtins/collections/dictionary.sy` (instance `containsKey`/`keys`/`values`/`remove` and the static forms all go through the `__syx_dict_*` Host; facade signatures still use bare `Array` / `Object` keys, while sema returns `Array<K>`/`Array<V>`; assignment pin: `dict_keys_values_type`).
+> **Storage back end (String-shell):** at runtime `Value::Dict` is still a `HashMap<String, Value>` (isomorphic to `Object`). `String` keys slot in directly; non-`String` keys (`Int`, classes, …) go into key/value slots encoded internally with `\x1fsyx:`. To user code, `.keys()` / `.count` expose **logical keys / entry counts** (the decoded `Int` etc.), without leaking the encoded string. When hashes collide but keys differ, entries coexist in a bucket chain (equal keys replace values). This is **≠** the completed true Value-key shell of `HashMap<Value, Value>`. The product facade lives in `packages/core/builtins/collections/dictionary.sy` (instance `containsKey`/`keys`/`values`/`remove`/`mapValues`/`merge` and the static forms all go through the `__syx_dict_*` Host; facade signatures still use bare `Array` / `Object` keys, while sema returns `Array<K>`/`Array<V>`; assignment pin: `dict_keys_values_type`).
 
 ### Common Methods
 
-Product surface (aligned with the Core facade / dict Host; there is **no** `mapValues` / `merge` / `forEach` / `isEmpty`):
+Product surface (aligned with the Core facade / dict Host; `forEach`, `mapValues`, and `merge` are **Implemented**):
 
 | Method | Signature | Description |
 |------|------|------|
 | `.count` | `Int` | Number of key-value pairs |
+| `.isEmpty` | `Bool` | `true` when there are no entries |
 | `.containsKey(k)` | `Bool` | Whether the key is present |
 | `.keys()` | `Array<K>` | Array of keys |
 | `.values()` | `Array<V>` | Array of values |
 | `.remove(k)` | `Bool` | Whether removal succeeded (≠ Swift's `V?`) |
+| `.mapValues(transform)` | `Dictionary<K, U>` | New dictionary; same keys, transformed values (`["a": 1].mapValues({ $0 * 2 })` → value `2`) |
+| `.merge(other)` | `Dictionary<K, V>` | New dictionary; entries of the receiver, then `other` overwrites the same key (`["a": 1].merge(["a": 9, "b": 2])` → `a` is `9`, `b` is `2`; receiver unchanged) |
+| `.forEach(body)` | `Void` | Invoke `body` once per entry (`key`, `value`); same order as `.keys()`; `$0` is the key, `$1` is the value; receiver unchanged |
 | `d[k]` / `d[k] = v` | Read/write | Subscript (see above) |
 
-> **Iteration and transformation:** `for (k, v) in dict` is **Implemented** (binds each key and value; [ADR](../../docs/adr/syntax-gap-decisions.md)). `for k in d.keys()` with a subscript still works. Value-side HOFs (`mapValues` and friends) are **not yet** provided — calling an unknown member → **S002**.
+> **Iteration and transformation:** `for (k, v) in dict` is **Implemented** (binds each key and value; [ADR](../../docs/adr/syntax-gap-decisions.md)). `for k in d.keys()` with a subscript still works. `mapValues`, `merge`, and `forEach` are **Implemented** (receiver unchanged; `forEach` uses `(key, value)` or `$0`/`$1`, same order as `.keys()`).
 
 ### Key Type Constraints
 
@@ -202,9 +214,9 @@ print(obj["stable"])      // true
 | `.remove(key)` | `Bool` | Whether removal succeeded (≠ `V?`) |
 | `.description` | `String` | Description string |
 
-> **todo 4 soft-close (W1253 / ADR-1599):** default literal → Dictionary; explicit `: Object` heterogeneous bag; the method surface above is **met**; pinned by `todo4_object_soft_close_first_slice`; **item 4 opens no further slices**. **OUT:** `.merge`; a true `HashMap<Value,Value>`; deeper Object generics; `object_bag_ga`.
+> **todo 4 soft-close (W1253 / ADR-1599):** default literal → Dictionary; explicit `: Object` heterogeneous bag; the method surface above is **met**; pinned by `todo4_object_soft_close_first_slice`; **item 4 opens no further slices**. **OUT:** a true `HashMap<Value,Value>`; deeper Object generics; `object_bag_ga`. Dictionary `.merge` is the Dictionary API above, not a row in this Object table.
 
-> **No `.merge`:** neither Object nor Dictionary yet provides a merge API; copy through subscripts by hand (OUT / will not be revisited as item 4).
+> **Object has no `.merge` row:** Dictionary `.merge(other)` returns a new dictionary (`other` overwrites; receiver unchanged). Copy an Object through subscripts. True `HashMap<Value,Value>` stays out.
 
 > **Type erasure:** `Object` carries no field types; a value read out must be converted with `as?` (see [Chapter 20](20-type-casting.md)). `.keys()` goes through `__syx_dict_keys`, with `Array<String>` in both facade and sema; `.values()` goes through `__syx_dict_values`, with `Array<Object>` in both facade and sema (≠ bare `Array` / ≠ `Array<Int>`).
 

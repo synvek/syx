@@ -23,8 +23,8 @@ mod channel_hosts;
 mod grapheme;
 #[cfg(feature = "interpreter")]
 mod gui_invoke;
-mod hosts;
 mod host_permission;
+mod hosts;
 mod vm_diag;
 pub use host_permission::{check_runtime_host_permission, check_runtime_plugin_permission};
 pub(crate) use vm_diag::{vm_error, vm_error_at};
@@ -192,7 +192,8 @@ pub use hosts::{
     file_handle_live_count, file_stream_force_close, file_stream_live_count,
     file_watch_force_close, file_watch_live_count, host_fn_for, reset_file_handles_for_tests,
     tcp_listener_force_close, tcp_listener_live_count, tcp_stream_force_close,
-    tcp_stream_live_count, try_call_array_hof, try_call_array_method_for_mir,
+    tcp_stream_live_count, try_array_remove_at, try_call_array_hof, try_call_array_method_for_mir,
+    try_dict_for_each, try_dict_map_values, try_set_for_each,
 };
 pub use hosts::{dispatch_bigint_host, dispatch_collection_host, dispatch_result_host};
 pub use http::execute_http_request;
@@ -211,13 +212,12 @@ pub use stdlib_core_hosts::{current_process_argv, set_process_argv};
 pub use syx_runtime_core::{
     combine_value, cooperative_yield, display_numeric, ensure_object_id, finalize_state,
     hash_kind_tag, hash_value, hasher_from_value, hasher_value, hasher_write_state, is_hasher,
-    make_object_identifier,
-    numeric_add, numeric_bitand, numeric_bitnot, numeric_bitor, numeric_bitxor, numeric_cast,
-    numeric_cmp, numeric_div, numeric_mod, numeric_mul, numeric_neg, numeric_shl, numeric_shr,
-    numeric_sub, platform_int_value, simd_binop, try_numeric_cast, value_debug_description,
-    value_description, value_equals, value_from_numeric, value_from_numeric128, value_identical,
-    value_kind, value_object_id, HasherState, IteratorState, RuntimeBridge, SimdBinOp, Value,
-    VmRuntime, OBJECT_ID_KEY,
+    make_object_identifier, numeric_add, numeric_bitand, numeric_bitnot, numeric_bitor,
+    numeric_bitxor, numeric_cast, numeric_cmp, numeric_div, numeric_mod, numeric_mul, numeric_neg,
+    numeric_shl, numeric_shr, numeric_sub, platform_int_value, simd_binop, text_value_ordering,
+    try_numeric_cast, value_debug_description, value_description, value_equals, value_from_numeric,
+    value_from_numeric128, value_identical, value_kind, value_object_id, HasherState,
+    IteratorState, RuntimeBridge, SimdBinOp, Value, VmRuntime, OBJECT_ID_KEY,
 };
 pub use task_hosts::{
     bridge_task_group_ops, bridge_task_live_count, register_actor_reentrancy_policy_host,
@@ -719,8 +719,11 @@ impl VmInstance {
                 // so nested CallIndirect → with_active_vm reentrancy is safe.
                 #[cfg(feature = "jit-tier2")]
                 {
-                    let ints: Vec<i32> =
-                        self.globals.iter().map(crate::jit::value_to_jit_i32).collect();
+                    let ints: Vec<i32> = self
+                        .globals
+                        .iter()
+                        .map(crate::jit::value_to_jit_i32)
+                        .collect();
                     syx_cranelift_jit::set_scalar_globals(&ints);
                 }
                 let native = self.jit.invoke_native(func.name.as_str(), &args);
@@ -1283,11 +1286,7 @@ impl VmInstance {
                 _ => None,
             };
             let receiver = self.stack.pop().unwrap_or(Value::Nil);
-            let sorted = if let Some(Value::Closure {
-                fn_index,
-                captures,
-            }) = cmp
-            {
+            let sorted = if let Some(Value::Closure { fn_index, captures }) = cmp {
                 self.sort_array_receiver_with_closure(receiver, fn_index, &captures, program)?
             } else {
                 if let Some(other) = cmp {
@@ -1711,7 +1710,10 @@ impl VmInstance {
                 items.reverse();
                 let mut unique = Vec::new();
                 for item in items {
-                    if !unique.iter().any(|u| value_equals(u, &item)) {
+                    if !unique
+                        .iter()
+                        .any(|u| crate::hosts::values_equal_for_set(u, &item))
+                    {
                         unique.push(item);
                     }
                 }
@@ -2407,11 +2409,7 @@ impl VmInstance {
                     _ => None,
                 };
                 let receiver = self.stack.pop().unwrap_or(Value::Nil);
-                let sorted = if let Some(Value::Closure {
-                    fn_index,
-                    captures,
-                }) = cmp
-                {
+                let sorted = if let Some(Value::Closure { fn_index, captures }) = cmp {
                     self.sort_array_receiver_with_closure(receiver, fn_index, &captures, program)?
                 } else {
                     if let Some(other) = cmp {
@@ -2916,10 +2914,7 @@ impl VmInstance {
             // (parity with mir-run refine + native syx_rt_add operand kind).
             let k = {
                 let tagged = resolve_alias(k);
-                match value_kind(&a)
-                    .or_else(|| value_kind(&b))
-                    .map(resolve_alias)
-                {
+                match value_kind(&a).or_else(|| value_kind(&b)).map(resolve_alias) {
                     Some(vk)
                         if is_integer(vk)
                             && is_integer(tagged)
@@ -2968,8 +2963,14 @@ impl VmInstance {
         let b = self.stack.pop().unwrap_or(Value::Nil);
         let a = self.stack.pop().unwrap_or(Value::Nil);
         if let Some(k) = syx_stdlib::NumericKind::from_byte(kind) {
-            let ok = numeric_cmp(k, &a, &b).is_some_and(pred);
+            let ok = if let Some(ord) = text_value_ordering(&a, &b) {
+                pred(ord)
+            } else {
+                numeric_cmp(k, &a, &b).is_some_and(pred)
+            };
             self.stack.push(Value::Bool(ok));
+        } else if let Some(ord) = text_value_ordering(&a, &b) {
+            self.stack.push(Value::Bool(pred(ord)));
         } else {
             self.stack.push(Value::Bool(false));
         }
@@ -3040,7 +3041,7 @@ impl VmInstance {
         let arg_count = match method {
             MethodId::StrReplacingOccurrences | MethodId::StrSubstring => 2,
             MethodId::StrSplit | MethodId::StrHasPrefix | MethodId::StrMatches => 1,
-            MethodId::ArrContains | MethodId::ArrJoined => 1,
+            MethodId::ArrContains | MethodId::ArrContainsWhere | MethodId::ArrJoined => 1,
             MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce => 1,
             MethodId::HttpResponseHeader => 1,
             MethodId::SqlRowGetString
@@ -3052,7 +3053,13 @@ impl VmInstance {
             | MethodId::DictRemove
             | MethodId::SetInsert
             | MethodId::SetRemove
-            | MethodId::SetContains => 1,
+            | MethodId::SetContains
+            | MethodId::SetSubtracting
+            | MethodId::SetForEach
+            | MethodId::DictMapValues
+            | MethodId::DictMerge
+            | MethodId::DictForEach
+            | MethodId::ArrRemoveAt => 1,
             MethodId::HttpResponseJson
             | MethodId::HttpResponseStatus
             | MethodId::HttpResponseText
@@ -3124,6 +3131,11 @@ impl VmInstance {
             }
             return Err(vm_error_at("unsupported array HOF 'filter': requires Array receiver and Closure (feature-off or illegal shape)", None, Span::DUMMY, "U001"));
         }
+        if method == MethodId::ArrContainsWhere {
+            self.stack
+                .push(hosts::try_call_array_hof(method, &receiver, &args)?);
+            return Ok(());
+        }
         if method == MethodId::ArrReduce {
             if let (Value::Array(items), Some(Value::Closure { fn_index, captures })) =
                 (&receiver, args.first())
@@ -3160,17 +3172,8 @@ impl VmInstance {
                 other => other.clone(),
             };
             if let Value::Array(items) = resolved {
-                let sorted = if let Some(Value::Closure {
-                    fn_index,
-                    captures,
-                }) = args.first()
-                {
-                    self.sort_array_values_with_closure(
-                        items,
-                        *fn_index,
-                        captures,
-                        program,
-                    )?
+                let sorted = if let Some(Value::Closure { fn_index, captures }) = args.first() {
+                    self.sort_array_values_with_closure(items, *fn_index, captures, program)?
                 } else {
                     self.sort_array_values(items, program)?
                 };
@@ -3227,6 +3230,25 @@ impl VmInstance {
                 }
                 _ => Ok(()),
             };
+        }
+        if method == MethodId::ArrRemoveAt {
+            let index = args.first().map(|v| v.as_i32()).unwrap_or(0);
+            self.stack
+                .push(hosts::try_array_remove_at(&receiver, index)?);
+            return Ok(());
+        }
+        if method == MethodId::DictMapValues {
+            self.stack
+                .push(hosts::try_dict_map_values(&receiver, &args)?);
+            return Ok(());
+        }
+        if method == MethodId::DictForEach {
+            self.stack.push(hosts::try_dict_for_each(&receiver, &args)?);
+            return Ok(());
+        }
+        if method == MethodId::SetForEach {
+            self.stack.push(hosts::try_set_for_each(&receiver, &args)?);
+            return Ok(());
         }
         self.stack
             .push(hosts::call_receiver_method(method, &receiver, &args));

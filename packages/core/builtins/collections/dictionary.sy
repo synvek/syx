@@ -1,8 +1,11 @@
 // Key-value map. Prelude; hand-authored authority.
 // Statics take Sendable-key facade (R-27; was Object): product Dictionary is
 // String-shell storage; see language-guide 05 — not HashMap<Value,Value> yet.
-// Product surface: count / containsKey / keys / values / remove + subscript only
-// (no mapValues / merge / forEach / isEmpty — book table aligned).
+// Product surface: count / containsKey / keys / values / remove / isEmpty / mapValues / merge / forEach
+// + subscript. `.isEmpty` is host `__syx_dict_is_empty`.
+// `.mapValues` is `__syx_dict_map_values` (same keys, transformed values; receiver unchanged).
+// `.merge` is `__syx_dict_merge` (new dictionary; `other` overwrites on key clash; receiver unchanged).
+// `.forEach` is `__syx_dict_for_each` (`body(key, value)`; same order as `keys()`; receiver unchanged).
 
 /// Associative map; host `SyxHost.dict_*`.
 @builtin("collection.dictionary")
@@ -57,6 +60,23 @@ extension Dictionary {
     /// Remove `key`; returns whether it was present.
     func remove(key: Sendable) -> Bool {
         return SyxHost.dict_remove(self, key)
+    }
+
+    /// New dictionary with the same keys and transformed values.
+    func mapValues(transform: Function) -> Dictionary {
+        return SyxHost.dict_map_values(self, transform)
+    }
+
+    /// New dictionary: entries of `self`, then `other` overwrites the same key.
+    /// Receiver unchanged. Same shape as `Set.union` (not Swift's mutating `merge`).
+    func merge(other: Dictionary) -> Dictionary {
+        return SyxHost.dict_merge(self, other)
+    }
+
+    /// Invoke `body` once per entry. `$0` is the key, `$1` is the value.
+    /// Same order as `keys()`. Receiver unchanged.
+    func forEach(body: Function) {
+        SyxHost.dict_for_each(self, body)
     }
 
     /// Combine into a hasher (`Hashable`).

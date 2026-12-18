@@ -28,16 +28,29 @@ pub fn manifest_host_name(surface: &str, op: &str) -> Option<String> {
             "sortBy" => "sort_by",
             "flatMap" => "flat_map",
             "popLast" => "pop_last",
+            "isEmpty" => "is_empty",
+            // `.reversed()` is the same copy as `.reverse()`.
+            "reversed" => "reverse",
+            // `remove(at:)` — index removal, distinct from Set/Dictionary `remove`.
+            "remove" => "remove_at",
             other => other,
         };
         return Some(format!("__syx_array_{host_op}"));
     }
     if canonical == "Set" {
+        let op = match op {
+            "isEmpty" => "is_empty",
+            "forEach" => "for_each",
+            other => other,
+        };
         return Some(format!("__syx_set_{op}"));
     }
     if canonical == "Dictionary" {
         let op = match op {
             "containsKey" | "contains" => "contains",
+            "isEmpty" => "is_empty",
+            "mapValues" => "map_values",
+            "forEach" => "for_each",
             other => other,
         };
         return Some(format!("__syx_dict_{op}"));
@@ -66,7 +79,11 @@ pub fn all_registered_host_names() -> Vec<&'static str> {
             .iter()
             .map(|e| e.name),
     );
-    names.push("__syx_array_pop_last");
+    names.extend(
+        crate::collection_hosts::TRAILING_COLLECTION_HOSTS
+            .iter()
+            .map(|e| e.name),
+    );
     names
 }
 

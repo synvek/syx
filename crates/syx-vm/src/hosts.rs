@@ -59,21 +59,34 @@ pub fn call_receiver_method(method: MethodId, receiver: &Value, args: &[Value]) 
         | MethodId::ArrFilter
         | MethodId::ArrReduce
         | MethodId::ArrSorted
-        |         MethodId::ArrContains
+        | MethodId::ArrContains
+        | MethodId::ArrContainsWhere
         | MethodId::ArrReverse
         | MethodId::ArrPopLast
+        | MethodId::ArrFirst
+        | MethodId::ArrLast
+        | MethodId::ArrIsEmpty
+        | MethodId::ArrReversed
+        | MethodId::ArrRemoveAt
         | MethodId::ArrJoined => call_array_method(method, receiver, args),
         MethodId::SetInsert
         | MethodId::SetRemove
         | MethodId::SetContains
         | MethodId::SetCount
         | MethodId::SetUnion
-        | MethodId::SetIntersection => call_set_method(method, receiver, args),
+        | MethodId::SetIntersection
+        | MethodId::SetSubtracting
+        | MethodId::SetIsEmpty => call_set_method(method, receiver, args),
         MethodId::DictContainsKey
         | MethodId::DictRemove
         | MethodId::DictCount
         | MethodId::DictKeys
-        | MethodId::DictValues => call_dict_method(method, receiver, args),
+        | MethodId::DictValues
+        | MethodId::DictMapValues
+        | MethodId::DictMerge
+        | MethodId::DictForEach
+        | MethodId::DictIsEmpty => call_dict_method(method, receiver, args),
+        MethodId::SetForEach => call_set_method(method, receiver, args),
         _ => call_string_method_inner(method, receiver, args),
     }
 }
@@ -128,6 +141,17 @@ fn hof_closure_arg(args: &[Value]) -> Option<(u32, Vec<Value>)> {
 }
 
 /// ADR-225 / M2-S1-04: HOF illegal shape or interpreter feature-off → U001 (never `[]`/`Nil` success).
+fn dict_hof_unsupported(op: &str) -> SyxDiagnostic {
+    vm_error_at(
+        format!(
+            "unsupported dictionary HOF '{op}': requires Dictionary receiver and Closure (feature-off or illegal shape)"
+        ),
+        None,
+        Span::DUMMY,
+        "U001",
+    )
+}
+
 fn array_hof_unsupported(op: &str) -> SyxDiagnostic {
     vm_error_at(
             format!(
@@ -182,6 +206,25 @@ fn hof_filter(_items: &[Value], _args: &[Value]) -> SyxResult<Value> {
 }
 
 #[cfg(feature = "interpreter")]
+fn hof_contains_where(items: &[Value], args: &[Value]) -> SyxResult<Value> {
+    let Some((fn_index, captures)) = hof_closure_arg(args) else {
+        return Err(array_hof_unsupported("contains(where:)"));
+    };
+    for item in items {
+        let keep = crate::program_ctx::execute_closure(fn_index, &captures, &[item.clone()]);
+        if keep.as_bool() {
+            return Ok(Value::Bool(true));
+        }
+    }
+    Ok(Value::Bool(false))
+}
+
+#[cfg(not(feature = "interpreter"))]
+fn hof_contains_where(_items: &[Value], _args: &[Value]) -> SyxResult<Value> {
+    Err(array_hof_unsupported("contains(where:)"))
+}
+
+#[cfg(feature = "interpreter")]
 fn hof_reduce(items: &[Value], args: &[Value]) -> SyxResult<Value> {
     if args.len() >= 2 {
         let Some((fn_index, captures)) = hof_closure_arg(&args[1..]) else {
@@ -222,6 +265,7 @@ pub fn try_call_array_hof(method: MethodId, receiver: &Value, args: &[Value]) ->
             MethodId::ArrMap => "map",
             MethodId::ArrFilter => "filter",
             MethodId::ArrReduce => "reduce",
+            MethodId::ArrContainsWhere => "contains(where:)",
             _ => "hof",
         };
         return Err(array_hof_unsupported(op));
@@ -231,7 +275,216 @@ pub fn try_call_array_hof(method: MethodId, receiver: &Value, args: &[Value]) ->
         MethodId::ArrMap => hof_map(items, args),
         MethodId::ArrFilter => hof_filter(items, args),
         MethodId::ArrReduce => hof_reduce(items, args),
+        MethodId::ArrContainsWhere => hof_contains_where(items, args),
         _ => Err(array_hof_unsupported("hof")),
+    }
+}
+
+/// First element, or Nil when empty. Does not mutate the array.
+fn array_first(receiver: &Value) -> Value {
+    array_end(receiver, true)
+}
+
+/// Last element, or Nil when empty. Does not mutate the array.
+fn array_last(receiver: &Value) -> Value {
+    array_end(receiver, false)
+}
+
+fn array_end(receiver: &Value, first: bool) -> Value {
+    let resolved = match receiver {
+        Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
+        other => other.clone(),
+    };
+    match resolved {
+        Value::Array(items) => {
+            let item = if first { items.first() } else { items.last() };
+            item.cloned().unwrap_or(Value::Nil)
+        }
+        _ => Value::Nil,
+    }
+}
+
+/// Remove `index` and write the shortened array back. Out of bounds → R003.
+pub fn try_array_remove_at(receiver: &Value, index: i32) -> SyxResult<Value> {
+    let resolved = match receiver {
+        Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
+        other => other.clone(),
+    };
+    let Value::Array(mut items) = resolved else {
+        return Err(vm_error_at(
+            format!("Array index {index} out of bounds (count 0)"),
+            None,
+            Span::DUMMY,
+            "R003",
+        ));
+    };
+    if index < 0 || (index as usize) >= items.len() {
+        return Err(vm_error_at(
+            format!("Array index {index} out of bounds (count {})", items.len()),
+            None,
+            Span::DUMMY,
+            "R003",
+        ));
+    }
+    let removed = items.remove(index as usize);
+    let _ = Value::write_back_heap_slot(receiver.clone(), Value::Array(items));
+    Ok(removed)
+}
+
+fn set_hof_unsupported(op: &str) -> SyxDiagnostic {
+    vm_error_at(
+        format!(
+            "unsupported set HOF '{op}': requires Set receiver and Closure (feature-off or illegal shape)"
+        ),
+        None,
+        Span::DUMMY,
+        "U001",
+    )
+}
+
+/// Invoke `body` once per element, in insertion order. Receiver is not mutated.
+pub fn try_set_for_each(receiver: &Value, args: &[Value]) -> SyxResult<Value> {
+    let resolved = match receiver {
+        Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
+        other => other.clone(),
+    };
+    let Value::Set(items) = &resolved else {
+        return Err(set_hof_unsupported("forEach"));
+    };
+    set_for_each_apply(items, args)
+}
+
+#[cfg(feature = "interpreter")]
+fn set_for_each_apply(items: &[Value], args: &[Value]) -> SyxResult<Value> {
+    let Some((fn_index, captures)) = hof_closure_arg(args) else {
+        return Err(set_hof_unsupported("forEach"));
+    };
+    for item in unique_values(items) {
+        let _ = crate::program_ctx::execute_closure(fn_index, &captures, &[item]);
+    }
+    Ok(Value::Nil)
+}
+
+#[cfg(not(feature = "interpreter"))]
+fn set_for_each_apply(_items: &[Value], _args: &[Value]) -> SyxResult<Value> {
+    Err(set_hof_unsupported("forEach"))
+}
+
+/// Invoke `body(key, value)` once per entry, in `keys()` order. Receiver is not mutated.
+pub fn try_dict_for_each(receiver: &Value, args: &[Value]) -> SyxResult<Value> {
+    let resolved = match receiver {
+        Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
+        other => other.clone(),
+    };
+    let map = match &resolved {
+        Value::Dict(m) | Value::Object(m) => m,
+        _ => return Err(dict_hof_unsupported("forEach")),
+    };
+    dict_for_each_apply(map, args)
+}
+
+#[cfg(feature = "interpreter")]
+fn dict_for_each_apply(
+    map: &std::collections::HashMap<String, Value>,
+    args: &[Value],
+) -> SyxResult<Value> {
+    let Some((fn_index, captures)) = hof_closure_arg(args) else {
+        return Err(dict_hof_unsupported("forEach"));
+    };
+    let keys = syx_runtime_core::dict_keys(map);
+    for key in keys {
+        let val = syx_runtime_core::dict_get(map, &key)
+            .cloned()
+            .unwrap_or(Value::Nil);
+        let _ = crate::program_ctx::execute_closure(fn_index, &captures, &[key, val]);
+    }
+    Ok(Value::Nil)
+}
+
+#[cfg(not(feature = "interpreter"))]
+fn dict_for_each_apply(
+    _map: &std::collections::HashMap<String, Value>,
+    _args: &[Value],
+) -> SyxResult<Value> {
+    Err(dict_hof_unsupported("forEach"))
+}
+
+/// New dictionary with the same keys and transformed values. Receiver is not mutated.
+pub fn try_dict_map_values(receiver: &Value, args: &[Value]) -> SyxResult<Value> {
+    let resolved = match receiver {
+        Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
+        other => other.clone(),
+    };
+    let (map, as_object) = match &resolved {
+        Value::Dict(m) => (m, false),
+        Value::Object(m) => (m, true),
+        _ => return Err(dict_hof_unsupported("mapValues")),
+    };
+    dict_map_values_apply(map, args, as_object)
+}
+
+#[cfg(feature = "interpreter")]
+fn dict_map_values_apply(
+    map: &std::collections::HashMap<String, Value>,
+    args: &[Value],
+    as_object: bool,
+) -> SyxResult<Value> {
+    let Some((fn_index, captures)) = hof_closure_arg(args) else {
+        return Err(dict_hof_unsupported("mapValues"));
+    };
+    let keys = syx_runtime_core::dict_keys(map);
+    let mut out = std::collections::HashMap::new();
+    for key in keys {
+        let val = syx_runtime_core::dict_get(map, &key)
+            .cloned()
+            .unwrap_or(Value::Nil);
+        let mapped = crate::program_ctx::execute_closure(fn_index, &captures, &[val]);
+        syx_runtime_core::dict_insert(&mut out, key, mapped);
+    }
+    Ok(if as_object {
+        Value::Object(out)
+    } else {
+        Value::Dict(out)
+    })
+}
+
+#[cfg(not(feature = "interpreter"))]
+fn dict_map_values_apply(
+    _map: &std::collections::HashMap<String, Value>,
+    _args: &[Value],
+    _as_object: bool,
+) -> SyxResult<Value> {
+    Err(dict_hof_unsupported("mapValues"))
+}
+
+/// New dictionary: receiver entries, then `other` overwrites on the same key.
+/// Receiver is not mutated. A non-dict side contributes no entries (same soft shape as `Set.union`).
+pub fn try_dict_merge(receiver: &Value, other: &Value) -> Value {
+    let resolved = match receiver {
+        Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
+        other => other.clone(),
+    };
+    let other_resolved = match other {
+        Value::HeapSlot { .. } => Value::resolve_heap_slot(other),
+        other => other.clone(),
+    };
+    let (mut out, as_object) = match resolved {
+        Value::Dict(map) => (map, false),
+        Value::Object(map) => (map, true),
+        _ => (std::collections::HashMap::new(), false),
+    };
+    if let Value::Dict(extra) | Value::Object(extra) = &other_resolved {
+        for key in syx_runtime_core::dict_keys(extra) {
+            let val = syx_runtime_core::dict_get(extra, &key)
+                .cloned()
+                .unwrap_or(Value::Nil);
+            syx_runtime_core::dict_insert(&mut out, key, val);
+        }
+    }
+    if as_object {
+        Value::Object(out)
+    } else {
+        Value::Dict(out)
     }
 }
 
@@ -251,9 +504,15 @@ fn array_pop_last(receiver: &Value) -> Value {
 }
 
 fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value {
+    if method == MethodId::ArrRemoveAt {
+        let index = args.first().map(|v| v.as_i32()).unwrap_or(0);
+        return try_array_remove_at(receiver, index).unwrap_or_else(|e| {
+            panic!("array remove(at:) fail-closed (CallHost returns R003): {e}")
+        });
+    }
     if matches!(
         method,
-        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce
+        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce | MethodId::ArrContainsWhere
     ) {
         // ADR-225: Value-returning callers must use try_call_array_hof; never silent-empty.
         return try_call_array_hof(method, receiver, args)
@@ -269,14 +528,18 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
             MethodId::ArrLen => platform_int_value(0),
             MethodId::ArrContains => Value::Bool(false),
             MethodId::ArrJoined => Value::Str(String::new()),
-            MethodId::ArrPopLast => Value::Nil,
+            MethodId::ArrPopLast | MethodId::ArrFirst | MethodId::ArrLast => Value::Nil,
+            MethodId::ArrIsEmpty => Value::Bool(true),
             _ => Value::Array(vec![]),
         };
     };
     let items = items.clone();
     match method {
         MethodId::ArrLen => platform_int_value(items.len() as i64),
-        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce => {
+        MethodId::ArrMap
+        | MethodId::ArrFilter
+        | MethodId::ArrReduce
+        | MethodId::ArrContainsWhere => {
             unreachable!("HOF via try_call_array_hof")
         }
         MethodId::ArrSorted => {
@@ -289,7 +552,7 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
                 array
             }
         }
-        MethodId::ArrReverse => {
+        MethodId::ArrReverse | MethodId::ArrReversed => {
             let mut reversed = items.clone();
             reversed.reverse();
             let array = Value::Array(reversed);
@@ -299,6 +562,7 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
                 array
             }
         }
+        MethodId::ArrIsEmpty => Value::Bool(items.is_empty()),
         MethodId::ArrContains => {
             let needle = args.first().cloned().unwrap_or(Value::Nil);
             // value_equals unwraps HeapSlot strings (PartialEq would miss Str vs HeapSlot).
@@ -318,6 +582,8 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
             Value::Str(joined)
         }
         MethodId::ArrPopLast => array_pop_last(receiver),
+        MethodId::ArrFirst => array_first(receiver),
+        MethodId::ArrLast => array_last(receiver),
         _ => Value::Array(items.clone()),
     }
 }
@@ -333,9 +599,13 @@ pub fn try_call_array_method_for_mir(
     receiver: &Value,
     args: &[Value],
 ) -> SyxResult<Value> {
+    if method == MethodId::ArrRemoveAt {
+        let index = args.first().map(|v| v.as_i32()).unwrap_or(0);
+        return try_array_remove_at(receiver, index);
+    }
     if matches!(
         method,
-        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce
+        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce | MethodId::ArrContainsWhere
     ) {
         return try_call_array_hof(method, receiver, args);
     }
@@ -345,17 +615,89 @@ pub fn try_call_array_method_for_mir(
 fn unique_values(items: &[Value]) -> Vec<Value> {
     let mut unique = Vec::new();
     for item in items {
-        if !unique
-            .iter()
-            .any(|u| syx_runtime_core::value_equals(u, item))
-        {
+        if !unique.iter().any(|u| values_equal_for_set(u, item)) {
             unique.push(item.clone());
         }
     }
     unique
 }
 
+/// Set membership: synthesized `{Type}_hash_into` + `{Type}_==` when both shells
+/// exist (Hashable struct). Otherwise identity / primitive `value_equals`.
+pub(crate) fn values_equal_for_set(a: &Value, b: &Value) -> bool {
+    if let Some(eq) = synthesized_struct_equals(a, b) {
+        return eq;
+    }
+    syx_runtime_core::value_equals(a, b)
+}
+
+fn struct_shell_type_name(v: &Value) -> Option<String> {
+    let v = Value::materialize_receiver(v.clone());
+    v.object_ref_type_name()
+}
+
+fn run_program_fn(name: &str, args: Vec<Value>) -> Option<Value> {
+    let ctx = crate::program_ctx::with_program_ctx(|c| c.clone())?;
+    let idx = ctx
+        .program
+        .functions
+        .iter()
+        .position(|f| f.name.as_str() == name)?;
+    crate::program_ctx::with_active_vm(|vm| {
+        let func = ctx.program.functions.get(idx)?;
+        vm.run_function_with_owned_args(func, &ctx.program, args)
+            .ok()
+    })?
+}
+
+fn synthesized_struct_hash(type_name: &str, value: &Value) -> Option<u64> {
+    let hash_name = format!("{type_name}_hash_into");
+    let hasher = hasher_value(&HasherState::new());
+    let updated = run_program_fn(&hash_name, vec![value.clone(), hasher])?;
+    Some(finalize_state(&hasher_from_value(&updated)))
+}
+
+fn synthesized_struct_equals(a: &Value, b: &Value) -> Option<bool> {
+    let ta = struct_shell_type_name(a)?;
+    let tb = struct_shell_type_name(b)?;
+    if ta != tb {
+        return Some(false);
+    }
+    let eq_name = format!("{ta}_==");
+    let hash_name = format!("{ta}_hash_into");
+    let (has_eq, has_hash) = crate::program_ctx::with_program_ctx(|ctx| {
+        let has_eq = ctx
+            .program
+            .functions
+            .iter()
+            .any(|f| f.name.as_str() == eq_name);
+        let has_hash = ctx
+            .program
+            .functions
+            .iter()
+            .any(|f| f.name.as_str() == hash_name);
+        (has_eq, has_hash)
+    })?;
+    if !has_eq || !has_hash {
+        return None;
+    }
+    if let (Some(ha), Some(hb)) = (
+        synthesized_struct_hash(&ta, a),
+        synthesized_struct_hash(&ta, b),
+    ) {
+        if ha != hb {
+            return Some(false);
+        }
+    }
+    let result = run_program_fn(&eq_name, vec![a.clone(), b.clone()])?;
+    Some(result.as_bool())
+}
+
 fn call_set_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value {
+    if method == MethodId::SetForEach {
+        return try_set_for_each(receiver, args)
+            .unwrap_or_else(|e| panic!("set forEach fail-closed (CallHost returns U001): {e}"));
+    }
     // ADR-224 / M2-S1-02: resolve HeapSlot so insert/remove can write back like DictRemove.
     let resolved = match receiver {
         Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
@@ -367,6 +709,7 @@ fn call_set_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value 
         _ => {
             return match method {
                 MethodId::SetCount => platform_int_value(0),
+                MethodId::SetIsEmpty => Value::Bool(true),
                 MethodId::SetContains | MethodId::SetInsert | MethodId::SetRemove => {
                     Value::Bool(false)
                 }
@@ -378,7 +721,7 @@ fn call_set_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value 
         MethodId::SetInsert => {
             let item = args.first().cloned().unwrap_or(Value::Nil);
             let mut set = items.to_vec();
-            let inserted = !set.iter().any(|v| syx_runtime_core::value_equals(v, &item));
+            let inserted = !set.iter().any(|v| values_equal_for_set(v, &item));
             if inserted {
                 set.push(item);
             }
@@ -389,23 +732,20 @@ fn call_set_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value 
             let item = args.first().cloned().unwrap_or(Value::Nil);
             let mut set: Vec<Value> = items.to_vec();
             let before = set.len();
-            set.retain(|v| !syx_runtime_core::value_equals(v, &item));
+            set.retain(|v| !values_equal_for_set(v, &item));
             let removed = set.len() != before;
             let _ = Value::write_back_heap_slot(receiver.clone(), Value::Set(set));
             Value::Bool(removed)
         }
         MethodId::SetContains => {
             let item = args.first().cloned().unwrap_or(Value::Nil);
-            Value::Bool(
-                items
-                    .iter()
-                    .any(|v| syx_runtime_core::value_equals(v, &item)),
-            )
+            Value::Bool(items.iter().any(|v| values_equal_for_set(v, &item)))
         }
         MethodId::SetCount => {
             let unique = unique_values(items);
             platform_int_value(unique.len() as i64)
         }
+        MethodId::SetIsEmpty => Value::Bool(unique_values(items).is_empty()),
         MethodId::SetUnion => {
             let other = match args.first() {
                 Some(Value::Set(v)) => v.as_slice(),
@@ -414,10 +754,7 @@ fn call_set_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value 
             };
             let mut merged = items.to_vec();
             for item in other {
-                if !merged
-                    .iter()
-                    .any(|v| syx_runtime_core::value_equals(v, item))
-                {
+                if !merged.iter().any(|v| values_equal_for_set(v, item)) {
                     merged.push(item.clone());
                 }
             }
@@ -431,10 +768,23 @@ fn call_set_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value 
             };
             let inter: Vec<Value> = items
                 .iter()
-                .filter(|v| other.iter().any(|o| syx_runtime_core::value_equals(o, v)))
+                .filter(|v| other.iter().any(|o| values_equal_for_set(o, v)))
                 .cloned()
                 .collect();
             Value::Set(inter)
+        }
+        MethodId::SetSubtracting => {
+            let other = match args.first() {
+                Some(Value::Set(v)) => v.as_slice(),
+                Some(Value::Array(v)) => v.as_slice(),
+                _ => &[],
+            };
+            let diff: Vec<Value> = items
+                .iter()
+                .filter(|v| !other.iter().any(|o| values_equal_for_set(o, v)))
+                .cloned()
+                .collect();
+            Value::Set(diff)
         }
         _ => Value::Set(items.to_vec()),
     }
@@ -445,6 +795,20 @@ fn resolve_collection_receiver(receiver: Value) -> Value {
 }
 
 fn call_dict_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value {
+    if method == MethodId::DictForEach {
+        return try_dict_for_each(receiver, args).unwrap_or_else(|e| {
+            panic!("dictionary forEach fail-closed (CallHost returns U001): {e}")
+        });
+    }
+    if method == MethodId::DictMapValues {
+        return try_dict_map_values(receiver, args).unwrap_or_else(|e| {
+            panic!("dictionary mapValues fail-closed (CallHost returns U001): {e}")
+        });
+    }
+    if method == MethodId::DictMerge {
+        let other = args.first().cloned().unwrap_or(Value::Nil);
+        return try_dict_merge(receiver, &other);
+    }
     let resolved = match receiver {
         Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
         other => other.clone(),
@@ -454,6 +818,7 @@ fn call_dict_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value
         _ => {
             return match method {
                 MethodId::DictCount => platform_int_value(0),
+                MethodId::DictIsEmpty => Value::Bool(true),
                 MethodId::DictContainsKey => Value::Bool(false),
                 _ => Value::Array(vec![]),
             };
@@ -477,6 +842,7 @@ fn call_dict_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value
             Value::Bool(removed)
         }
         MethodId::DictCount => platform_int_value(syx_runtime_core::dict_len(map) as i64),
+        MethodId::DictIsEmpty => Value::Bool(syx_runtime_core::dict_len(map) == 0),
         MethodId::DictKeys => Value::Array(syx_runtime_core::dict_keys(map)),
         MethodId::DictValues => Value::Array(syx_runtime_core::dict_values(map)),
         _ => Value::Nil,
@@ -2464,9 +2830,7 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
             let item = stack.pop().unwrap_or(Value::Nil);
             let receiver = resolve_collection_receiver(stack.pop().unwrap_or(Value::Nil));
             let found = match &receiver {
-                Value::Set(items) => items
-                    .iter()
-                    .any(|x| syx_runtime_core::value_equals(x, &item)),
+                Value::Set(items) => items.iter().any(|x| values_equal_for_set(x, &item)),
                 Value::Array(items) => items
                     .iter()
                     .any(|x| syx_runtime_core::value_equals(x, &item)),
@@ -2507,7 +2871,7 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
             let inserted = match &resolved {
                 Value::Set(items) => {
                     let mut set = items.clone();
-                    let ok = !set.iter().any(|x| syx_runtime_core::value_equals(x, &item));
+                    let ok = !set.iter().any(|x| values_equal_for_set(x, &item));
                     if ok {
                         set.push(item);
                     }
@@ -2541,7 +2905,7 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
                 Value::Set(items) => {
                     let mut set = items.clone();
                     let before = set.len();
-                    set.retain(|v| !syx_runtime_core::value_equals(v, &key));
+                    set.retain(|v| !values_equal_for_set(v, &key));
                     let ok = set.len() != before;
                     let _ = Value::write_back_heap_slot(receiver, Value::Set(set));
                     ok
@@ -2564,10 +2928,7 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
             };
             let mut merged = left.to_vec();
             for item in right {
-                if !merged
-                    .iter()
-                    .any(|v| syx_runtime_core::value_equals(v, item))
-                {
+                if !merged.iter().any(|v| values_equal_for_set(v, item)) {
                     merged.push(item.clone());
                 }
             }
@@ -2587,10 +2948,59 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
             };
             let inter: Vec<Value> = left
                 .iter()
-                .filter(|v| right.iter().any(|o| syx_runtime_core::value_equals(o, v)))
+                .filter(|v| right.iter().any(|o| values_equal_for_set(o, v)))
                 .cloned()
                 .collect();
             stack.push(Value::Set(inter));
+            return Ok(true);
+        }
+        CollectionHostOp::Subtraction => {
+            let other = resolve_collection_receiver(stack.pop().unwrap_or(Value::Nil));
+            let receiver = resolve_collection_receiver(stack.pop().unwrap_or(Value::Nil));
+            let left = match &receiver {
+                Value::Set(items) | Value::Array(items) => items.as_slice(),
+                _ => &[],
+            };
+            let right = match &other {
+                Value::Set(items) | Value::Array(items) => items.as_slice(),
+                _ => &[],
+            };
+            let diff: Vec<Value> = left
+                .iter()
+                .filter(|v| !right.iter().any(|o| values_equal_for_set(o, v)))
+                .cloned()
+                .collect();
+            stack.push(Value::Set(diff));
+            return Ok(true);
+        }
+        CollectionHostOp::RemoveAt => {
+            let index = stack.pop().unwrap_or(Value::I32(0)).as_i32();
+            let receiver = stack.pop().unwrap_or(Value::Nil);
+            stack.push(try_array_remove_at(&receiver, index)?);
+            return Ok(true);
+        }
+        CollectionHostOp::MapValues => {
+            let transform = stack.pop().unwrap_or(Value::Nil);
+            let receiver = stack.pop().unwrap_or(Value::Nil);
+            stack.push(try_dict_map_values(&receiver, &[transform])?);
+            return Ok(true);
+        }
+        CollectionHostOp::DictForEach => {
+            let body = stack.pop().unwrap_or(Value::Nil);
+            let receiver = stack.pop().unwrap_or(Value::Nil);
+            stack.push(try_dict_for_each(&receiver, &[body])?);
+            return Ok(true);
+        }
+        CollectionHostOp::SetForEach => {
+            let body = stack.pop().unwrap_or(Value::Nil);
+            let receiver = stack.pop().unwrap_or(Value::Nil);
+            stack.push(try_set_for_each(&receiver, &[body])?);
+            return Ok(true);
+        }
+        CollectionHostOp::Merge => {
+            let other = stack.pop().unwrap_or(Value::Nil);
+            let receiver = stack.pop().unwrap_or(Value::Nil);
+            stack.push(try_dict_merge(&receiver, &other));
             return Ok(true);
         }
         CollectionHostOp::Len => {
@@ -2606,6 +3016,27 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
             // Keep the outer HeapSlot so write-back updates the caller's array.
             let receiver = stack.pop().unwrap_or(Value::Nil);
             stack.push(array_pop_last(&receiver));
+            return Ok(true);
+        }
+        CollectionHostOp::First => {
+            let receiver = stack.pop().unwrap_or(Value::Nil);
+            stack.push(array_first(&receiver));
+            return Ok(true);
+        }
+        CollectionHostOp::Last => {
+            let receiver = stack.pop().unwrap_or(Value::Nil);
+            stack.push(array_last(&receiver));
+            return Ok(true);
+        }
+        CollectionHostOp::IsEmpty => {
+            let receiver = resolve_collection_receiver(stack.pop().unwrap_or(Value::Nil));
+            let empty = match &receiver {
+                Value::Array(items) => items.is_empty(),
+                Value::Set(items) => unique_values(items).is_empty(),
+                Value::Dict(map) | Value::Object(map) => syx_runtime_core::dict_len(map) == 0,
+                _ => true,
+            };
+            stack.push(Value::Bool(empty));
             return Ok(true);
         }
         CollectionHostOp::Get => {
@@ -2648,6 +3079,7 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
     let method = match entry.op {
         CollectionHostOp::Map => MethodId::ArrMap,
         CollectionHostOp::Filter => MethodId::ArrFilter,
+        CollectionHostOp::ContainsWhere => MethodId::ArrContainsWhere,
         CollectionHostOp::Reduce => MethodId::ArrReduce,
         CollectionHostOp::Sorted => MethodId::ArrSorted,
         CollectionHostOp::Reverse => MethodId::ArrReverse,
@@ -2664,7 +3096,16 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
         | CollectionHostOp::Set
         | CollectionHostOp::Union
         | CollectionHostOp::Intersection
-        | CollectionHostOp::PopLast => unreachable!(),
+        | CollectionHostOp::PopLast
+        | CollectionHostOp::First
+        | CollectionHostOp::Last
+        | CollectionHostOp::IsEmpty
+        | CollectionHostOp::Subtraction
+        | CollectionHostOp::RemoveAt
+        | CollectionHostOp::MapValues
+        | CollectionHostOp::Merge
+        | CollectionHostOp::DictForEach
+        | CollectionHostOp::SetForEach => unreachable!(),
     };
     let args = match entry.op {
         CollectionHostOp::Reduce => {
@@ -2689,7 +3130,7 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
     // ADR-225 / M2-S1-04: Map/Filter/Reduce fail-closed (U001); never push `[]`/`Nil` sentinel success.
     if matches!(
         method,
-        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce
+        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce | MethodId::ArrContainsWhere
     ) {
         stack.push(try_call_array_hof(method, &receiver, &args)?);
     } else {

@@ -4,7 +4,7 @@
 use crate::import_resolver::{
     check_import_member_access as check_import_access, ImportAccessError,
 };
-use crate::semantic_analyzer::SemanticAnalyzer;
+use crate::semantic_analyzer::{CallBinding, SemanticAnalyzer};
 use crate::type_checker::check_assignable;
 use crate::{
     expr_span, expr_span_start, is_compatible, is_retired_collection_methodcall,
@@ -18,7 +18,7 @@ use syx_diagnostics::{SyxDiagnostic, SyxResult};
 use syx_stdlib::{
     from_suffix, host_fn_id_by_name, host_fn_index_by_name, host_fn_return_type,
     host_return_type_by_name, is_float, is_implicit_convertible, is_integer, lookup_array_method,
-    lookup_type_method, plugin_host_return_type, MethodId, NumericKind,
+    lookup_dict_method, lookup_type_method, plugin_host_return_type, MethodId, NumericKind,
 };
 
 impl SemanticAnalyzer {
@@ -331,6 +331,62 @@ impl SemanticAnalyzer {
             }
         }
         diag
+    }
+
+    /// Fill an unannotated stored property once its initializer has a ground type.
+    pub(crate) fn note_inferred_stored_field(
+        &mut self,
+        type_name: &SmolStr,
+        field: &SmolStr,
+        ty: TypeId,
+    ) {
+        let Some(fields) = self.dataclass_fields.get_mut(type_name) else {
+            return;
+        };
+        if let Some(slot) = fields.iter_mut().find(|(f, _)| f == field) {
+            if slot.1.is_inference_hole() {
+                slot.1 = ty;
+            }
+        }
+    }
+
+    /// `name()` inside an instance method is `self.name()`, not a free function.
+    fn implicit_enclosing_method_type(&self, name: &SmolStr) -> Option<TypeId> {
+        if self.scope.lookup(&SmolStr::new("self")).is_none() {
+            return None;
+        }
+        if self.scope.lookup(name).is_some() {
+            return None;
+        }
+        let type_name = self.current_class_context.as_ref()?;
+        if let Some(ty) = self.method_return_on_type(type_name, name) {
+            return Some(ty);
+        }
+        let protos = self.type_conformances.get(type_name)?;
+        for proto in protos {
+            if let Some(ty) = self.method_return_on_type(proto, name) {
+                return Some(ty);
+            }
+        }
+        None
+    }
+
+    pub(crate) fn method_return_on_type(
+        &self,
+        type_name: &SmolStr,
+        name: &SmolStr,
+    ) -> Option<TypeId> {
+        if let Some(methods) = self.class_methods.get(type_name) {
+            if let Some((_, ty)) = methods.iter().find(|(m, _)| m == name) {
+                return Some(ty.clone());
+            }
+        }
+        if let Some(methods) = self.type_extension_methods.get(type_name) {
+            if let Some((_, ty)) = methods.iter().find(|(m, _)| m == name) {
+                return Some(ty.clone());
+            }
+        }
+        None
     }
 
     /// Bare stored property of the enclosing struct/class (book `value = value + 1`).
@@ -783,9 +839,73 @@ impl SemanticAnalyzer {
         }
     }
 
+    fn call_span_key(span: syx_diagnostics::Span) -> (u32, u32) {
+        (span.start, span.start.saturating_add(span.len))
+    }
+
+    fn binding_type_usable(name: &str) -> bool {
+        !name.is_empty()
+            && !matches!(
+                name,
+                "_" | "Unknown" | "Void" | "InferenceVar" | "ErrorType"
+            )
+    }
+
+    pub(crate) fn note_free_call(&mut self, span: syx_diagnostics::Span, name: &SmolStr) {
+        if name.is_empty() {
+            return;
+        }
+        self.call_resolutions
+            .insert(Self::call_span_key(span), CallBinding::Free(name.clone()));
+    }
+
+    pub(crate) fn note_method_call(
+        &mut self,
+        span: syx_diagnostics::Span,
+        recv: &TypeId,
+        method: &SmolStr,
+    ) {
+        self.note_method_named(span, type_id_to_name(recv).as_str(), method);
+    }
+
+    pub(crate) fn note_method_named(
+        &mut self,
+        span: syx_diagnostics::Span,
+        recv: &str,
+        method: &SmolStr,
+    ) {
+        if !Self::binding_type_usable(recv) || method.is_empty() {
+            return;
+        }
+        self.call_resolutions.insert(
+            Self::call_span_key(span),
+            CallBinding::Method {
+                recv: SmolStr::new(recv),
+                method: method.clone(),
+            },
+        );
+    }
+
+    /// Copy the callee binding onto the `Call` span so either identity resolves.
+    pub(crate) fn alias_call_resolution(
+        &mut self,
+        callee: &Expr,
+        call_span: syx_diagnostics::Span,
+    ) {
+        let from = Self::call_span_key(expr_span(callee));
+        let to = Self::call_span_key(call_span);
+        if from == to {
+            return;
+        }
+        if let Some(binding) = self.call_resolutions.get(&from).cloned() {
+            self.call_resolutions.entry(to).or_insert(binding);
+        }
+    }
+
     pub(crate) fn analyze_call(&mut self, callee: &Expr, args: &[CallArg]) -> SyxResult<TypeId> {
         match callee {
             Expr::Ident { name, span, .. } => {
+                self.note_free_call(*span, name);
                 if name.as_str() == "reflect" {
                     if let Some(arg) = args.first() {
                         if let Expr::TypeSelf { type_name, .. } = &arg.value {
@@ -1029,6 +1149,11 @@ impl SemanticAnalyzer {
                     self.record_instantiation(fn_name, type_args);
                     return Ok(ret);
                 }
+                // Implicit `self` method: protocol requirements and instance methods
+                // beat prelude statics exported under the bare name (`Bool.name`).
+                if let Some(ret) = self.implicit_enclosing_method_type(name) {
+                    return Ok(ret);
+                }
                 if let Some(rt) = self.function_return_types.get(name) {
                     return Ok(rt.clone());
                 }
@@ -1092,6 +1217,11 @@ impl SemanticAnalyzer {
                         ))));
                     }
                 }
+                // `String(1)` / `String(i)` is text conversion, not the String class ctor
+                // (that ctor returns Named("String"), which disagrees with TypeId::String).
+                if name.as_str() == "String" && args.len() == 1 {
+                    return Ok(TypeId::String);
+                }
                 // S1-I10: `init?` / `init!` → `Type(...)` yields Optional<Type>.
                 if self.class_names.contains(name) || self.actor_types.contains(name) {
                     let named = TypeId::Named(name.clone());
@@ -1130,6 +1260,7 @@ impl SemanticAnalyzer {
                         Expr::Ident { name: module, .. } if module.as_str() == "Di"
                     )
                 {
+                    self.note_method_named(*span, "Di", name);
                     if let Some(arg) = args.first() {
                         self.analyze_expr(&arg.value)?;
                         if let Some(type_name) = self.service_resolve_type_name_from_arg(&arg.value)
@@ -1142,6 +1273,7 @@ impl SemanticAnalyzer {
                     return Ok(TypeId::Named(SmolStr::new("Object")));
                 }
                 let obj_ty = self.analyze_expr(object)?;
+                self.note_method_call(*span, &obj_ty, name);
                 self.check_retired_size_alias(&obj_ty, name.as_str(), *span)?;
                 if let Expr::Ident { name: module, .. } = object.as_ref() {
                     self.check_import_member_access(module.as_str(), name.as_str(), *span)?;
@@ -1218,9 +1350,14 @@ impl SemanticAnalyzer {
                         Some((elem.as_ref().clone(), "item"))
                     }
                     (TypeId::Array(elem), "append" | "contains", 1)
-                        if !self.is_open_generic_elem(elem.as_ref()) =>
+                        if !self.is_open_generic_elem(elem.as_ref())
+                            && !(name.as_str() == "contains"
+                                && args.iter().any(|a| a.label.as_deref() == Some("where"))) =>
                     {
                         Some((elem.as_ref().clone(), "item"))
+                    }
+                    (TypeId::Array(_), "remove", 1) => {
+                        Some((TypeId::Numeric(NumericKind::Int), "at"))
                     }
                     (TypeId::Dictionary { key, .. }, "containsKey" | "remove", 1)
                         if !self.is_open_generic_elem(key.as_ref()) =>
@@ -1233,10 +1370,22 @@ impl SemanticAnalyzer {
                 self.check_mutating_call_on_immutable(object, &obj_ty, name.as_str(), *span);
                 // P0d: Array HOF before mangled `Array_map`/`Array_reduce` façade params
                 // (those expect opaque Function and skip element contextualization).
+                let dict_for_each =
+                    name.as_str() == "forEach" && matches!(obj_ty, TypeId::Dictionary { .. });
+                let set_for_each = name.as_str() == "forEach" && matches!(obj_ty, TypeId::Set(_));
                 let array_hof = matches!(
                     lookup_array_method(name.as_str()),
                     Some(MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce)
-                ) || name.as_str() == "flatMap";
+                ) || name.as_str() == "flatMap"
+                    || (name.as_str() == "forEach" && !dict_for_each && !set_for_each)
+                    || (name.as_str() == "contains"
+                        && args.iter().any(|a| a.label.as_deref() == Some("where")));
+                let dict_map_values = matches!(
+                    lookup_dict_method(name.as_str()),
+                    Some(MethodId::DictMapValues)
+                );
+                let dict_merge =
+                    matches!(lookup_dict_method(name.as_str()), Some(MethodId::DictMerge));
                 if let Some((elem, role)) = collection_elem {
                     let found = self.analyze_expr_with_expected(&args[0].value, Some(&elem))?;
                     // Unknown → ground collection element (same sink as free-fn args).
@@ -1254,6 +1403,39 @@ impl SemanticAnalyzer {
                         Some(&args[0].value),
                         *span,
                     )?;
+                } else if dict_for_each {
+                    if let TypeId::Dictionary { key, value } = &obj_ty {
+                        for arg in args {
+                            let prev = self.closure_param_tys.take();
+                            if matches!(arg.value, Expr::Closure { .. }) {
+                                self.closure_param_tys =
+                                    Some(vec![key.as_ref().clone(), value.as_ref().clone()]);
+                            }
+                            let t = self.analyze_expr(&arg.value);
+                            self.closure_param_tys = prev;
+                            t?;
+                        }
+                    } else {
+                        for arg in args {
+                            self.analyze_expr(&arg.value)?;
+                        }
+                    }
+                } else if set_for_each {
+                    if let TypeId::Set(elem) = &obj_ty {
+                        for arg in args {
+                            let prev = self.closure_param_tys.take();
+                            if matches!(arg.value, Expr::Closure { .. }) {
+                                self.closure_param_tys = Some(vec![elem.as_ref().clone()]);
+                            }
+                            let t = self.analyze_expr(&arg.value);
+                            self.closure_param_tys = prev;
+                            t?;
+                        }
+                    } else {
+                        for arg in args {
+                            self.analyze_expr(&arg.value)?;
+                        }
+                    }
                 } else if array_hof {
                     if let TypeId::Array(elem) = &obj_ty {
                         match lookup_array_method(name.as_str()) {
@@ -1289,6 +1471,51 @@ impl SemanticAnalyzer {
                                     t?;
                                 }
                             }
+                        }
+                    } else {
+                        for arg in args {
+                            self.analyze_expr(&arg.value)?;
+                        }
+                    }
+                } else if dict_map_values {
+                    if let TypeId::Dictionary { value, .. } = &obj_ty {
+                        for arg in args {
+                            let prev = self.closure_param_tys.take();
+                            if matches!(arg.value, Expr::Closure { .. }) {
+                                self.closure_param_tys = Some(vec![value.as_ref().clone()]);
+                            }
+                            let t = self.analyze_expr(&arg.value);
+                            self.closure_param_tys = prev;
+                            t?;
+                        }
+                    } else {
+                        for arg in args {
+                            self.analyze_expr(&arg.value)?;
+                        }
+                    }
+                } else if dict_merge {
+                    if let TypeId::Dictionary { key, value } = &obj_ty {
+                        let expected = TypeId::Dictionary {
+                            key: key.clone(),
+                            value: value.clone(),
+                        };
+                        for arg in args {
+                            let found =
+                                self.analyze_expr_with_expected(&arg.value, Some(&expected))?;
+                            self.check_unknown_to_ground_sink(
+                                &expected,
+                                &found,
+                                &arg.value,
+                                "other",
+                                expr_span(&arg.value),
+                            )?;
+                            self.check_assignable_with_literal(
+                                expected.clone(),
+                                found,
+                                "other",
+                                Some(&arg.value),
+                                *span,
+                            )?;
                         }
                     } else {
                         for arg in args {
@@ -1340,29 +1567,54 @@ impl SemanticAnalyzer {
                             }
                         }
                     } else {
+                        // `sorted(by:)` closure params are (Element, Element) so `$0.n` resolves.
+                        let sorted_elem = if name.as_str() == "sorted" {
+                            match &obj_ty {
+                                TypeId::Array(elem) => Some(elem.as_ref().clone()),
+                                _ => None,
+                            }
+                        } else {
+                            None
+                        };
                         for arg in args {
-                            self.analyze_expr(&arg.value)?;
+                            let prev = self.closure_param_tys.take();
+                            if let Some(elem_ty) = sorted_elem.as_ref() {
+                                if matches!(arg.value, Expr::Closure { .. }) {
+                                    self.closure_param_tys =
+                                        Some(vec![elem_ty.clone(), elem_ty.clone()]);
+                                }
+                            }
+                            let t = self.analyze_expr(&arg.value);
+                            self.closure_param_tys = prev;
+                            t?;
                         }
                     }
                 }
                 if name.as_str() == "sorted" {
-                    if let TypeId::Array(elem) = &obj_ty {
-                        match elem.as_ref() {
-                            TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_) => {}
-                            _ => {
-                                let elem_name = type_id_to_name(elem);
-                                if elem_name == "T" || elem_name == "Unknown" {
-                                    // generic Array.sorted<T>() in Core extension
-                                } else if !self
-                                    .type_satisfies_protocol(elem_name.as_str(), "Comparable")
-                                {
-                                    self.errors.push(self.error_at(
-                                        format!(
-                                            "Array.sorted() requires element type '{elem_name}' to conform to Comparable"
-                                        ),
-                                        *span,
-                                        "S057",
-                                    ));
+                    // `by:` / any comparator argument supplies the order.
+                    // Default `sorted()` still requires Comparable.
+                    let has_comparator = !args.is_empty();
+                    if !has_comparator {
+                        if let TypeId::Array(elem) = &obj_ty {
+                            match elem.as_ref() {
+                                TypeId::Unknown
+                                | TypeId::InferenceVar
+                                | TypeId::GenericParam(_) => {}
+                                _ => {
+                                    let elem_name = type_id_to_name(elem);
+                                    if elem_name == "T" || elem_name == "Unknown" {
+                                        // generic Array.sorted<T>() in Core extension
+                                    } else if !self
+                                        .type_satisfies_protocol(elem_name.as_str(), "Comparable")
+                                    {
+                                        self.errors.push(self.error_at(
+                                            format!(
+                                                "Array.sorted() requires element type '{elem_name}' to conform to Comparable"
+                                            ),
+                                            *span,
+                                            "S057",
+                                        ));
+                                    }
                                 }
                             }
                         }
@@ -1417,6 +1669,40 @@ impl SemanticAnalyzer {
                         if let Some(ty) = exports.get(name) {
                             return Ok(ty.clone());
                         }
+                    }
+                }
+                // Dictionary.merge: same Dictionary<K, V>; `other` overwrites keys.
+                if dict_merge {
+                    if let TypeId::Dictionary { key, value } = &obj_ty {
+                        return Ok(TypeId::Dictionary {
+                            key: key.clone(),
+                            value: value.clone(),
+                        });
+                    }
+                }
+                // Dictionary.mapValues: Dictionary<K, U> from the transform result.
+                if dict_map_values {
+                    if let TypeId::Dictionary { key, .. } = &obj_ty {
+                        let u = match args.first() {
+                            Some(arg) => {
+                                let t = self
+                                    .expr_types
+                                    .get(&expr_span_start(&arg.value))
+                                    .cloned()
+                                    .unwrap_or(TypeId::Unknown);
+                                match t {
+                                    TypeId::Named(ref n) if n.as_str() == "Closure" => {
+                                        TypeId::InferenceVar
+                                    }
+                                    other => other,
+                                }
+                            }
+                            None => TypeId::Unknown,
+                        };
+                        return Ok(TypeId::Dictionary {
+                            key: key.clone(),
+                            value: Box::new(u),
+                        });
                     }
                 }
                 // Array.map: result Array<U> from transform closure result type.
@@ -1500,6 +1786,16 @@ impl SemanticAnalyzer {
             }
             _ => {
                 self.analyze_expr(callee)?;
+                if let Expr::OptionalChain {
+                    object, name, span, ..
+                } = callee
+                {
+                    let obj_span = expr_span(object);
+                    let key = (obj_span.start, obj_span.start.saturating_add(obj_span.len));
+                    if let Some(obj_ty) = self.expr_span_types.get(&key).cloned() {
+                        self.note_method_call(*span, &obj_ty, name);
+                    }
+                }
                 for arg in args {
                     self.analyze_expr(&arg.value)?;
                 }

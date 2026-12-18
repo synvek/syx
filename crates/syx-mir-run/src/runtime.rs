@@ -9,9 +9,9 @@ use syx_runtime_core::{
     simd_any_true, simd_avgr_u, simd_binop, simd_bitmask, simd_eq, simd_ge, simd_gt, simd_le,
     simd_load_from_array, simd_lt, simd_max, simd_min, simd_ne, simd_neg, simd_not, simd_or,
     simd_popcnt, simd_reduce_add, simd_shl, simd_shr, simd_store_to_array, simd_umax, simd_umin,
-    simd_xor, try_numeric_cast, value_debug_description, value_description, value_equals,
-    value_from_numeric, value_from_numeric128, value_identical, value_kind, IteratorState,
-    SimdBinOp, Value, VmRuntime,
+    simd_xor, text_value_ordering, try_numeric_cast, value_debug_description, value_description,
+    value_equals, value_from_numeric, value_from_numeric128, value_identical, value_kind,
+    IteratorState, SimdBinOp, Value, VmRuntime,
 };
 use syx_stdlib::{
     bit_width, is_integer, method_from_index, resolve_alias, HostFnId, NumericKind, PLATFORM_INT,
@@ -36,10 +36,7 @@ fn diagnostic_to_catch_value(err: SyxDiagnostic) -> Value {
 /// Prefer lhs/rhs storage width when MIR tags a wider platform int (e.g. `i8 += 10`).
 fn refine_binop_storage_kind(tagged: NumericKind, a: &Value, b: &Value) -> NumericKind {
     let tagged = resolve_alias(tagged);
-    let Some(vk) = value_kind(a)
-        .or_else(|| value_kind(b))
-        .map(resolve_alias)
-    else {
+    let Some(vk) = value_kind(a).or_else(|| value_kind(b)).map(resolve_alias) else {
         return tagged;
     };
     if is_integer(vk) && is_integer(tagged) && bit_width(vk) < bit_width(tagged) {
@@ -1340,6 +1337,18 @@ impl MirRuntime {
     }
 
     pub fn exec_mir_op(&mut self, mir_op: &MirOp, memory: &mut [u8]) -> SyxResult<()> {
+        if let MirOp::CallSuper(name) = mir_op {
+            // Opcode 0 would be a silent ConstI32. Static super, or a diagnostic.
+            let Some(&pos) = self.fn_name_to_index.get(name.as_str()) else {
+                return Err(mir_run_error_at(
+                    format!("CallSuper({name}) has no module function"),
+                    None,
+                    Span::DUMMY,
+                    "W001",
+                ));
+            };
+            return self.call_super(pos, memory);
+        }
         if let MirOp::SimdReduceAdd { .. } = mir_op {
             let v = self.stack.pop().unwrap_or(Value::Nil);
             if let Some(sum) = simd_reduce_add(&v) {
@@ -1373,6 +1382,120 @@ impl MirRuntime {
     }
 
     pub fn call_fn(&mut self, fn_idx: usize, memory: &mut [u8]) -> SyxResult<()> {
+        self.dispatch_call(fn_idx, memory, true)
+    }
+
+    /// Static super call. `_init` with `init_body_pc` runs that body on the
+    /// subclass `self` already on the stack (no DictBuild birth, no vtable).
+    pub fn call_super(&mut self, fn_idx: usize, memory: &mut [u8]) -> SyxResult<()> {
+        let saved_fn = self.current_fn;
+        let result = (|| {
+            let Some(func) = self.functions.get(fn_idx).cloned() else {
+                return Err(mir_run_error_at(
+                    format!("CallSuper: unknown function index {fn_idx}"),
+                    None,
+                    Span::DUMMY,
+                    "W001",
+                ));
+            };
+            if func.name.ends_with("_init") && func.init_body_pc > 0 {
+                self.call_super_init(fn_idx, &func, memory)
+            } else {
+                self.dispatch_call(fn_idx, memory, false)
+            }
+        })();
+        self.current_fn = saved_fn;
+        result
+    }
+
+    fn call_super_init(
+        &mut self,
+        fn_idx: usize,
+        func: &MirFunction,
+        memory: &mut [u8],
+    ) -> SyxResult<()> {
+        if func.instructions.is_empty() || func.init_body_pc as usize >= func.instructions.len() {
+            return Err(mir_run_error_at(
+                format!(
+                    "CallSuper({}): init body is not executable on this backend",
+                    func.name
+                ),
+                None,
+                Span::DUMMY,
+                "W001",
+            ));
+        }
+        let arg_count = func.param_count as usize;
+        if self.stack.len() <= arg_count {
+            return Err(mir_run_error_at(
+                format!(
+                    "CallSuper({}): missing subclass self under init arguments",
+                    func.name
+                ),
+                None,
+                Span::DUMMY,
+                "W001",
+            ));
+        }
+        let self_idx = self.stack.len() - arg_count - 1;
+        let self_val = self.stack[self_idx].clone();
+        let start = self.stack.len() - arg_count;
+        let args: Vec<Value> = self.stack.drain(start..).collect();
+        self.stack.remove(self_idx);
+
+        let saved_locals = std::mem::take(&mut self.locals);
+        self.locals_frames.push(saved_locals);
+        self.begin_function(func.local_count);
+        for (i, arg) in args.into_iter().enumerate() {
+            if i < self.locals.len() {
+                self.locals[i] = arg;
+            }
+        }
+        let self_slot = func
+            .local_names
+            .iter()
+            .position(|n| n.as_str() == "self")
+            .unwrap_or(func.param_count as usize);
+        if self.locals.len() <= self_slot {
+            self.locals.resize(self_slot + 1, Value::Nil);
+        }
+        self.locals[self_slot] = self_val;
+        self.current_fn = fn_idx;
+
+        let body_end = if func.init_wrap_pc > func.init_body_pc {
+            func.init_wrap_pc as usize
+        } else {
+            func.instructions.len()
+        };
+        let body_end = body_end.min(func.instructions.len());
+        let ended = run_mir_flat_bounded(
+            func,
+            self,
+            memory,
+            func.init_body_pc as usize,
+            body_end,
+            false,
+        );
+        let self_after = self.locals.get(self_slot).cloned().unwrap_or(Value::Nil);
+        if let Some(saved) = self.locals_frames.pop() {
+            self.locals = saved;
+        } else {
+            self.locals.clear();
+        }
+        self.pop_try_handler_frame();
+        match ended? {
+            FlatEnd::Returned(v) => self.stack.push(v),
+            FlatEnd::FellThrough => self.stack.push(self_after),
+        }
+        Ok(())
+    }
+
+    fn dispatch_call(
+        &mut self,
+        fn_idx: usize,
+        memory: &mut [u8],
+        virtualize: bool,
+    ) -> SyxResult<()> {
         self.current_fn = fn_idx;
         let Some(func) = self.functions.get(fn_idx).cloned() else {
             return Ok(());
@@ -1393,9 +1516,12 @@ impl MirRuntime {
                 *recv = syx_vm::materialize_lazy_receiver(recv.clone())?;
             }
         }
-        let fn_idx = self
-            .resolve_virtual_mir_fn(&func.name, &args)
-            .unwrap_or(fn_idx);
+        let fn_idx = if virtualize {
+            self.resolve_virtual_mir_fn(&func.name, &args)
+                .unwrap_or(fn_idx)
+        } else {
+            fn_idx
+        };
         let Some(func) = self.functions.get(fn_idx).cloned() else {
             return Ok(());
         };
@@ -1520,7 +1646,12 @@ impl MirRuntime {
                 .or_else(|| value_kind(&b))
                 .unwrap_or(PLATFORM_INT)
         };
-        let ok = numeric_cmp(kind, &a, &b).is_some_and(pred);
+        // String/Character `<` is lexicographic (language guide 04), not numeric as_i64.
+        let ok = if let Some(ord) = text_value_ordering(&a, &b) {
+            pred(ord)
+        } else {
+            numeric_cmp(kind, &a, &b).is_some_and(pred)
+        };
         self.stack.push(Value::Bool(ok));
     }
 
@@ -1568,7 +1699,10 @@ impl MirRuntime {
         let op = entry.op;
         if !matches!(
             op,
-            CollectionHostOp::Map | CollectionHostOp::Filter | CollectionHostOp::Reduce
+            CollectionHostOp::Map
+                | CollectionHostOp::Filter
+                | CollectionHostOp::Reduce
+                | CollectionHostOp::ContainsWhere
         ) {
             return Ok(false);
         }
@@ -1593,6 +1727,7 @@ impl MirRuntime {
             CollectionHostOp::Map => syx_stdlib::MethodId::ArrMap,
             CollectionHostOp::Filter => syx_stdlib::MethodId::ArrFilter,
             CollectionHostOp::Reduce => syx_stdlib::MethodId::ArrReduce,
+            CollectionHostOp::ContainsWhere => syx_stdlib::MethodId::ArrContainsWhere,
             _ => {
                 return Ok(false);
             }
@@ -1745,10 +1880,18 @@ impl MirRuntime {
             syx_stdlib::MethodId::StrSplit
             | syx_stdlib::MethodId::StrHasPrefix
             | syx_stdlib::MethodId::StrMatches => 1,
-            syx_stdlib::MethodId::ArrContains | syx_stdlib::MethodId::ArrJoined => 1,
+            syx_stdlib::MethodId::ArrContains
+            | syx_stdlib::MethodId::ArrContainsWhere
+            | syx_stdlib::MethodId::ArrJoined => 1,
             syx_stdlib::MethodId::ArrMap
             | syx_stdlib::MethodId::ArrFilter
-            | syx_stdlib::MethodId::ArrReduce => 1,
+            | syx_stdlib::MethodId::ArrReduce
+            | syx_stdlib::MethodId::ArrRemoveAt
+            | syx_stdlib::MethodId::SetSubtracting
+            | syx_stdlib::MethodId::SetForEach
+            | syx_stdlib::MethodId::DictMapValues
+            | syx_stdlib::MethodId::DictMerge
+            | syx_stdlib::MethodId::DictForEach => 1,
             syx_stdlib::MethodId::HttpResponseHeader => 1,
             syx_stdlib::MethodId::HttpResponseJson
             | syx_stdlib::MethodId::HttpResponseStatus
@@ -1771,9 +1914,29 @@ impl MirRuntime {
             syx_stdlib::MethodId::ArrMap
                 | syx_stdlib::MethodId::ArrFilter
                 | syx_stdlib::MethodId::ArrReduce
+                | syx_stdlib::MethodId::ArrContainsWhere
+                | syx_stdlib::MethodId::ArrRemoveAt
         ) {
             let _ = memory;
             let result = syx_vm::try_call_array_method_for_mir(method, &receiver, &args)?;
+            self.stack.push(result);
+            return Ok(());
+        }
+        if method == syx_stdlib::MethodId::DictMapValues {
+            let _ = memory;
+            let result = syx_vm::try_dict_map_values(&receiver, &args)?;
+            self.stack.push(result);
+            return Ok(());
+        }
+        if method == syx_stdlib::MethodId::DictForEach {
+            let _ = memory;
+            let result = syx_vm::try_dict_for_each(&receiver, &args)?;
+            self.stack.push(result);
+            return Ok(());
+        }
+        if method == syx_stdlib::MethodId::SetForEach {
+            let _ = memory;
+            let result = syx_vm::try_set_for_each(&receiver, &args)?;
             self.stack.push(result);
             return Ok(());
         }
@@ -2086,11 +2249,7 @@ impl MirRuntime {
                 return Ok(());
             }
         };
-        if let Some(Value::Closure {
-            fn_index,
-            captures,
-        }) = cmp
-        {
+        if let Some(Value::Closure { fn_index, captures }) = cmp {
             let len = items.len();
             for i in 0..len {
                 for j in (i + 1)..len {
@@ -2844,45 +3003,88 @@ fn run_mir_function_body(
     }
 }
 
+enum FlatEnd {
+    Returned(Value),
+    FellThrough,
+}
+
 fn run_mir_flat(func: &MirFunction, rt: &mut MirRuntime, memory: &mut [u8]) -> SyxResult<Value> {
+    match run_mir_flat_bounded(func, rt, memory, 0, func.instructions.len(), true)? {
+        FlatEnd::Returned(v) => Ok(v),
+        FlatEnd::FellThrough => Ok(rt.stack.pop().unwrap_or(Value::Nil)),
+    }
+}
+
+/// Run `instructions[start..end]`. A jump outside that range ends the slice
+/// (`FellThrough`) so `CallSuper` init does not re-enter DictBuild birth.
+fn run_mir_flat_bounded(
+    func: &MirFunction,
+    rt: &mut MirRuntime,
+    memory: &mut [u8],
+    start: usize,
+    end: usize,
+    honor_suspend: bool,
+) -> SyxResult<FlatEnd> {
     let ins = &func.instructions;
-    let mut pc = if let Some(frame) = rt.suspend_frame.take() {
-        rt.locals = frame.locals;
-        rt.stack = frame.stack;
-        rt.async_state = frame.state;
-        rt.async_resume_fn = frame.resume_fn;
-        frame.pc
+    let end = end.min(ins.len());
+    let mut pc = if honor_suspend {
+        if let Some(frame) = rt.suspend_frame.take() {
+            rt.locals = frame.locals;
+            rt.stack = frame.stack;
+            rt.async_state = frame.state;
+            rt.async_resume_fn = frame.resume_fn;
+            frame.pc
+        } else {
+            start
+        }
     } else {
-        0
+        start
     };
     rt.suspended = false;
-    while pc < ins.len() {
+    while pc < end {
         let instr = &ins[pc];
         pc += 1;
-        match &instr.op {
-            MirOp::Jump(target) => {
-                pc = *target as usize;
+        let leave = |target: usize| -> Option<usize> {
+            if target < start || target >= end {
+                None
+            } else {
+                Some(target)
             }
+        };
+        match &instr.op {
+            MirOp::Jump(target) => match leave(*target as usize) {
+                Some(next) => pc = next,
+                None => break,
+            },
             MirOp::JumpIfFalse(target) => {
                 if !rt.pop_bool() {
-                    pc = *target as usize;
+                    match leave(*target as usize) {
+                        Some(next) => pc = next,
+                        None => break,
+                    }
                 }
             }
             MirOp::JumpIfNil(target) => {
                 let top = rt.stack.last().cloned().unwrap_or(Value::Nil);
                 if matches!(top, Value::Nil) {
                     rt.stack.pop();
-                    pc = *target as usize;
+                    match leave(*target as usize) {
+                        Some(next) => pc = next,
+                        None => break,
+                    }
                 }
             }
             MirOp::Return => {
                 rt.run_class_deinits(memory)?;
-                return Ok(rt.stack.pop().unwrap_or(Value::Nil));
+                return Ok(FlatEnd::Returned(rt.stack.pop().unwrap_or(Value::Nil)));
             }
             MirOp::BindResult(target) => {
                 if let Some(err) = rt.pending_catch.take() {
                     rt.stack.push(err);
-                    pc = *target as usize;
+                    match leave(*target as usize) {
+                        Some(next) => pc = next,
+                        None => break,
+                    }
                 }
             }
             MirOp::ReturnErr => {
@@ -2893,9 +3095,12 @@ fn run_mir_flat(func: &MirFunction, rt: &mut MirRuntime, memory: &mut [u8]) -> S
                 rt.pending_catch = Some(err);
                 let catch = rt.take_catch_pc();
                 if catch >= 0 {
-                    pc = catch as usize;
+                    match leave(catch as usize) {
+                        Some(next) => pc = next,
+                        None => break,
+                    }
                 } else {
-                    return Ok(Value::Nil);
+                    return Ok(FlatEnd::Returned(Value::Nil));
                 }
             }
             MirOp::Call(name) => {
@@ -2903,7 +3108,10 @@ fn run_mir_flat(func: &MirFunction, rt: &mut MirRuntime, memory: &mut [u8]) -> S
                     rt.call_fn(pos, memory)?;
                     let catch = rt.take_catch_pc();
                     if catch >= 0 {
-                        pc = catch as usize;
+                        match leave(catch as usize) {
+                            Some(next) => pc = next,
+                            None => break,
+                        }
                     }
                 }
             }
@@ -2911,24 +3119,27 @@ fn run_mir_flat(func: &MirFunction, rt: &mut MirRuntime, memory: &mut [u8]) -> S
                 rt.exec_mir_instr(instr, memory)?;
                 if rt.suspended {
                     rt.save_suspend_frame(pc, *resume_fn, *state);
-                    return Ok(Value::Nil);
+                    return Ok(FlatEnd::Returned(Value::Nil));
                 }
             }
             _ => {
                 rt.exec_mir_instr(instr, memory)?;
                 if rt.suspended {
-                    return Ok(Value::Nil);
+                    return Ok(FlatEnd::Returned(Value::Nil));
                 }
                 // Wave A W202 / ADR-546: pop handler (take_catch_pc) so Throw in catch
                 // cannot re-enter the same pad (Catch→Throw infinite loop).
                 let catch = rt.take_catch_pc();
                 if catch >= 0 {
-                    pc = catch as usize;
+                    match leave(catch as usize) {
+                        Some(next) => pc = next,
+                        None => break,
+                    }
                 }
             }
         }
     }
-    Ok(rt.stack.pop().unwrap_or(Value::Nil))
+    Ok(FlatEnd::FellThrough)
 }
 
 fn run_mir_blocks(func: &MirFunction, rt: &mut MirRuntime, memory: &mut [u8]) -> SyxResult<Value> {

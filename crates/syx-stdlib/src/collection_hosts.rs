@@ -25,6 +25,26 @@ pub enum CollectionHostOp {
     Intersection,
     /// Array.popLast: remove and return the last element (Nil if empty).
     PopLast,
+    /// Array.first: first element, or Nil if empty (does not mutate).
+    First,
+    /// Array.last: last element, or Nil if empty (does not mutate).
+    Last,
+    /// Array / Set / Dictionary `.isEmpty`.
+    IsEmpty,
+    /// Set.subtracting (value_equals). New set; receiver unchanged.
+    Subtraction,
+    /// Dictionary.mapValues: transform each value, keep keys.
+    MapValues,
+    /// Array.remove(at:): remove by index and return the element.
+    RemoveAt,
+    /// Dictionary.merge: new dictionary; `other` overwrites on key clash.
+    Merge,
+    /// Array.contains(where:): true if any element satisfies the predicate.
+    ContainsWhere,
+    /// Dictionary.forEach: `body(key, value)` per entry (same order as `keys()`).
+    DictForEach,
+    /// Set.forEach: `body(element)` per element (insertion order).
+    SetForEach,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -70,19 +90,49 @@ pub static COLLECTION_HOST_TABLE: &[CollectionHostEntry] = &[
     ch("__syx_dict_set", CollectionHostOp::Set, "Object"),
 ];
 
-/// Trailing host (not in `COLLECTION_HOST_TABLE`) so bigint/result indices stay put.
-const ARRAY_POP_LAST_HOST: CollectionHostEntry =
-    ch("__syx_array_pop_last", CollectionHostOp::PopLast, "Optional");
+/// Append-only hosts after the plugin segment so bigint/result indices stay put.
+/// Order is the CallHost index order (`pop_last`, `first`, then M14 residuals).
+pub static TRAILING_COLLECTION_HOSTS: &[CollectionHostEntry] = &[
+    ch(
+        "__syx_array_pop_last",
+        CollectionHostOp::PopLast,
+        "Optional",
+    ),
+    ch("__syx_array_first", CollectionHostOp::First, "Optional"),
+    ch("__syx_array_last", CollectionHostOp::Last, "Optional"),
+    ch("__syx_array_is_empty", CollectionHostOp::IsEmpty, "Bool"),
+    ch("__syx_set_is_empty", CollectionHostOp::IsEmpty, "Bool"),
+    ch("__syx_dict_is_empty", CollectionHostOp::IsEmpty, "Bool"),
+    ch(
+        "__syx_set_subtracting",
+        CollectionHostOp::Subtraction,
+        "Set",
+    ),
+    ch(
+        "__syx_dict_map_values",
+        CollectionHostOp::MapValues,
+        "Dictionary",
+    ),
+    ch(
+        "__syx_array_remove_at",
+        CollectionHostOp::RemoveAt,
+        "Unknown",
+    ),
+    ch("__syx_dict_merge", CollectionHostOp::Merge, "Dictionary"),
+    ch(
+        "__syx_array_contains_where",
+        CollectionHostOp::ContainsWhere,
+        "Bool",
+    ),
+    ch("__syx_dict_for_each", CollectionHostOp::DictForEach, "Nil"),
+    ch("__syx_set_for_each", CollectionHostOp::SetForEach, "Nil"),
+];
 
 pub fn lookup_collection_host(name: &str) -> Option<&'static CollectionHostEntry> {
-    COLLECTION_HOST_TABLE
-        .iter()
-        .find(|e| e.name == name)
-        .or(if name == ARRAY_POP_LAST_HOST.name {
-            Some(&ARRAY_POP_LAST_HOST)
-        } else {
-            None
-        })
+    if let Some(entry) = COLLECTION_HOST_TABLE.iter().find(|e| e.name == name) {
+        return Some(entry);
+    }
+    TRAILING_COLLECTION_HOSTS.iter().find(|e| e.name == name)
 }
 
 pub fn collection_host_names() -> impl Iterator<Item = &'static str> {

@@ -14,7 +14,7 @@ fn compile_fail_code(src: &str) -> Option<String> {
 }
 
 #[test]
-fn array_is_empty_is_s002() {
+fn array_is_empty_is_known() {
     assert_eq!(
         compile_fail_code(
             r#"
@@ -25,12 +25,14 @@ func main() {
 "#
         )
         .as_deref(),
-        Some("S002")
+        None
     );
 }
 
 #[test]
 fn array_for_each_is_s002() {
+    // This analyzer does not inject Core `array.sy`. `syx run` resolves
+    // `Array.forEach` from that extension (lang/closure_shorthand_foreach).
     assert_eq!(
         compile_fail_code(
             r#"
@@ -62,7 +64,7 @@ func main() {
 }
 
 #[test]
-fn array_reversed_is_s002() {
+fn array_reversed_is_known() {
     assert_eq!(
         compile_fail_code(
             r#"
@@ -73,12 +75,12 @@ func main() {
 "#
         )
         .as_deref(),
-        Some("S002")
+        None
     );
 }
 
 #[test]
-fn set_is_empty_is_s002() {
+fn set_is_empty_is_known() {
     assert_eq!(
         compile_fail_code(
             r#"
@@ -89,12 +91,13 @@ func main() {
 "#
         )
         .as_deref(),
-        Some("S002")
+        None
     );
 }
 
 #[test]
-fn set_subtraction_is_s002() {
+fn set_subtraction_spelling_is_s002() {
+    // Swift / Core name is `subtracting`. The old gap spelling stays unknown.
     assert_eq!(
         compile_fail_code(
             r#"
@@ -110,7 +113,40 @@ func main() {
 }
 
 #[test]
-fn set_for_each_is_s002() {
+fn set_subtracting_is_known() {
+    assert_eq!(
+        compile_fail_code(
+            r#"
+func main() {
+    let s: Set<Int> = [1, 2]
+    let t: Set<Int> = [1]
+    let _ = s.subtracting(t)
+}
+"#
+        )
+        .as_deref(),
+        None
+    );
+}
+
+#[test]
+fn array_remove_at_is_known() {
+    assert_eq!(
+        compile_fail_code(
+            r#"
+func main() {
+    var a: Array<Int> = [1, 2]
+    let _ = a.remove(at: 0)
+}
+"#
+        )
+        .as_deref(),
+        None
+    );
+}
+
+#[test]
+fn set_for_each_is_known() {
     assert_eq!(
         compile_fail_code(
             r#"
@@ -121,6 +157,6 @@ func main() {
 "#
         )
         .as_deref(),
-        Some("S002")
+        None
     );
 }

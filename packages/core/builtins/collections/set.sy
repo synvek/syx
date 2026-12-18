@@ -1,6 +1,9 @@
 // Unordered unique collection. Prelude; hand-authored authority.
 // Product surface matches language-guide 05: count/contains/insert/remove (Bool)
-// plus union/intersection (value_equals). No isEmpty/subtraction/forEach — S002.
+// plus union/intersection/subtracting (value_equals). `.isEmpty` is host `__syx_set_is_empty`.
+// `.subtracting` is `__syx_set_subtracting` (new set; receiver unchanged).
+// `.forEach` is `__syx_set_for_each` (insertion order; `$0` is the element; receiver unchanged).
+// The gap spelling `.subtraction` is not a member.
 // Storage is a linear Vec deduped by value_equals, not a hash table.
 
 /// Unique elements under value equality; host `SyxHost.set_*`.
@@ -56,6 +59,17 @@ extension Set {
     /// Set intersection (value equality).
     func intersection(other: Set) -> Set {
         return SyxHost.set_intersection(self, other)
+    }
+
+    /// Elements of `self` that are not in `other` (value equality). Receiver unchanged.
+    func subtracting(other: Set) -> Set {
+        return SyxHost.set_subtracting(self, other)
+    }
+
+    /// Invoke `body` once per element, in insertion order. `$0` is the element.
+    /// Receiver unchanged.
+    func forEach(body: Function) {
+        SyxHost.set_for_each(self, body)
     }
 
     /// Combine into a hasher (`Hashable`).

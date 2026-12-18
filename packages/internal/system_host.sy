@@ -54,6 +54,10 @@ enum SyxHost {
         return __syx_array_contains(receiver, item)
     }
 
+    static func array_contains_where(_ receiver: Any, _ predicate: Any) -> Bool {
+        return __syx_array_contains_where(receiver, predicate)
+    }
+
     static func array_filter(_ receiver: Any, _ predicate: Any) -> Array {
         return __syx_array_filter(receiver, predicate)
     }
@@ -72,6 +76,10 @@ enum SyxHost {
 
     static func array_map(_ receiver: Any, _ transform: Any) -> Array {
         return __syx_array_map(receiver, transform)
+    }
+
+    static func array_remove_at(_ receiver: Any, _ index: Any) -> Sendable {
+        return __syx_array_remove_at(receiver, index)
     }
 
     static func array_reduce(_ receiver: Any, _ initial: Any, _ combine: Any) -> Object {
@@ -349,6 +357,18 @@ enum SyxHost {
 
     static func dict_get(_ receiver: Any, _ key: Any) -> Object {
         return __syx_dict_get(receiver, key)
+    }
+
+    static func dict_for_each(_ receiver: Any, _ body: Any) {
+        __syx_dict_for_each(receiver, body)
+    }
+
+    static func dict_map_values(_ receiver: Any, _ transform: Any) -> Dictionary {
+        return __syx_dict_map_values(receiver, transform)
+    }
+
+    static func dict_merge(_ receiver: Any, _ other: Any) -> Dictionary {
+        return __syx_dict_merge(receiver, other)
     }
 
     static func dict_keys(_ dict: Any) -> Array {
@@ -1439,6 +1459,14 @@ enum SyxHost {
 
     static func set_intersection(_ receiver: Any, _ other: Any) -> Set {
         return __syx_set_intersection(receiver, other)
+    }
+
+    static func set_for_each(_ receiver: Any, _ body: Any) {
+        __syx_set_for_each(receiver, body)
+    }
+
+    static func set_subtracting(_ receiver: Any, _ other: Any) -> Set {
+        return __syx_set_subtracting(receiver, other)
     }
 
     static func set_remove(_ items: Any, _ item: Any) -> Bool {

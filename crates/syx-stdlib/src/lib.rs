@@ -52,13 +52,13 @@ pub use protocols::{
     type_conforms, ProtocolId,
 };
 pub use registry::{
-    host_fn_arity, host_fn_id_by_name, host_fn_index, host_fn_index_by_name, host_fn_name_for_index,
-    host_fn_return_type, is_instance_property_member, lookup_array_method, lookup_dict_method,
-    lookup_float32_math_host, lookup_float64_math_host, lookup_http_response_method,
-    lookup_set_method, lookup_sql_row_method, lookup_string_method, lookup_type_method,
-    method_from_index, method_id_call_host_index, method_param_label, method_return_type, HostFnId,
-    MethodId, TypeMethod, ARRAY_METHODS, DICT_METHODS, HTTP_RESPONSE_METHODS, SET_METHODS,
-    SQL_ROW_METHODS, STRING_METHODS, TYPE_METHODS,
+    host_fn_arity, host_fn_id_by_name, host_fn_index, host_fn_index_by_name,
+    host_fn_name_for_index, host_fn_return_type, is_instance_property_member, lookup_array_method,
+    lookup_dict_method, lookup_float32_math_host, lookup_float64_math_host,
+    lookup_http_response_method, lookup_set_method, lookup_sql_row_method, lookup_string_method,
+    lookup_type_method, method_from_index, method_id_call_host_index, method_param_label,
+    method_return_type, HostFnId, MethodId, TypeMethod, ARRAY_METHODS, DICT_METHODS,
+    HTTP_RESPONSE_METHODS, SET_METHODS, SQL_ROW_METHODS, STRING_METHODS, TYPE_METHODS,
 };
 use std::sync::LazyLock;
 
@@ -153,8 +153,12 @@ pub fn all_host_fn_names() -> Vec<&'static str> {
     for (name, _) in registry::compile_plugin_hosts() {
         names.push(name);
     }
-    // Same index as `host_fn_index_by_name("__syx_array_pop_last")` (after plugins).
-    names.push("__syx_array_pop_last");
+    // Same index order as `host_fn_index_by_name` (after plugins).
+    names.extend(
+        collection_hosts::TRAILING_COLLECTION_HOSTS
+            .iter()
+            .map(|e| e.name),
+    );
     names
 }
 

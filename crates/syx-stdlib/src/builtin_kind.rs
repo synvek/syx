@@ -52,7 +52,8 @@ const COMPARABLE_KIND_GROUPS: &[&str] = &["numeric", "text"];
 const HOST_MIN_MAX: &[&str] = &["min", "max"];
 const HOST_MIN_MAX_ABS: &[&str] = &["min", "max", "abs"];
 const HOST_ARRAY_OPS: &[&str] = &[
-    "map", "filter", "reduce", "reverse", "contains", "joined", "count", "popLast",
+    "map", "filter", "reduce", "reverse", "reversed", "contains", "joined", "count", "popLast",
+    "first", "last", "isEmpty", "remove",
 ];
 const HOST_SET_OPS: &[&str] = &[
     "count",
@@ -61,6 +62,9 @@ const HOST_SET_OPS: &[&str] = &[
     "remove",
     "union",
     "intersection",
+    "isEmpty",
+    "subtracting",
+    "forEach",
 ];
 const HOST_DICT_OPS: &[&str] = &[
     "count",
@@ -69,6 +73,10 @@ const HOST_DICT_OPS: &[&str] = &[
     "keys",
     "values",
     "remove",
+    "isEmpty",
+    "mapValues",
+    "merge",
+    "forEach",
 ];
 const HOST_RESULT_OPS: &[&str] = &["ok", "err", "is_ok", "is_err"];
 const HOST_BIGINT_OPS: &[&str] = &[

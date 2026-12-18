@@ -39,11 +39,13 @@ func main() {
 
 | 方法 | 签名 | 说明 |
 |------|------|------|
-| `.count` | `Int` | 元素个数（空判断用 `.count == 0`，无 `.isEmpty`） |
-| `.contains(item)` | `Bool` | 是否包含（`Equatable`；无谓词版 `.contains(where:)`） |
+| `.count` | `Int` | 元素个数 |
+| `.isEmpty` | `Bool` | 没有元素时为 `true` |
+| `.contains(item)` | `Bool` | 是否包含（`Equatable`） |
+| `.contains(where:)` | `Bool` | 任一元素满足谓词则为 true（空数组 → false；宿主 `__syx_array_contains_where`） |
 | `.sorted()` | `Array<T>` | 升序排序（新数组） |
 | `.sortBy(comparator)` | `Array<T>` | 自定义比较（facade 仍裸 `Array` / `Function`；≠ `.sorted(by:)`） |
-| `.reverse()` | `Array<T>` | 反转（新数组；真名 `.reverse()`，≠ `.reversed()`） |
+| `.reverse()` / `.reversed()` | `Array<T>` | 反转副本（`.reversed()` 与 `.reverse()` 相同） |
 | `.chunked(size)` | `Array<Array<T>>` | 按长度切块（facade 仍 `Array<Array>`） |
 | `.zip(other)` | `Array<Array<T>>` | 与 `other` 成对（两侧同 `T` 时；否则 `Array<Array<Object>>`，≠ 静默 `Array<Array<T>>`；facade 仍裸 `Array`） |
 | `.joined(sep:)` | `String` | 用分隔符连接为字符串 |
@@ -52,10 +54,12 @@ func main() {
 | `.reduce(initial, combine)` | `U` | HOF（**GA**）；`U` 由 `initial` 推断（facade 仍 `initial: Int` / `-> Int` / `Function`，≠ mono）。combine 是**闭包**；运算符作为函数 `reduce(0, +)` **已实现**（脱糖为 `{ $0 + $1 }`；[语法缺口 ADR](../../../docs/adr/syntax-gap-decisions.md)） |
 | `.flatMap(transform)` | `Array<U>` | HOF（**GA**）；闭包结果为 `Array<U>` 时解开一层得 `Array<U>`，否则按单元素（facade 仍 `Function`，≠ mono） |
 | `.append(item)` | `Void` | 追加 |
+| `.first` | `T?` | 首元素（空则 `nil`）；用 `!` 强制解包 |
+| `.last` | `T?` | 末元素（空则 `nil`）；用 `!` 强制解包 |
 
 > **可变性：** 在 `let` 上 `append` 或下标赋值（`a[i] = v`）→ **S060**；经值类型字段嵌套（`s.arr[i] = v` / `s.arr.append`）亦 → **S060**；请用 `var`。
 
-另有 facade `.binarySearch`（仍 `item: Int`）。**未实现**（调用 → **S002**）：`.isEmpty`、`.first` / `.last`、`.reversed()`、`.remove(at:)` / `.removeAll()`、`.index(of:)`、`.slice`、`.contains(where:)`、`.allSatisfy`、`.forEach`。遍历用 `for`。
+另有 facade `.binarySearch`（仍 `item: Int`）。**已实现**：`.forEach`（按序访问每个元素；闭包简写 `$0`）、`.isEmpty`、`.last`、`.reversed()`、`.remove(at:)`（返回被删元素；越界 → **R003**）、`.contains(where:)`（任一元素满足谓词则为 true；空数组 → false）。**未实现**（调用 → **S002**）：`.removeAll()`、`.index(of:)`、`.slice`、`.allSatisfy`。遍历用 `for`。
 
 ### 数组字面量与推断
 
@@ -102,16 +106,19 @@ print(s.contains(2))              // true
 
 | 方法 | 说明 |
 |------|------|
-| `.count` | 元素个数（空判断用 `.count == 0`，无 `.isEmpty`） |
+| `.count` | 元素个数 |
+| `.isEmpty` | 没有元素时为 `true` |
 | `.contains(item)` | 是否包含（**要求** 元素满足 `Equatable`） |
 | `.insert(item)` | 插入（已存在则忽略） |
 | `.remove(item)` | 是否删除成功（`Bool`；≠ Swift 式 Optional） |
 | `.union(other)` | 并集 |
 | `.intersection(other)` | 交集 |
+| `.subtracting(other)` | 差集（新集合；接收者不改） |
+| `.forEach(body)` | 按插入顺序访问每个元素（`$0` 为元素；接收者不改） |
 
-**未实现**（调用 → **S002**）：`.isEmpty`、`.subtraction`、`.forEach`。遍历用 `for`。
+**已实现**：`.isEmpty`、`.subtracting(other)`（接收者中不在 `other` 里的元素；与 `.union` 同一 `value_equals`）、`.forEach`（插入顺序；闭包 `(element)` 或 `$0`；接收者不改）。**未实现**（调用 → **S002**）：缺口拼写 `.subtraction`。
 
-> **存储后端：** 运行时是 `Value::Set(Vec<Value>)`，按 `value_equals` 线性去重，保留插入顺序；`.insert` / `.contains` / `.remove` / `.union` / `.intersection` 同一谓词。**≠** 哈希表，**≠** 用户 `hash(into:)`。产品 facade 在 `packages/core/builtins/collections/set.sy`（实例 `contains`/`insert`/`remove` 与 static 同走 `__syx_set_*` Host）。
+> **存储后端：** 运行时是 `Value::Set(Vec<Value>)`，按 `value_equals` 线性去重，保留插入顺序；`.insert` / `.contains` / `.remove` / `.union` / `.intersection` / `.subtracting` 同一谓词。**≠** 哈希表，**≠** 用户 `hash(into:)`。产品 facade 在 `packages/core/builtins/collections/set.sy`（实例 `contains`/`insert`/`remove` 与 static 同走 `__syx_set_*` Host）。
 
 ## Dictionary 字典
 
@@ -130,18 +137,21 @@ print(byId[2])                   // 4（Optional<Int>）
 
 ### 常用方法
 
-产品面（与 Core facade / dict Host 对齐；**无** `mapValues` / `merge` / `forEach` / `isEmpty`）：
+产品面（与 Core facade / dict Host 对齐；`forEach`、`mapValues` 与 `merge` **已实现**）：
 
 | 方法 | 签名 | 说明 |
 |------|------|------|
 | `.count` | `Int` | 键值对个数 |
+| `.isEmpty` | `Bool` | 没有条目时为 `true` |
 | `.containsKey(k)` | `Bool` | 是否包含键 |
 | `.keys()` | `Array<K>` | 键数组 |
 | `.values()` | `Array<V>` | 值数组 |
 | `.remove(k)` | `Bool` | 是否删除成功（≠ Swift 式 `V?`） |
+| `.merge(other)` | `Dictionary<K, V>` | 新字典；先放入接收者条目，同键时 `other` 覆盖（`["a": 1].merge(["a": 9, "b": 2])` 中 `a` 为 `9`、`b` 为 `2`；接收者不改） |
+| `.forEach(body)` | `Void` | 每个条目调用一次 `body`（`key`, `value`）；顺序与 `.keys()` 相同；`$0` 为键、`$1` 为值；接收者不改 |
 | `d[k]` / `d[k] = v` | 读/写 | 下标（见上） |
 
-> **遍历与变换：** 用 `for k in d.keys()` 与下标取值；值侧 HOF（`mapValues` 等）**尚未**提供——调用未知成员 → **S002**。
+> **遍历与变换：** `for (k, v) in dict` **已实现**。`for k in d.keys()` 与下标取值仍可用。`mapValues` **已实现**（新字典，键不变、值经闭包变换；`["a": 1].mapValues({ $0 * 2 })` 的值为 `2`；接收者不改）。`merge` **已实现**（新字典；同键时 `other` 覆盖；接收者不改）。`forEach` **已实现**（闭包 `(key, value)` 或 `$0`/`$1`；顺序与 `.keys()` 相同；接收者不改）。
 
 ### 键类型约束
 
@@ -199,9 +209,9 @@ print(obj["stable"])      // true
 | `.remove(key)` | `Bool` | 是否删除成功（≠ `V?`） |
 | `.description` | `String` | 描述字符串 |
 
-> **todo 4 soft-close（W1253 / ADR-1599）：** 默认字面量 → Dictionary；显式 `: Object` 异构袋；上表方法面 **met**；钉 `todo4_object_soft_close_first_slice`；**项 4 不再开片**。**OUT：** `.merge`；真 `HashMap<Value,Value>`；Object 泛型深化；`object_bag_ga`。
+> **todo 4 soft-close（W1253 / ADR-1599）：** 默认字面量 → Dictionary；显式 `: Object` 异构袋；上表方法面 **met**；钉 `todo4_object_soft_close_first_slice`；**项 4 不再开片**。**OUT：** 真 `HashMap<Value,Value>`；Object 泛型深化；`object_bag_ga`。Dictionary `.merge` 是上方 Dictionary API，不是本 Object 表的一行。
 
-> **无 `.merge`：** Object / Dictionary 均尚未提供合并 API；手写下标拷贝（OUT / 不再以项 4 开片）。
+> **Object 表无 `.merge`：** Dictionary `.merge(other)` 返回新字典（`other` 覆盖同键；接收者不改）。Object 仍用手写下标拷贝。真 `HashMap<Value,Value>` 仍在外。
 
 > **类型擦除：** `Object` 不带字段类型；读出值需用 `as?` 转换（详见 [第 20 章](20-type-casting.md)）。`.keys()` 经 `__syx_dict_keys`，facade/sema 均为 `Array<String>`；`.values()` 经 `__syx_dict_values`，facade/sema 均为 `Array<Object>`（≠ 裸 `Array` / ≠ `Array<Int>`）。
 

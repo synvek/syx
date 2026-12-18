@@ -3,7 +3,9 @@ use std::sync::LazyLock;
 use indexmap::IndexMap;
 
 use crate::bigint_hosts::{lookup_bigint_host, BIGINT_HOST_TABLE};
-use crate::collection_hosts::{lookup_collection_host, COLLECTION_HOST_TABLE};
+use crate::collection_hosts::{
+    lookup_collection_host, COLLECTION_HOST_TABLE, TRAILING_COLLECTION_HOSTS,
+};
 use crate::numeric_hosts::{lookup_numeric_host, NUMERIC_HOST_TABLE};
 use crate::result_hosts::{lookup_result_host, RESULT_HOST_TABLE};
 
@@ -2106,6 +2108,33 @@ pub enum MethodId {
     ArrFlatMap,
     /// Append-only: Array.popLast → CallHost `__syx_array_pop_last` (Optional; nil if empty).
     ArrPopLast,
+    /// Append-only: Array.first → CallHost `__syx_array_first` (Optional; nil if empty).
+    ArrFirst,
+    /// Append-only: Array.last → CallHost `__syx_array_last` (Optional; nil if empty).
+    ArrLast,
+    /// Append-only: Array.isEmpty → CallHost `__syx_array_is_empty`.
+    ArrIsEmpty,
+    /// Append-only: Set.isEmpty → CallHost `__syx_set_is_empty`.
+    SetIsEmpty,
+    /// Append-only: Dictionary.isEmpty → CallHost `__syx_dict_is_empty`.
+    DictIsEmpty,
+    /// Append-only: Array.reversed → same copy as `__syx_array_reverse`.
+    ArrReversed,
+    /// Append-only: Set.subtracting → CallHost `__syx_set_subtracting` (new set).
+    SetSubtracting,
+    /// Append-only: Dictionary.mapValues → CallHost `__syx_dict_map_values`.
+    DictMapValues,
+    /// Append-only: Array.remove(at:) → CallHost `__syx_array_remove_at` (returns Element; OOB is R003).
+    ArrRemoveAt,
+    /// Append-only: Dictionary.merge → CallHost `__syx_dict_merge` (new dictionary; other overwrites).
+    DictMerge,
+    /// Append-only: Array.contains(where:) → CallHost `__syx_array_contains_where`.
+    /// Distinct from `ArrContains` (`contains(item:)`). Selected by the `where:` label.
+    ArrContainsWhere,
+    /// Append-only: Dictionary.forEach → CallHost `__syx_dict_for_each` (Void).
+    DictForEach,
+    /// Append-only: Set.forEach → CallHost `__syx_set_for_each` (Void).
+    SetForEach,
 }
 
 impl MethodId {
@@ -2582,16 +2611,19 @@ pub static TYPE_METHODS: LazyLock<Vec<TypeMethod>> = LazyLock::new(|| {
             host: Some(HostFnId::HttpPost),
             instance: None,
         },
+        // SA-4-02: `fetch` / `request` are 1-arg GET (`SyxHost.http_get`).
+        // HttpRequest pops (url, options); binding it here underflows CallHost
+        // on `Http.fetch(url:)` (MIR081, height=1 pops=2).
         TypeMethod {
             type_name: "Http",
             method: "fetch",
-            host: Some(HostFnId::HttpRequest),
+            host: Some(HostFnId::HttpGet),
             instance: None,
         },
         TypeMethod {
             type_name: "Http",
             method: "request",
-            host: Some(HostFnId::HttpRequest),
+            host: Some(HostFnId::HttpGet),
             instance: None,
         },
         TypeMethod {
@@ -3703,6 +3735,9 @@ pub static SET_METHODS: LazyLock<IndexMap<&'static str, MethodId>> = LazyLock::n
         ("count", MethodId::SetCount),
         ("union", MethodId::SetUnion),
         ("intersection", MethodId::SetIntersection),
+        ("isEmpty", MethodId::SetIsEmpty),
+        ("subtracting", MethodId::SetSubtracting),
+        ("forEach", MethodId::SetForEach),
     ])
 });
 
@@ -3713,6 +3748,10 @@ pub static DICT_METHODS: LazyLock<IndexMap<&'static str, MethodId>> = LazyLock::
         ("count", MethodId::DictCount),
         ("keys", MethodId::DictKeys),
         ("values", MethodId::DictValues),
+        ("isEmpty", MethodId::DictIsEmpty),
+        ("mapValues", MethodId::DictMapValues),
+        ("merge", MethodId::DictMerge),
+        ("forEach", MethodId::DictForEach),
     ])
 });
 
@@ -3750,6 +3789,11 @@ pub static ARRAY_METHODS: LazyLock<IndexMap<&'static str, MethodId>> = LazyLock:
         ("joined", MethodId::ArrJoined),
         ("flatMap", MethodId::ArrFlatMap),
         ("popLast", MethodId::ArrPopLast),
+        ("first", MethodId::ArrFirst),
+        ("last", MethodId::ArrLast),
+        ("isEmpty", MethodId::ArrIsEmpty),
+        ("reversed", MethodId::ArrReversed),
+        ("remove", MethodId::ArrRemoveAt),
     ])
 });
 
@@ -3991,8 +4035,12 @@ pub fn host_fn_index_by_name(name: &str) -> Option<u32> {
         }
     }
     // After plugins so collection/bigint/result indices stay stable for prelude snapshots.
-    if name == "__syx_array_pop_last" {
-        return Some(plugin_host_base_index() + compile_plugin_hosts().len() as u32);
+    let plugin_len = compile_plugin_hosts().len() as u32;
+    if let Some(pos) = TRAILING_COLLECTION_HOSTS
+        .iter()
+        .position(|e| e.name == name)
+    {
+        return Some(plugin_host_base_index() + plugin_len + pos as u32);
     }
     None
 }
@@ -4090,10 +4138,9 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::CryptoHmacSha256 => (2, 1),
         // Tcp* (TcpReadAsync excluded)
         HostFnId::TcpHandleRelease => (1, 1),
-        HostFnId::TcpConnect
-        | HostFnId::TcpRead
-        | HostFnId::TcpWrite
-        | HostFnId::TcpListen => (2, 1),
+        HostFnId::TcpConnect | HostFnId::TcpRead | HostFnId::TcpWrite | HostFnId::TcpListen => {
+            (2, 1)
+        }
         // Json* — pop1 push1
         HostFnId::JsonEncode | HostFnId::JsonDecode => (1, 1),
         // Regex*
@@ -4109,9 +4156,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::HttpResponseText
         | HostFnId::HttpResponseOk
         | HostFnId::HttpResponseHeaders => (1, 1),
-        HostFnId::HttpPost
-        | HostFnId::HttpRequest
-        | HostFnId::HttpResponseHeader => (2, 1),
+        HostFnId::HttpPost | HostFnId::HttpRequest | HostFnId::HttpResponseHeader => (2, 1),
         // Str* unary (receiver-only / unicode normalize)
         HostFnId::StrInstTrim
         | HostFnId::StrInstLowercased
@@ -4125,9 +4170,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::StrNormalizedNFD
         | HostFnId::StrCaseFolded => (1, 1),
         // Str* binary (receiver+arg)
-        HostFnId::StrInstHasPrefix
-        | HostFnId::StrInstSplit
-        | HostFnId::StrInstMatches => (2, 1),
+        HostFnId::StrInstHasPrefix | HostFnId::StrInstSplit | HostFnId::StrInstMatches => (2, 1),
         // DateTime* (DateTimeNow zero-pop / FormatWithTimezone (3,1) excluded)
         HostFnId::DateTimeParse | HostFnId::DateTimeParseIso8601 => (1, 1),
         HostFnId::DateTimeFormat | HostFnId::DateTimeTimezoneOffset => (2, 1),
@@ -4144,9 +4187,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         // Os* disk paths (zero-pop OsCpuCount etc. excluded)
         HostFnId::OsDiskTotal | HostFnId::OsDiskAvailable => (1, 1),
         // Process* (ExecOutput; Args/ExitCode zero-pop; BuilderEnv (3,1) excluded)
-        HostFnId::ProcessEnv
-        | HostFnId::ProcessWait
-        | HostFnId::ProcessBuilderSpawn => (1, 1),
+        HostFnId::ProcessEnv | HostFnId::ProcessWait | HostFnId::ProcessBuilderSpawn => (1, 1),
         HostFnId::ProcessExec
         | HostFnId::ProcessSpawn
         | HostFnId::ProcessBuilderCwd
@@ -4439,9 +4480,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::TaskSleep
         | HostFnId::AwaitTask
         | HostFnId::TaskGroupWait => (1, 1),
-        HostFnId::HttpRequestAsync
-        | HostFnId::TaskLocalSet
-        | HostFnId::TaskGroupAdd => (2, 1),
+        HostFnId::HttpRequestAsync | HostFnId::TaskLocalSet | HostFnId::TaskGroupAdd => (2, 1),
         // MainActor / TaskGroupCancel / Orm thin / Sql Row·Pool·Open·Prepare (Sql Exec/Query/Bind deferred)
         HostFnId::MainActorRun
         | HostFnId::TaskGroupCancel
@@ -4540,9 +4579,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::CodableL14RegisterMigration
         | HostFnId::CodableEncodeL14
         | HostFnId::CodableDecodeL14 => (2, 1),
-        HostFnId::GuiOnClick
-        | HostFnId::GuiLayoutConfigure
-        | HostFnId::GuiWidgetSetText => (3, 1),
+        HostFnId::GuiOnClick | HostFnId::GuiLayoutConfigure | HostFnId::GuiWidgetSetText => (3, 1),
         // Codable rem + Orm thin + GuiTouch/SynuiSlider + deferred (2,1)/(3,1) (zero-pop / SqlClose / Orm (4,1)+ / Codable dual deferred)
         HostFnId::StrInstSubstring => (2, 1),
         HostFnId::CodableL14RegisterRename
@@ -4668,9 +4705,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::SqlRollbackTransactionOn
         | HostFnId::ServiceRunInRequest
         | HostFnId::ServiceSetProfile => (1, 0),
-        HostFnId::ServiceRegister
-        | HostFnId::ServiceAddDep
-        | HostFnId::ServicePut => (2, 0),
+        HostFnId::ServiceRegister | HostFnId::ServiceAddDep | HostFnId::ServicePut => (2, 0),
         // Close remaining clean voids (dual/variable still deferred)
         HostFnId::HttpServe => (3, 0),
         HostFnId::ServiceRegisterWitness => (4, 0),
@@ -4705,10 +4740,10 @@ pub fn host_fn_name_for_index(idx: u32) -> Option<&'static str> {
     if let Some((name, _)) = plugins.get(off as usize) {
         return Some(*name);
     }
-    if off == plugins.len() as u32 {
-        return Some("__syx_array_pop_last");
-    }
-    None
+    let trail = off.checked_sub(plugins.len() as u32)?;
+    TRAILING_COLLECTION_HOSTS
+        .get(trail as usize)
+        .map(|e| e.name)
 }
 
 pub fn method_return_type(method: MethodId) -> &'static str {
@@ -4726,21 +4761,28 @@ pub fn method_return_type(method: MethodId) -> &'static str {
         | MethodId::ArrSorted
         | MethodId::ArrReverse
         | MethodId::ArrFlatMap => "Array",
-        MethodId::ArrContains => "Bool",
+        MethodId::ArrContains | MethodId::ArrContainsWhere | MethodId::ArrIsEmpty => "Bool",
         MethodId::ArrJoined => "String",
         MethodId::ArrReduce => "Unknown",
-        MethodId::ArrPopLast => "Optional",
+        MethodId::ArrPopLast | MethodId::ArrFirst | MethodId::ArrLast => "Optional",
+        MethodId::ArrReversed => "Array",
+        MethodId::ArrRemoveAt => "Unknown",
         MethodId::HttpResponseJson => "Object",
         MethodId::HttpResponseStatus => "Int",
         MethodId::HttpResponseText | MethodId::HttpResponseBody => "String",
         MethodId::HttpResponseOk => "Bool",
         MethodId::HttpResponseHeader => "String",
         MethodId::HttpResponseHeaders => "Object",
-        MethodId::SetInsert | MethodId::SetRemove | MethodId::SetContains => "Bool",
+        MethodId::SetInsert
+        | MethodId::SetRemove
+        | MethodId::SetContains
+        | MethodId::SetIsEmpty => "Bool",
         MethodId::SetCount | MethodId::DictCount => "Int",
-        MethodId::SetUnion | MethodId::SetIntersection => "Set",
-        MethodId::DictContainsKey | MethodId::DictRemove => "Bool",
+        MethodId::SetUnion | MethodId::SetIntersection | MethodId::SetSubtracting => "Set",
+        MethodId::DictContainsKey | MethodId::DictRemove | MethodId::DictIsEmpty => "Bool",
         MethodId::DictKeys | MethodId::DictValues => "Array",
+        MethodId::DictMapValues | MethodId::DictMerge => "Dictionary",
+        MethodId::DictForEach | MethodId::SetForEach => "Void",
         MethodId::SqlRowGetString => "String",
         MethodId::SqlRowGetInt => "Int",
         MethodId::SqlRowGetFloat => "Float64",
@@ -4757,6 +4799,9 @@ pub fn is_instance_property_member(name: &str, method: MethodId) -> bool {
         (
             "count",
             MethodId::ArrLen | MethodId::DictCount | MethodId::SetCount | MethodId::StrCount
+        ) | (
+            "isEmpty",
+            MethodId::ArrIsEmpty | MethodId::SetIsEmpty | MethodId::DictIsEmpty
         ) | (
             "status" | "text" | "body" | "ok" | "headers",
             MethodId::HttpResponseStatus
@@ -4780,9 +4825,17 @@ pub fn method_param_label(method: MethodId) -> &'static str {
         MethodId::StrCount => "",
         MethodId::ArrLen => "",
         MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrFlatMap => "transform: Function",
-        MethodId::ArrSorted | MethodId::ArrReverse | MethodId::ArrPopLast => "",
+        MethodId::ArrSorted
+        | MethodId::ArrReverse
+        | MethodId::ArrReversed
+        | MethodId::ArrPopLast
+        | MethodId::ArrFirst
+        | MethodId::ArrLast
+        | MethodId::ArrIsEmpty => "",
+        MethodId::ArrRemoveAt => "at: Int",
         MethodId::ArrReduce => "initial: Int, combine: Function",
         MethodId::ArrContains => "item: Object",
+        MethodId::ArrContainsWhere => "where: Function",
         MethodId::ArrJoined => "sep: String",
         MethodId::HttpResponseJson
         | MethodId::HttpResponseStatus
@@ -4793,11 +4846,14 @@ pub fn method_param_label(method: MethodId) -> &'static str {
         MethodId::HttpResponseHeader => "name: String",
         MethodId::SetInsert => "item: Object",
         MethodId::SetRemove | MethodId::SetContains => "item: Object",
-        MethodId::SetCount => "",
-        MethodId::SetUnion | MethodId::SetIntersection => "other: Set",
+        MethodId::SetCount | MethodId::SetIsEmpty => "",
+        MethodId::SetUnion | MethodId::SetIntersection | MethodId::SetSubtracting => "other: Set",
         MethodId::DictContainsKey | MethodId::DictRemove => "key: Object",
-        MethodId::DictCount => "",
+        MethodId::DictCount | MethodId::DictIsEmpty => "",
         MethodId::DictKeys | MethodId::DictValues => "",
+        MethodId::DictMapValues => "transform: Function",
+        MethodId::DictMerge => "other: Dictionary",
+        MethodId::DictForEach | MethodId::SetForEach => "body: Function",
         MethodId::SqlRowGetString
         | MethodId::SqlRowGetInt
         | MethodId::SqlRowGetFloat
@@ -5466,6 +5522,19 @@ pub fn method_from_index(id: u32) -> Option<MethodId> {
         40 => Some(SqlRowColumnNames),
         41 => Some(ArrFlatMap),
         42 => Some(ArrPopLast),
+        43 => Some(ArrFirst),
+        44 => Some(ArrLast),
+        45 => Some(ArrIsEmpty),
+        46 => Some(SetIsEmpty),
+        47 => Some(DictIsEmpty),
+        48 => Some(ArrReversed),
+        49 => Some(SetSubtracting),
+        50 => Some(DictMapValues),
+        51 => Some(ArrRemoveAt),
+        52 => Some(DictMerge),
+        53 => Some(ArrContainsWhere),
+        54 => Some(DictForEach),
+        55 => Some(SetForEach),
         _ => None,
     }
 }
@@ -5487,20 +5556,33 @@ pub fn method_id_call_host_index(method: MethodId) -> Option<u32> {
         MethodId::ArrReduce => "__syx_array_reduce",
         // ArrSorted: MirOp::ArrSorted witness compare loop
         MethodId::ArrContains => "__syx_array_contains",
+        MethodId::ArrContainsWhere => "__syx_array_contains_where",
         MethodId::ArrReverse => "__syx_array_reverse",
         MethodId::ArrPopLast => "__syx_array_pop_last",
+        MethodId::ArrFirst => "__syx_array_first",
+        MethodId::ArrLast => "__syx_array_last",
+        MethodId::ArrIsEmpty => "__syx_array_is_empty",
+        MethodId::ArrReversed => "__syx_array_reverse",
+        MethodId::ArrRemoveAt => "__syx_array_remove_at",
         MethodId::ArrJoined => "__syx_array_joined",
         MethodId::ArrFlatMap => "__syx_array_flat_map",
         MethodId::SetInsert => "__syx_set_insert",
         MethodId::SetContains => "__syx_set_contains",
         MethodId::SetCount => "__syx_set_count",
+        MethodId::SetIsEmpty => "__syx_set_is_empty",
         MethodId::SetUnion => "__syx_set_union",
         MethodId::SetIntersection => "__syx_set_intersection",
+        MethodId::SetSubtracting => "__syx_set_subtracting",
         MethodId::SetRemove => "__syx_set_remove",
         MethodId::DictContainsKey => "__syx_dict_contains",
         MethodId::DictCount => "__syx_dict_count",
+        MethodId::DictIsEmpty => "__syx_dict_is_empty",
         MethodId::DictKeys => "__syx_dict_keys",
         MethodId::DictValues => "__syx_dict_values",
+        MethodId::DictMapValues => "__syx_dict_map_values",
+        MethodId::DictMerge => "__syx_dict_merge",
+        MethodId::DictForEach => "__syx_dict_for_each",
+        MethodId::SetForEach => "__syx_set_for_each",
         MethodId::HttpResponseJson => "__syx_http_response_json",
         MethodId::HttpResponseStatus => "__syx_http_response_status",
         MethodId::HttpResponseText => "__syx_http_response_text",

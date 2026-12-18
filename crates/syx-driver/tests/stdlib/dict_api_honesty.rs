@@ -14,7 +14,7 @@ fn compile_fail_code(src: &str) -> Option<String> {
 }
 
 #[test]
-fn dict_map_values_is_s002() {
+fn dict_map_values_is_known() {
     assert_eq!(
         compile_fail_code(
             r#"
@@ -25,28 +25,28 @@ func main() {
 "#
         )
         .as_deref(),
-        Some("S002")
+        None
     );
 }
 
 #[test]
-fn dict_merge_is_s002() {
+fn dict_merge_is_known() {
     assert_eq!(
         compile_fail_code(
             r#"
 func main() {
     var d: Dictionary<String, Int> = ["a": 1]
-    d.merge(["b": 2])
+    let _ = d.merge(["b": 2])
 }
 "#
         )
         .as_deref(),
-        Some("S002")
+        None
     );
 }
 
 #[test]
-fn dict_for_each_is_s002() {
+fn dict_for_each_is_known() {
     assert_eq!(
         compile_fail_code(
             r#"
@@ -57,12 +57,12 @@ func main() {
 "#
         )
         .as_deref(),
-        Some("S002")
+        None
     );
 }
 
 #[test]
-fn dict_is_empty_is_s002() {
+fn dict_is_empty_is_known() {
     assert_eq!(
         compile_fail_code(
             r#"
@@ -73,6 +73,6 @@ func main() {
 "#
         )
         .as_deref(),
-        Some("S002")
+        None
     );
 }
