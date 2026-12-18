@@ -1,0 +1,5 @@
+// J44: Array.flatMap CallHost HOF → ARR_TAG result for ArrayGet.
+func main() -> Int {
+    let nums = [1, 2, 3]
+    return nums.flatMap({ x in [x, x] })[5]
+}

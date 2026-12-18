@@ -1,0 +1,13 @@
+// J50: Process.env / Env String Host — non-empty home under JIT.
+import System
+
+func main() -> Int {
+  var home = Process.env(key: "HOME")
+  if home.count == 0 {
+    home = Process.env(key: "USERPROFILE")
+  }
+  if home.count > 0 {
+    return 42
+  }
+  return 0
+}

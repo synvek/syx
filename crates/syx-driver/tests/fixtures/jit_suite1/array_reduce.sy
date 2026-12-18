@@ -1,0 +1,5 @@
+// J41: Array.reduce CallHost HOF.
+func main() -> Int {
+    let nums = [1, 2, 3, 4]
+    return nums.reduce(0, { acc, x in acc + x })
+}

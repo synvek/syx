@@ -1,0 +1,18 @@
+// J25: protocol method via witness table (CallIndirect / CallWitness path).
+protocol Describable {
+    func describe() -> Int
+}
+
+class Box: Describable {
+    var n: Int
+    init(n: Int) { self.n = n }
+    func describe() -> Int { return self.n }
+}
+
+func show(_ d: Describable) -> Int {
+    return d.describe()
+}
+
+func main() -> Int {
+    return show(Box(n: 42))
+}

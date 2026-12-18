@@ -697,42 +697,70 @@ impl VmInstance {
         program: &CompiledProgram,
         args: Vec<Value>,
     ) -> SyxResult<Value> {
-        if self.suspend_frame.is_none()
-            && (crate::jit::JitCompiler::fastpath_enabled()
-                || crate::jit::JitCompiler::tier2_opt_in_enabled())
-        {
-            self.jit.record_call(func.name.as_str());
-            let _ = self.jit.maybe_compile(func.name.as_str(), program);
-            if let Some(v) = self.jit.invoke_native_with_globals(
-                func.name.as_str(),
-                &args,
-                Some(&mut self.globals),
-            )? {
-                return Ok(v);
-            }
+        // J17/J41: program_ctx + active_vm for CallIndirect / Array HOF CallHost.
+        // Keep through interpret fallback — clearing before deopt broke map/filter/reduce.
+        let installed_ctx = crate::program_ctx::with_program_ctx(|_| ()).is_none();
+        if installed_ctx {
+            set_program_ctx(ProgramCtx {
+                program: Arc::new(program.clone()),
+                runtime: self.runtime.clone(),
+            });
         }
-        self.push_caller_locals_frame();
-        self.call_depth += 1;
-        self.try_handler_frames.push(self.try_handlers.len());
-        let pc = if let Some(frame) = self.suspend_frame.take() {
-            // Recycle unused pooled buf before installing suspend snapshot.
-            let unused = std::mem::replace(&mut self.locals, frame.locals);
-            self.recycle_locals_buf(unused);
-            self.stack = frame.stack;
-            self.async_state = frame.state;
-            frame.pc
-        } else {
-            self.locals.resize(func.local_count as usize, Value::Nil);
-            // S3-I57: move-bind drained Call args.
-            for (i, arg) in args.into_iter().enumerate() {
-                if i < self.locals.len() {
-                    self.locals[i] = arg;
+        set_active_vm(self);
+
+        let result = (|| -> SyxResult<Value> {
+            if self.suspend_frame.is_none()
+                && (crate::jit::JitCompiler::fastpath_enabled()
+                    || crate::jit::JitCompiler::tier2_opt_in_enabled())
+            {
+                self.jit.record_call(func.name.as_str());
+                let _ = self.jit.maybe_compile(func.name.as_str(), program);
+                // Sync scalar globals without holding `&mut self.globals` across FFI
+                // so nested CallIndirect → with_active_vm reentrancy is safe.
+                #[cfg(feature = "jit-tier2")]
+                {
+                    let ints: Vec<i32> =
+                        self.globals.iter().map(crate::jit::value_to_jit_i32).collect();
+                    syx_cranelift_jit::set_scalar_globals(&ints);
+                }
+                let native = self.jit.invoke_native(func.name.as_str(), &args);
+                #[cfg(feature = "jit-tier2")]
+                {
+                    crate::jit::write_back_jit_globals(&mut self.globals);
+                }
+                if let Some(v) = native? {
+                    return Ok(v);
                 }
             }
-            0
-        };
-        // Owned path always tracks try frames (slow / Lazy / virtual / resume).
-        self.run_function_body(func, program, pc, true)
+            self.push_caller_locals_frame();
+            self.call_depth += 1;
+            self.try_handler_frames.push(self.try_handlers.len());
+            let pc = if let Some(frame) = self.suspend_frame.take() {
+                // Recycle unused pooled buf before installing suspend snapshot.
+                let unused = std::mem::replace(&mut self.locals, frame.locals);
+                self.recycle_locals_buf(unused);
+                self.stack = frame.stack;
+                self.async_state = frame.state;
+                frame.pc
+            } else {
+                self.locals.resize(func.local_count as usize, Value::Nil);
+                // S3-I57: move-bind drained Call args.
+                for (i, arg) in args.into_iter().enumerate() {
+                    if i < self.locals.len() {
+                        self.locals[i] = arg;
+                    }
+                }
+                0
+            };
+            // Owned path always tracks try frames (slow / Lazy / virtual / resume).
+            self.run_function_body(func, program, pc, true)
+        })();
+
+        if installed_ctx {
+            clear_active_vm();
+            clear_program_ctx();
+        }
+        result
     }
 
     /// S3-I60: Call hot path — move stack args into pooled locals with no intermediate `Vec`.
@@ -1014,7 +1042,8 @@ impl VmInstance {
     }
 
     /// `super.init(...)` runs the superclass init body on an existing subclass `self`.
-    fn run_init_on_existing_self(
+    /// J29: pub(crate) for Cranelift CallSuper trampoline.
+    pub(crate) fn run_init_on_existing_self(
         &mut self,
         func: &FunctionUnit,
         program: &CompiledProgram,
@@ -3222,7 +3251,8 @@ impl VmInstance {
         Value::dispatch_receiver_for_method(receiver.clone())
     }
 
-    fn resolve_virtual_method<'a>(
+    /// J17: also used by JIT CallIndirect trampoline (vtable / witness re-resolve).
+    pub(crate) fn resolve_virtual_method<'a>(
         &self,
         func: &'a FunctionUnit,
         args: &[Value],

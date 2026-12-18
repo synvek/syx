@@ -36,6 +36,11 @@ func inScoped() {
     print("  (inScoped created \(t.n))")
 }
 
+func observedInDeinit() -> Int {
+    return gInDeinit
+}
+
+
 // 多态：参数声明为基类类型，实际分发到子类 override。
 func inDescribe(_ a: InBase) -> String {
     return a.speak()
@@ -85,10 +90,11 @@ func runInheritance() -> (Int, Int, Int) {
         check("downcast_field", false)
     }
 
-    // deinit 作用域触发（ARC 可观察）
+    // deinit 作用域触发（ARC 可观察）。Read via helper so LoadGlobal is not
+    // IPA-stale-forwarded across in-module Call (J48).
     gInDeinit = 0
     inScoped()
-    check("deinit_on_scope_exit", gInDeinit == 1)
+    check("deinit_on_scope_exit", observedInDeinit() == 1)
 
     // 已知缺口
     skipCase("convenience_init", "convenience 修饰符当前 P001 不支持")

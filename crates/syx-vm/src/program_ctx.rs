@@ -87,6 +87,13 @@ pub fn execute_closure(
 
     if let Some(ctx) = with_program_ctx(|ctx| ctx.clone()) {
         if let Some(func) = ctx.program.functions.get(fn_index as usize) {
+            // J41: prefer active VM (CallHost HOF from JIT/interpret) — same as CallClosure.
+            if let Some(v) = with_active_vm(|vm| {
+                vm.run_closure_with_captures(func, &ctx.program, captures, args.to_vec())
+                    .unwrap_or(crate::Value::Nil)
+            }) {
+                return v;
+            }
             // S3-I51: WasmVM::new is lazy-host; CallHost resolves via ensure_host_fn.
             let mut vm = WasmVM::default();
             vm.runtime = ctx.runtime.clone();

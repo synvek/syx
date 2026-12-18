@@ -1,0 +1,17 @@
+// J44: if-expr after else-if — join must keep ConstStr (not 0).
+func main() -> Int {
+    var branch = ""
+    let x = 0
+    if x > 0 {
+        branch = "pos"
+    } else if x == 0 {
+        branch = "zero"
+    } else {
+        branch = "neg"
+    }
+    let label = if x > 0 { "pos" } else { "non-pos" }
+    if label == "non-pos" {
+        return 42
+    }
+    return 0
+}

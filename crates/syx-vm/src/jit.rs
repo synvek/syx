@@ -24,18 +24,277 @@ pub fn reset_jit_env_gates() {
     JIT_TIER2_GATE.store(JIT_ENV_UNSET, Ordering::Relaxed);
 }
 
-/// J4/J5/J9: install CallHost + VM heap Object/Dict bridges for Cranelift trampolines.
+/// J4/J5/J9/J17/J21/J25/J29/J33: install CallHost + heap + dispatch + ValueEq bridges.
 #[cfg(feature = "jit-tier2")]
 pub fn ensure_jit_host_bridge() {
     if !syx_cranelift_jit::host_bridge_installed() {
         syx_cranelift_jit::register_host_bridge(jit_int_host_bridge);
     }
+    if !syx_cranelift_jit::call_indirect_bridge_installed() {
+        syx_cranelift_jit::register_call_indirect_bridge(jit_call_indirect_bridge);
+    }
+    if !syx_cranelift_jit::call_witness_bridge_installed() {
+        // Same invoke path as CallIndirect (method index → fn table).
+        syx_cranelift_jit::register_call_witness_bridge(jit_call_indirect_bridge);
+    }
+    if !syx_cranelift_jit::call_super_bridge_installed() {
+        syx_cranelift_jit::register_call_super_bridge(jit_call_super_bridge);
+    }
+    if !syx_cranelift_jit::value_eq_bridge_installed() {
+        syx_cranelift_jit::register_value_eq_bridge(jit_value_eq_bridge);
+    }
+    if !syx_cranelift_jit::ref_eq_bridge_installed() {
+        syx_cranelift_jit::register_ref_eq_bridge(jit_ref_eq_bridge);
+    }
+    if !syx_cranelift_jit::arr_sorted_bridge_installed() {
+        syx_cranelift_jit::register_arr_sorted_bridge(jit_arr_sorted_bridge);
+    }
+    if !syx_cranelift_jit::make_closure_bridge_installed() {
+        syx_cranelift_jit::register_make_closure_bridge(jit_make_closure_bridge);
+    }
+    if !syx_cranelift_jit::call_closure_bridge_installed() {
+        syx_cranelift_jit::register_call_closure_bridge(jit_call_closure_bridge);
+    }
+    if !syx_cranelift_jit::store_global_bridge_installed() {
+        syx_cranelift_jit::register_store_global_bridge(jit_store_global_bridge);
+    }
     crate::jit_heap::ensure_jit_heap_bridge();
 }
 
+/// J48: publish thin-ABI StoreGlobal into the active VM globals table.
+#[cfg(feature = "jit-tier2")]
+fn jit_store_global_bridge(slot: usize, value: i32) {
+    use crate::program_ctx::with_active_vm;
+    let _ = with_active_vm(|vm| {
+        if vm.globals.len() <= slot {
+            vm.globals.resize(slot + 1, Value::Nil);
+        }
+        if syx_cranelift_jit::is_bool_handle(value) {
+            vm.globals[slot] = Value::Bool(value & 1 != 0);
+        } else if syx_cranelift_jit::is_tagged_handle(value) {
+            vm.globals[slot] = jit_i32_to_value(value);
+        } else {
+            match &vm.globals[slot] {
+                Value::Bool(_) => vm.globals[slot] = Value::Bool(value != 0),
+                Value::Str(_) if value == 0 => {}
+                _ => vm.globals[slot] = Value::I32(value),
+            }
+        }
+    });
+}
+
+/// J17: CallIndirect — resolve fn_idx via program_ctx + active VM (native or interpret).
+#[cfg(feature = "jit-tier2")]
+fn jit_call_indirect_bridge(fn_idx: u32, argc: u32, args: &[i32]) -> i32 {
+    use crate::program_ctx::{with_active_vm, with_program_ctx};
+
+    // Fail closed as Nil (not plain 0) so Witness IteratorNext does not spin.
+    let nil = syx_cranelift_jit::NIL_TAG;
+    let Some(ctx) = with_program_ctx(|c| c.clone()) else {
+        return nil;
+    };
+    let Some(func) = ctx.program.functions.get(fn_idx as usize) else {
+        return nil;
+    };
+    let take = (argc as usize).min(args.len());
+    let mut owned: Vec<Value> = args[..take]
+        .iter()
+        .copied()
+        .map(jit_i32_to_value)
+        .collect();
+    let is_ctor = func.name.ends_with("_init") || func.name.ends_with("_deinit");
+    if func.name.ends_with("_deinit") {
+        if let Some(recv) = owned.first() {
+            Value::mark_object_weak_dead(recv);
+        }
+    }
+    if !is_ctor {
+        if let Some(recv) = owned.first_mut() {
+            *recv = crate::service_hosts::materialize_lazy_receiver(recv.clone())
+                .unwrap_or_else(|_| recv.clone());
+        }
+    }
+    // Prefer active VM (host→user / nested CallIndirect reentrancy pattern).
+    // Try native entry first (J17), then interpret.
+    if let Some(v) = with_active_vm(|vm| {
+        let resolved = vm.resolve_virtual_method(func, &owned, &ctx.program);
+        let name = resolved.name.as_str();
+        let _ = vm.jit.maybe_compile(name, &ctx.program);
+        if let Ok(Some(val)) = vm.jit.invoke_native(name, &owned) {
+            return value_to_jit_i32(&val);
+        }
+        match vm.run_function_with_owned_args(resolved, &ctx.program, owned.clone()) {
+            Ok(val) => value_to_jit_i32(&val),
+            Err(_) => nil,
+        }
+    }) {
+        return v;
+    }
+    let mut vm = crate::WasmVM::default();
+    vm.runtime = ctx.runtime.clone();
+    match vm.run_function_with_owned_args(func, &ctx.program, owned) {
+        Ok(val) => value_to_jit_i32(&val),
+        Err(_) => nil,
+    }
+}
+
+/// J33: ValueEq — `value_equals` on resolved JIT handles (bool as 0/1).
+#[cfg(feature = "jit-tier2")]
+fn jit_value_eq_bridge(left: i32, right: i32) -> i32 {
+    use syx_runtime_core::value_equals;
+    let a = jit_i32_to_value(left);
+    let b = jit_i32_to_value(right);
+    i32::from(value_equals(&a, &b))
+}
+
+/// J39: RefEq — `value_identical` on resolved JIT handles (bool as 0/1).
+#[cfg(feature = "jit-tier2")]
+fn jit_ref_eq_bridge(left: i32, right: i32) -> i32 {
+    use syx_runtime_core::value_identical;
+    let a = jit_i32_to_value(left);
+    let b = jit_i32_to_value(right);
+    i32::from(value_identical(&a, &b))
+}
+
+/// J37: ArrSorted — default `value_compare` sort (no closure).
+/// Returns ARR_TAG so subsequent `ArrayGet` on the thin ABI keeps working.
+#[cfg(feature = "jit-tier2")]
+fn jit_arr_sorted_bridge(arr: i32) -> i32 {
+    use syx_stdlib::MethodId;
+    let recv = jit_i32_to_value(arr);
+    let sorted = crate::hosts::call_array_method_for_mir(MethodId::ArrSorted, &recv, &[]);
+    let resolved = Value::resolve_heap_slot(&sorted);
+    match resolved {
+        Value::Array(elems) => {
+            let handles: Vec<i32> = elems.iter().map(value_to_jit_i32).collect();
+            syx_cranelift_jit::intern_array_handle(handles)
+        }
+        other => value_to_jit_i32(&other),
+    }
+}
+
+/// J29: CallSuper — static super call; `_init`+`init_body_pc` → `run_init_on_existing_self`.
+/// No virtual dispatch (unlike CallIndirect).
+#[cfg(feature = "jit-tier2")]
+fn jit_call_super_bridge(fn_idx: u32, argc: u32, args: &[i32]) -> i32 {
+    use crate::program_ctx::{with_active_vm, with_program_ctx};
+
+    let nil = syx_cranelift_jit::NIL_TAG;
+    let Some(ctx) = with_program_ctx(|c| c.clone()) else {
+        return nil;
+    };
+    let Some(func) = ctx.program.functions.get(fn_idx as usize) else {
+        return nil;
+    };
+    let take = (argc as usize).min(args.len());
+    let owned: Vec<Value> = args[..take]
+        .iter()
+        .copied()
+        .map(jit_i32_to_value)
+        .collect();
+
+    let run = |vm: &mut crate::WasmVM, owned: Vec<Value>| -> i32 {
+        // Align with Instruction::CallSuper: adopt subclass self for init body.
+        if func.name.ends_with("_init") && func.init_body_pc > 0 {
+            let param_count = func.param_count as usize;
+            if owned.len() > param_count {
+                let self_val = owned[0].clone();
+                let init_args = owned[1..=param_count].to_vec();
+                return match vm.run_init_on_existing_self(func, &ctx.program, self_val, init_args) {
+                    Ok(val) => value_to_jit_i32(&val),
+                    Err(_) => nil,
+                };
+            }
+        }
+        // Prefer native for non-init super methods; never virtualize.
+        let name = func.name.as_str();
+        let _ = vm.jit.maybe_compile(name, &ctx.program);
+        if let Ok(Some(val)) = vm.jit.invoke_native(name, &owned) {
+            return value_to_jit_i32(&val);
+        }
+        match vm.run_function_with_owned_args(func, &ctx.program, owned) {
+            Ok(val) => value_to_jit_i32(&val),
+            Err(_) => nil,
+        }
+    };
+
+    if let Some(v) = with_active_vm(|vm| run(vm, owned.clone())) {
+        return v;
+    }
+    let mut vm = crate::WasmVM::default();
+    vm.runtime = ctx.runtime.clone();
+    run(&mut vm, owned)
+}
+
+/// J21: MakeClosure — intern `Value::Closure { fn_index, captures }`.
+#[cfg(feature = "jit-tier2")]
+fn jit_make_closure_bridge(fn_idx: u32, cap_count: u32, captures: &[i32]) -> i32 {
+    let take = (cap_count as usize).min(captures.len());
+    let caps: Vec<Value> = captures[..take]
+        .iter()
+        .copied()
+        .map(jit_i32_to_value)
+        .collect();
+    value_to_jit_i32(&Value::Closure {
+        fn_index: fn_idx,
+        captures: caps,
+    })
+}
+
+/// J21: CallClosure — run via active VM `run_closure_with_captures` (captures-safe).
+#[cfg(feature = "jit-tier2")]
+fn jit_call_closure_bridge(closure_h: i32, argc: u32, args: &[i32]) -> i32 {
+    use crate::program_ctx::{with_active_vm, with_program_ctx};
+
+    let nil = syx_cranelift_jit::NIL_TAG;
+    let closure = jit_i32_to_value(closure_h);
+    let Value::Closure { fn_index, captures } = closure else {
+        return nil;
+    };
+    let Some(ctx) = with_program_ctx(|c| c.clone()) else {
+        return nil;
+    };
+    let Some(func) = ctx.program.functions.get(fn_index as usize) else {
+        return nil;
+    };
+    let available = (argc as usize).min(args.len());
+    // Prefer formal param_count; take the *last* N args so leftover stack
+    // values below the call frame do not shift the argument window.
+    let want = (func.param_count as usize).min(available);
+    let start = available.saturating_sub(want);
+    let owned: Vec<Value> = args[start..available]
+        .iter()
+        .copied()
+        .map(jit_i32_to_value)
+        .collect();
+    if let Some(v) = with_active_vm(|vm| {
+        // Empty-capture closures may run native; otherwise interpret with captures.
+        if captures.is_empty() {
+            let name = func.name.as_str();
+            let _ = vm.jit.maybe_compile(name, &ctx.program);
+            if let Ok(Some(val)) = vm.jit.invoke_native(name, &owned) {
+                return value_to_jit_i32(&val);
+            }
+        }
+        match vm.run_closure_with_captures(func, &ctx.program, &captures, owned.clone()) {
+            Ok(val) => value_to_jit_i32(&val),
+            Err(_) => nil,
+        }
+    }) {
+        return v;
+    }
+    let mut vm = crate::WasmVM::default();
+    vm.runtime = ctx.runtime.clone();
+    match vm.run_closure_with_captures(func, &ctx.program, &captures, owned) {
+        Ok(val) => value_to_jit_i32(&val),
+        Err(_) => nil,
+    }
+}
+
+/// J4/J5/J37: CallHost trampoline — resolve heap args, intern Value results.
 #[cfg(feature = "jit-tier2")]
 fn jit_int_host_bridge(host_id: u32, args: &[i32]) -> i32 {
-    use syx_stdlib::{host_fn_index_by_name, host_fn_name_for_index, host_fn_return_type, HostFnId};
+    use syx_stdlib::{host_fn_index_by_name, host_fn_name_for_index, HostFnId};
 
     let name = syx_cranelift_jit::host_name_for_bridge(host_id)
         .or_else(|| host_fn_name_for_index(host_id).map(|s| s.to_string()))
@@ -50,14 +309,38 @@ fn jit_int_host_bridge(host_id: u32, args: &[i32]) -> i32 {
             .map(|d| (d.as_millis() % (1u128 << 30)) as i32)
             .unwrap_or(0);
     }
-    let mut stack: Vec<Value> = args.iter().copied().map(Value::I32).collect();
+    let mut stack: Vec<Value> = args.iter().copied().map(jit_i32_to_value).collect();
     // Numeric hosts (Math.min → __syx_int_min) live past HostFnId::all().
     if let Ok(true) = crate::hosts::dispatch_numeric_host(&name, &mut stack) {
-        return match stack.pop() {
-            Some(Value::Bool(b)) => i32::from(b),
-            Some(v) => v.as_i32(),
-            None => 0,
-        };
+        return value_to_jit_i32(&stack.pop().unwrap_or(Value::Nil));
+    }
+    // J37/J41: collection hosts (joined/reverse/dict/set + array HOF map/filter/reduce).
+    // ADR-225: HOF Err → NIL_TAG + observable reason; never silent `[]` success.
+    match crate::hosts::dispatch_collection_host(&name, &mut stack) {
+        Ok(true) => {
+            let v = stack.pop().unwrap_or(Value::Nil);
+            // J41: HOF/transform Arrays that feed `ArrayGet` need ARR_TAG.
+            // Keep Process.args / other HostFn Arrays as VAL_TAG (argv filtering).
+            if matches!(v, Value::Array(_))
+                && matches!(
+                    name.as_str(),
+                    "__syx_array_map"
+                        | "__syx_array_filter"
+                        | "__syx_array_flat_map"
+                        | "__syx_array_reverse"
+                        | "__syx_array_sorted"
+                )
+            {
+                return crate::jit_heap::intern_array_as_arr_tag(&v);
+            }
+            return value_to_jit_i32(&v);
+        }
+        Err(e) => {
+            let reason = format!("CallHost_err:{name}:{}", e.message);
+            syx_cranelift_jit::record_deopt_reason(&reason);
+            return syx_cranelift_jit::NIL_TAG;
+        }
+        Ok(false) => {}
     }
     let Some(abs) = host_fn_index_by_name(&name) else {
         return args.first().copied().unwrap_or(0);
@@ -65,18 +348,10 @@ fn jit_int_host_bridge(host_id: u32, args: &[i32]) -> i32 {
     let Some(id) = HostFnId::all().get(abs as usize).copied() else {
         return args.first().copied().unwrap_or(0);
     };
-    let rt = host_fn_return_type(id);
-    if !matches!(rt, "Int" | "Bool" | "Nil") {
-        return 0;
-    }
     if let Some(host) = crate::hosts::host_fn_for(id) {
         let _ = host(&mut stack);
     }
-    match stack.pop() {
-        Some(Value::Bool(b)) => i32::from(b),
-        Some(v) => v.as_i32(),
-        None => 0,
-    }
+    value_to_jit_i32(&stack.pop().unwrap_or(Value::Nil))
 }
 
 #[cfg(not(feature = "jit-tier2"))]
@@ -84,7 +359,7 @@ pub fn ensure_jit_host_bridge() {}
 
 /// J9: map VM `Value` → Cranelift i32 via live handle table (not shallow field copy).
 #[cfg(feature = "jit-tier2")]
-fn value_to_jit_i32(v: &Value) -> i32 {
+pub(crate) fn value_to_jit_i32(v: &Value) -> i32 {
     crate::jit_heap::intern_jit_value(v.clone())
 }
 
@@ -92,6 +367,54 @@ fn value_to_jit_i32(v: &Value) -> i32 {
 fn jit_i32_to_value(n: i32) -> Value {
     crate::jit_heap::resolve_jit_value(n)
 }
+
+/// J47: round-trip JIT trampoline globals into the VM table after native invoke.
+/// String/Bool/tagged handles written by `StoreGlobal` must survive the next call's
+/// `set_scalar_globals` sync (previously only I32/Nil were written back).
+#[cfg(feature = "jit-tier2")]
+pub fn write_back_jit_globals(globals: &mut Vec<Value>) {
+    let snap = syx_cranelift_jit::snapshot_scalar_globals();
+    for (i, slot) in snap.into_iter().enumerate() {
+        if globals.len() <= i {
+            globals.resize(i + 1, Value::Nil);
+        }
+        if syx_cranelift_jit::is_bool_handle(slot) {
+            globals[i] = Value::Bool(slot & 1 != 0);
+            continue;
+        }
+        if syx_cranelift_jit::is_tagged_handle(slot) {
+            globals[i] = jit_i32_to_value(slot);
+            continue;
+        }
+        match &globals[i] {
+            Value::I32(_) | Value::I64(_) | Value::Nil => {
+                globals[i] = Value::I32(slot);
+            }
+            Value::Bool(_) => {
+                globals[i] = Value::Bool(slot != 0);
+            }
+            Value::Str(_) => {
+                // Untagged 0 after a cleared table — keep prior Str rather than I32(0).
+                if slot != 0 {
+                    globals[i] = jit_i32_to_value(slot);
+                }
+            }
+            // J48: platform Int may land as other numeric variants; still write back.
+            other if syx_runtime_core::value_kind(other).is_some() => {
+                globals[i] = Value::I32(slot);
+            }
+            _ => {
+                // J48: never drop a non-zero StoreGlobal for an unknown global shape.
+                if slot != 0 {
+                    globals[i] = Value::I32(slot);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(not(feature = "jit-tier2"))]
+pub fn write_back_jit_globals(_globals: &mut Vec<Value>) {}
 
 #[cfg(test)]
 pub fn reset_jit_env_gates_for_test() {
@@ -214,6 +537,13 @@ impl JitCompiler {
                 if let Some(mir) = program.mir_module.as_ref() {
                     ensure_jit_host_bridge();
                     syx_cranelift_jit::set_host_names(&program.host_fn_names);
+                    let fn_table: Vec<(String, u32)> = program
+                        .functions
+                        .iter()
+                        .enumerate()
+                        .map(|(i, f)| (f.name.to_string(), i as u32))
+                        .collect();
+                    syx_cranelift_jit::set_fn_index_table(&fn_table);
                     match syx_cranelift_jit::compile_hot_function(mir, func) {
                         Ok(entry) if entry.native => {
                             self.native_meta.insert(
@@ -318,16 +648,7 @@ impl JitCompiler {
             Ok(n) => {
                 self.native_call_count += 1;
                 if let Some(g) = globals {
-                    let snap = syx_cranelift_jit::snapshot_scalar_globals();
-                    for (i, slot) in snap.into_iter().enumerate() {
-                        if g.len() <= i {
-                            g.resize(i + 1, Value::Nil);
-                        }
-                        // Only write back plain i32 slots (keep non-int Values intact).
-                        if matches!(g[i], Value::I32(_) | Value::I64(_) | Value::Nil) {
-                            g[i] = Value::I32(slot);
-                        }
-                    }
+                    write_back_jit_globals(g);
                 }
                 Ok(Some(jit_i32_to_value(n)))
             }

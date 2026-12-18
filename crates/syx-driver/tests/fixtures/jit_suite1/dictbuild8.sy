@@ -1,0 +1,5 @@
+// J38: DictBuild with 5 keys (was capped at 4).
+func main() -> Int {
+    let d = ["a": 1, "b": 2, "c": 3, "d": 4, "e": 5]
+    return d.count
+}

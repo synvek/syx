@@ -1,0 +1,16 @@
+// J30: multi-level override chain leaf → mid → base via CallSuper.
+class Base {
+    func speak() -> Int { return 1 }
+}
+
+class Mid: Base {
+    override func speak() -> Int { return 10 + super.speak() }
+}
+
+class Leaf: Mid {
+    override func speak() -> Int { return 100 + super.speak() }
+}
+
+func main() -> Int {
+    return Leaf().speak()
+}

@@ -784,6 +784,10 @@ impl Value {
         match self {
             Value::Bool(v) => *v,
             Value::Nil => false,
+            // J41: Cranelift thin-ABI Bool returns materialize as I32(0/1); 0 must be falsy
+            // so `if nameMatches(...)` works when the callee ran native.
+            Value::I32(0) | Value::I64(0) => false,
+            Value::U32(0) | Value::U64(0) => false,
             _ => true,
         }
     }

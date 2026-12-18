@@ -1,0 +1,9 @@
+// J39: identity === via RefEq (same Int values are identical by value_identical).
+func main() -> Int {
+    let a = 7
+    let b = 7
+    if a === b {
+        return 42
+    }
+    return 0
+}

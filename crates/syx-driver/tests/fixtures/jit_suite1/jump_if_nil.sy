@@ -1,0 +1,6 @@
+// J34: JumpIfNil via nil-coalescing `??` (if-let uses ValueNe+JumpIfFalse since P0d).
+func main() -> Int {
+    let a: Int? = nil
+    let b = a ?? 42
+    return b
+}

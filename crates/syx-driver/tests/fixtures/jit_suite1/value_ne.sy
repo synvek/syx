@@ -1,0 +1,7 @@
+// J33: != via ValueNe.
+func main() -> Int {
+    if 1 != 2 {
+        return 42
+    }
+    return 0
+}

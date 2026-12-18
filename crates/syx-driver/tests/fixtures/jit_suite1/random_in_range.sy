@@ -1,0 +1,18 @@
+// J45: Int.random(in:) one-arg CallHost — must honor upper bound.
+func main() -> Int {
+    var ok = 0
+    var i = 0
+    while i < 20 {
+        let r = Int.random(in: 10)
+        if r >= 0 {
+            if r < 10 {
+                ok = ok + 1
+            }
+        }
+        i = i + 1
+    }
+    if ok == 20 {
+        return 42
+    }
+    return 0
+}

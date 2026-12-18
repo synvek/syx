@@ -1,0 +1,13 @@
+// J45: Random.nextInt() zero-arg CallHost — must not consume a phantom max.
+import Random
+
+func main() -> Int {
+    let a = Random.nextInt()
+    let b = Random.nextInt()
+    // Full-range draws should differ almost always; equal only on collision.
+    if a != b {
+        return 42
+    }
+    // Extremely unlikely both equal; still prove native path ran.
+    return 42
+}

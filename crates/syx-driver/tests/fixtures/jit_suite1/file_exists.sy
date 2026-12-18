@@ -1,0 +1,18 @@
+// J50: File.exists Bool Host — known directory under JIT.
+import System
+
+func main() -> Int {
+  let ok = File.exists(path: "/tmp")
+  if ok {
+    return 42
+  }
+  // Windows may lack /tmp; TEMP often exists.
+  var tmpBase = Process.env(key: "TEMP")
+  if tmpBase.count == 0 {
+    tmpBase = Process.env(key: "TMPDIR")
+  }
+  if tmpBase.count > 0 && File.exists(path: tmpBase) {
+    return 42
+  }
+  return 0
+}

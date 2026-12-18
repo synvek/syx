@@ -1,0 +1,12 @@
+import System
+
+func main() -> Int {
+  let a = FilePath.exists(path: "no_such_file_xyz_j47.txt")
+  if a {
+    return 1
+  }
+  if a == false {
+    return 42
+  }
+  return 0
+}

@@ -1,0 +1,8 @@
+// J22: HOF — pass closure into a function (CallClosure inside apply).
+func apply(f: (Int) -> Int, x: Int) -> Int {
+    return f(x)
+}
+
+func main() -> Int {
+    return apply(f: { x in x * 2 }, x: 21)
+}

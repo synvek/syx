@@ -1,0 +1,9 @@
+// J34: NumericCast / Int8 wrap via compound assign.
+func main() -> Int {
+    var w: Int8 = 120
+    w += 10
+    if w == -126 {
+        return 42
+    }
+    return 0
+}

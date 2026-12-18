@@ -1,0 +1,12 @@
+// J29: override + super.method() → CallSuper (static, no vtable).
+class Base {
+    func speak() -> Int { return 1 }
+}
+
+class Mid: Base {
+    override func speak() -> Int { return 10 + super.speak() }
+}
+
+func main() -> Int {
+    return Mid().speak()
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# J8/J11/J15: allowlist examples — default JIT stdout must match SYX_JIT_TIER2=0 on stable markers.
+# J8/J11/J15/J19/J23/J27: allowlist examples — default JIT stdout must match SYX_JIT_TIER2=0 on stable markers.
 # Usage: scripts/examples_jit_diff.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -102,6 +102,46 @@ run_comp_strict "operators,collections" "operators,collections" || fail=1
 # J15: functions suite (no async; closures/HOF may deopt honestly, --strict still green).
 echo "-- comprehensive_demo --only functions --strict --"
 run_comp_strict "functions" "functions" || fail=1
+
+# J19: control_flow + enums (sync; overlaps for-in / switch; Witness/CallIndirect may native).
+echo "-- comprehensive_demo --only control_flow,enums --strict --"
+run_comp_strict "control_flow,enums" "control_flow,enums" || fail=1
+
+# J23: structs_classes + protocols (CallIndirect/Closure surface after J17–J22).
+echo "-- comprehensive_demo --only structs_classes,protocols --strict --"
+run_comp_strict "structs_classes,protocols" "structs_classes,protocols" || fail=1
+
+# J27: properties + inheritance + extensions (CallWitness; CallSuper may honest-deopt).
+echo "-- comprehensive_demo --only properties,inheritance,extensions --strict --"
+run_comp_strict "properties,inheritance,extensions" "properties,inheritance,extensions" || fail=1
+
+# J31: generics + macros + access_control (sync; CallSuper native after J29).
+echo "-- comprehensive_demo --only generics,macros,access_control --strict --"
+run_comp_strict "generics,macros,access_control" "generics,macros,access_control" || fail=1
+
+# J35: memory suite (sync; ValueEq native after J33 — not errors/Throw).
+echo "-- comprehensive_demo --only memory --strict --"
+run_comp_strict "memory" "memory" || fail=1
+
+# J42: stdlib.math (Int Host / numeric CallHost; not errors/host.*).
+echo "-- comprehensive_demo --only stdlib.math --strict --"
+run_comp_strict "stdlib.math" "stdlib.math" || fail=1
+
+# J45: stdlib.text_json (JSON/codec/hasher CallHost; not errors/host.*).
+echo "-- comprehensive_demo --only stdlib.text_json --strict --"
+run_comp_strict "stdlib.text_json" "stdlib.text_json" || fail=1
+
+# J47: stdlib.time_path (Time/Instant/DateTime/FilePath CallHost; not File/Http).
+echo "-- comprehensive_demo --only stdlib.time_path --strict --"
+run_comp_strict "stdlib.time_path" "stdlib.time_path" || fail=1
+
+# J50: host.io (File/Env/Process/sleep CallHost; not Http/net).
+echo "-- comprehensive_demo --only host.io --strict --"
+run_comp_strict "host.io" "host.io" || fail=1
+
+# J53: lang.errors harness-only (all SKIP / MIR084); honest deopt — no Throw native / ≠ errors GA.
+echo "-- comprehensive_demo --only errors --strict --"
+run_comp_strict "errors" "errors" || fail=1
 
 if [[ $fail -ne 0 ]]; then
   echo "RESULT: FAIL"

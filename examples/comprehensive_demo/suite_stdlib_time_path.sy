@@ -55,7 +55,8 @@ func runStdlibTimePath() -> (Int, Int, Int) {
     let demoPath = FilePath.join(a: "examples/comprehensive_demo", b: "syx.toml")
     let existsOk = FilePath.exists(path: demoPath)
     check("path_exists", existsOk)
-    check("path_exists_false", FilePath.exists(path: "no_such_file_xyz.txt") == false)
+    let missing = FilePath.exists(path: "no_such_file_xyz.txt")
+    check("path_exists_false", missing == false)
 
     // 已知缺口
     skipCase("datetime_timezone", "formatWithTimezone/timezoneOffset 未纳入窄日历核心验证")

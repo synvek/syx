@@ -1,0 +1,7 @@
+// J33: general == via ValueEq (not MirOp::Eq / OpaqueValueEq).
+func main() -> Int {
+    if 21 == 21 {
+        return 42
+    }
+    return 0
+}

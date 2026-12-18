@@ -1,0 +1,18 @@
+class Counter {
+    var n: Int
+    init(n: Int) {
+        self.n = n
+    }
+    func get() -> Int {
+        return self.n
+    }
+    func bump() {
+        self.n = self.n + 1
+    }
+}
+
+func main() -> Int {
+    let c = Counter(n: 41)
+    c.bump()
+    return c.get()
+}

@@ -1,0 +1,5 @@
+// J41: Array.filter CallHost HOF.
+func main() -> Int {
+    let nums = [1, 2, 3, 4]
+    return nums.filter({ x in x % 2 == 0 }).count
+}

@@ -494,7 +494,7 @@ syx test .
 
 ### 23. JIT 编译 ✅ 默认启用子集（J0–J12）
 
-**现状（SYX 0.6.0）：** Cranelift VM tier-2（`runtime.jit.tier2` = `default-on-subset`）。**默认 on**；VM 堆桥 Object/Dict/Set + for-in 栈 ABI + Array/Int Host；逃生 `SYX_JIT_TIER2=0` / `syx --no-jit`。Linux CI `jit` + `examples_jit_diff.sh`（含 operators,collections,functions）。≠ 全 MirOp GA / ≠ wasm JIT / ≠ 替代 LLVM AOT。闸门：[`lang/jit-default-on-gate.md`](../lang/jit-default-on-gate.md)。
+**现状（SYX 0.6.0）：** Cranelift VM tier-2（`runtime.jit.tier2` = `default-on-subset`）。**默认 on**；VM 堆桥 + for-in/Witness + CallIndirect + CallWitness + CallSuper + MakeClosure/CallClosure + Array/Int Host；逃生 `SYX_JIT_TIER2=0` / `syx --no-jit`。Linux CI `jit` + `examples_jit_diff.sh`（含 generics,macros,access_control）。≠ 全 MirOp GA / ≠ wasm JIT / ≠ 替代 LLVM AOT。闸门：[`lang/jit-default-on-gate.md`](../lang/jit-default-on-gate.md)。
 
 ---
 

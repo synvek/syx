@@ -1,0 +1,23 @@
+// J34: i32-width bit ops (no compound Int8 — separate NumericCast nail).
+func main() -> Int {
+    let band = 0b1100 & 0b1010
+    let bor = 0b1100 | 0b1010
+    let bxor = 0b1100 ^ 0b1010
+    let shl = 1 << 4
+    let shr = 16 >> 2
+    let bnot = ~0
+    if band == 8 {
+        if bor == 14 {
+            if bxor == 6 {
+                if shl == 16 {
+                    if shr == 4 {
+                        if bnot == -1 {
+                            return 42
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return 0
+}

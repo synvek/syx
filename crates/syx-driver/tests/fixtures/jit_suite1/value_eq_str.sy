@@ -1,0 +1,7 @@
+// J33: string == via ValueEq.
+func main() -> Int {
+    if "hi" == "hi" {
+        return 42
+    }
+    return 0
+}

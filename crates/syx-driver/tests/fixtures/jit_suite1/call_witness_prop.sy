@@ -1,0 +1,16 @@
+// J26: computed property on class (may use CallIndirect / Closure; no CallSuper).
+class Rect {
+    var w: Int
+    var h: Int
+    init(w: Int, h: Int) {
+        self.w = w
+        self.h = h
+    }
+    var area: Int {
+        get { return self.w * self.h }
+    }
+}
+
+func main() -> Int {
+    return Rect(w: 6, h: 7).area
+}

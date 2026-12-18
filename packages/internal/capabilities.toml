@@ -17,7 +17,7 @@ status = "default-on-subset"
 backends = { vm = "partial", native = "unsupported", wasm = "unsupported", mir = "partial" }
 platforms = ["macos", "linux", "windows"]
 tests = ["jit_suite1_differential"]
-notes = "SYX 0.6.0 / J0–J16: default on + VM heap bridge Object/Dict/Set + for-in stack ABI + Array/Int Host + examples_jit_diff (operators,collections,functions); Witness/CallIndirect/async still deopt; ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT (ADR-140 + docs/lang/jit-default-on-gate.md)"
+notes = "SYX 0.6.0 / J0–J55 park@5.0: default on + Array HOF map/filter/reduce/flat_map + CallHost Value + DictBuild≤16 + RefEq + ValueEq + JumpIfNil + bits + for-in/Witness + CallIndirect + CallWitness + CallSuper + MakeClosure/CallClosure + Array/Int Host + random call-site arity + time_path + host.io + errors harness allowlist + scope-exit deinit + examples_jit_diff (…,memory,stdlib.math,stdlib.text_json,stdlib.time_path,host.io,errors); async/Throw/Http/Build>16 still deopt; ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT (ADR-140 + docs/lang/jit-default-on-gate.md)"
 since = "M0-A01"
 
 [[capability]]

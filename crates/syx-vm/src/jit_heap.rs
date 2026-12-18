@@ -21,8 +21,8 @@ pub fn intern_jit_value(v: Value) -> i32 {
         Value::I64(x) if *x >= i64::from(i32::MIN) && *x <= i64::from(i32::MAX) => {
             return *x as i32;
         }
-        Value::Bool(b) => return i32::from(*b),
-        Value::Nil => return 0,
+        Value::Bool(b) => return syx_cranelift_jit::bool_to_jit_i32(*b),
+        Value::Nil => return syx_cranelift_jit::NIL_TAG,
         Value::Str(s) => {
             // Prefer ConstStr-compatible string table so ObjectGet keys match.
             return syx_cranelift_jit::intern_str_handle(s.clone());
@@ -41,12 +41,34 @@ pub fn intern_jit_value(v: Value) -> i32 {
     idx | syx_cranelift_jit::VAL_TAG
 }
 
+/// J41: Array results that feed `ArrayGet` must use `ARR_TAG` (not `VAL_TAG`).
+pub fn intern_array_as_arr_tag(v: &Value) -> i32 {
+    let resolved = Value::resolve_heap_slot(v);
+    match resolved {
+        Value::Array(elems) => {
+            let handles: Vec<i32> = elems.iter().cloned().map(intern_jit_value).collect();
+            syx_cranelift_jit::intern_array_handle(handles)
+        }
+        other => intern_jit_value(other),
+    }
+}
+
 /// Resolve a JIT i32 (VAL_TAG / STR / ARR / OBJ / plain) back to `Value`.
 pub fn resolve_jit_value(h: i32) -> Value {
+    if h == syx_cranelift_jit::NIL_TAG {
+        return Value::Nil;
+    }
+    // J47: Bool thin-ABI tag (before VAL_TAG — bit 24 can appear in large Ints).
+    if syx_cranelift_jit::is_bool_handle(h) {
+        return Value::Bool(h & 1 != 0);
+    }
     // VAL_TAG may collide with large Int bit patterns (e.g. time_now_ms). Only
     // treat as a live handle when the index is in-range; otherwise fall through.
     if h & syx_cranelift_jit::VAL_TAG != 0
-        && h & (syx_cranelift_jit::str_arr_obj_itr_mask()) == 0
+        && h & (syx_cranelift_jit::str_arr_obj_itr_mask()
+            | syx_cranelift_jit::NIL_TAG
+            | syx_cranelift_jit::BOOL_TAG)
+            == 0
     {
         let idx = (h & !syx_cranelift_jit::VAL_TAG) as u32 as usize;
         if let Ok(heap) = JIT_VALUE_HEAP.lock() {
@@ -118,6 +140,7 @@ fn vm_heap_object_set(obj: i32, key: i32, val: i32) -> i32 {
 }
 
 /// Flat layout from JIT emit (after reverse): `[v0,k0,v1,k1,…]` matching MIR push order.
+/// J51: n ≤ 16 → up to 32 flat slots.
 fn vm_heap_dict_build(
     n: i32,
     a0: i32,
@@ -128,9 +151,36 @@ fn vm_heap_dict_build(
     a5: i32,
     a6: i32,
     a7: i32,
+    a8: i32,
+    a9: i32,
+    a10: i32,
+    a11: i32,
+    a12: i32,
+    a13: i32,
+    a14: i32,
+    a15: i32,
+    a16: i32,
+    a17: i32,
+    a18: i32,
+    a19: i32,
+    a20: i32,
+    a21: i32,
+    a22: i32,
+    a23: i32,
+    a24: i32,
+    a25: i32,
+    a26: i32,
+    a27: i32,
+    a28: i32,
+    a29: i32,
+    a30: i32,
+    a31: i32,
 ) -> i32 {
-    let flat = [a0, a1, a2, a3, a4, a5, a6, a7];
-    let take = (n.clamp(0, 4) as usize) * 2;
+    let flat = [
+        a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18,
+        a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31,
+    ];
+    let take = (n.clamp(0, 16) as usize) * 2;
     let mut map = HashMap::new();
     let mut i = 0;
     while i + 1 < take {
@@ -139,11 +189,31 @@ fn vm_heap_dict_build(
         syx_runtime_core::dict_insert(&mut map, key, val);
         i += 2;
     }
-    // Match VM DictBuild: bare dict without `__type` → Value::Dict.
+    // Match VM DictBuild: MutRefCell / ObjectRef promotion via `__type`.
+    let type_name = map.get("__type").map(|v| {
+        let resolved = Value::resolve_heap_slot(v);
+        match resolved {
+            Value::Str(s) => s,
+            other => other.as_str(),
+        }
+    });
+    if type_name.as_deref() == Some("MutRefCell") {
+        return intern_jit_value(Value::mut_ref_cell_from_map(map));
+    }
+    if map.contains_key("__type") {
+        let v = Value::object_ref_from_map(map, true);
+        if syx_runtime_core::ManagedHeap::enabled() {
+            return intern_jit_value(Value::alloc_heap_slot(
+                v,
+                syx_runtime_core::HeapSlotKind::Object,
+            ));
+        }
+        return intern_jit_value(v);
+    }
     intern_jit_value(Value::Dict(map))
 }
 
-/// J14: SetBuild(n≤8) via live Value handles (dedupe like VM).
+/// J14/J51: SetBuild(n≤16) via live Value handles (dedupe like VM).
 fn vm_heap_set_build(
     n: i32,
     e0: i32,
@@ -154,9 +224,19 @@ fn vm_heap_set_build(
     e5: i32,
     e6: i32,
     e7: i32,
+    e8: i32,
+    e9: i32,
+    e10: i32,
+    e11: i32,
+    e12: i32,
+    e13: i32,
+    e14: i32,
+    e15: i32,
 ) -> i32 {
-    let flat = [e0, e1, e2, e3, e4, e5, e6, e7];
-    let take = n.clamp(0, 8) as usize;
+    let flat = [
+        e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15,
+    ];
+    let take = n.clamp(0, 16) as usize;
     let mut unique = Vec::new();
     for h in flat.iter().take(take) {
         let item = resolve_jit_value(*h);
@@ -184,8 +264,7 @@ fn vm_heap_make_iterator(h: i32) -> i32 {
         _ => None,
     };
     if let Some(next_fn) = witness_next {
-        // Witness IteratorNext needs CallIndirect — J13 leaves that on interpreter
-        // (CallIndirect funcs deopt). Store Witness so next returns exhausted.
+        // J18: Witness next goes through CallIndirect trampoline in iterator_next.
         return intern_jit_value(Value::Iterator(Box::new(IteratorState::Witness {
             obj: Box::new(top),
             next_fn,
@@ -248,10 +327,27 @@ fn vm_heap_iterator_next(h: i32) -> i32 {
                     0
                 }
             }
-            IteratorState::Witness { .. } => {
-                // J13: Witness next stays deopt-path; empty iteration under native.
-                syx_cranelift_jit::store_iter_next_slots(0, 0);
-                0
+            IteratorState::Witness { obj, next_fn } => {
+                // J18: dispatch witness next via CallIndirect bridge (self only).
+                let self_h = intern_jit_value((*obj).clone());
+                let result_h = syx_cranelift_jit::dispatch_call_indirect(next_fn, &[self_h]);
+                let result = resolve_jit_value(result_h);
+                // Optional.none lowers to Value::Nil; NIL_TAG preserves it on the thin ABI.
+                if matches!(result, Value::Nil) || result_h == syx_cranelift_jit::NIL_TAG {
+                    syx_cranelift_jit::store_iter_next_slots(0, 0);
+                    0
+                } else {
+                    // Keep mutated receiver: CallIndirect may replace MutRefCell identity.
+                    let updated_obj = resolve_jit_value(self_h);
+                    let new_iter = Value::Iterator(Box::new(IteratorState::Witness {
+                        obj: Box::new(updated_obj),
+                        next_fn,
+                    }));
+                    let ih = intern_jit_value(new_iter);
+                    let eh = intern_jit_value(result);
+                    syx_cranelift_jit::store_iter_next_slots(ih, eh);
+                    1
+                }
             }
         },
         _ => {
@@ -261,9 +357,39 @@ fn vm_heap_iterator_next(h: i32) -> i32 {
     }
 }
 
+fn vm_heap_array_get(arr: i32, idx: i32) -> i32 {
+    let v = resolve_jit_value(arr);
+    let resolved = Value::resolve_heap_slot(&v);
+    match resolved {
+        Value::Array(elems) => elems
+            .get(idx as usize)
+            .cloned()
+            .map(intern_jit_value)
+            .unwrap_or(0),
+        _ => 0,
+    }
+}
+
+fn vm_heap_array_set(arr: i32, idx: i32, val: i32) -> i32 {
+    let v = resolve_jit_value(arr);
+    let val_v = resolve_jit_value(val);
+    let resolved = Value::resolve_heap_slot(&v);
+    match resolved {
+        Value::Array(mut elems) => {
+            let i = idx as usize;
+            if elems.len() <= i {
+                elems.resize(i + 1, Value::Nil);
+            }
+            elems[i] = val_v;
+            intern_jit_value(Value::Array(elems))
+        }
+        _ => arr,
+    }
+}
+
 /// Install Object/Dict/Set/Iterator VM trampolines into Cranelift.
 pub fn ensure_jit_heap_bridge() {
-    // Always refresh so new trampoline fields (J13/J14) replace older registrations.
+    // Always refresh so new trampoline fields (J13/J14/J41) replace older registrations.
     syx_cranelift_jit::register_heap_bridge(syx_cranelift_jit::HeapBridge {
         object_get: vm_heap_object_get,
         object_set: vm_heap_object_set,
@@ -273,6 +399,8 @@ pub fn ensure_jit_heap_bridge() {
         iterator_next: vm_heap_iterator_next,
         print_value: vm_heap_print_value,
         value_to_str: vm_heap_value_to_str,
+        array_get: vm_heap_array_get,
+        array_set: vm_heap_array_set,
     });
 }
 

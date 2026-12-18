@@ -9,7 +9,7 @@ use smol_str::SmolStr;
 
 /// pops / pushes for a trackable op.
 ///
-/// Aligns mir-run / historical `pilot_stack_effect` (Print Δ=0 net via (1,1)).
+/// Print is consume-only `(1, 0)` — matches VM / mir-run (do not re-push).
 pub fn mir_op_stack_effect(
     op: &MirOp,
     callees: &IndexMap<SmolStr, u32>,
@@ -27,6 +27,7 @@ pub fn mir_op_stack_effect(
         MirOp::StoreLocal(_)
         | MirOp::StoreGlobal(_)
         | MirOp::Pop
+        | MirOp::Print
         | MirOp::Throw
         | MirOp::ReturnErr => Some((1, 0)),
         // Peek + push copy: need ≥1, net +1 → (1, 2).
@@ -58,8 +59,7 @@ pub fn mir_op_stack_effect(
         | MirOp::Shl { .. }
         | MirOp::Shr { .. } => Some((2, 1)),
         MirOp::ArraySet | MirOp::ObjectSet => Some((3, 1)),
-        MirOp::Print
-        | MirOp::ToStr
+        MirOp::ToStr
         | MirOp::Not
         | MirOp::Neg { .. }
         | MirOp::BitNot { .. }

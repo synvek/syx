@@ -1,0 +1,6 @@
+// J21: MakeClosure with one capture + CallClosure.
+func main() -> Int {
+    let base: Int = 40
+    let f = { (x: Int) in x + base }
+    return f(2)
+}

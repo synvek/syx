@@ -11,7 +11,7 @@
 |---------|--------|----------|
 | **Cranelift tier-2 Suite-1 pilot** | **met** | `crates/syx-cranelift-jit`；`packages/internal/capabilities.toml` `runtime.jit.tier2`；`crates/syx-driver/tests/lang/jit_suite1_differential.rs`；ADR-140 |
 | **默认 on（0.6.0）** | **met (J3)** | kill-switch `SYX_JIT_TIER2=0` / `--no-jit`；[`plan/topics/jit.md`](../../plan/topics/jit.md) · [`jit-default-on-gate`](jit-default-on-gate.md) |
-| **Deopt UnsupportedMirOp（七钉）** | **partial met** | 历史 deopt 钉已部分翻 native（Print/ConstStr/Array/Dict/Set/LoadGlobal）；Witness/CallIndirect/async 仍 deopt；见 `jit_suite1_differential` |
+| **Deopt UnsupportedMirOp（七钉）** | **partial met** | 历史 deopt 钉已部分翻 native（Print/ConstStr/Array/Dict/Set/LoadGlobal/CallIndirect/CallWitness/CallSuper/Closure）；async/Throw 仍 deopt；见 `jit_suite1_differential` |
 | **更多 MirOp / 微基准 / 生产默认** | **unmet** | B-08 正文债；exit via scope narrow **defers** production-default / full MirOp / microbench |
 
 ## Floor charter definition

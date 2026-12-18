@@ -43,10 +43,20 @@ struct JitState {
     load_global_id: Option<FuncId>,
     store_global_id: Option<FuncId>,
     call_host_id: Option<FuncId>,
+    call_indirect_id: Option<FuncId>,
+    call_named_id: Option<FuncId>,
+    call_witness_id: Option<FuncId>,
+    call_super_id: Option<FuncId>,
+    value_eq_id: Option<FuncId>,
+    arr_sorted_id: Option<FuncId>,
+    ref_eq_id: Option<FuncId>,
+    make_closure_id: Option<FuncId>,
+    call_closure_id: Option<FuncId>,
     array_build_id: Option<FuncId>,
     dict_build_id: Option<FuncId>,
     set_build_id: Option<FuncId>,
     safepoint_id: Option<FuncId>,
+    globals_fence_id: Option<FuncId>,
     to_str_id: Option<FuncId>,
     concat_str_id: Option<FuncId>,
 }
@@ -57,10 +67,36 @@ static NATIVE_CALL_COUNT: AtomicU64 = AtomicU64::new(0);
 static LAST_DEOPT_REASON: Mutex<Option<String>> = Mutex::new(None);
 /// Process-local i32 globals for Suite-2 LoadGlobal/StoreGlobal trampolines.
 static JIT_GLOBALS: Mutex<Vec<i32>> = Mutex::new(Vec::new());
+/// J48: bumped on StoreGlobal so LoadGlobal is not IPA-forwarded across Calls.
+static JIT_GLOBALS_GEN: AtomicU64 = AtomicU64::new(0);
 /// Interned strings accessible by handle from Print trampoline.
 static JIT_STRINGS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// Host call bridge: (host_id, args as i32) -> i32. Registered by VM when available.
 static HOST_BRIDGE: Mutex<Option<fn(u32, &[i32]) -> i32>> = Mutex::new(None);
+/// J48: VM publishes StoreGlobal into live `WasmVM.globals` (slot, thin-i32 value).
+static STORE_GLOBAL_BRIDGE: Mutex<Option<fn(usize, i32)>> = Mutex::new(None);
+/// J17: CallIndirect bridge — (fn_idx, argc, args) -> i32. Registered by VM.
+static CALL_INDIRECT_BRIDGE: Mutex<Option<fn(u32, u32, &[i32]) -> i32>> = Mutex::new(None);
+/// J25: CallWitness bridge — same ABI as CallIndirect (method fn index + args).
+static CALL_WITNESS_BRIDGE: Mutex<Option<fn(u32, u32, &[i32]) -> i32>> = Mutex::new(None);
+/// J29: CallSuper bridge — static super call (fn_idx, argc, args); init may pass self+params.
+static CALL_SUPER_BRIDGE: Mutex<Option<fn(u32, u32, &[i32]) -> i32>> = Mutex::new(None);
+/// J33: ValueEq bridge — (left, right) -> bool as i32 (0/1).
+static VALUE_EQ_BRIDGE: Mutex<Option<fn(i32, i32) -> i32>> = Mutex::new(None);
+/// J37: ArrSorted — (array_handle) -> sorted array handle (no closure).
+static ARR_SORTED_BRIDGE: Mutex<Option<fn(i32) -> i32>> = Mutex::new(None);
+/// J39: RefEq — identity compare (left, right) -> bool as i32 (0/1).
+static REF_EQ_BRIDGE: Mutex<Option<fn(i32, i32) -> i32>> = Mutex::new(None);
+/// J21: MakeClosure — (fn_idx, cap_count, captures) -> closure handle.
+static MAKE_CLOSURE_BRIDGE: Mutex<Option<fn(u32, u32, &[i32]) -> i32>> = Mutex::new(None);
+/// J21: CallClosure — (closure_h, argc, args) -> i32 result.
+static CALL_CLOSURE_BRIDGE: Mutex<Option<fn(i32, u32, &[i32]) -> i32>> = Mutex::new(None);
+/// J17: ConstFnIndex name → CompiledProgram function index (set by VM before compile).
+static FN_INDEX_TABLE: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
+
+fn fn_index_table() -> &'static Mutex<HashMap<String, u32>> {
+    FN_INDEX_TABLE.get_or_init(|| Mutex::new(HashMap::new()))
+}
 /// Remapped `program.host_fn_names` for CallHost index → name (set by VM before compile/invoke).
 static HOST_NAMES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// High bit tags for heap-ish handles in the i32 ABI (mutually exclusive).
@@ -70,10 +106,25 @@ const OBJ_TAG: i32 = 1 << 28;
 const ITR_TAG: i32 = 1 << 27;
 /// J9: live VM `Value` handle (ObjectRef / Dict / Array / …) — not a shallow field copy.
 pub const VAL_TAG: i32 = 1 << 26;
+/// J18: distinct from plain Int 0 so Nil round-trips through thin i32 ABI.
+pub const NIL_TAG: i32 = 1 << 25;
+/// J47: Bool thin-ABI tag — low bit is the payload (`BOOL_TAG` = false, `BOOL_TAG|1` = true).
+/// Plain `0`/`1` collide with Int and break `== false` after native CallHost → VM materialize.
+pub const BOOL_TAG: i32 = 1 << 24;
 
 /// Mask of non-VAL heap tags (for VAL_TAG collision checks with plain Int).
 pub fn str_arr_obj_itr_mask() -> i32 {
     STR_TAG | ARR_TAG | OBJ_TAG | ITR_TAG
+}
+
+/// Pack a Bool into the thin i32 ABI (tagged so `resolve` restores `Value::Bool`).
+pub fn bool_to_jit_i32(b: bool) -> i32 {
+    BOOL_TAG | i32::from(b)
+}
+
+/// True when `n` is a J47 Bool thin-ABI handle (`BOOL_TAG` or `BOOL_TAG|1` only).
+pub fn is_bool_handle(n: i32) -> bool {
+    (n & !1) == BOOL_TAG
 }
 
 /// Process-local array / object / iterator tables (J6–J7 thin heap).
@@ -81,14 +132,73 @@ static JIT_ARRAYS: Mutex<Vec<Vec<i32>>> = Mutex::new(Vec::new());
 static JIT_OBJECTS: Mutex<Vec<std::collections::HashMap<String, i32>>> = Mutex::new(Vec::new());
 static JIT_ITERS: Mutex<Vec<(i32, usize)>> = Mutex::new(Vec::new());
 
+/// J51: DictBuild trampoline — n + 32 flat k/v (pad to 16 pairs).
+pub type DictBuildFn = fn(
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+) -> i32;
+
+/// J51: SetBuild / ArrayBuild trampoline — n + 16 flat elems.
+pub type SetBuildFn = fn(
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+) -> i32;
+
 /// J9/J13/J14: VM heap bridge for Object/Dict/Set + for-in iterators.
 #[derive(Clone, Copy)]
 pub struct HeapBridge {
     pub object_get: fn(i32, i32) -> i32,
     pub object_set: fn(i32, i32, i32) -> i32,
-    pub dict_build: fn(i32, i32, i32, i32, i32, i32, i32, i32, i32) -> i32,
-    /// SetBuild(n≤8): flat elems padded to 8; returns VAL_TAG Set.
-    pub set_build: fn(i32, i32, i32, i32, i32, i32, i32, i32, i32) -> i32,
+    /// DictBuild(n≤16): n + 32 flat k/v slots (padded).
+    pub dict_build: DictBuildFn,
+    /// SetBuild(n≤16): flat elems padded to 16; returns VAL_TAG Set.
+    pub set_build: SetBuildFn,
     /// MakeIterator → VAL_TAG Iterator (Static materialization; Witness → empty next).
     pub make_iterator: fn(i32) -> i32,
     /// IteratorNext → bool; writes updated iter/elem via [`store_iter_next_slots`].
@@ -97,6 +207,10 @@ pub struct HeapBridge {
     pub print_value: fn(i32) -> i32,
     /// Convert VAL_TAG to STR_TAG for ToStr/ConcatStr (or return input if already str).
     pub value_to_str: fn(i32) -> i32,
+    /// J41: ArrayGet on VAL_TAG live Arrays (Process.args / split tokens).
+    pub array_get: fn(i32, i32) -> i32,
+    /// J41: ArraySet on VAL_TAG live Arrays.
+    pub array_set: fn(i32, i32, i32) -> i32,
 }
 
 /// TLS slots for IteratorNext multi-value stack ABI (updated_iter, elem).
@@ -118,6 +232,36 @@ pub fn register_host_bridge(f: fn(u32, &[i32]) -> i32) {
     }
 }
 
+pub fn register_store_global_bridge(f: fn(usize, i32)) {
+    if let Ok(mut g) = STORE_GLOBAL_BRIDGE.lock() {
+        *g = Some(f);
+    }
+}
+
+pub fn clear_store_global_bridge() {
+    if let Ok(mut g) = STORE_GLOBAL_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn store_global_bridge_installed() -> bool {
+    STORE_GLOBAL_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+fn publish_global_to_active_vm(slot: usize, value: i32) {
+    let f = STORE_GLOBAL_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        f(slot, value);
+    }
+}
+
 pub fn clear_host_bridge() {
     if let Ok(mut g) = HOST_BRIDGE.lock() {
         *g = None;
@@ -130,6 +274,229 @@ pub fn host_bridge_installed() -> bool {
         .ok()
         .and_then(|g| g.as_ref().map(|_| ()))
         .is_some()
+}
+
+/// J17: install CallIndirect dispatcher (vtable / witness fn index → invoke).
+pub fn register_call_indirect_bridge(f: fn(u32, u32, &[i32]) -> i32) {
+    if let Ok(mut g) = CALL_INDIRECT_BRIDGE.lock() {
+        *g = Some(f);
+    }
+}
+
+pub fn clear_call_indirect_bridge() {
+    if let Ok(mut g) = CALL_INDIRECT_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn call_indirect_bridge_installed() -> bool {
+    CALL_INDIRECT_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+/// J25: install CallWitness dispatcher (protocol method table index).
+pub fn register_call_witness_bridge(f: fn(u32, u32, &[i32]) -> i32) {
+    if let Ok(mut g) = CALL_WITNESS_BRIDGE.lock() {
+        *g = Some(f);
+    }
+}
+
+pub fn clear_call_witness_bridge() {
+    if let Ok(mut g) = CALL_WITNESS_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn call_witness_bridge_installed() -> bool {
+    CALL_WITNESS_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+/// J29: install CallSuper dispatcher (static super method / super.init).
+pub fn register_call_super_bridge(f: fn(u32, u32, &[i32]) -> i32) {
+    if let Ok(mut g) = CALL_SUPER_BRIDGE.lock() {
+        *g = Some(f);
+    }
+}
+
+pub fn clear_call_super_bridge() {
+    if let Ok(mut g) = CALL_SUPER_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn call_super_bridge_installed() -> bool {
+    CALL_SUPER_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+/// J33: install ValueEq dispatcher (`value_equals` via VM handles).
+pub fn register_value_eq_bridge(f: fn(i32, i32) -> i32) {
+    if let Ok(mut g) = VALUE_EQ_BRIDGE.lock() {
+        *g = Some(f);
+    }
+}
+
+pub fn clear_value_eq_bridge() {
+    if let Ok(mut g) = VALUE_EQ_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn value_eq_bridge_installed() -> bool {
+    VALUE_EQ_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+/// J37: install ArrSorted dispatcher (default compare, no closure).
+pub fn register_arr_sorted_bridge(f: fn(i32) -> i32) {
+    if let Ok(mut g) = ARR_SORTED_BRIDGE.lock() {
+        *g = Some(f);
+    }
+}
+
+pub fn clear_arr_sorted_bridge() {
+    if let Ok(mut g) = ARR_SORTED_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn arr_sorted_bridge_installed() -> bool {
+    ARR_SORTED_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+/// J39: install RefEq dispatcher (`value_identical` via VM handles).
+pub fn register_ref_eq_bridge(f: fn(i32, i32) -> i32) {
+    if let Ok(mut g) = REF_EQ_BRIDGE.lock() {
+        *g = Some(f);
+    }
+}
+
+pub fn clear_ref_eq_bridge() {
+    if let Ok(mut g) = REF_EQ_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn ref_eq_bridge_installed() -> bool {
+    REF_EQ_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+/// J21: install MakeClosure dispatcher.
+pub fn register_make_closure_bridge(f: fn(u32, u32, &[i32]) -> i32) {
+    if let Ok(mut g) = MAKE_CLOSURE_BRIDGE.lock() {
+        *g = Some(f);
+    }
+}
+
+pub fn clear_make_closure_bridge() {
+    if let Ok(mut g) = MAKE_CLOSURE_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn make_closure_bridge_installed() -> bool {
+    MAKE_CLOSURE_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+/// J21: install CallClosure dispatcher.
+pub fn register_call_closure_bridge(f: fn(i32, u32, &[i32]) -> i32) {
+    if let Ok(mut g) = CALL_CLOSURE_BRIDGE.lock() {
+        *g = Some(f);
+    }
+}
+
+pub fn clear_call_closure_bridge() {
+    if let Ok(mut g) = CALL_CLOSURE_BRIDGE.lock() {
+        *g = None;
+    }
+}
+
+pub fn call_closure_bridge_installed() -> bool {
+    CALL_CLOSURE_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|_| ()))
+        .is_some()
+}
+
+pub fn closure_bridges_installed() -> bool {
+    make_closure_bridge_installed() && call_closure_bridge_installed()
+}
+
+/// Install function-name → index table for ConstFnIndex (vtable / witness slots).
+pub fn set_fn_index_table(entries: &[(String, u32)]) {
+    if let Ok(mut g) = fn_index_table().lock() {
+        g.clear();
+        for (name, idx) in entries {
+            g.insert(name.clone(), *idx);
+        }
+    }
+}
+
+pub fn clear_fn_index_table() {
+    if let Ok(mut g) = fn_index_table().lock() {
+        g.clear();
+    }
+}
+
+fn resolve_fn_index(name: &str) -> i32 {
+    fn_index_table()
+        .lock()
+        .ok()
+        .and_then(|g| g.get(name).copied())
+        .map(|i| i as i32)
+        .unwrap_or(-1)
+}
+
+/// Rust-side CallIndirect (Witness IteratorNext / tests).
+pub fn dispatch_call_indirect(fn_idx: u32, args: &[i32]) -> i32 {
+    let argc = args.len() as u32;
+    let f = CALL_INDIRECT_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(fn_idx, argc, args);
+    }
+    NIL_TAG
+}
+
+/// Rust-side CallClosure (HOF / tests).
+pub fn dispatch_call_closure(closure_h: i32, args: &[i32]) -> i32 {
+    let argc = args.len() as u32;
+    let f = CALL_CLOSURE_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(closure_h, argc, args);
+    }
+    NIL_TAG
 }
 
 /// J9: install VM-backed Object/Dict trampolines.
@@ -176,7 +543,126 @@ fn const_numeric_kind_supported(kind: u8, bits: u64) -> bool {
     }
 }
 
-/// J4/J5: CallHost allowed only with bridge (or time builtin) and Int/Bool/Nil return.
+/// J34: bit ops supported when kind resolves to an i32-fit integer.
+fn bit_op_kind_supported(kind: u8) -> bool {
+    use syx_stdlib::NumericKind;
+    matches!(
+        NumericKind::from_byte(kind).map(syx_stdlib::resolve_alias),
+        Some(
+            NumericKind::I8
+                | NumericKind::I16
+                | NumericKind::I32
+                | NumericKind::I64
+                | NumericKind::Int
+                | NumericKind::U8
+                | NumericKind::U16
+                | NumericKind::U32
+                | NumericKind::U64
+                | NumericKind::UInt
+        )
+    )
+}
+
+/// J34: NumericCast when both ends are i32-fit integers.
+fn numeric_cast_kinds_supported(from: u8, to: u8) -> bool {
+    bit_op_kind_supported(from) && bit_op_kind_supported(to)
+}
+
+/// Emit i32-ABI NumericCast truncation / sign-extend in Cranelift IR.
+fn emit_numeric_cast_i32(
+    builder: &mut FunctionBuilder<'_>,
+    to_kind: u8,
+    a: ClifValue,
+) -> SyxResult<ClifValue> {
+    use syx_stdlib::NumericKind;
+    let Some(kind) = NumericKind::from_byte(to_kind).map(syx_stdlib::resolve_alias) else {
+        return Err(jit_error_at(
+            format!("UnsupportedMirOp(NumericCast_to={to_kind})"),
+            None,
+            Span::DUMMY,
+            "J001",
+        ));
+    };
+    Ok(match kind {
+        NumericKind::I8 => {
+            let sh = builder.ins().iconst(types::I32, 24);
+            let t = builder.ins().ishl(a, sh);
+            builder.ins().sshr(t, sh)
+        }
+        NumericKind::U8 => {
+            let m = builder.ins().iconst(types::I32, 0xff);
+            builder.ins().band(a, m)
+        }
+        NumericKind::I16 => {
+            let sh = builder.ins().iconst(types::I32, 16);
+            let t = builder.ins().ishl(a, sh);
+            builder.ins().sshr(t, sh)
+        }
+        NumericKind::U16 => {
+            let m = builder.ins().iconst(types::I32, 0xffff);
+            builder.ins().band(a, m)
+        }
+        NumericKind::I32
+        | NumericKind::U32
+        | NumericKind::Int
+        | NumericKind::UInt
+        | NumericKind::I64
+        | NumericKind::U64 => a,
+        _ => {
+            return Err(jit_error_at(
+                format!("UnsupportedMirOp(NumericCast_to={to_kind})"),
+                None,
+                Span::DUMMY,
+                "J001",
+            ));
+        }
+    })
+}
+
+/// J37: thin CallHost Value returns allowed for collections/strings whitelist.
+fn callhost_value_surface_ok(rt: &str) -> bool {
+    matches!(
+        rt,
+        "Int" | "Bool" | "Nil" | "UInt" | "String" | "Array" | "Dictionary" | "Set" | "Object"
+            | "Optional"
+    ) || rt.starts_with("Int")
+}
+
+/// J41/J44: Array HOF CallHost via Value + `execute_closure` (map/filter/reduce/flat_map).
+fn callhost_hof_excluded(_name: &str) -> bool {
+    false
+}
+
+fn callhost_value_name_ok(name: &str) -> bool {
+    // J50: sync host.io File/Env/Process (not Http / watcher / async File).
+    if name.contains("_async") || name.contains("_watcher_") {
+        return false;
+    }
+    name.starts_with("__syx_str_")
+        || name.starts_with("__syx_array_")
+        || name.starts_with("__syx_set_")
+        || name.starts_with("__syx_dict_")
+        // J47: stdlib.time_path thin Hosts (Time/Instant/DateTime/FilePath); not File/Http.
+        || name.starts_with("__syx_path_")
+        || name.starts_with("__syx_time_")
+        || name.starts_with("__syx_instant_")
+        || name.starts_with("__syx_datetime_")
+        // J50: host.io File / Env / Process (String/Array Value surfaces).
+        || name.starts_with("__syx_file_")
+        || name.starts_with("__syx_env_")
+        || name.starts_with("__syx_process_")
+}
+
+/// J45: `__syx_random_next_int64` is 0|1-arg; pick pop count from call-site stack height.
+fn callhost_pop_count(host_id: u32, stack_len: usize) -> u32 {
+    let name = host_name_for_idx(host_id).unwrap_or_default();
+    if name == "__syx_random_next_int64" {
+        return stack_len.min(1) as u32;
+    }
+    host_arity_for_idx(host_id).0
+}
+
+/// J4/J5/J37: CallHost with bridge; Int/Bool/Nil always; Value surfaces for collections/strings.
 fn callhost_supported(host_id: u32) -> Result<(), String> {
     let name = host_name_for_idx(host_id).unwrap_or_default();
     if !host_bridge_installed() && !is_builtin_int_host(&name) {
@@ -185,20 +671,53 @@ fn callhost_supported(host_id: u32) -> Result<(), String> {
     if name.is_empty() {
         return Ok(());
     }
+    if callhost_hof_excluded(&name) {
+        return Err(format!("UnsupportedMirOp(CallHost_hof:{name})"));
+    }
     // Numeric / Int hosts outside HostFnId::all() (e.g. __syx_int_min).
     if let Some(entry) = syx_stdlib::lookup_numeric_host(&name) {
         let rt = entry.return_surface;
-        if matches!(rt, "Int" | "Bool" | "Nil" | "UInt") || rt.starts_with("Int") {
+        if callhost_value_surface_ok(rt) {
             return Ok(());
         }
         return Err(format!("UnsupportedMirOp(CallHost_non_int:{rt})"));
     }
+    if let Some(entry) = syx_stdlib::lookup_collection_host(&name) {
+        if callhost_value_surface_ok(entry.return_surface) {
+            return Ok(());
+        }
+        // J41: reduce is value-polymorphic (`Unknown`) but thin ABI + intern is safe.
+        if matches!(entry.op, syx_stdlib::CollectionHostOp::Reduce) {
+            return Ok(());
+        }
+        return Err(format!(
+            "UnsupportedMirOp(CallHost_non_int:{})",
+            entry.return_surface
+        ));
+    }
+    if let Some(rt) = syx_stdlib::host_return_type_by_name(&name) {
+        if callhost_value_surface_ok(rt)
+            && (callhost_value_name_ok(&name) || matches!(rt, "Int" | "Bool" | "Nil" | "UInt"))
+        {
+            return Ok(());
+        }
+        if !callhost_value_surface_ok(rt) {
+            return Err(format!("UnsupportedMirOp(CallHost_non_int:{rt})"));
+        }
+        if !callhost_value_name_ok(&name) {
+            return Err(format!("UnsupportedMirOp(CallHost_non_int:{rt})"));
+        }
+    }
     if let Some(abs) = syx_stdlib::host_fn_index_by_name(&name) {
         if let Some(id) = syx_stdlib::HostFnId::all().get(abs as usize).copied() {
             let rt = syx_stdlib::host_fn_return_type(id);
-            if !matches!(rt, "Int" | "Bool" | "Nil") {
-                return Err(format!("UnsupportedMirOp(CallHost_non_int:{rt})"));
+            if matches!(rt, "Int" | "Bool" | "Nil") {
+                return Ok(());
             }
+            if callhost_value_surface_ok(rt) && callhost_value_name_ok(&name) {
+                return Ok(());
+            }
+            return Err(format!("UnsupportedMirOp(CallHost_non_int:{rt})"));
         }
     }
     Ok(())
@@ -222,6 +741,7 @@ pub fn set_scalar_globals(vals: &[i32]) {
     if let Ok(mut g) = JIT_GLOBALS.lock() {
         *g = vals.to_vec();
     }
+    JIT_GLOBALS_GEN.fetch_add(1, Ordering::SeqCst);
 }
 
 pub fn snapshot_scalar_globals() -> Vec<i32> {
@@ -285,9 +805,9 @@ pub fn intern_object_handle(map: std::collections::HashMap<String, i32>) -> i32 
     h | OBJ_TAG
 }
 
-/// True when `n` carries a heap tag (string / array / object / iterator / VM value).
+/// True when `n` carries a heap tag (string / array / object / iterator / VM value / Bool).
 pub fn is_tagged_handle(n: i32) -> bool {
-    n & (STR_TAG | ARR_TAG | OBJ_TAG | ITR_TAG | VAL_TAG) != 0
+    n & (STR_TAG | ARR_TAG | OBJ_TAG | ITR_TAG | VAL_TAG | BOOL_TAG) != 0
 }
 
 /// Resolve a ConstStr / interned string handle to UTF-8 (for VM heap key lookup).
@@ -344,6 +864,30 @@ fn host_arity_for_idx(idx: u32) -> (u32, u32) {
                 | NumericHostOp::Compare => (2, 1),
             };
         }
+        if let Some(entry) = syx_stdlib::lookup_collection_host(&name) {
+            use syx_stdlib::CollectionHostOp;
+            return match entry.op {
+                CollectionHostOp::Reduce => (3, 1),
+                CollectionHostOp::Joined
+                | CollectionHostOp::Contains
+                | CollectionHostOp::ContainsKey
+                | CollectionHostOp::Insert
+                | CollectionHostOp::Remove
+                | CollectionHostOp::Union
+                | CollectionHostOp::Intersection
+                | CollectionHostOp::Get
+                | CollectionHostOp::Set
+                | CollectionHostOp::Map
+                | CollectionHostOp::Filter => (2, 1),
+                CollectionHostOp::Sorted
+                | CollectionHostOp::Reverse
+                | CollectionHostOp::Len
+                | CollectionHostOp::Count
+                | CollectionHostOp::Keys
+                | CollectionHostOp::Values
+                | CollectionHostOp::PopLast => (1, 1),
+            };
+        }
         if let Some(abs) = syx_stdlib::host_fn_index_by_name(&name) {
             if let Some(a) = syx_stdlib::host_fn_arity(abs) {
                 return a;
@@ -387,7 +931,8 @@ pub fn cranelift_jit_tier2_smoke_seasons() -> u32 {
 }
 
 pub fn cranelift_jit_deopt_version() -> u32 {
-    let mut v: u32 = 140;
+    // J45: CallHost trampoline gained argc (random 0|1-arg).
+    let mut v: u32 = 145;
     if syx_mir::mir_opt_v25_aot_barrier_enabled() {
         v += 1;
     }
@@ -439,6 +984,16 @@ fn new_jit_state() -> SyxResult<JitState> {
     jit_builder.symbol("syx_jit_load_global", syx_jit_load_global as *const u8);
     jit_builder.symbol("syx_jit_store_global", syx_jit_store_global as *const u8);
     jit_builder.symbol("syx_jit_call_host", syx_jit_call_host as *const u8);
+    jit_builder.symbol("syx_jit_call_indirect", syx_jit_call_indirect as *const u8);
+    jit_builder.symbol("syx_jit_call_named", syx_jit_call_named as *const u8);
+    jit_builder.symbol("syx_jit_call_witness", syx_jit_call_witness as *const u8);
+    jit_builder.symbol("syx_jit_call_super", syx_jit_call_super as *const u8);
+    jit_builder.symbol("syx_jit_value_eq", syx_jit_value_eq as *const u8);
+    jit_builder.symbol("syx_jit_arr_sorted", syx_jit_arr_sorted as *const u8);
+    jit_builder.symbol("syx_jit_ref_eq", syx_jit_ref_eq as *const u8);
+    jit_builder.symbol("syx_jit_make_closure", syx_jit_make_closure as *const u8);
+    jit_builder.symbol("syx_jit_call_closure", syx_jit_call_closure as *const u8);
+    jit_builder.symbol("syx_jit_resolve_fn_index", syx_jit_resolve_fn_index as *const u8);
     jit_builder.symbol("syx_jit_array_build", syx_jit_array_build as *const u8);
     jit_builder.symbol("syx_jit_array_get", syx_jit_array_get as *const u8);
     jit_builder.symbol("syx_jit_array_set", syx_jit_array_set as *const u8);
@@ -451,6 +1006,8 @@ fn new_jit_state() -> SyxResult<JitState> {
     jit_builder.symbol("syx_jit_iter_next_iter", syx_jit_iter_next_iter as *const u8);
     jit_builder.symbol("syx_jit_iter_next_elem", syx_jit_iter_next_elem as *const u8);
     jit_builder.symbol("syx_jit_safepoint", syx_jit_safepoint as *const u8);
+    jit_builder.symbol("syx_jit_globals_fence", syx_jit_globals_fence as *const u8);
+    jit_builder.symbol("syx_jit_globals_gen", syx_jit_globals_gen as *const u8);
     jit_builder.symbol("syx_jit_to_str", syx_jit_to_str as *const u8);
     jit_builder.symbol("syx_jit_concat_str", syx_jit_concat_str as *const u8);
     Ok(JitState {
@@ -463,10 +1020,20 @@ fn new_jit_state() -> SyxResult<JitState> {
         load_global_id: None,
         store_global_id: None,
         call_host_id: None,
+        call_indirect_id: None,
+        call_named_id: None,
+        call_witness_id: None,
+        call_super_id: None,
+        value_eq_id: None,
+        arr_sorted_id: None,
+        ref_eq_id: None,
+        make_closure_id: None,
+        call_closure_id: None,
         array_build_id: None,
         dict_build_id: None,
         set_build_id: None,
         safepoint_id: None,
+        globals_fence_id: None,
         to_str_id: None,
         concat_str_id: None,
     })
@@ -582,9 +1149,101 @@ pub fn unsupported_mir_op_reason(op: &MirOp) -> Option<String> {
             Ok(()) => None,
             Err(reason) => Some(reason),
         },
-        MirOp::ArrayBuild(n) if *n <= 8 => None,
-        MirOp::DictBuild(n) if *n <= 4 && heap_bridge_installed() => None,
-        MirOp::SetBuild(n) if *n <= 8 && heap_bridge_installed() => None,
+        // J17: ConstFnIndex for vtable/witness slots (needs name→index table).
+        MirOp::ConstFnIndex(_) => None,
+        // J17: CallIndirect when VM dispatcher is installed (argc ≤ 8).
+        MirOp::CallIndirect(n) => {
+            if *n > JIT_MAX_ARITY {
+                Some(format!("UnsupportedMirOp(CallIndirect_arity>{n})"))
+            } else if call_indirect_bridge_installed() {
+                None
+            } else {
+                Some("UnsupportedMirOp(CallIndirect_needs_vm_bridge)".into())
+            }
+        }
+        // J21: MakeClosure / CallClosure when VM closure bridges are installed.
+        MirOp::MakeClosure(_, cap) => {
+            if *cap > JIT_MAX_ARITY {
+                Some(format!("UnsupportedMirOp(MakeClosure_captures>{cap})"))
+            } else if closure_bridges_installed() {
+                None
+            } else {
+                Some("UnsupportedMirOp(MakeClosure_needs_vm_bridge)".into())
+            }
+        }
+        MirOp::CallClosure => {
+            if closure_bridges_installed() {
+                None
+            } else {
+                Some("UnsupportedMirOp(CallClosure_needs_vm_bridge)".into())
+            }
+        }
+        // J25: CallWitness / OpaqueValueEq when VM witness bridge is installed.
+        MirOp::CallWitness(_, _) | MirOp::OpaqueValueEq => {
+            if call_witness_bridge_installed() {
+                None
+            } else {
+                Some("UnsupportedMirOp(CallWitness_needs_vm_bridge)".into())
+            }
+        }
+        // J29: CallSuper when VM super bridge is installed (arity checked at emit).
+        MirOp::CallSuper(_) => {
+            if call_super_bridge_installed() {
+                None
+            } else {
+                Some("UnsupportedMirOp(CallSuper_needs_vm_bridge)".into())
+            }
+        }
+        // J33: ValueEq / ValueNe when VM equality bridge is installed.
+        MirOp::ValueEq | MirOp::ValueNe => {
+            if value_eq_bridge_installed() {
+                None
+            } else {
+                Some("UnsupportedMirOp(ValueEq_needs_vm_bridge)".into())
+            }
+        }
+        // J39: RefEq / RefNe when VM identity bridge is installed.
+        MirOp::RefEq | MirOp::RefNe => {
+            if ref_eq_bridge_installed() {
+                None
+            } else {
+                Some("UnsupportedMirOp(RefEq_needs_vm_bridge)".into())
+            }
+        }
+        // J37: ArrSorted (default compare) when bridge installed.
+        MirOp::ArrSorted => {
+            if arr_sorted_bridge_installed() {
+                None
+            } else {
+                Some("UnsupportedMirOp(ArrSorted_needs_vm_bridge)".into())
+            }
+        }
+        // J34: JumpIfNil (nil tagged as NIL_TAG in thin ABI).
+        MirOp::JumpIfNil(_) => None,
+        // J34: i32-width bit ops + NumericCast (kinds that fit i32 ABI).
+        MirOp::BitAnd { kind }
+        | MirOp::BitOr { kind }
+        | MirOp::BitXor { kind }
+        | MirOp::Shl { kind }
+        | MirOp::Shr { kind }
+        | MirOp::BitNot { kind } => {
+            if bit_op_kind_supported(*kind) {
+                None
+            } else {
+                Some(format!("UnsupportedMirOp(BitOp_kind={kind})"))
+            }
+        }
+        MirOp::NumericCast { from, to } => {
+            if numeric_cast_kinds_supported(*from, *to) {
+                None
+            } else {
+                Some(format!("UnsupportedMirOp(NumericCast_{from}->{to})"))
+            }
+        }
+        MirOp::ArrayBuild(n) if *n <= 16 => None,
+        // J51: DictBuild ≤16 (was ≤8).
+        MirOp::DictBuild(n) if *n <= 16 && heap_bridge_installed() => None,
+        MirOp::SetBuild(n) if *n <= 16 && heap_bridge_installed() => None,
         other => Some(format!("UnsupportedMirOp({other:?})")),
     }
 }
@@ -753,6 +1412,11 @@ pub fn compile_hot_function(module: &MirModule, func_name: &str) -> SyxResult<Ji
     Ok(entry)
 }
 
+/// Spill slots for carrying the VM operand stack across MIR jumps (`??` / joins).
+/// Placed above normal locals so they never clash with MIR `LoadLocal`/`StoreLocal`.
+const JIT_STACK_SPILL_BASE: u32 = 0x4000;
+const JIT_STACK_SPILL_MAX: u32 = 16;
+
 fn declare_locals(
     builder: &mut FunctionBuilder<'_>,
     entry: Block,
@@ -773,6 +1437,145 @@ fn declare_locals(
             builder.def_var(var, z);
         }
     }
+    // J34: operand-stack spill slots for Jump / JumpIfNil joins.
+    let z = builder.ins().iconst(types::I32, 0);
+    for i in 0..JIT_STACK_SPILL_MAX {
+        let var = Variable::from_u32(JIT_STACK_SPILL_BASE + i);
+        builder.declare_var(var, types::I32);
+        builder.def_var(var, z);
+    }
+}
+
+fn spill_stack_to_locals(builder: &mut FunctionBuilder<'_>, stack: &[ClifValue]) {
+    // Def every spill slot so join reloads never see a stale undef/init-0 from a
+    // shorter predecessor (if-expr arms after Call/Print pollution).
+    let z = builder.ins().iconst(types::I32, 0);
+    for i in 0..JIT_STACK_SPILL_MAX as usize {
+        let v = stack.get(i).copied().unwrap_or(z);
+        builder.def_var(Variable::from_u32(JIT_STACK_SPILL_BASE + i as u32), v);
+    }
+}
+
+fn reload_stack_from_locals(
+    builder: &mut FunctionBuilder<'_>,
+    height: usize,
+) -> Vec<ClifValue> {
+    let n = height.min(JIT_STACK_SPILL_MAX as usize);
+    let mut stack = Vec::with_capacity(n);
+    for i in 0..n {
+        stack.push(builder.use_var(Variable::from_u32(JIT_STACK_SPILL_BASE + i as u32)));
+    }
+    stack
+}
+
+/// Entry stack height per MIR block (VM operand stack carried across jumps).
+/// JumpIfNil non-nil fallthrough restores the peeked value (unlike floor Δ=(1,0)).
+/// Joins take the **max** height (spill/reload pads via [`reload_stack_from_locals`]).
+fn compute_block_entry_stack_heights(
+    module: &MirModule,
+    mir_fn: &MirFunction,
+) -> HashMap<u32, usize> {
+    // Call arity for height tracking (empty map → Call effect is None and
+    // silently leaves a polluted height across if-expr joins — J44).
+    let callee_arity: HashMap<&str, u32> = module
+        .functions
+        .iter()
+        .map(|f| (f.name.as_str(), f.param_count))
+        .collect();
+    let mut entry_h: HashMap<u32, usize> = HashMap::new();
+    entry_h.insert(mir_fn.entry, 0);
+    let mut changed = true;
+    let mut guard = 0usize;
+    while changed && guard < mir_fn.blocks.len().saturating_mul(8).max(8) {
+        guard += 1;
+        changed = false;
+        for b in &mir_fn.blocks {
+            let Some(&mut_h) = entry_h.get(&b.id) else {
+                continue;
+            };
+            let mut h = mut_h as i32;
+            let raise = |t: u32, th: usize, map: &mut HashMap<u32, usize>, ch: &mut bool| {
+                let cur = map.get(&t).copied().unwrap_or(0);
+                if th > cur {
+                    map.insert(t, th);
+                    *ch = true;
+                } else if !map.contains_key(&t) {
+                    map.insert(t, th);
+                    *ch = true;
+                }
+            };
+            for insn in &b.instructions {
+                match &insn.op {
+                    MirOp::Jump(t) => {
+                        let th = h.max(0) as usize;
+                        raise(*t, th, &mut entry_h, &mut changed);
+                        break;
+                    }
+                    MirOp::JumpIfFalse(t) => {
+                        h = (h - 1).max(0);
+                        // JumpIfFalse edges do not carry the operand stack (for-in /
+                        // short-circuit targets start empty); only Jump/JumpIfNil do.
+                        raise(*t, 0, &mut entry_h, &mut changed);
+                        // fallthrough keeps h after pop
+                    }
+                    MirOp::JumpIfNil(t) => {
+                        // nil edge: value popped; non-nil: value restored (h unchanged)
+                        let nil_h = (h - 1).max(0) as usize;
+                        raise(*t, nil_h, &mut entry_h, &mut changed);
+                        // fallthrough: restore → h unchanged
+                    }
+                    MirOp::Return | MirOp::Throw | MirOp::ReturnErr => break,
+                    // JIT IteratorNext pushes [iter, elem, bool] (multi-value ABI).
+                    MirOp::IteratorNext => {
+                        h = (h - 1).max(0) + 3;
+                    }
+                    MirOp::Call(name)
+                    | MirOp::ActorCall(name)
+                    | MirOp::ActorSend(name)
+                    | MirOp::TaskSpawn(name)
+                    | MirOp::CallSuper(name) => {
+                        if let Some(&n) = callee_arity.get(name.as_str()) {
+                            h = (h - n as i32).max(0) + 1;
+                        }
+                    }
+                    MirOp::CallHost(id) => {
+                        // J45: random_next_int64 uses call-site height (0|1).
+                        let pop = callhost_pop_count(*id, h.max(0) as usize) as i32;
+                        h = (h - pop).max(0) + 1;
+                    }
+                    other => {
+                        // Best-effort height track for join params; unknown → leave h.
+                        if let Some((pops, pushes)) =
+                            syx_mir::mir_op_stack_effect(other, &Default::default(), &[])
+                        {
+                            h = (h - pops as i32).max(0) + pushes as i32;
+                        }
+                    }
+                }
+            }
+            if !b.instructions.iter().any(|i| {
+                matches!(
+                    i.op,
+                    MirOp::Jump(_)
+                        | MirOp::Return
+                        | MirOp::Throw
+                        | MirOp::ReturnErr
+                )
+            }) {
+                // JumpIfFalse/Nil fallthrough may still list a successor edge.
+                if let Some(&succ) = b.successors.first() {
+                    // Prefer explicit Jump target already raised; for pure fallthrough use h.
+                    let ends_cond = b.instructions.iter().any(|i| {
+                        matches!(i.op, MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_))
+                    });
+                    if !ends_cond {
+                        raise(succ, h.max(0) as usize, &mut entry_h, &mut changed);
+                    }
+                }
+            }
+        }
+    }
+    entry_h
 }
 
 fn lower_blocks(
@@ -782,6 +1585,7 @@ fn lower_blocks(
     builder: &mut FunctionBuilder<'_>,
     func_ids: &HashMap<String, FuncId>,
 ) -> SyxResult<()> {
+    let entry_heights = compute_block_entry_stack_heights(module, mir_fn);
     let mut clif_blocks: HashMap<u32, Block> = HashMap::new();
     for b in &mir_fn.blocks {
         clif_blocks.insert(b.id, builder.create_block());
@@ -802,7 +1606,12 @@ fn lower_blocks(
         if b.id != mir_fn.entry {
             builder.switch_to_block(block);
         }
-        let mut stack: Vec<ClifValue> = Vec::new();
+        let mut stack: Vec<ClifValue> = if b.id == mir_fn.entry {
+            Vec::new()
+        } else {
+            let h = entry_heights.get(&b.id).copied().unwrap_or(0);
+            reload_stack_from_locals(builder, h)
+        };
         let mut terminated = false;
         for insn in &b.instructions {
             if emit_insn(state, module, builder, func_ids, &clif_blocks, &mut stack, insn)? {
@@ -812,6 +1621,7 @@ fn lower_blocks(
         }
         if !terminated {
             if let Some(&succ) = b.successors.first() {
+                spill_stack_to_locals(builder, &stack);
                 builder.ins().jump(clif_blocks[&succ], &[]);
             } else {
                 let z = builder.ins().iconst(types::I32, 0);
@@ -846,7 +1656,10 @@ fn lower_flat(
     let mut stack: Vec<ClifValue> = Vec::new();
     let mut terminated = false;
     for insn in &mir_fn.instructions {
-        if matches!(insn.op, MirOp::Jump(_) | MirOp::JumpIfFalse(_)) {
+        if matches!(
+            insn.op,
+            MirOp::Jump(_) | MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_)
+        ) {
             return Err(jit_error_at(
                 "UnsupportedMirOp(Jump_flat_without_blocks)",
                 None,
@@ -880,6 +1693,24 @@ fn pop(builder: &mut FunctionBuilder<'_>, stack: &mut Vec<ClifValue>) -> ClifVal
     stack
         .pop()
         .unwrap_or_else(|| builder.ins().iconst(types::I32, 0))
+}
+
+/// J47: normalize thin-ABI value to Cranelift truthiness (0/1) for `brif` / `Not`.
+/// `BOOL_TAG|0` is falsy; `NIL_TAG` is falsy; plain 0 is falsy; other non-zero is truthy.
+fn emit_thin_abi_truthy(builder: &mut FunctionBuilder<'_>, v: ClifValue) -> ClifValue {
+    let bool_tag = builder.ins().iconst(types::I32, i64::from(BOOL_TAG));
+    let nil_tag = builder.ins().iconst(types::I32, i64::from(NIL_TAG));
+    let zero = builder.ins().iconst(types::I32, 0);
+    let one = builder.ins().iconst(types::I32, 1);
+    let masked = builder.ins().band(v, bool_tag);
+    let is_bool = builder.ins().icmp(IntCC::NotEqual, masked, zero);
+    let bool_bit = builder.ins().band(v, one);
+    let is_nil = builder.ins().icmp(IntCC::Equal, v, nil_tag);
+    let is_zero = builder.ins().icmp(IntCC::Equal, v, zero);
+    let plain_falsy = builder.ins().bor(is_nil, is_zero);
+    // select(cond, if_true, if_false): falsy → 0, else → 1
+    let plain_truthy = builder.ins().select(plain_falsy, zero, one);
+    builder.ins().select(is_bool, bool_bit, plain_truthy)
 }
 
 /// Emit one instruction. Returns true if the block was terminated.
@@ -918,10 +1749,15 @@ fn emit_insn(
             stack.push(builder.ins().iconst(types::I32, i64::from(tagged)));
         }
         MirOp::ConstBool(v) => {
-            stack.push(builder.ins().iconst(types::I32, if *v { 1 } else { 0 }));
+            stack.push(
+                builder
+                    .ins()
+                    .iconst(types::I32, i64::from(bool_to_jit_i32(*v))),
+            );
         }
         MirOp::ConstNil => {
-            stack.push(builder.ins().iconst(types::I32, 0));
+            // Must match `intern_jit_value(Nil)` — bare 0 is I32(0), not Nil.
+            stack.push(builder.ins().iconst(types::I32, crate::NIL_TAG as i64));
         }
         MirOp::LoadLocal(i) => {
             stack.push(builder.use_var(Variable::from_u32(*i)));
@@ -930,40 +1766,50 @@ fn emit_insn(
             let v = pop(builder, stack);
             builder.def_var(Variable::from_u32(*i), v);
         }
-        MirOp::Add { .. } => {
+        MirOp::Add { kind } => {
             let b = pop(builder, stack);
             let a = pop(builder, stack);
-            stack.push(builder.ins().iadd(a, b));
+            let r = builder.ins().iadd(a, b);
+            stack.push(emit_numeric_cast_i32(builder, *kind, r)?);
         }
-        MirOp::Sub { .. } => {
+        MirOp::Sub { kind } => {
             let b = pop(builder, stack);
             let a = pop(builder, stack);
-            stack.push(builder.ins().isub(a, b));
+            let r = builder.ins().isub(a, b);
+            stack.push(emit_numeric_cast_i32(builder, *kind, r)?);
         }
-        MirOp::Mul { .. } => {
+        MirOp::Mul { kind } => {
             let b = pop(builder, stack);
             let a = pop(builder, stack);
-            stack.push(builder.ins().imul(a, b));
+            let r = builder.ins().imul(a, b);
+            stack.push(emit_numeric_cast_i32(builder, *kind, r)?);
         }
-        MirOp::Div { .. } => {
+        MirOp::Div { kind } => {
             let b = pop(builder, stack);
             let a = pop(builder, stack);
-            stack.push(builder.ins().sdiv(a, b));
+            let r = builder.ins().sdiv(a, b);
+            stack.push(emit_numeric_cast_i32(builder, *kind, r)?);
         }
-        MirOp::Mod { .. } => {
+        MirOp::Mod { kind } => {
             let b = pop(builder, stack);
             let a = pop(builder, stack);
-            stack.push(builder.ins().srem(a, b));
+            let r = builder.ins().srem(a, b);
+            stack.push(emit_numeric_cast_i32(builder, *kind, r)?);
         }
-        MirOp::Neg { .. } => {
+        MirOp::Neg { kind } => {
             let a = pop(builder, stack);
-            stack.push(builder.ins().ineg(a));
+            let r = builder.ins().ineg(a);
+            stack.push(emit_numeric_cast_i32(builder, *kind, r)?);
         }
         MirOp::Not => {
             let a = pop(builder, stack);
+            let truthy = emit_thin_abi_truthy(builder, a);
             let z = builder.ins().iconst(types::I32, 0);
-            let c = builder.ins().icmp(IntCC::Equal, a, z);
-            stack.push(builder.ins().uextend(types::I32, c));
+            let c = builder.ins().icmp(IntCC::Equal, truthy, z);
+            // Keep Bool tag so `!a == true` / ValueEq stays typed.
+            let bit = builder.ins().uextend(types::I32, c);
+            let tag = builder.ins().iconst(types::I32, i64::from(BOOL_TAG));
+            stack.push(builder.ins().bor(tag, bit));
         }
         MirOp::Eq
         | MirOp::Ne
@@ -995,6 +1841,41 @@ fn emit_insn(
             let a = pop(builder, stack);
             stack.push(builder.ins().bor(a, b));
         }
+        // J34: i32-width bitwise (Int / fixed-width integer kinds in thin ABI).
+        MirOp::BitAnd { .. } => {
+            let b = pop(builder, stack);
+            let a = pop(builder, stack);
+            stack.push(builder.ins().band(a, b));
+        }
+        MirOp::BitOr { .. } => {
+            let b = pop(builder, stack);
+            let a = pop(builder, stack);
+            stack.push(builder.ins().bor(a, b));
+        }
+        MirOp::BitXor { .. } => {
+            let b = pop(builder, stack);
+            let a = pop(builder, stack);
+            stack.push(builder.ins().bxor(a, b));
+        }
+        MirOp::Shl { .. } => {
+            let b = pop(builder, stack);
+            let a = pop(builder, stack);
+            stack.push(builder.ins().ishl(a, b));
+        }
+        MirOp::Shr { .. } => {
+            let b = pop(builder, stack);
+            let a = pop(builder, stack);
+            stack.push(builder.ins().sshr(a, b));
+        }
+        MirOp::BitNot { .. } => {
+            let a = pop(builder, stack);
+            stack.push(builder.ins().bnot(a));
+        }
+        MirOp::NumericCast { to, .. } => {
+            let a = pop(builder, stack);
+            let casted = emit_numeric_cast_i32(builder, *to, a)?;
+            stack.push(casted);
+        }
         MirOp::Pop => {
             let _ = stack.pop();
         }
@@ -1012,11 +1893,15 @@ fn emit_insn(
                     "J001",
                 )
             })?;
+            // Spill operand stack so the successor can reload (`??` join).
+            spill_stack_to_locals(builder, stack);
             builder.ins().jump(dest, &[]);
+            stack.clear();
             return Ok(true);
         }
         MirOp::JumpIfFalse(target) => {
             let cond = pop(builder, stack);
+            let truthy = emit_thin_abi_truthy(builder, cond);
             let false_dest = *clif_blocks.get(target).ok_or_else(|| {
                 jit_error_at(
                     format!("JIT: unknown jump target {target}"),
@@ -1026,10 +1911,32 @@ fn emit_insn(
                 )
             })?;
             let cont = builder.create_block();
-            // cond != 0 → continue; cond == 0 → false_dest
-            builder.ins().brif(cond, cont, &[], false_dest, &[]);
+            // JumpIfFalse does not spill; targets expect empty stack (for-in / &&).
+            builder.ins().brif(truthy, cont, &[], false_dest, &[]);
             builder.switch_to_block(cont);
             builder.seal_block(cont);
+            return Ok(false);
+        }
+        MirOp::JumpIfNil(target) => {
+            // VM: pop; if Nil → jump; else push back and fall through.
+            let v = pop(builder, stack);
+            let nil_dest = *clif_blocks.get(target).ok_or_else(|| {
+                jit_error_at(
+                    format!("JIT: unknown jump target {target}"),
+                    None,
+                    Span::DUMMY,
+                    "J001",
+                )
+            })?;
+            let cont = builder.create_block();
+            let nil_c = builder.ins().iconst(types::I32, crate::NIL_TAG as i64);
+            let is_nil = builder.ins().icmp(IntCC::Equal, v, nil_c);
+            // Spill post-pop stack for the nil edge; non-nil restores `v` on cont.
+            spill_stack_to_locals(builder, stack);
+            builder.ins().brif(is_nil, nil_dest, &[], cont, &[]);
+            builder.switch_to_block(cont);
+            builder.seal_block(cont);
+            stack.push(v);
             return Ok(false);
         }
         MirOp::Call(name) => {
@@ -1046,23 +1953,449 @@ fn emit_insn(
                     )
                 })?;
             let n = cfn.param_count as usize;
+            if n as u32 > JIT_MAX_ARITY {
+                return Err(jit_error_at(
+                    format!("UnsupportedMirOp(Call_arity>{n})"),
+                    None,
+                    Span::DUMMY,
+                    "J001",
+                ));
+            }
             let mut args = Vec::with_capacity(n);
             for _ in 0..n {
                 args.push(pop(builder, stack));
             }
             args.reverse();
-            let fid = *func_ids.get(name.as_str()).ok_or_else(|| {
-                jit_error_at(
-                    format!("JIT: undeclared callee {name}"),
+            while args.len() < JIT_MAX_ARITY as usize {
+                args.push(builder.ins().iconst(types::I32, 0));
+            }
+            // J48: Call via opaque import trampoline (not in-module FuncRef) so
+            // IPA cannot stale-forward LoadGlobal across callees that StoreGlobal
+            // (scope-exit class deinit).
+            let name_h = intern_string(name.to_string());
+            let name_v = builder.ins().iconst(types::I32, i64::from(name_h));
+            let argc_v = builder.ins().iconst(types::I32, i64::from(n as u32));
+            let id = declare_runtime(state, "syx_jit_call_named", 10, |s| {
+                &mut s.call_named_id
+            })?;
+            // Use dedicated field — patch to call_named_id below if needed
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let call = builder.ins().call(
+                fref,
+                &[
+                    name_v, argc_v, args[0], args[1], args[2], args[3], args[4], args[5],
+                    args[6], args[7],
+                ],
+            );
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(ret);
+        }
+        MirOp::ConstFnIndex(name) => {
+            // Runtime resolve via string table so FN_INDEX_TABLE is always current
+            // (vtable slots in class init).
+            let name_h = intern_string(name.clone());
+            let id = state
+                .module
+                .declare_function(
+                    "syx_jit_resolve_fn_index",
+                    Linkage::Import,
+                    &signature_for(1),
+                )
+                .map_err(|e| {
+                    jit_error_at(
+                        format!("JIT declare resolve_fn_index: {e}"),
+                        None,
+                        Span::DUMMY,
+                        "J001",
+                    )
+                })?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let nh = builder.ins().iconst(types::I32, i64::from(name_h));
+            let call = builder.ins().call(fref, &[nh]);
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, -1));
+            stack.push(ret);
+        }
+        MirOp::CallIndirect(argc) => {
+            // Stack: [...args (argc), fn_idx]; pop fn_idx then argc args (VM order).
+            let argc = *argc;
+            if argc > JIT_MAX_ARITY {
+                return Err(jit_error_at(
+                    format!("UnsupportedMirOp(CallIndirect_arity>{argc})"),
                     None,
                     Span::DUMMY,
                     "J001",
-                )
+                ));
+            }
+            let fn_idx = pop(builder, stack);
+            let mut args = Vec::with_capacity(argc as usize);
+            for _ in 0..argc {
+                args.push(pop(builder, stack));
+            }
+            args.reverse();
+            while args.len() < 8 {
+                args.push(builder.ins().iconst(types::I32, 0));
+            }
+            let id = declare_runtime(state, "syx_jit_call_indirect", 10, |s| {
+                &mut s.call_indirect_id
             })?;
-            let fref = state.module.declare_func_in_func(fid, &mut builder.func);
-            let call = builder.ins().call(fref, &args);
-            let rets = builder.inst_results(call);
-            let ret = rets
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let argc_v = builder.ins().iconst(types::I32, i64::from(argc));
+            let call = builder.ins().call(
+                fref,
+                &[
+                    fn_idx, argc_v, args[0], args[1], args[2], args[3], args[4], args[5],
+                    args[6], args[7],
+                ],
+            );
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(ret);
+        }
+        MirOp::CallWitness(_protocol, method) => {
+            // VM: drain func.param_count args (includes self); method is fn table index.
+            let method = *method;
+            let argc = module
+                .functions
+                .get(method as usize)
+                .map(|f| f.param_count)
+                .unwrap_or(1);
+            if argc > JIT_MAX_ARITY {
+                return Err(jit_error_at(
+                    format!("UnsupportedMirOp(CallWitness_arity>{argc})"),
+                    None,
+                    Span::DUMMY,
+                    "J001",
+                ));
+            }
+            let mut args = Vec::with_capacity(argc as usize);
+            for _ in 0..argc {
+                args.push(pop(builder, stack));
+            }
+            args.reverse();
+            while args.len() < 8 {
+                args.push(builder.ins().iconst(types::I32, 0));
+            }
+            let id = declare_runtime(state, "syx_jit_call_witness", 10, |s| {
+                &mut s.call_witness_id
+            })?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let method_v = builder.ins().iconst(types::I32, i64::from(method));
+            let argc_v = builder.ins().iconst(types::I32, i64::from(argc));
+            let call = builder.ins().call(
+                fref,
+                &[
+                    method_v, argc_v, args[0], args[1], args[2], args[3], args[4], args[5],
+                    args[6], args[7],
+                ],
+            );
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(ret);
+        }
+        MirOp::CallSuper(name) => {
+            // Stack: [self, ...args] matching VM CallSuper; init may have self + param_count.
+            let cfn = module
+                .functions
+                .iter()
+                .find(|f| f.name == name.as_str())
+                .ok_or_else(|| {
+                    jit_error_at(
+                        format!("JIT: unknown CallSuper callee {name}"),
+                        None,
+                        Span::DUMMY,
+                        "J001",
+                    )
+                })?;
+            let param_count = cfn.param_count;
+            let is_super_init = name.ends_with("_init") && cfn.init_body_pc > 0;
+            let argc = if is_super_init {
+                param_count.saturating_add(1)
+            } else {
+                param_count
+            };
+            if argc > JIT_MAX_ARITY {
+                return Err(jit_error_at(
+                    format!("UnsupportedMirOp(CallSuper_arity>{argc})"),
+                    None,
+                    Span::DUMMY,
+                    "J001",
+                ));
+            }
+            let mut args = Vec::with_capacity(argc as usize);
+            for _ in 0..argc {
+                args.push(pop(builder, stack));
+            }
+            args.reverse();
+            while args.len() < 8 {
+                args.push(builder.ins().iconst(types::I32, 0));
+            }
+            let name_h = intern_string(name.to_string());
+            let resolve_id = state
+                .module
+                .declare_function(
+                    "syx_jit_resolve_fn_index",
+                    Linkage::Import,
+                    &signature_for(1),
+                )
+                .map_err(|e| {
+                    jit_error_at(
+                        format!("JIT declare resolve_fn_index: {e}"),
+                        None,
+                        Span::DUMMY,
+                        "J001",
+                    )
+                })?;
+            let fref_r = state
+                .module
+                .declare_func_in_func(resolve_id, &mut builder.func);
+            let nh = builder.ins().iconst(types::I32, i64::from(name_h));
+            let call_r = builder.ins().call(fref_r, &[nh]);
+            let fn_idx = builder
+                .inst_results(call_r)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, -1));
+            let id = declare_runtime(state, "syx_jit_call_super", 10, |s| {
+                &mut s.call_super_id
+            })?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let argc_v = builder.ins().iconst(types::I32, i64::from(argc));
+            let call = builder.ins().call(
+                fref,
+                &[
+                    fn_idx, argc_v, args[0], args[1], args[2], args[3], args[4], args[5],
+                    args[6], args[7],
+                ],
+            );
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(ret);
+        }
+        MirOp::ValueEq | MirOp::ValueNe => {
+            let right = pop(builder, stack);
+            let left = pop(builder, stack);
+            let id = declare_runtime(state, "syx_jit_value_eq", 2, |s| &mut s.value_eq_id)?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let call = builder.ins().call(fref, &[left, right]);
+            let mut ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            if matches!(insn.op, MirOp::ValueNe) {
+                let truthy = emit_thin_abi_truthy(builder, ret);
+                let z = builder.ins().iconst(types::I32, 0);
+                let c = builder.ins().icmp(IntCC::Equal, truthy, z);
+                let bit = builder.ins().uextend(types::I32, c);
+                let tag = builder.ins().iconst(types::I32, i64::from(BOOL_TAG));
+                ret = builder.ins().bor(tag, bit);
+            }
+            stack.push(ret);
+        }
+        MirOp::RefEq | MirOp::RefNe => {
+            let right = pop(builder, stack);
+            let left = pop(builder, stack);
+            let id = declare_runtime(state, "syx_jit_ref_eq", 2, |s| &mut s.ref_eq_id)?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let call = builder.ins().call(fref, &[left, right]);
+            let mut ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            if matches!(insn.op, MirOp::RefNe) {
+                let truthy = emit_thin_abi_truthy(builder, ret);
+                let z = builder.ins().iconst(types::I32, 0);
+                let c = builder.ins().icmp(IntCC::Equal, truthy, z);
+                let bit = builder.ins().uextend(types::I32, c);
+                let tag = builder.ins().iconst(types::I32, i64::from(BOOL_TAG));
+                ret = builder.ins().bor(tag, bit);
+            }
+            stack.push(ret);
+        }
+        MirOp::ArrSorted => {
+            // Thin path: no optional closure on stack (`.sorted()` without `by:`).
+            let arr = pop(builder, stack);
+            let id = declare_runtime(state, "syx_jit_arr_sorted", 1, |s| &mut s.arr_sorted_id)?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let call = builder.ins().call(fref, &[arr]);
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(ret);
+        }
+        MirOp::OpaqueValueEq => {
+            // Codegen maps this to CallWitness(0, __syx_opaque_equatable_eq).
+            let right = pop(builder, stack);
+            let left = pop(builder, stack);
+            let name_h = intern_string("__syx_opaque_equatable_eq".into());
+            let resolve_id = state
+                .module
+                .declare_function(
+                    "syx_jit_resolve_fn_index",
+                    Linkage::Import,
+                    &signature_for(1),
+                )
+                .map_err(|e| {
+                    jit_error_at(
+                        format!("JIT declare resolve_fn_index: {e}"),
+                        None,
+                        Span::DUMMY,
+                        "J001",
+                    )
+                })?;
+            let fref_r = state
+                .module
+                .declare_func_in_func(resolve_id, &mut builder.func);
+            let nh = builder.ins().iconst(types::I32, i64::from(name_h));
+            let call_r = builder.ins().call(fref_r, &[nh]);
+            let method_v = builder
+                .inst_results(call_r)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, -1));
+            let z = builder.ins().iconst(types::I32, 0);
+            let id = declare_runtime(state, "syx_jit_call_witness", 10, |s| {
+                &mut s.call_witness_id
+            })?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let argc_v = builder.ins().iconst(types::I32, 2);
+            let call = builder.ins().call(
+                fref,
+                &[method_v, argc_v, left, right, z, z, z, z, z, z],
+            );
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(ret);
+        }
+        MirOp::MakeClosure(name, cap) => {
+            // Stack: [...captures (cap)]; resolve name → fn_idx; push Closure handle.
+            let cap = *cap;
+            if cap > JIT_MAX_ARITY {
+                return Err(jit_error_at(
+                    format!("UnsupportedMirOp(MakeClosure_captures>{cap})"),
+                    None,
+                    Span::DUMMY,
+                    "J001",
+                ));
+            }
+            let mut caps = Vec::with_capacity(cap as usize);
+            for _ in 0..cap {
+                caps.push(pop(builder, stack));
+            }
+            caps.reverse();
+            while caps.len() < 8 {
+                caps.push(builder.ins().iconst(types::I32, 0));
+            }
+            let name_h = intern_string(name.to_string());
+            let resolve_id = state
+                .module
+                .declare_function(
+                    "syx_jit_resolve_fn_index",
+                    Linkage::Import,
+                    &signature_for(1),
+                )
+                .map_err(|e| {
+                    jit_error_at(
+                        format!("JIT declare resolve_fn_index: {e}"),
+                        None,
+                        Span::DUMMY,
+                        "J001",
+                    )
+                })?;
+            let fref_r = state
+                .module
+                .declare_func_in_func(resolve_id, &mut builder.func);
+            let nh = builder.ins().iconst(types::I32, i64::from(name_h));
+            let call_r = builder.ins().call(fref_r, &[nh]);
+            let fn_idx = builder
+                .inst_results(call_r)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, -1));
+            let id = declare_runtime(state, "syx_jit_make_closure", 10, |s| {
+                &mut s.make_closure_id
+            })?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let cap_v = builder.ins().iconst(types::I32, i64::from(cap));
+            let call = builder.ins().call(
+                fref,
+                &[
+                    fn_idx, cap_v, caps[0], caps[1], caps[2], caps[3], caps[4], caps[5],
+                    caps[6], caps[7],
+                ],
+            );
+            let ret = builder
+                .inst_results(call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
+            stack.push(ret);
+        }
+        MirOp::CallClosure => {
+            // Stack: [...args, closure]; argc inferred from Cranelift stack height.
+            if stack.is_empty() {
+                return Err(jit_error_at(
+                    "UnsupportedMirOp(CallClosure_empty_stack)",
+                    None,
+                    Span::DUMMY,
+                    "J001",
+                ));
+            }
+            let argc = (stack.len() as u32).saturating_sub(1);
+            if argc > JIT_MAX_ARITY {
+                return Err(jit_error_at(
+                    format!("UnsupportedMirOp(CallClosure_arity>{argc})"),
+                    None,
+                    Span::DUMMY,
+                    "J001",
+                ));
+            }
+            let closure_h = pop(builder, stack);
+            let mut args = Vec::with_capacity(argc as usize);
+            for _ in 0..argc {
+                args.push(pop(builder, stack));
+            }
+            args.reverse();
+            while args.len() < 8 {
+                args.push(builder.ins().iconst(types::I32, 0));
+            }
+            let id = declare_runtime(state, "syx_jit_call_closure", 10, |s| {
+                &mut s.call_closure_id
+            })?;
+            let fref = state.module.declare_func_in_func(id, &mut builder.func);
+            let argc_v = builder.ins().iconst(types::I32, i64::from(argc));
+            let call = builder.ins().call(
+                fref,
+                &[
+                    closure_h, argc_v, args[0], args[1], args[2], args[3], args[4], args[5],
+                    args[6], args[7],
+                ],
+            );
+            let ret = builder
+                .inst_results(call)
                 .first()
                 .copied()
                 .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
@@ -1075,29 +2408,41 @@ fn emit_insn(
         }
         MirOp::Print => {
             let v = pop(builder, stack);
-            // Print trampoline decides i32 vs tagged-str handle at runtime.
+            // Consume-only like VM / mir-run — do not re-push (J44 if-expr join).
             let print_i32 =
                 declare_runtime(state, "syx_jit_print_i32", 1, |s| &mut s.print_id)?;
             let fref = state
                 .module
                 .declare_func_in_func(print_i32, &mut builder.func);
-            let call = builder.ins().call(fref, &[v]);
-            let ret = builder
-                .inst_results(call)
-                .first()
-                .copied()
-                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
-            stack.push(ret);
+            builder.ins().call(fref, &[v]);
         }
         MirOp::LoadGlobal(slot) => {
             let sp = declare_runtime(state, "syx_jit_safepoint", 0, |s| &mut s.safepoint_id)?;
             let fref = state.module.declare_func_in_func(sp, &mut builder.func);
             builder.ins().call(fref, &[]);
+            // J48: pass globals generation so IPA cannot forward a pre-Call constant.
+            let gen_id = state
+                .module
+                .declare_function(
+                    "syx_jit_globals_gen",
+                    Linkage::Import,
+                    &signature_for(0),
+                )
+                .map_err(|e| {
+                    jit_error_at(format!("JIT declare globals_gen: {e}"), None, Span::DUMMY, "J001")
+                })?;
+            let gen_fref = state.module.declare_func_in_func(gen_id, &mut builder.func);
+            let gen_call = builder.ins().call(gen_fref, &[]);
+            let gen_v = builder
+                .inst_results(gen_call)
+                .first()
+                .copied()
+                .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
             let id =
-                declare_runtime(state, "syx_jit_load_global", 1, |s| &mut s.load_global_id)?;
+                declare_runtime(state, "syx_jit_load_global", 2, |s| &mut s.load_global_id)?;
             let fref = state.module.declare_func_in_func(id, &mut builder.func);
             let slot_v = builder.ins().iconst(types::I32, i64::from(*slot));
-            let call = builder.ins().call(fref, &[slot_v]);
+            let call = builder.ins().call(fref, &[slot_v, gen_v]);
             let ret = builder
                 .inst_results(call)
                 .first()
@@ -1115,7 +2460,7 @@ fn emit_insn(
             builder.ins().call(fref, &[slot_v, v]);
         }
         MirOp::CallHost(host_id) => {
-            let (pop_n, _push_n) = host_arity_for_idx(*host_id);
+            let pop_n = callhost_pop_count(*host_id, stack.len());
             if pop_n > 4 {
                 return Err(jit_error_at(
                     format!("UnsupportedMirOp(CallHost({host_id}):arity>{pop_n})"),
@@ -1135,13 +2480,15 @@ fn emit_insn(
             let sp = declare_runtime(state, "syx_jit_safepoint", 0, |s| &mut s.safepoint_id)?;
             let fref = state.module.declare_func_in_func(sp, &mut builder.func);
             builder.ins().call(fref, &[]);
+            // J45: pass call-site argc so varargs random does not confuse pad-0 with max=0.
             let id =
-                declare_runtime(state, "syx_jit_call_host", 5, |s| &mut s.call_host_id)?;
+                declare_runtime(state, "syx_jit_call_host", 6, |s| &mut s.call_host_id)?;
             let fref = state.module.declare_func_in_func(id, &mut builder.func);
             let hid = builder.ins().iconst(types::I32, i64::from(*host_id));
+            let argc = builder.ins().iconst(types::I32, i64::from(pop_n));
             let call = builder
                 .ins()
-                .call(fref, &[hid, args[0], args[1], args[2], args[3]]);
+                .call(fref, &[hid, argc, args[0], args[1], args[2], args[3]]);
             let ret = builder
                 .inst_results(call)
                 .first()
@@ -1177,7 +2524,8 @@ fn emit_insn(
         }
         MirOp::ArrayBuild(n) => {
             let n = *n;
-            if n > 8 {
+            // J51: ArrayBuild ≤16 (was ≤8).
+            if n > 16 {
                 return Err(jit_error_at(
                     format!("UnsupportedMirOp(ArrayBuild({n}))"),
                     None,
@@ -1190,22 +2538,18 @@ fn emit_insn(
                 elems.push(pop(builder, stack));
             }
             elems.reverse();
-            // Pack via repeated push into builder: call array_build(n, e0..e7 padded).
-            while elems.len() < 8 {
+            while elems.len() < 16 {
                 elems.push(builder.ins().iconst(types::I32, 0));
             }
-            let id = declare_runtime(state, "syx_jit_array_build", 9, |s| {
+            let id = declare_runtime(state, "syx_jit_array_build", 17, |s| {
                 &mut s.array_build_id
             })?;
             let fref = state.module.declare_func_in_func(id, &mut builder.func);
             let nv = builder.ins().iconst(types::I32, i64::from(n));
-            let call = builder.ins().call(
-                fref,
-                &[
-                    nv, elems[0], elems[1], elems[2], elems[3], elems[4], elems[5], elems[6],
-                    elems[7],
-                ],
-            );
+            let mut args = Vec::with_capacity(17);
+            args.push(nv);
+            args.extend_from_slice(&elems[..16]);
+            let call = builder.ins().call(fref, &args);
             let ret = builder
                 .inst_results(call)
                 .first()
@@ -1252,7 +2596,8 @@ fn emit_insn(
         }
         MirOp::DictBuild(n) => {
             let n = *n;
-            if n > 4 {
+            // J51: DictBuild ≤16 (32 flat k/v slots).
+            if n > 16 {
                 return Err(jit_error_at(
                     format!("UnsupportedMirOp(DictBuild({n}))"),
                     None,
@@ -1266,19 +2611,16 @@ fn emit_insn(
                 pairs.push(pop(builder, stack));
             }
             pairs.reverse();
-            while pairs.len() < 8 {
+            while pairs.len() < 32 {
                 pairs.push(builder.ins().iconst(types::I32, 0));
             }
-            let id = declare_runtime(state, "syx_jit_dict_build", 9, |s| &mut s.dict_build_id)?;
+            let id = declare_runtime(state, "syx_jit_dict_build", 33, |s| &mut s.dict_build_id)?;
             let fref = state.module.declare_func_in_func(id, &mut builder.func);
             let nv = builder.ins().iconst(types::I32, i64::from(n));
-            let call = builder.ins().call(
-                fref,
-                &[
-                    nv, pairs[0], pairs[1], pairs[2], pairs[3], pairs[4], pairs[5], pairs[6],
-                    pairs[7],
-                ],
-            );
+            let mut args = Vec::with_capacity(33);
+            args.push(nv);
+            args.extend_from_slice(&pairs[..32]);
+            let call = builder.ins().call(fref, &args);
             let ret = builder
                 .inst_results(call)
                 .first()
@@ -1288,7 +2630,8 @@ fn emit_insn(
         }
         MirOp::SetBuild(n) => {
             let n = *n;
-            if n > 8 {
+            // J51: SetBuild ≤16 (was ≤8).
+            if n > 16 {
                 return Err(jit_error_at(
                     format!("UnsupportedMirOp(SetBuild({n}))"),
                     None,
@@ -1301,19 +2644,16 @@ fn emit_insn(
                 elems.push(pop(builder, stack));
             }
             elems.reverse();
-            while elems.len() < 8 {
+            while elems.len() < 16 {
                 elems.push(builder.ins().iconst(types::I32, 0));
             }
-            let id = declare_runtime(state, "syx_jit_set_build", 9, |s| &mut s.set_build_id)?;
+            let id = declare_runtime(state, "syx_jit_set_build", 17, |s| &mut s.set_build_id)?;
             let fref = state.module.declare_func_in_func(id, &mut builder.func);
             let nv = builder.ins().iconst(types::I32, i64::from(n));
-            let call = builder.ins().call(
-                fref,
-                &[
-                    nv, elems[0], elems[1], elems[2], elems[3], elems[4], elems[5], elems[6],
-                    elems[7],
-                ],
-            );
+            let mut args = Vec::with_capacity(17);
+            args.push(nv);
+            args.extend_from_slice(&elems[..16]);
+            let call = builder.ins().call(fref, &args);
             let ret = builder
                 .inst_results(call)
                 .first()
@@ -1340,8 +2680,9 @@ fn emit_insn(
             stack.push(ret);
         }
         MirOp::ObjectSet => {
-            let val = pop(builder, stack);
+            // Match VM Instruction::ObjectSet: pop key, then val, then obj.
             let key = pop(builder, stack);
+            let val = pop(builder, stack);
             let obj = pop(builder, stack);
             let id = state
                 .module
@@ -1588,11 +2929,19 @@ extern "C" fn syx_jit_print_i32(v: i32) -> i32 {
         }
     }
     if v & VAL_TAG != 0 {
-        if let Ok(g) = HEAP_BRIDGE.lock() {
-            if let Some(b) = *g {
-                return (b.print_value)(v);
-            }
+        if let Some(out) = with_heap_bridge(|b| (b.print_value)(v)) {
+            return out;
         }
+    }
+    // J18: Nil thin-ABI tag must not print as a raw Int.
+    if v == NIL_TAG {
+        println!("nil");
+        return v;
+    }
+    // J47: Bool thin-ABI → true/false (not the raw tagged i32).
+    if is_bool_handle(v) {
+        println!("{}", if v & 1 != 0 { "true" } else { "false" });
+        return v;
     }
     println!("{v}");
     v
@@ -1603,7 +2952,11 @@ extern "C" fn syx_jit_print_str(handle: i32) -> i32 {
     syx_jit_print_i32(handle | STR_TAG)
 }
 
-extern "C" fn syx_jit_load_global(slot: i32) -> i32 {
+extern "C" fn syx_jit_globals_gen() -> i32 {
+    JIT_GLOBALS_GEN.load(Ordering::SeqCst) as i32
+}
+
+extern "C" fn syx_jit_load_global(slot: i32, _gen: i32) -> i32 {
     let Ok(g) = JIT_GLOBALS.lock() else {
         return 0;
     };
@@ -1619,17 +2972,254 @@ extern "C" fn syx_jit_store_global(slot: i32, value: i32) -> i32 {
         g.resize(idx + 1, 0);
     }
     g[idx] = value;
+    drop(g);
+    JIT_GLOBALS_GEN.fetch_add(1, Ordering::SeqCst);
+    // J48: also publish into the live VM globals so interpret/LoadGlobal after
+    // opaque CallNamed sees scope-exit StoreGlobal without relying on write_back timing.
+    publish_global_to_active_vm(idx, value);
     0
 }
 
-extern "C" fn syx_jit_call_host(host_id: i32, a0: i32, a1: i32, a2: i32, a3: i32) -> i32 {
-    let args = [a0, a1, a2, a3];
-    let (pop_n, _) = host_arity_for_idx(host_id as u32);
-    let slice = &args[..pop_n.min(4) as usize];
-    if let Ok(bridge) = HOST_BRIDGE.lock() {
-        if let Some(f) = *bridge {
-            return f(host_id as u32, slice);
+extern "C" fn syx_jit_resolve_fn_index(name_handle: i32) -> i32 {
+    let name = if let Some(s) = resolve_str_handle_pub(name_handle) {
+        s
+    } else if name_handle & STR_TAG != 0 {
+        return -1;
+    } else {
+        // intern_string returns tagged handle; also accept raw index into JIT_STRINGS.
+        return -1;
+    };
+    resolve_fn_index(&name)
+}
+
+
+extern "C" fn syx_jit_call_named(
+    name_handle: i32,
+    argc: i32,
+    a0: i32,
+    a1: i32,
+    a2: i32,
+    a3: i32,
+    a4: i32,
+    a5: i32,
+    a6: i32,
+    a7: i32,
+) -> i32 {
+    let name = if let Some(s) = resolve_str_handle_pub(name_handle) {
+        s
+    } else {
+        return NIL_TAG;
+    };
+    let flat = [a0, a1, a2, a3, a4, a5, a6, a7];
+    let take = argc.clamp(0, 8) as usize;
+    let args = &flat[..take];
+    let entry = {
+        let Ok(guard) = jit_state_lock().lock() else {
+            return NIL_TAG;
+        };
+        guard
+            .as_ref()
+            .and_then(|s| s.entries.get(&name).cloned())
+    };
+    if let Some(entry) = entry {
+        if let Ok(v) = invoke_native(&entry, args) {
+            return v;
         }
+    }
+    // Fall back to CallIndirect-style VM bridge via resolved fn index.
+    let idx = resolve_fn_index(&name);
+    if idx >= 0 {
+        return dispatch_call_indirect(idx as u32, args);
+    }
+    NIL_TAG
+}
+
+extern "C" fn syx_jit_call_indirect(
+    fn_idx: i32,
+    argc: i32,
+    a0: i32,
+    a1: i32,
+    a2: i32,
+    a3: i32,
+    a4: i32,
+    a5: i32,
+    a6: i32,
+    a7: i32,
+) -> i32 {
+    let flat = [a0, a1, a2, a3, a4, a5, a6, a7];
+    let take = argc.clamp(0, 8) as usize;
+    let slice = &flat[..take];
+    let f = CALL_INDIRECT_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(fn_idx as u32, take as u32, slice);
+    }
+    0
+}
+
+extern "C" fn syx_jit_call_witness(
+    method_idx: i32,
+    argc: i32,
+    a0: i32,
+    a1: i32,
+    a2: i32,
+    a3: i32,
+    a4: i32,
+    a5: i32,
+    a6: i32,
+    a7: i32,
+) -> i32 {
+    let flat = [a0, a1, a2, a3, a4, a5, a6, a7];
+    let take = argc.clamp(0, 8) as usize;
+    let slice = &flat[..take];
+    let f = CALL_WITNESS_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(method_idx as u32, take as u32, slice);
+    }
+    // Fall back to CallIndirect bridge (same invoke semantics).
+    let f = CALL_INDIRECT_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(method_idx as u32, take as u32, slice);
+    }
+    NIL_TAG
+}
+
+extern "C" fn syx_jit_call_super(
+    fn_idx: i32,
+    argc: i32,
+    a0: i32,
+    a1: i32,
+    a2: i32,
+    a3: i32,
+    a4: i32,
+    a5: i32,
+    a6: i32,
+    a7: i32,
+) -> i32 {
+    let flat = [a0, a1, a2, a3, a4, a5, a6, a7];
+    let take = argc.clamp(0, 8) as usize;
+    let slice = &flat[..take];
+    let f = CALL_SUPER_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(fn_idx as u32, take as u32, slice);
+    }
+    NIL_TAG
+}
+
+extern "C" fn syx_jit_value_eq(left: i32, right: i32) -> i32 {
+    let f = VALUE_EQ_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        // Bridge returns 0/1; re-tag as Bool for thin-ABI ValueEq results.
+        return bool_to_jit_i32(f(left, right) != 0);
+    }
+    bool_to_jit_i32(false)
+}
+
+extern "C" fn syx_jit_ref_eq(left: i32, right: i32) -> i32 {
+    let f = REF_EQ_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return bool_to_jit_i32(f(left, right) != 0);
+    }
+    bool_to_jit_i32(false)
+}
+
+extern "C" fn syx_jit_arr_sorted(arr: i32) -> i32 {
+    let f = ARR_SORTED_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(arr);
+    }
+    arr
+}
+
+extern "C" fn syx_jit_make_closure(
+    fn_idx: i32,
+    cap: i32,
+    c0: i32,
+    c1: i32,
+    c2: i32,
+    c3: i32,
+    c4: i32,
+    c5: i32,
+    c6: i32,
+    c7: i32,
+) -> i32 {
+    let flat = [c0, c1, c2, c3, c4, c5, c6, c7];
+    let take = cap.clamp(0, 8) as usize;
+    let slice = &flat[..take];
+    let f = MAKE_CLOSURE_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(fn_idx as u32, take as u32, slice);
+    }
+    NIL_TAG
+}
+
+extern "C" fn syx_jit_call_closure(
+    closure_h: i32,
+    argc: i32,
+    a0: i32,
+    a1: i32,
+    a2: i32,
+    a3: i32,
+    a4: i32,
+    a5: i32,
+    a6: i32,
+    a7: i32,
+) -> i32 {
+    let flat = [a0, a1, a2, a3, a4, a5, a6, a7];
+    let take = argc.clamp(0, 8) as usize;
+    let slice = &flat[..take];
+    let f = CALL_CLOSURE_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(closure_h, take as u32, slice);
+    }
+    NIL_TAG
+}
+
+extern "C" fn syx_jit_call_host(
+    host_id: i32,
+    argc: i32,
+    a0: i32,
+    a1: i32,
+    a2: i32,
+    a3: i32,
+) -> i32 {
+    let args = [a0, a1, a2, a3];
+    let pop_n = (argc as u32).min(4);
+    let slice = &args[..pop_n as usize];
+    // Copy bridge out before invoke — HOF CallHost → execute_closure →
+    // WasmVM::default → ensure_jit_host_bridge must not re-enter HOST_BRIDGE (J41).
+    let f = HOST_BRIDGE
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().copied());
+    if let Some(f) = f {
+        return f(host_id as u32, slice);
     }
     // Built-in Int hosts (no VM bridge required).
     if let Some(name) = host_name_for_idx(host_id as u32) {
@@ -1658,9 +3248,19 @@ extern "C" fn syx_jit_array_build(
     a5: i32,
     a6: i32,
     a7: i32,
+    a8: i32,
+    a9: i32,
+    a10: i32,
+    a11: i32,
+    a12: i32,
+    a13: i32,
+    a14: i32,
+    a15: i32,
 ) -> i32 {
-    let elems = [a0, a1, a2, a3, a4, a5, a6, a7];
-    let take = n.clamp(0, 8) as usize;
+    let elems = [
+        a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15,
+    ];
+    let take = n.clamp(0, 16) as usize;
     let Ok(mut table) = JIT_ARRAYS.lock() else {
         return 0;
     };
@@ -1670,30 +3270,37 @@ extern "C" fn syx_jit_array_build(
 }
 
 extern "C" fn syx_jit_array_get(arr: i32, idx: i32) -> i32 {
-    if arr & ARR_TAG == 0 {
-        return 0;
+    if arr & ARR_TAG != 0 {
+        let raw = (arr & !ARR_TAG) as u32 as usize;
+        return JIT_ARRAYS
+            .lock()
+            .ok()
+            .and_then(|t| t.get(raw).and_then(|a| a.get(idx as usize).copied()))
+            .unwrap_or(0);
     }
-    let raw = (arr & !ARR_TAG) as u32 as usize;
-    JIT_ARRAYS
-        .lock()
-        .ok()
-        .and_then(|t| t.get(raw).and_then(|a| a.get(idx as usize).copied()))
-        .unwrap_or(0)
+    // J41: VAL_TAG Array (Process.args, String.split, …) via VM heap bridge.
+    if let Some(v) = with_heap_bridge(|b| (b.array_get)(arr, idx)) {
+        return v;
+    }
+    0
 }
 
 extern "C" fn syx_jit_array_set(arr: i32, idx: i32, val: i32) -> i32 {
-    if arr & ARR_TAG == 0 {
+    if arr & ARR_TAG != 0 {
+        let raw = (arr & !ARR_TAG) as u32 as usize;
+        if let Ok(mut t) = JIT_ARRAYS.lock() {
+            if let Some(a) = t.get_mut(raw) {
+                let i = idx as usize;
+                if a.len() <= i {
+                    a.resize(i + 1, 0);
+                }
+                a[i] = val;
+            }
+        }
         return arr;
     }
-    let raw = (arr & !ARR_TAG) as u32 as usize;
-    if let Ok(mut t) = JIT_ARRAYS.lock() {
-        if let Some(a) = t.get_mut(raw) {
-            let i = idx as usize;
-            if a.len() <= i {
-                a.resize(i + 1, 0);
-            }
-            a[i] = val;
-        }
+    if let Some(v) = with_heap_bridge(|b| (b.array_set)(arr, idx, val)) {
+        return v;
     }
     arr
 }
@@ -1738,41 +3345,69 @@ fn object_set_local(obj: i32, key: i32, val: i32) -> i32 {
     (handle as i32) | OBJ_TAG
 }
 
+/// Copy bridge entry then drop the mutex — callbacks may re-enter ObjectGet/Set
+/// / CallIndirect (Witness IteratorNext) and must not deadlock on HEAP_BRIDGE.
+fn with_heap_bridge<R>(f: impl FnOnce(HeapBridge) -> R) -> Option<R> {
+    let b = HEAP_BRIDGE.lock().ok().and_then(|g| *g)?;
+    Some(f(b))
+}
+
 extern "C" fn syx_jit_object_get(obj: i32, key: i32) -> i32 {
-    if let Ok(g) = HEAP_BRIDGE.lock() {
-        if let Some(b) = *g {
-            return (b.object_get)(obj, key);
-        }
+    if let Some(v) = with_heap_bridge(|b| (b.object_get)(obj, key)) {
+        return v;
     }
     object_get_local(obj, key)
 }
 
 extern "C" fn syx_jit_object_set(obj: i32, key: i32, val: i32) -> i32 {
-    if let Ok(g) = HEAP_BRIDGE.lock() {
-        if let Some(b) = *g {
-            return (b.object_set)(obj, key, val);
-        }
+    if let Some(v) = with_heap_bridge(|b| (b.object_set)(obj, key, val)) {
+        return v;
     }
     object_set_local(obj, key, val)
 }
 
 extern "C" fn syx_jit_dict_build(
     n: i32,
-    k0: i32,
-    v0: i32,
-    k1: i32,
-    v1: i32,
-    k2: i32,
-    v2: i32,
-    k3: i32,
-    v3: i32,
+    a0: i32,
+    a1: i32,
+    a2: i32,
+    a3: i32,
+    a4: i32,
+    a5: i32,
+    a6: i32,
+    a7: i32,
+    a8: i32,
+    a9: i32,
+    a10: i32,
+    a11: i32,
+    a12: i32,
+    a13: i32,
+    a14: i32,
+    a15: i32,
+    a16: i32,
+    a17: i32,
+    a18: i32,
+    a19: i32,
+    a20: i32,
+    a21: i32,
+    a22: i32,
+    a23: i32,
+    a24: i32,
+    a25: i32,
+    a26: i32,
+    a27: i32,
+    a28: i32,
+    a29: i32,
+    a30: i32,
+    a31: i32,
 ) -> i32 {
-    if let Ok(g) = HEAP_BRIDGE.lock() {
-        if let Some(b) = *g {
-            return (b.dict_build)(n, k0, v0, k1, v1, k2, v2, k3, v3);
-        }
-    }
-    0
+    with_heap_bridge(|b| {
+        (b.dict_build)(
+            n, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17,
+            a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31,
+        )
+    })
+    .unwrap_or(0)
 }
 
 extern "C" fn syx_jit_set_build(
@@ -1785,20 +3420,26 @@ extern "C" fn syx_jit_set_build(
     e5: i32,
     e6: i32,
     e7: i32,
+    e8: i32,
+    e9: i32,
+    e10: i32,
+    e11: i32,
+    e12: i32,
+    e13: i32,
+    e14: i32,
+    e15: i32,
 ) -> i32 {
-    if let Ok(g) = HEAP_BRIDGE.lock() {
-        if let Some(b) = *g {
-            return (b.set_build)(n, e0, e1, e2, e3, e4, e5, e6, e7);
-        }
-    }
-    0
+    with_heap_bridge(|b| {
+        (b.set_build)(
+            n, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15,
+        )
+    })
+    .unwrap_or(0)
 }
 
 extern "C" fn syx_jit_make_iter(arr: i32) -> i32 {
-    if let Ok(g) = HEAP_BRIDGE.lock() {
-        if let Some(b) = *g {
-            return (b.make_iterator)(arr);
-        }
+    if let Some(v) = with_heap_bridge(|b| (b.make_iterator)(arr)) {
+        return v;
     }
     let Ok(mut t) = JIT_ITERS.lock() else {
         return 0;
@@ -1809,10 +3450,8 @@ extern "C" fn syx_jit_make_iter(arr: i32) -> i32 {
 }
 
 extern "C" fn syx_jit_iter_next(itr: i32) -> i32 {
-    if let Ok(g) = HEAP_BRIDGE.lock() {
-        if let Some(b) = *g {
-            return (b.iterator_next)(itr);
-        }
+    if let Some(v) = with_heap_bridge(|b| (b.iterator_next)(itr)) {
+        return v;
     }
     // Thin fallback (no bridge): set slots + return bool for multi-value emit.
     store_iter_next_slots(0, 0);
@@ -1854,8 +3493,16 @@ extern "C" fn syx_jit_iter_next_elem() -> i32 {
     ITER_NEXT_ELEM.load(Ordering::SeqCst)
 }
 
+/// J48: imported clobber for LoadGlobal/StoreGlobal across in-module Calls.
+extern "C" fn syx_jit_globals_fence() -> i32 {
+    // Touch the globals mutex so native IPA cannot treat StoreGlobal as invisible.
+    let _ = JIT_GLOBALS.lock().map(|g| g.len());
+    0
+}
+
 extern "C" fn syx_jit_safepoint() -> i32 {
     // J2: GC/endpoint hook placeholder (VM may invalidate_jit_cache externally).
+    let _ = syx_jit_globals_fence();
     0
 }
 
@@ -1864,11 +3511,19 @@ fn coerce_to_str_handle(v: i32) -> i32 {
         return v;
     }
     if v & VAL_TAG != 0 {
-        if let Ok(g) = HEAP_BRIDGE.lock() {
-            if let Some(b) = *g {
-                return (b.value_to_str)(v);
-            }
+        if let Some(out) = with_heap_bridge(|b| (b.value_to_str)(v)) {
+            return out;
         }
+    }
+    if v == NIL_TAG {
+        return intern_string("nil".into());
+    }
+    if is_bool_handle(v) {
+        return intern_string(if v & 1 != 0 {
+            "true".into()
+        } else {
+            "false".into()
+        });
     }
     intern_string(v.to_string())
 }
@@ -1907,6 +3562,13 @@ mod tests {
         invalidate_jit_cache();
         clear_host_bridge();
         clear_heap_bridge();
+        clear_call_indirect_bridge();
+        clear_call_witness_bridge();
+        clear_call_super_bridge();
+        clear_value_eq_bridge();
+        clear_make_closure_bridge();
+        clear_call_closure_bridge();
+        clear_fn_index_table();
         clear_host_names();
         if let Ok(mut g) = JIT_GLOBALS.lock() {
             g.clear();
@@ -2064,8 +3726,11 @@ mod tests {
     fn callhost_non_int_refuses() {
         with_jit_test(|| {
             register_host_bridge(|_id, args| args.first().copied().unwrap_or(0));
-            // Index 0 absolute FileRead → String return → fail-closed.
-            clear_host_names();
+            // J50: FileRead is allowlisted; HttpGet → HTTPResponse still fail-closed.
+            let idx = syx_stdlib::host_fn_index(syx_stdlib::HostFnId::HttpGet);
+            set_host_names(&[syx_stdlib::host_fn_name_for_index(idx)
+                .unwrap_or("__syx_http_get")
+                .to_string()]);
             let module = MirModule {
                 functions: vec![flat_fn(
                     "bad_host",
@@ -2150,13 +3815,14 @@ mod tests {
     #[test]
     fn dictbuild_refuses_with_observable_reason() {
         with_jit_test(|| {
+            // J51: ≤16 allowed with heap; >16 still refuses (no heap → also refuse ≤16).
             let module = MirModule {
                 functions: vec![flat_fn(
                     "dict_main",
                     vec![
                         MirOp::ConstI32(1),
                         MirOp::ConstI32(2),
-                        MirOp::DictBuild(1),
+                        MirOp::DictBuild(17),
                         MirOp::Return,
                     ],
                 )],
@@ -2334,8 +4000,8 @@ mod tests {
             register_heap_bridge(HeapBridge {
                 object_get: object_get_local,
                 object_set: object_set_local,
-                dict_build: |_, _, _, _, _, _, _, _, _| 0,
-                set_build: |_, _, _, _, _, _, _, _, _| 0,
+                dict_build: |_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _| 0,
+                set_build: |_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _| 0,
                 make_iterator: |h| h,
                 iterator_next: |_| {
                     store_iter_next_slots(0, 0);
@@ -2346,14 +4012,17 @@ mod tests {
                     h
                 },
                 value_to_str: |h| intern_string(h.to_string()),
+                array_get: |_, _| 0,
+                array_set: |a, _, _| a,
             });
             let module = MirModule {
                 functions: vec![flat_fn(
                     "obj_main",
                     vec![
+                        // Stack for ObjectSet: obj, val, key (key on top; VM order).
                         MirOp::ConstI32(0),
-                        MirOp::ConstStr("n".into()),
                         MirOp::ConstI32(42),
+                        MirOp::ConstStr("n".into()),
                         MirOp::ObjectSet,
                         MirOp::ConstStr("n".into()),
                         MirOp::ObjectGet,
@@ -2397,8 +4066,8 @@ mod tests {
             register_heap_bridge(HeapBridge {
                 object_get: object_get_local,
                 object_set: object_set_local,
-                dict_build: |_, _, _, _, _, _, _, _, _| 0,
-                set_build: |_, _, _, _, _, _, _, _, _| 0,
+                dict_build: |_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _| 0,
+                set_build: |_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _| 0,
                 make_iterator: |h| {
                     // Echo handle as fake iterator for compile smoke.
                     h | ITR_TAG
@@ -2409,6 +4078,8 @@ mod tests {
                 },
                 print_value: |h| h,
                 value_to_str: |h| intern_string(h.to_string()),
+                array_get: |_, _| 0,
+                array_set: |a, _, _| a,
             });
             let module = MirModule {
                 functions: vec![flat_fn(
@@ -2438,4 +4109,235 @@ mod tests {
         });
     }
 
+    #[test]
+    fn callindirect_deopts_without_bridge() {
+        with_jit_test(|| {
+            clear_call_indirect_bridge();
+            let module = MirModule {
+                functions: vec![flat_fn(
+                    "ci_main",
+                    vec![
+                        MirOp::ConstI32(0),
+                        MirOp::ConstI32(1),
+                        MirOp::CallIndirect(1),
+                        MirOp::Return,
+                    ],
+                )],
+                ..Default::default()
+            };
+            let err = compile_hot_function(&module, "ci_main").expect_err("CallIndirect");
+            assert!(
+                err.to_string().contains("CallIndirect_needs_vm_bridge"),
+                "{err}"
+            );
+        });
+    }
+
+    #[test]
+    fn callindirect_compiles_with_bridge() {
+        with_jit_test(|| {
+            register_call_indirect_bridge(|_fn_idx, _argc, args| {
+                args.first().copied().unwrap_or(0) + 1
+            });
+            let module = MirModule {
+                functions: vec![flat_fn(
+                    "ci_main",
+                    vec![
+                        MirOp::ConstI32(41),
+                        MirOp::ConstI32(0),
+                        MirOp::CallIndirect(1),
+                        MirOp::Return,
+                    ],
+                )],
+                ..Default::default()
+            };
+            let entry = compile_hot_function(&module, "ci_main").expect("CallIndirect");
+            assert_eq!(invoke_native(&entry, &[]).unwrap(), 42);
+        });
+    }
+
+    #[test]
+    fn callwitness_deopts_without_bridge() {
+        with_jit_test(|| {
+            clear_call_witness_bridge();
+            clear_call_indirect_bridge();
+            let mut target = flat_fn("wit_target", vec![MirOp::LoadLocal(0), MirOp::Return]);
+            target.param_count = 1;
+            target.local_count = 1;
+            let module = MirModule {
+                functions: vec![
+                    target,
+                    flat_fn(
+                        "cw_main",
+                        vec![
+                            MirOp::ConstI32(41),
+                            MirOp::CallWitness(0, 0),
+                            MirOp::Return,
+                        ],
+                    ),
+                ],
+                ..Default::default()
+            };
+            let err = compile_hot_function(&module, "cw_main").expect_err("CallWitness");
+            assert!(
+                err.to_string().contains("CallWitness_needs_vm_bridge"),
+                "{err}"
+            );
+        });
+    }
+
+    #[test]
+    fn callwitness_compiles_with_bridge() {
+        with_jit_test(|| {
+            register_call_witness_bridge(|_method, _argc, args| {
+                args.first().copied().unwrap_or(0) + 1
+            });
+            let mut target = flat_fn("wit_target", vec![MirOp::LoadLocal(0), MirOp::Return]);
+            target.param_count = 1;
+            target.local_count = 1;
+            let module = MirModule {
+                functions: vec![
+                    target,
+                    flat_fn(
+                        "cw_main",
+                        vec![
+                            MirOp::ConstI32(41),
+                            MirOp::CallWitness(0, 0),
+                            MirOp::Return,
+                        ],
+                    ),
+                ],
+                ..Default::default()
+            };
+            let entry = compile_hot_function(&module, "cw_main").expect("CallWitness");
+            assert_eq!(invoke_native(&entry, &[]).unwrap(), 42);
+        });
+    }
+
+    #[test]
+    fn callsuper_deopts_without_bridge() {
+        with_jit_test(|| {
+            clear_call_super_bridge();
+            let mut target = flat_fn("Base_speak", vec![MirOp::ConstI32(1), MirOp::Return]);
+            target.param_count = 1;
+            target.local_count = 1;
+            let module = MirModule {
+                functions: vec![
+                    target,
+                    flat_fn(
+                        "cs_main",
+                        vec![
+                            MirOp::ConstI32(0),
+                            MirOp::CallSuper("Base_speak".into()),
+                            MirOp::Return,
+                        ],
+                    ),
+                ],
+                ..Default::default()
+            };
+            let err = compile_hot_function(&module, "cs_main").expect_err("CallSuper");
+            assert!(
+                err.to_string().contains("CallSuper_needs_vm_bridge"),
+                "{err}"
+            );
+        });
+    }
+
+    #[test]
+    fn callsuper_compiles_with_bridge() {
+        with_jit_test(|| {
+            set_fn_index_table(&[("Base_speak".into(), 0)]);
+            register_call_super_bridge(|_fn_idx, _argc, args| {
+                args.first().copied().unwrap_or(0) + 11
+            });
+            let mut target = flat_fn("Base_speak", vec![MirOp::LoadLocal(0), MirOp::Return]);
+            target.param_count = 1;
+            target.local_count = 1;
+            let module = MirModule {
+                functions: vec![
+                    target,
+                    flat_fn(
+                        "cs_main",
+                        vec![
+                            MirOp::ConstI32(31),
+                            MirOp::CallSuper("Base_speak".into()),
+                            MirOp::Return,
+                        ],
+                    ),
+                ],
+                ..Default::default()
+            };
+            let entry = compile_hot_function(&module, "cs_main").expect("CallSuper");
+            assert_eq!(invoke_native(&entry, &[]).unwrap(), 42);
+        });
+    }
+
+    #[test]
+    fn valueeq_deopts_without_bridge() {
+        with_jit_test(|| {
+            clear_value_eq_bridge();
+            let module = MirModule {
+                functions: vec![flat_fn(
+                    "ve_main",
+                    vec![
+                        MirOp::ConstI32(1),
+                        MirOp::ConstI32(1),
+                        MirOp::ValueEq,
+                        MirOp::Return,
+                    ],
+                )],
+                ..Default::default()
+            };
+            let err = compile_hot_function(&module, "ve_main").expect_err("ValueEq");
+            assert!(
+                err.to_string().contains("ValueEq_needs_vm_bridge"),
+                "{err}"
+            );
+        });
+    }
+
+    #[test]
+    fn valueeq_compiles_with_bridge() {
+        with_jit_test(|| {
+            register_value_eq_bridge(|a, b| i32::from(a == b));
+            let module = MirModule {
+                functions: vec![flat_fn(
+                    "ve_main",
+                    vec![
+                        MirOp::ConstI32(21),
+                        MirOp::ConstI32(21),
+                        MirOp::ValueEq,
+                        MirOp::Return,
+                    ],
+                )],
+                ..Default::default()
+            };
+            let entry = compile_hot_function(&module, "ve_main").expect("ValueEq");
+            // ValueEq returns thin BOOL_TAG (not raw 0/1).
+            assert_eq!(invoke_native(&entry, &[]).unwrap(), bool_to_jit_i32(true));
+        });
+    }
+
+    #[test]
+    fn bitand_compiles_native() {
+        with_jit_test(|| {
+            let k = syx_stdlib::NumericKind::Int.to_byte();
+            let module = MirModule {
+                functions: vec![flat_fn(
+                    "bit_main",
+                    vec![
+                        MirOp::ConstI32(0b1100),
+                        MirOp::ConstI32(0b1010),
+                        MirOp::BitAnd { kind: k },
+                        MirOp::Return,
+                    ],
+                )],
+                ..Default::default()
+            };
+            let entry = compile_hot_function(&module, "bit_main").expect("BitAnd");
+            assert_eq!(invoke_native(&entry, &[]).unwrap(), 0b1000);
+        });
+    }
+
 }
+

@@ -1,0 +1,24 @@
+// J26: multi-method protocol witness dispatch.
+protocol Counterish {
+    func bump() -> Int
+    func value() -> Int
+}
+
+class C: Counterish {
+    var n: Int
+    init() { self.n = 40 }
+    func bump() -> Int {
+        self.n = self.n + 1
+        return self.n
+    }
+    func value() -> Int { return self.n }
+}
+
+func run(_ c: Counterish) -> Int {
+    let _ = c.bump()
+    return c.value()
+}
+
+func main() -> Int {
+    return run(C())
+}

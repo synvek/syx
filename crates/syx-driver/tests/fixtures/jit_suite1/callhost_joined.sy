@@ -1,0 +1,8 @@
+// J37: CallHost Value return — Array.joined → String.
+func main() -> Int {
+    let s = ["a", "b", "c"].joined("-")
+    if s == "a-b-c" {
+        return 42
+    }
+    return 0
+}

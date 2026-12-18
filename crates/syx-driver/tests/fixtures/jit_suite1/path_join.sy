@@ -1,0 +1,10 @@
+// J47: FilePath.join String Host — JIT == interp path join.
+import System
+
+func main() -> Int {
+  let joined = FilePath.join(a: "tmp", b: "x.txt")
+  if joined == "tmp/x.txt" || joined == "tmp\\x.txt" {
+    return 42
+  }
+  return 0
+}

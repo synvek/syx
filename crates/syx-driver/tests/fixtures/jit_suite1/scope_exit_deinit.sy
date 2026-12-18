@@ -1,0 +1,26 @@
+// J48: scope-exit class deinit — construct in callee, observe count via helper.
+var gHits = 0
+
+class Box {
+  var n: Int
+  init(n: Int) { self.n = n }
+  deinit { gHits = gHits + 1 }
+}
+
+func makeAndDrop() {
+  let b = Box(n: 1)
+  print(b.n)
+}
+
+func observedHits() -> Int {
+  return gHits
+}
+
+func main() -> Int {
+  gHits = 0
+  makeAndDrop()
+  if observedHits() == 1 {
+    return 42
+  }
+  return observedHits()
+}

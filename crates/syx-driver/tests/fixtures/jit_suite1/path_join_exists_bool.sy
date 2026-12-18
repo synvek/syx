@@ -1,0 +1,11 @@
+// J47: FilePath.join then exists == false (Bool thin-ABI after String Host).
+import System
+
+func main() -> Int {
+  let _p = FilePath.join(a: "tmp", b: "x.txt")
+  let missing = FilePath.exists(path: "no_such_file_xyz_j47b.txt")
+  if missing == false {
+    return 42
+  }
+  return 0
+}

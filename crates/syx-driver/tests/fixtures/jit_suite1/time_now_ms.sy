@@ -1,0 +1,10 @@
+// J47: Time.nowMs thin Int Host — positive wall clock under JIT.
+import System
+
+func main() -> Int {
+  let t = Time.nowMs()
+  if t > 0 {
+    return 42
+  }
+  return 0
+}

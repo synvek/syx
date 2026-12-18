@@ -1,0 +1,5 @@
+// J37: ArrSorted MirOp (default compare, no by: closure).
+func main() -> Int {
+    let sorted = [3, 1, 2].sorted()
+    return sorted[0]
+}

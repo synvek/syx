@@ -19,7 +19,7 @@
 | `native-linux` | job soft | Default CLI unpaid native (L006); paid floor is `full-native-linux` | 2027-06-01 | Keep soft while unpaid; do **not** soft→required without full-native on this job |
 | `native-macos` | job soft | Same L006 unpaid; park-prep contract requires soft | 2027-06-01 | Keep soft; ≠ macOS required full-native (park) |
 | `extended-suites` | job soft | Thick driver megagate (hang walls); unpaid vs Core shards | 2027-06-01 | Split/stabilize modules before any soft→required |
-| `jit` | job soft→hardening | J0–J16 default-on + heap bridge for-in/Set + examples_jit_diff; Suite differential required inside job; job may stay soft on unpaid runners; macOS/Windows differential soft-only | 2027-06-01 | Kill-switch remains; ≠ full MirOp GA |
+| `jit` | job soft→hardening | J0–J32 default-on + CallSuper thin ABI + examples_jit_diff (generics,macros,access_control); Suite differential required inside job; job may stay soft on unpaid runners; macOS/Windows differential soft-only | 2027-06-01 | Kill-switch remains; ≠ full MirOp GA |
 
 **Current job-level soft count:** **5** (`windows-smoke` · `native-linux` · `native-macos` · `extended-suites` · `jit`).
 

@@ -1,14 +1,26 @@
 ### SYX 0.6.0
 
-#### Highlights (0.6.0 / J0–J16 · VM JIT for-in / Set)
+#### Highlights (0.6.0 · VM JIT CallHost Value thin ABI → park 5.0)
 
-- feat(JIT): Cranelift tier-2 Suite-2/3 + Array + **VM heap bridge** ObjectGet/Set + DictBuild(≤4) + **SetBuild(≤8)**; Int CallHost / numeric `__syx_int_*`
+- feat(JIT): Cranelift tier-2 Suite-2/3 + Array + **VM heap bridge** ObjectGet/Set; Int CallHost / numeric `__syx_int_*`
 - feat(JIT): **`syx run` default on**; kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`
 - feat(JIT/J4): honesty fail-closed — oversized/non-i32 `ConstNumeric` / CallHost without bridge deopt
 - feat(JIT/J9–J10): live `Value` handles (`VAL_TAG`); Print/ToStr resolve heap values; Greeter/Dict differential natives
 - feat(JIT/J13–J14): **MakeIterator / IteratorNext** multi-value stack ABI (`[iter, elem, bool]`); array for-in + SetBuild natives
-- test: `jit_suite1_differential` + `scripts/examples_jit_diff.sh` (hello / basic / class + comprehensive basics,strings,operators,collections,**functions**); Linux CI `jit` job
-- docs: [`docs/lang/jit-default-on-gate.md`](docs/lang/jit-default-on-gate.md) · `plan/topics/jit.md` · `plan/01` JIT **3.6/5**
+- feat(JIT/J17–J18): **CallIndirect** thin trampoline (`NIL_TAG`); class vtable + **Witness IteratorNext**; heap-bridge re-entry safe
+- feat(JIT/J21–J22): **MakeClosure / CallClosure** thin trampolines; capture + HOF (`apply`) natives
+- feat(JIT/J25–J26): **CallWitness / OpaqueValueEq** thin trampoline; multi-method protocol + computed property nails
+- feat(JIT/J29–J30): **CallSuper** thin trampoline; override / `super.init` / multi-level inheritance nails
+- feat(JIT/J33–J34): **ValueEq/ValueNe** (`syx_jit_value_eq`); **JumpIfNil** + i32 Bit\*/narrow Add wrap; operand-stack spill across `??` joins
+- feat(JIT/J37–J39): **CallHost Value** (collections/strings whitelist + resolve/intern); **ArrSorted**; **DictBuild≤8**; **RefEq/RefNe**
+- feat(JIT/J41–J44): Array HOF **map/filter/reduce/flat_map** CallHost (`execute_closure` / ARR_TAG); fix if-expr after else-if
+- feat(JIT/J45): `__syx_random_next_int64` arity 0|1; `examples_jit_diff` covers **stdlib.math** / **stdlib.text_json**
+- feat(JIT/J47): Time/Instant/DateTime/FilePath CallHost Value + **BOOL_TAG**; cover **stdlib.time_path**
+- feat(JIT/J48): scope-exit class deinit — StoreGlobal → live VM; hard assert `deinit_on_scope_exit`
+- feat(JIT/J50): sync host.io CallHost Value (`__syx_file_*` / `__syx_env_*` / `__syx_process_*`; exclude async/watcher); cover **host.io**
+- feat(JIT/J51): Array/Dict/Set Build cap **≤16**; >16 still honest deopt
+- test: `jit_suite1_differential` + Suite nails (array HOF / random / time_path / scope-exit / host.io / build16); `examples_jit_diff` covers **memory** / **errors** (harness-only SKIP); Linux CI `jit` job
+- docs(JIT/J52–J55): soft matrix + microbench observation (`SYX_JIT_TIER2_BENCH`; no hard KPI); [`docs/lang/jit-default-on-gate.md`](docs/lang/jit-default-on-gate.md) · `plan/topics/jit.md` · `plan/01` JIT **5.0/5 park** (no score inflation)
 
 ### SYX 0.5.0
 
