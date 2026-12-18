@@ -1,0 +1,10 @@
+protocol Named { func name() -> String }
+extension Named {
+    func greet() -> String { return "hi " + self.name() }
+}
+struct Person: Named {
+    func name() -> String { return "Ada" }
+}
+func main() {
+    print(Person().greet())
+}

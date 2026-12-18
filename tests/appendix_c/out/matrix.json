@@ -1,0 +1,205 @@
+{
+  "promised_total": 39,
+  "promised_pass": 39,
+  "wrong_value": 0,
+  "compile_diag": 0,
+  "gap_skip": 0,
+  "pass_rate": 1.0,
+  "results": [
+    {
+      "name": "poly_arr",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "struct_in_dict",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "tuple_ret",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "labeled_break",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "try_bang",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "map_dict",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "bool_print",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "filter_map_struct",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "mutating_array_in_struct",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "recursion_tree",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "reduce_strings",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "while_cond",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "float_math",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "int_conv",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "optional_binding_multi",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "ternary_nested",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "closure_store",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "hof_return",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "struct_eq_hash",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "generic_class",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "enum_assoc_switch",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "generic_constraint",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "protocol_ext_call_req",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "protocol_property",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "class_counter",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "string_build",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "inherit_init_super",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "opt_chain_deep",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "computed_setter",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "enum_iter_switch_str",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "static_counter",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "array_ops",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "dict_ops",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "early_return_guard",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "generic_struct_method",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "string_compare",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "sort_structs",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "nested_closure_capture",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "error_enum_payload",
+      "category": "promised",
+      "status": "pass"
+    }
+  ]
+}

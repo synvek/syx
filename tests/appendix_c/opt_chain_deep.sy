@@ -1,0 +1,12 @@
+class Node {
+    var next: Node?
+    var value: Int
+    init(value: Int) { self.value = value }
+}
+func main() {
+    let a = Node(value: 9)
+    let b = Node(value: 1)
+    a.next = b
+    print(a.next?.value ?? -1)
+    print(b.next?.value ?? -1)
+}

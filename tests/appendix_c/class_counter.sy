@@ -1,0 +1,10 @@
+class Counter {
+    var n = 0
+    func inc() { n += 1 }
+}
+func main() {
+    let c = Counter()
+    c.inc()
+    c.inc()
+    print(c.n)
+}

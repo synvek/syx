@@ -1,0 +1,7 @@
+func maker() -> (Int) -> Int {
+    return { (x: Int) -> Int in x * 2 }
+}
+func main() {
+    let f = maker()
+    print(f(5))
+}

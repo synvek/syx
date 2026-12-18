@@ -1,0 +1,2 @@
+struct Box<T> { var v: T; func get() -> T { v } }
+func main() { print(Box(v: 3).get()) }

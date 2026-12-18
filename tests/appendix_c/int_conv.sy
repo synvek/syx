@@ -1,0 +1,4 @@
+func main() {
+    print(Int(3.7))
+    print(Double(2))
+}

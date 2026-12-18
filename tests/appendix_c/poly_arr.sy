@@ -1,0 +1,8 @@
+protocol Named { func name() -> String }
+struct A: Named { func name() -> String { "a" } }
+struct B: Named { func name() -> String { "b" } }
+func main() {
+    let xs: [Named] = [A(), B()]
+    print(xs[0].name())
+    print(xs[1].name())
+}

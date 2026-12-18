@@ -1,0 +1,8 @@
+struct C {
+    static func two() -> Int { 2 }
+    static let k = 1
+}
+func main() {
+    print(C.two())
+    print(C.k)
+}

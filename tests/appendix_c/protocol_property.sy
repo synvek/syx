@@ -1,0 +1,9 @@
+protocol Named {
+    var name: String { get }
+}
+struct Person: Named {
+    var name: String
+}
+func main() {
+    print(Person(name: "Ada").name)
+}

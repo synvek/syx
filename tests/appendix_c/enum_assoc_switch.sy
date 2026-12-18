@@ -1,0 +1,9 @@
+enum S { case c(Double) }
+func a(_ s: S) -> Double {
+    switch s {
+    case .c(let r): return r * 2.0
+    }
+}
+func main() {
+    print(a(S.c(1.5)))
+}
