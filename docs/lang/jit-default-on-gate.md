@@ -1,10 +1,12 @@
-# JIT default-on gate (J3 + J4–J55)
+# JIT tier-2 gate (J3 + J4–J55 · M18 product default-on)
 
-**Status:** active · **park @ 5.0** · **SYX 0.6.0** (2026-12-17) · VM Cranelift tier-2 only
+**Status:** product default-on · thin ABI subset · **SYX 0.6.1 / M18** (2026-12-18) · VM Cranelift tier-2 only  
+**Product default:** **on** (`syx run` / unset `SYX_JIT_TIER2`). Kill-switch: `syx --no-jit` or `SYX_JIT_TIER2=0`.  
+**Gate evidence:** [`plan/harness/out/m18-default-on-gate.md`](../../plan/harness/out/m18-default-on-gate.md).
 
-## When default may be on
+## When JIT runs / how to disable
 
-1. **Kill-switch:** `SYX_JIT_TIER2=0` / `false` and `syx --no-jit` force off.
+1. **Default on (M18):** unset env and no `--no-jit` → Cranelift tier-2. `SYX_JIT_TIER2=0` / `--no-jit` force interpreter.
 2. **Differential (Suite):** arith / branch / nested call / Print / ConstStr / CallHost(Int) / **CallHost Value** (`joined` / Time/FilePath / sync host.io) / **Array HOF** map/filter/reduce/flat_map / **ArrSorted** / LoadGlobal / ArrayBuild·Get / Math.min / **Greeter ObjectGet** / **DictBuild(≤16)** / **SetBuild(≤16)** / **for-in** / **CallIndirect** / **MakeClosure/CallClosure** / **CallWitness** / **CallSuper** / **ValueEq/ValueNe** / **RefEq** / **JumpIfNil** / **bit ops** / **if-expr after else-if** / **random 0|1-arg** / **scope-exit deinit** match interpreter; async / Throw remain observable deopt.
 3. **Honesty (J4):** oversized/non-i32 `ConstNumeric` and CallHost without bridge refuse at compile.
 4. **VM heap bridge (J9–J14/J38/J51):** ObjectGet/Set + DictBuild(≤16) + SetBuild(≤16) + MakeIterator/IteratorNext require installed heap bridge; Print/ToStr resolve `VAL_TAG`; bridge callbacks must not hold `HEAP_BRIDGE` across re-entry.
@@ -24,18 +26,22 @@
 18. **time_path / deinit (J47–J48):** Time/Instant/DateTime/FilePath whitelist + BOOL_TAG；scope-exit deinit StoreGlobal→VM publish；inheritance hard `deinit_on_scope_exit`。
 19. **host.io / Build≤16 (J50–J51):** sync File/Env/Process whitelist；Array/Dict/Set Build n≤16；>16 / Http / async File 仍 deopt。
 20. **errors harness (J53):** allowlist `lang.errors` for gate completeness；all SKIP / MIR084；**no Throw native / ≠ errors GA**。
-21. **CI:** Linux job `jit` runs gates + Suite differential + `examples_jit_diff.sh`. macOS/Windows = soft. Microbench = soft only.
-22. **Docs:** env-registry, capability row, `plan/01` JIT **5.0/5 park** (J55; do not fake >5.0), CHANGELOG.
+21. **CI:** Linux job `jit` runs gates + Suite differential + `examples_jit_diff.sh` (must set `--jit` / `SYX_JIT_TIER2=1`). macOS/Windows = soft. Microbench = soft only.
+22. **Default-on (M18):** landed after P1-5 5/5 + three-config discipline gate. Residual F2 risk tracked; kill-switch required in docs.
 
 ## Non-goals
 
 - wasm JIT · Cranelift AOT · full MirOp without deopt · replace LLVM `--native`
 - HostFn arity GA · MethodId GA · SynUI
-- Throw / async/actor native · host.net / Http / simd allowlist · microbench hard KPI · JIT score >5.0
+- Throw / async/actor native · host.net / Http / simd allowlist · microbench hard KPI · JIT score inflation
 
-## Escape
+## Escape / kill-switch
 
 ```bash
+# default = JIT tier-2
+syx run app.sy
+
+# force interpreter
 syx --no-jit run app.sy
 # or
 SYX_JIT_TIER2=0 syx run app.sy

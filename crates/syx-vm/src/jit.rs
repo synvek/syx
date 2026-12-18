@@ -1,11 +1,26 @@
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use syx_codegen::CompiledProgram;
-use syx_diagnostics::{Span, SyxResult};
+use syx_diagnostics::{Span, SyxDiagnostic, SyxResult};
 
+use crate::host_permission::check_runtime_host_permission;
 use crate::vm_error_at;
 use syx_runtime_core::Value;
+
+/// Permission denial from JIT CallHost bridge → surfaced by `invoke_native`.
+thread_local! {
+    static JIT_HOST_PERM_ERR: RefCell<Option<SyxDiagnostic>> = const { RefCell::new(None) };
+}
+
+fn take_jit_host_perm_err() -> Option<SyxDiagnostic> {
+    JIT_HOST_PERM_ERR.with(|c| c.borrow_mut().take())
+}
+
+fn set_jit_host_perm_err(err: SyxDiagnostic) {
+    JIT_HOST_PERM_ERR.with(|c| *c.borrow_mut() = Some(err));
+}
 
 // S3-I66: process-local JIT env gate cache (unset=0, false=1, true=2).
 // Hot Call path must not pay `env::var` every recursion; default remains off.
@@ -48,6 +63,9 @@ pub fn ensure_jit_host_bridge() {
     }
     if !syx_cranelift_jit::arr_sorted_bridge_installed() {
         syx_cranelift_jit::register_arr_sorted_bridge(jit_arr_sorted_bridge);
+    }
+    if !syx_cranelift_jit::arr_sorted_by_bridge_installed() {
+        syx_cranelift_jit::register_arr_sorted_by_bridge(jit_arr_sorted_by_bridge);
     }
     if !syx_cranelift_jit::make_closure_bridge_installed() {
         syx_cranelift_jit::register_make_closure_bridge(jit_make_closure_bridge);
@@ -97,11 +115,7 @@ fn jit_call_indirect_bridge(fn_idx: u32, argc: u32, args: &[i32]) -> i32 {
         return nil;
     };
     let take = (argc as usize).min(args.len());
-    let mut owned: Vec<Value> = args[..take]
-        .iter()
-        .copied()
-        .map(jit_i32_to_value)
-        .collect();
+    let mut owned: Vec<Value> = args[..take].iter().copied().map(jit_i32_to_value).collect();
     let is_ctor = func.name.ends_with("_init") || func.name.ends_with("_deinit");
     if func.name.ends_with("_deinit") {
         if let Some(recv) = owned.first() {
@@ -173,6 +187,50 @@ fn jit_arr_sorted_bridge(arr: i32) -> i32 {
     }
 }
 
+/// `sorted(by:)` — Swift `areInIncreasingOrder` (Bool true keeps order).
+#[cfg(feature = "jit-tier2")]
+fn jit_arr_sorted_by_bridge(arr: i32, closure: i32) -> i32 {
+    use crate::program_ctx::{with_active_vm, with_program_ctx};
+    let cmp = jit_i32_to_value(closure);
+    let Value::Closure { fn_index, captures } = cmp else {
+        return jit_arr_sorted_bridge(arr);
+    };
+    let Some(ctx) = with_program_ctx(|c| c.clone()) else {
+        return jit_arr_sorted_bridge(arr);
+    };
+    let Some(func) = ctx.program.functions.get(fn_index as usize).cloned() else {
+        return jit_arr_sorted_bridge(arr);
+    };
+    let recv = Value::resolve_heap_slot(&jit_i32_to_value(arr));
+    let Value::Array(mut items) = recv else {
+        return arr;
+    };
+    let sorted = with_active_vm(|vm| {
+        let len = items.len();
+        for i in 0..len {
+            for j in (i + 1)..len {
+                let ord = vm.run_closure_with_captures(
+                    &func,
+                    &ctx.program,
+                    &captures,
+                    vec![items[i].clone(), items[j].clone()],
+                );
+                let should_swap = match ord {
+                    Ok(Value::I32(n)) => n > 0,
+                    Ok(Value::I64(n)) => n > 0,
+                    Ok(Value::Bool(b)) => !b,
+                    _ => false,
+                };
+                if should_swap {
+                    items.swap(i, j);
+                }
+            }
+        }
+        crate::jit_heap::intern_array_as_arr_tag(&Value::Array(items))
+    });
+    sorted.unwrap_or(arr)
+}
+
 /// J29: CallSuper — static super call; `_init`+`init_body_pc` → `run_init_on_existing_self`.
 /// No virtual dispatch (unlike CallIndirect).
 #[cfg(feature = "jit-tier2")]
@@ -187,11 +245,7 @@ fn jit_call_super_bridge(fn_idx: u32, argc: u32, args: &[i32]) -> i32 {
         return nil;
     };
     let take = (argc as usize).min(args.len());
-    let owned: Vec<Value> = args[..take]
-        .iter()
-        .copied()
-        .map(jit_i32_to_value)
-        .collect();
+    let owned: Vec<Value> = args[..take].iter().copied().map(jit_i32_to_value).collect();
 
     let run = |vm: &mut crate::WasmVM, owned: Vec<Value>| -> i32 {
         // Align with Instruction::CallSuper: adopt subclass self for init body.
@@ -302,6 +356,13 @@ fn jit_int_host_bridge(host_id: u32, args: &[i32]) -> i32 {
     if name.is_empty() {
         return args.first().copied().unwrap_or(0);
     }
+    // Same permission gate as interpreter CallHost (no JIT bypass).
+    if let Err(err) = check_runtime_host_permission(&name) {
+        let reason = format!("S024:CallHost_denied:{name}");
+        syx_cranelift_jit::record_deopt_reason(&reason);
+        set_jit_host_perm_err(err);
+        return syx_cranelift_jit::NIL_TAG;
+    }
     if matches!(name.as_str(), "__syx_time_now_ms" | "__syx_instant_now_ms") {
         use std::time::{SystemTime, UNIX_EPOCH};
         return SystemTime::now()
@@ -333,6 +394,20 @@ fn jit_int_host_bridge(host_id: u32, args: &[i32]) -> i32 {
             {
                 return crate::jit_heap::intern_array_as_arr_tag(&v);
             }
+            return value_to_jit_i32(&v);
+        }
+        Err(e) => {
+            let reason = format!("CallHost_err:{name}:{}", e.message);
+            syx_cranelift_jit::record_deopt_reason(&reason);
+            return syx_cranelift_jit::NIL_TAG;
+        }
+        Ok(false) => {}
+    }
+    // Result hosts are not HostFnId entries. Without this, the bridge returns
+    // `args[0]` — the payload ("x") for isOk, or a pad 0 when arity was wrong.
+    match crate::hosts::dispatch_result_host(&name, &mut stack) {
+        Ok(true) => {
+            let v = stack.pop().unwrap_or(Value::Nil);
             return value_to_jit_i32(&v);
         }
         Err(e) => {
@@ -455,8 +530,8 @@ pub struct JitNativeMeta {
 /// JIT compiler with hot-path counter and optional Cranelift tier-2.
 ///
 /// **ADR-140 / J0–J3:** Cranelift lowers Suite MirOps and the VM **invokes** the native entry.
-/// Enable via `SYX_JIT_TIER2=1`, `syx --jit`, or (J3) production default on; disable with
-/// `SYX_JIT_TIER2=0` / `--no-jit`. Unsupported ops → deopt + reason.
+/// Default on (0.6.1 / M18); disable with `SYX_JIT_TIER2=0` / `--no-jit`.
+/// Force on with `SYX_JIT_TIER2=1` / `syx --jit`. Unsupported ops → deopt + reason.
 #[derive(Debug, Clone)]
 pub struct JitCompiler {
     hot_threshold: u32,
@@ -644,8 +719,13 @@ impl JitCompiler {
             code_ptr: meta.code_ptr,
             param_count: meta.param_count,
         };
+        let _ = take_jit_host_perm_err();
         match syx_cranelift_jit::invoke_native(&entry, &iargs) {
             Ok(n) => {
+                if let Some(err) = take_jit_host_perm_err() {
+                    self.deopt_with_reason(func, "S024:CallHost_denied");
+                    return Err(err);
+                }
                 self.native_call_count += 1;
                 if let Some(g) = globals {
                     write_back_jit_globals(g);
@@ -653,6 +733,7 @@ impl JitCompiler {
                 Ok(Some(jit_i32_to_value(n)))
             }
             Err(e) => {
+                let _ = take_jit_host_perm_err();
                 let reason = e.to_string();
                 self.deopt_with_reason(func, &reason);
                 Ok(None)
@@ -717,7 +798,7 @@ impl JitCompiler {
                 .unwrap_or(false)
     }
 
-    /// J3: production default is **on** (kill-switch: `SYX_JIT_TIER2=0` / `--no-jit`).
+    /// 0.6.1 / M18: production default is **on** (kill-switch: `SYX_JIT_TIER2=0` / `--no-jit`).
     pub fn tier2_prod_default_enabled() -> bool {
         true
     }

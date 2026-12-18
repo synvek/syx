@@ -41,7 +41,7 @@ struct Cli {
     #[arg(long = "backend", global = true, value_name = "BACKEND")]
     backend: Option<String>,
 
-    /// Enable Cranelift JIT tier-2 (default on; redundant unless env forced off)
+    /// Force-enable Cranelift JIT tier-2 (default on; also `SYX_JIT_TIER2=1`)
     #[arg(long = "jit", global = true, action = clap::ArgAction::SetTrue)]
     jit: bool,
 

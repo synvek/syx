@@ -1,9 +1,22 @@
+### SYX 0.6.1
+
+#### Highlights (0.6.1 · correctness recovery / M11–M18)
+
+- feat(JIT/M18): **`syx run` product default on** again after P1-5 5/5 + three-config gate ([`plan/harness/out/m18-default-on-gate.md`](plan/harness/out/m18-default-on-gate.md)); kill-switch `--no-jit` / `SYX_JIT_TIER2=0`
+- feat(stdlib/M18): `Dictionary.forEach` + `Set.forEach` (host path; coverage ok)
+- fix(JIT/P0-1): **`syx run` default off** again; opt-in `--jit` / `SYX_JIT_TIER2=1` (0.6.0 default-on revoked; superseded by M18)
+- fix(JIT/P0-2): CallHost bridge runs the same runtime permission gate as the interpreter (F1); S024 under JIT
+- fix(MIR/P0-3): `while` / nested ternary emit explicit `Jump` after `JumpIfFalse`; succ floor rejects silent fallthrough (F3/F6)
+- fix(P0-4): `Double`/`Int` constructors via NumericCast (F4); `if let` child scopes (F5); member/subscript `CallClosure` (F7); Hashable Set dedup (F8)
+- test(P0-5): conformance exact stdout vs `*.expected`; gate requires `wrong_value==0`
+- Known issues: residual silent wrong values (F2) may remain under JIT — kill-switch `--no-jit`; M18 re-enabled default after P1-5 + gate
+
 ### SYX 0.6.0
 
 #### Highlights (0.6.0 · VM JIT CallHost Value thin ABI → park 5.0)
 
 - feat(JIT): Cranelift tier-2 Suite-2/3 + Array + **VM heap bridge** ObjectGet/Set; Int CallHost / numeric `__syx_int_*`
-- feat(JIT): **`syx run` default on**; kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`
+- feat(JIT): **`syx run` default on** (revoked in 0.6.1); kill-switch `SYX_JIT_TIER2=0` / `syx --no-jit`
 - feat(JIT/J4): honesty fail-closed — oversized/non-i32 `ConstNumeric` / CallHost without bridge deopt
 - feat(JIT/J9–J10): live `Value` handles (`VAL_TAG`); Print/ToStr resolve heap values; Greeter/Dict differential natives
 - feat(JIT/J13–J14): **MakeIterator / IteratorNext** multi-value stack ABI (`[iter, elem, bool]`); array for-in + SetBuild natives

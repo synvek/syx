@@ -488,7 +488,7 @@ fn env_falsey_opt_out(name: &str, default: bool) -> bool {
 }
 
 fn jit_tier2_from_env() -> bool {
-    // J3: default **on**; kill-switch `SYX_JIT_TIER2=0` or `syx --no-jit`.
+    // 0.6.1 / M18: product default **on**; kill-switch `SYX_JIT_TIER2=0` or `syx --no-jit`.
     if let Ok(v) = std::env::var("SYX_JIT_TIER2") {
         if v == "0" || v.eq_ignore_ascii_case("false") {
             return false;
@@ -557,6 +557,14 @@ mod tests {
         std::env::remove_var("SYX_JIT_TIER2");
         let cfg = SyxRuntimeConfig::default();
         assert!(cfg.jit_tier2);
+    }
+
+    #[test]
+    fn config_jit_tier2_explicit_off() {
+        std::env::set_var("SYX_JIT_TIER2", "0");
+        let cfg = SyxRuntimeConfig::default();
+        assert!(!cfg.jit_tier2);
+        std::env::remove_var("SYX_JIT_TIER2");
     }
 
     #[test]
