@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "0.1",
-    "syx_version": "0.6.0",
+    "syx_version": "0.6.1",
     "phase": 139,
     "schema": "syx-capability-v0"
   },
@@ -10,7 +10,7 @@
       "id": "runtime.jit.tier2",
       "feature": "runtime.jit.tier2",
       "surface": "syx run / --jit / --no-jit / SYX_JIT_TIER2 (Cranelift Suite-2/3)",
-      "status": "default-on-subset",
+      "status": "partial",
       "backends": {
         "vm": "partial",
         "native": "unsupported",
@@ -25,7 +25,7 @@
       "tests": [
         "jit_suite1_differential"
       ],
-      "notes": "SYX 0.6.0 / J0–J55 park@5.0: default on + Array HOF map/filter/reduce/flat_map + CallHost Value + DictBuild≤16 + RefEq + ValueEq + JumpIfNil + bits + for-in/Witness + CallIndirect + CallWitness + CallSuper + MakeClosure/CallClosure + Array/Int Host + random call-site arity + time_path + host.io + errors harness allowlist + scope-exit deinit + examples_jit_diff (…,memory,stdlib.math,stdlib.text_json,stdlib.time_path,host.io,errors); async/Throw/Http/Build>16 still deopt; ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT (ADR-140 + docs/lang/jit-default-on-gate.md)",
+      "notes": "SYX 0.6.1 / P0-1: default off; opt-in --jit / SYX_JIT_TIER2=1. J0–J55 thin ABI subset retained (Array HOF, CallHost Value, DictBuild≤16, host.io, …); Known issues F1/F2 when JIT on; ≠ full MirOp GA / ≠ wasm JIT / ≠ replace LLVM AOT (ADR-140 + docs/lang/jit-default-on-gate.md)",
       "since": "M0-A01"
     },
     {

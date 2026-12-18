@@ -4,7 +4,7 @@ Audit of `SYX_*` variables after GB config LTS. Status: **cli** (replaced by fla
 
 | Variable | Status | Replacement / notes |
 |----------|--------|---------------------|
-| `SYX_JIT_TIER2` | kill-switch / override | unset → **default on** (J3 / **0.6.0**); `1` force on; `0`/`false` force off; also `syx --jit` / `--no-jit` · [jit-default-on-gate](lang/jit-default-on-gate.md) |
+| `SYX_JIT_TIER2` | kill-switch / override | unset → **default on** (M18 / **0.6.1**); `1` force on; `0`/`false` force off; also `syx --jit` / `--no-jit` · [jit-default-on-gate](lang/jit-default-on-gate.md) |
 | `SYX_JIT_FASTPATH` | deprecated | `syx --jit-fastpath` |
 | `SYX_LLVM_AOT` | deprecated | `syx --llvm-aot` |
 | `SYX_EMBED_SANDBOX` | deprecated | `syx --embed-sandbox` (soft HTTP deny; **not** OS isolation — [threat-model](adr/macro-embed-threat-model.md)) |

@@ -187,6 +187,34 @@ jobs:
       - name: VM JIT tier-2 production default
         run: cargo test -p syx-vm --features jit-tier2 -- --nocapture
 
+  # P1-5 #3: advisory JIT↔VM differential fuzz (soft; never flips product JIT default).
+  jit-vm-fuzz-diff:
+    name: JIT↔VM fuzz differential (advisory)
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout synui sibling for syx-vm
+        run: git clone --depth 1 https://github.com/synvek/synui.git "${GITHUB_WORKSPACE}/../synui"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release CLI
+        run: cargo build -p syx-cli --release
+      - name: Fuzz differential N=200
+        env:
+          SYX: ./target/release/syx
+          FUZZ_N: "200"
+          FUZZ_SEED: ${{ github.run_id }}
+        run: bash plan/harness/jit_vm_fuzz_diff.sh
+      - name: Upload fuzz summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jit-vm-fuzz-diff
+          path: plan/harness/out/jit_vm_fuzz_diff.json
+          if-no-files-found: ignore
+
   registry-mandatory-nightly:
     runs-on: ubuntu-latest
     steps:

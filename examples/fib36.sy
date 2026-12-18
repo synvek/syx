@@ -1,0 +1,10 @@
+// M17 / P1-5 #5: fib(36) cold-process wall claim (≥2× JIT vs interpreter).
+// Prefer release: `SYX_JIT_TIER2=0|1 syx run examples/fib36.sy`
+// Smaller fib20/fib30 remain startup-dominated (~2.5s fixed) and are not the ≥2× SSOT.
+func fib(n: Int) -> Int {
+    if (n < 2) { return n }
+    return fib(n: n - 1) + fib(n: n - 2)
+}
+func main() {
+    print(fib(n: 36))
+}

@@ -1,8 +1,14 @@
 // Ordered contiguous collection. Prelude; hand-authored authority (ADR-248 policy).
 // Product surface matches language-guide 05: count/contains/sorted/sortBy/reverse/
 // joined/map/filter/reduce/flatMap/append plus binarySearch/chunked/zip.
-// No isEmpty/first/last/reversed/remove/removeAll/index/slice/contains(where:)/
-// allSatisfy/forEach — those calls are S002.
+// `.first` / `.last` are hosts `__syx_array_first` / `__syx_array_last`
+// (Optional element; nil if empty). `.isEmpty` is `__syx_array_is_empty`.
+// `.reversed()` is the same copy as `.reverse()` (`__syx_array_reverse`).
+// `.remove(at:)` is `__syx_array_remove_at` (returns the element; OOB → R003).
+// `.contains(where:)` is `__syx_array_contains_where` (true if any element matches;
+// empty → false). Membership `.contains(item:)` stays `__syx_array_contains`.
+// No removeAll/index/slice/allSatisfy — those calls are S002.
+// forEach is the extension below.
 
 /// Growable array (`Array<T>` at call sites; storage is host-backed).
 @builtin("collection.array")
@@ -84,6 +90,12 @@ extension Array {
         return SyxHost.array_contains(self, item)
     }
 
+    /// True when `predicate` is true for any element (host `SyxHost.array_contains_where`).
+    /// Empty arrays are false. Does not mutate the receiver.
+    func contains(where predicate: Function) -> Bool {
+        return SyxHost.array_contains_where(self, predicate)
+    }
+
     /// Join string representations with `sep`.
     func joined(sep: String) -> String {
         return SyxHost.array_joined(self, sep)
@@ -117,5 +129,20 @@ extension Array {
     /// Append `item` in place (host `SyxHost.array_append`).
     func append(item: Sendable) {
         SyxHost.array_append(self, item)
+    }
+
+    /// Remove the element at `index` and return it (host `SyxHost.array_remove_at`).
+    /// Out of bounds → R003. A `let` receiver → S060.
+    func remove(at: Int) -> Sendable {
+        return SyxHost.array_remove_at(self, at)
+    }
+
+    /// Invoke `body` once per element, in order. `$0` is the element.
+    func forEach(body: (Sendable) -> Void) {
+        var i = 0
+        while i < self.count {
+            body(self[i])
+            i = i + 1
+        }
     }
 }

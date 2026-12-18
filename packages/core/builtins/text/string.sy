@@ -95,6 +95,18 @@ extension String {
         get { return SyxHost.str_length(self) == 0 }
     }
 
+    /// Repeat this string `count` times. `count <= 0` yields `""`.
+    /// Surface: `"ab".repeat(3)` → `ababab`.
+    func repeat(count: Int) -> String {
+        var out = ""
+        var i = 0
+        while i < count {
+            out = out + self
+            i = i + 1
+        }
+        return out
+    }
+
     /// Split on separator `sep`.
     func split(sep: String) -> Array {
         return SyxHost.str_split(self, sep)

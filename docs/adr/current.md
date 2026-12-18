@@ -24,5 +24,7 @@ Crate / docs banner version: **0.6.0** (Cargo workspace SSOT · C-6a / P2-3 · J
 | 14 | [r-42-simd-object-charter.md](r-42-simd-object-charter.md) | R-42: simd Object residual charter (no wipe) |
 | 15 | [stage1-exit-examples-leg.md](stage1-exit-examples-leg.md) | Stage-1 exit examples leg |
 | 16 | [macro-embed-threat-model.md](macro-embed-threat-model.md) | C-5a: macro/embed threat model (≠ OS isolation) |
+| 17 | [double-print-format.md](double-print-format.md) | P2-1: whole-valued Double print retains `100` this era |
+| 18 | [discard-shorthand-pattern-catch.md](discard-shorthand-pattern-catch.md) | P2-2: `$0`, patterned catch, and `_ =` Support-now |
 
 **Index:** [README.md](README.md) · **Stub:** [architecture-decisions.md](architecture-decisions.md) · **Archive:** [`../../plan/archive/architecture-decisions-historical-ledger.md`](../../plan/archive/architecture-decisions-historical-ledger.md)
