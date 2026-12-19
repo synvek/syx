@@ -11,7 +11,7 @@ Workspace **0.6.1** · correctness-recovery era · **≠ language GA** · JIT **
 | Book-doctest | 344/344 (PR ≥95%) |
 | Explicit JIT↔VM differential | `scripts/jit_vm_differential.sh` · `jit_vm_diff_ok=1` |
 | JIT parity summary (maintainer) | combined **254/254 = 100%** |
-| P1-5 readiness (maintainer) | **5/5** + product default-on (M18); M19 WIP land + `String(format:)` narrow |
+| P1-5 readiness (maintainer) | **5/5** + product default-on (M18); M20 `Array.allSatisfy` |
 
 Private held-out and plan ledgers are maintainer-local (not published here).
 

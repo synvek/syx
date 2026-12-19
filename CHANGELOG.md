@@ -2,6 +2,7 @@
 
 #### Highlights (0.6.1 · correctness recovery / M11–M18)
 
+- feat(stdlib/M20): `Array.allSatisfy` (empty → true; short-circuit on first false)
 - feat(stdlib/M19): `String(format:)` **narrow subset** (`%@`, `%d`/`%i`, `%%`; else **R003**)
 - chore(M19): land appendix C + conformance exact-expected + recovery-era MIR/semantic/driver WIP as theme commits
 - feat(JIT/M18): **`syx run` product default on** again after P1-5 5/5 + three-config gate ([`plan/harness/out/m18-default-on-gate.md`](plan/harness/out/m18-default-on-gate.md)); kill-switch `--no-jit` / `SYX_JIT_TIER2=0`
