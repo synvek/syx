@@ -16,7 +16,8 @@ Status for the usual `Array` / `Dictionary` / `Set` / `String` surface (language
 | `remove(at: Int) -> Element` (mutates; out of bounds → R003; `let` → S060) | ok |
 | `removeAll` / `index` / `slice` | unsupported |
 | `contains(where:)` (true if any element satisfies the predicate; empty → false; receiver unchanged) | ok |
-| `allSatisfy`, instance `min` / `max` | unsupported |
+| `allSatisfy` (true if every element satisfies the predicate; empty → true; receiver unchanged) | ok |
+| instance `min` / `max` | unsupported |
 
 ## Dictionary
 

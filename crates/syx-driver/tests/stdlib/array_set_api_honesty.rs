@@ -48,7 +48,7 @@ func main() {
 }
 
 #[test]
-fn array_all_satisfy_is_s002() {
+fn array_all_satisfy_is_known() {
     assert_eq!(
         compile_fail_code(
             r#"
@@ -59,7 +59,7 @@ func main() {
 "#
         )
         .as_deref(),
-        Some("S002")
+        None
     );
 }
 

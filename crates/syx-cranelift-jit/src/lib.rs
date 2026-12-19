@@ -908,7 +908,8 @@ fn host_arity_for_idx(idx: u32) -> (u32, u32) {
                 | CollectionHostOp::Set
                 | CollectionHostOp::Map
                 | CollectionHostOp::Filter
-                | CollectionHostOp::ContainsWhere => (2, 1),
+                | CollectionHostOp::ContainsWhere
+                | CollectionHostOp::AllSatisfy => (2, 1),
                 CollectionHostOp::Sorted
                 | CollectionHostOp::Reverse
                 | CollectionHostOp::Len

@@ -1703,6 +1703,7 @@ impl MirRuntime {
                 | CollectionHostOp::Filter
                 | CollectionHostOp::Reduce
                 | CollectionHostOp::ContainsWhere
+                | CollectionHostOp::AllSatisfy
         ) {
             return Ok(false);
         }
@@ -1728,6 +1729,7 @@ impl MirRuntime {
             CollectionHostOp::Filter => syx_stdlib::MethodId::ArrFilter,
             CollectionHostOp::Reduce => syx_stdlib::MethodId::ArrReduce,
             CollectionHostOp::ContainsWhere => syx_stdlib::MethodId::ArrContainsWhere,
+            CollectionHostOp::AllSatisfy => syx_stdlib::MethodId::ArrAllSatisfy,
             _ => {
                 return Ok(false);
             }
@@ -1882,6 +1884,7 @@ impl MirRuntime {
             | syx_stdlib::MethodId::StrMatches => 1,
             syx_stdlib::MethodId::ArrContains
             | syx_stdlib::MethodId::ArrContainsWhere
+            | syx_stdlib::MethodId::ArrAllSatisfy
             | syx_stdlib::MethodId::ArrJoined => 1,
             syx_stdlib::MethodId::ArrMap
             | syx_stdlib::MethodId::ArrFilter
@@ -1915,6 +1918,7 @@ impl MirRuntime {
                 | syx_stdlib::MethodId::ArrFilter
                 | syx_stdlib::MethodId::ArrReduce
                 | syx_stdlib::MethodId::ArrContainsWhere
+                | syx_stdlib::MethodId::ArrAllSatisfy
                 | syx_stdlib::MethodId::ArrRemoveAt
         ) {
             let _ = memory;

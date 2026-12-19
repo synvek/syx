@@ -6,8 +6,9 @@
 // `.reversed()` is the same copy as `.reverse()` (`__syx_array_reverse`).
 // `.remove(at:)` is `__syx_array_remove_at` (returns the element; OOB → R003).
 // `.contains(where:)` is `__syx_array_contains_where` (true if any element matches;
-// empty → false). Membership `.contains(item:)` stays `__syx_array_contains`.
-// No removeAll/index/slice/allSatisfy — those calls are S002.
+// empty → false). `.allSatisfy` is `__syx_array_all_satisfy` (true if every element
+// matches; empty → true). Membership `.contains(item:)` stays `__syx_array_contains`.
+// No removeAll/index/slice/min/max — those calls are S002.
 // forEach is the extension below.
 
 /// Growable array (`Array<T>` at call sites; storage is host-backed).
@@ -94,6 +95,12 @@ extension Array {
     /// Empty arrays are false. Does not mutate the receiver.
     func contains(where predicate: Function) -> Bool {
         return SyxHost.array_contains_where(self, predicate)
+    }
+
+    /// True when `predicate` is true for every element (host `SyxHost.array_all_satisfy`).
+    /// Empty arrays are true. Does not mutate the receiver.
+    func allSatisfy(predicate: Function) -> Bool {
+        return SyxHost.array_all_satisfy(self, predicate)
     }
 
     /// Join string representations with `sep`.

@@ -45,6 +45,8 @@ pub enum CollectionHostOp {
     DictForEach,
     /// Set.forEach: `body(element)` per element (insertion order).
     SetForEach,
+    /// Array.allSatisfy: true if every element satisfies the predicate (empty → true).
+    AllSatisfy,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -126,6 +128,11 @@ pub static TRAILING_COLLECTION_HOSTS: &[CollectionHostEntry] = &[
     ),
     ch("__syx_dict_for_each", CollectionHostOp::DictForEach, "Nil"),
     ch("__syx_set_for_each", CollectionHostOp::SetForEach, "Nil"),
+    ch(
+        "__syx_array_all_satisfy",
+        CollectionHostOp::AllSatisfy,
+        "Bool",
+    ),
 ];
 
 pub fn lookup_collection_host(name: &str) -> Option<&'static CollectionHostEntry> {

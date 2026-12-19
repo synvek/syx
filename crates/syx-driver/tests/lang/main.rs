@@ -1,6 +1,7 @@
 //! Domain harness: lang
 
 mod around_advice_print;
+mod array_all_satisfy;
 mod array_contains_where;
 mod array_element_check;
 mod array_flat_map_type;

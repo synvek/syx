@@ -43,6 +43,7 @@ func main() {
 | `.isEmpty` | `Bool` | 没有元素时为 `true` |
 | `.contains(item)` | `Bool` | 是否包含（`Equatable`） |
 | `.contains(where:)` | `Bool` | 任一元素满足谓词则为 true（空数组 → false；宿主 `__syx_array_contains_where`） |
+| `.allSatisfy` | `Bool` | 每个元素都满足谓词则为 true（空数组 → true；宿主 `__syx_array_all_satisfy`） |
 | `.sorted()` | `Array<T>` | 升序排序（新数组） |
 | `.sortBy(comparator)` | `Array<T>` | 自定义比较（facade 仍裸 `Array` / `Function`；≠ `.sorted(by:)`） |
 | `.reverse()` / `.reversed()` | `Array<T>` | 反转副本（`.reversed()` 与 `.reverse()` 相同） |
@@ -59,7 +60,7 @@ func main() {
 
 > **可变性：** 在 `let` 上 `append` 或下标赋值（`a[i] = v`）→ **S060**；经值类型字段嵌套（`s.arr[i] = v` / `s.arr.append`）亦 → **S060**；请用 `var`。
 
-另有 facade `.binarySearch`（仍 `item: Int`）。**已实现**：`.forEach`（按序访问每个元素；闭包简写 `$0`）、`.isEmpty`、`.last`、`.reversed()`、`.remove(at:)`（返回被删元素；越界 → **R003**）、`.contains(where:)`（任一元素满足谓词则为 true；空数组 → false）。**未实现**（调用 → **S002**）：`.removeAll()`、`.index(of:)`、`.slice`、`.allSatisfy`。遍历用 `for`。
+另有 facade `.binarySearch`（仍 `item: Int`）。**已实现**：`.forEach`（按序访问每个元素；闭包简写 `$0`）、`.isEmpty`、`.last`、`.reversed()`、`.remove(at:)`（返回被删元素；越界 → **R003**）、`.contains(where:)`（任一元素满足谓词则为 true；空数组 → false）、`.allSatisfy`（每个元素都满足谓词则为 true；空数组 → true）。**未实现**（调用 → **S002**）：`.removeAll()`、`.index(of:)`、`.slice`、`.min()`、`.max()`。遍历用 `for`。
 
 ### 数组字面量与推断
 

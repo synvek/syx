@@ -3041,7 +3041,10 @@ impl VmInstance {
         let arg_count = match method {
             MethodId::StrReplacingOccurrences | MethodId::StrSubstring => 2,
             MethodId::StrSplit | MethodId::StrHasPrefix | MethodId::StrMatches => 1,
-            MethodId::ArrContains | MethodId::ArrContainsWhere | MethodId::ArrJoined => 1,
+            MethodId::ArrContains
+            | MethodId::ArrContainsWhere
+            | MethodId::ArrAllSatisfy
+            | MethodId::ArrJoined => 1,
             MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce => 1,
             MethodId::HttpResponseHeader => 1,
             MethodId::SqlRowGetString
@@ -3131,7 +3134,7 @@ impl VmInstance {
             }
             return Err(vm_error_at("unsupported array HOF 'filter': requires Array receiver and Closure (feature-off or illegal shape)", None, Span::DUMMY, "U001"));
         }
-        if method == MethodId::ArrContainsWhere {
+        if method == MethodId::ArrContainsWhere || method == MethodId::ArrAllSatisfy {
             self.stack
                 .push(hosts::try_call_array_hof(method, &receiver, &args)?);
             return Ok(());

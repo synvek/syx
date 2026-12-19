@@ -61,6 +61,7 @@ pub fn call_receiver_method(method: MethodId, receiver: &Value, args: &[Value]) 
         | MethodId::ArrSorted
         | MethodId::ArrContains
         | MethodId::ArrContainsWhere
+        | MethodId::ArrAllSatisfy
         | MethodId::ArrReverse
         | MethodId::ArrPopLast
         | MethodId::ArrFirst
@@ -225,6 +226,25 @@ fn hof_contains_where(_items: &[Value], _args: &[Value]) -> SyxResult<Value> {
 }
 
 #[cfg(feature = "interpreter")]
+fn hof_all_satisfy(items: &[Value], args: &[Value]) -> SyxResult<Value> {
+    let Some((fn_index, captures)) = hof_closure_arg(args) else {
+        return Err(array_hof_unsupported("allSatisfy"));
+    };
+    for item in items {
+        let ok = crate::program_ctx::execute_closure(fn_index, &captures, &[item.clone()]);
+        if !ok.as_bool() {
+            return Ok(Value::Bool(false));
+        }
+    }
+    Ok(Value::Bool(true))
+}
+
+#[cfg(not(feature = "interpreter"))]
+fn hof_all_satisfy(_items: &[Value], _args: &[Value]) -> SyxResult<Value> {
+    Err(array_hof_unsupported("allSatisfy"))
+}
+
+#[cfg(feature = "interpreter")]
 fn hof_reduce(items: &[Value], args: &[Value]) -> SyxResult<Value> {
     if args.len() >= 2 {
         let Some((fn_index, captures)) = hof_closure_arg(&args[1..]) else {
@@ -266,6 +286,7 @@ pub fn try_call_array_hof(method: MethodId, receiver: &Value, args: &[Value]) ->
             MethodId::ArrFilter => "filter",
             MethodId::ArrReduce => "reduce",
             MethodId::ArrContainsWhere => "contains(where:)",
+            MethodId::ArrAllSatisfy => "allSatisfy",
             _ => "hof",
         };
         return Err(array_hof_unsupported(op));
@@ -276,6 +297,7 @@ pub fn try_call_array_hof(method: MethodId, receiver: &Value, args: &[Value]) ->
         MethodId::ArrFilter => hof_filter(items, args),
         MethodId::ArrReduce => hof_reduce(items, args),
         MethodId::ArrContainsWhere => hof_contains_where(items, args),
+        MethodId::ArrAllSatisfy => hof_all_satisfy(items, args),
         _ => Err(array_hof_unsupported("hof")),
     }
 }
@@ -512,7 +534,11 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
     }
     if matches!(
         method,
-        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce | MethodId::ArrContainsWhere
+        MethodId::ArrMap
+            | MethodId::ArrFilter
+            | MethodId::ArrReduce
+            | MethodId::ArrContainsWhere
+            | MethodId::ArrAllSatisfy
     ) {
         // ADR-225: Value-returning callers must use try_call_array_hof; never silent-empty.
         return try_call_array_hof(method, receiver, args)
@@ -539,7 +565,8 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
         MethodId::ArrMap
         | MethodId::ArrFilter
         | MethodId::ArrReduce
-        | MethodId::ArrContainsWhere => {
+        | MethodId::ArrContainsWhere
+        | MethodId::ArrAllSatisfy => {
             unreachable!("HOF via try_call_array_hof")
         }
         MethodId::ArrSorted => {
@@ -605,7 +632,11 @@ pub fn try_call_array_method_for_mir(
     }
     if matches!(
         method,
-        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce | MethodId::ArrContainsWhere
+        MethodId::ArrMap
+            | MethodId::ArrFilter
+            | MethodId::ArrReduce
+            | MethodId::ArrContainsWhere
+            | MethodId::ArrAllSatisfy
     ) {
         return try_call_array_hof(method, receiver, args);
     }
@@ -3150,6 +3181,7 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
         CollectionHostOp::Map => MethodId::ArrMap,
         CollectionHostOp::Filter => MethodId::ArrFilter,
         CollectionHostOp::ContainsWhere => MethodId::ArrContainsWhere,
+        CollectionHostOp::AllSatisfy => MethodId::ArrAllSatisfy,
         CollectionHostOp::Reduce => MethodId::ArrReduce,
         CollectionHostOp::Sorted => MethodId::ArrSorted,
         CollectionHostOp::Reverse => MethodId::ArrReverse,
@@ -3200,7 +3232,11 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
     // ADR-225 / M2-S1-04: Map/Filter/Reduce fail-closed (U001); never push `[]`/`Nil` sentinel success.
     if matches!(
         method,
-        MethodId::ArrMap | MethodId::ArrFilter | MethodId::ArrReduce | MethodId::ArrContainsWhere
+        MethodId::ArrMap
+            | MethodId::ArrFilter
+            | MethodId::ArrReduce
+            | MethodId::ArrContainsWhere
+            | MethodId::ArrAllSatisfy
     ) {
         stack.push(try_call_array_hof(method, &receiver, &args)?);
     } else {

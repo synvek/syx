@@ -58,6 +58,10 @@ enum SyxHost {
         return __syx_array_contains_where(receiver, predicate)
     }
 
+    static func array_all_satisfy(_ receiver: Any, _ predicate: Any) -> Bool {
+        return __syx_array_all_satisfy(receiver, predicate)
+    }
+
     static func array_filter(_ receiver: Any, _ predicate: Any) -> Array {
         return __syx_array_filter(receiver, predicate)
     }

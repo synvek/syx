@@ -43,6 +43,7 @@ func main() {
 | `.isEmpty` | `Bool` | `true` when there are no elements |
 | `.contains(item)` | `Bool` | Membership test (`Equatable`) |
 | `.contains(where:)` | `Bool` | True if any element satisfies the predicate (empty → false; host `__syx_array_contains_where`) |
+| `.allSatisfy` | `Bool` | True if every element satisfies the predicate (empty → true; host `__syx_array_all_satisfy`) |
 | `.sorted()` | `Array<T>` | Ascending sort (a new array) |
 | `.sortBy(comparator)` | `Array<T>` | Custom comparison (the facade still uses bare `Array` / `Function`; ≠ `.sorted(by:)`) |
 | `.reverse()` / `.reversed()` | `Array<T>` | Reversed copy (`.reversed()` is the same copy as `.reverse()`) |
@@ -63,7 +64,7 @@ func main() {
 
 Free functions **`min` / `max`** (e.g. `min(1, 2)`) are **Implemented**. Instance **`Array.min` / `Array.max`** are **Not implemented** — use free `min`/`max` or `reduce`.
 
-There is also a facade `.binarySearch` (still `item: Int`). **Implemented**: `.forEach` (visits each element in order; closure shorthand `$0`), `.isEmpty`, `.last`, `.reversed()`, `.remove(at:)` (returns the removed element; out of bounds → **R003**), `.contains(where:)` (true if any element satisfies the predicate; empty → false). **Not implemented** (calling them → **S002**): `.removeAll()`, `.index(of:)`, `.slice`, `.allSatisfy`, `.min()`, `.max()`. Use `for` to iterate.
+There is also a facade `.binarySearch` (still `item: Int`). **Implemented**: `.forEach` (visits each element in order; closure shorthand `$0`), `.isEmpty`, `.last`, `.reversed()`, `.remove(at:)` (returns the removed element; out of bounds → **R003**), `.contains(where:)` (true if any element satisfies the predicate; empty → false), `.allSatisfy` (true if every element satisfies the predicate; empty → true). **Not implemented** (calling them → **S002**): `.removeAll()`, `.index(of:)`, `.slice`, `.min()`, `.max()`. Use `for` to iterate.
 
 ### Array Literals and Inference
 

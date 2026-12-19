@@ -2139,6 +2139,8 @@ pub enum MethodId {
     DictForEach,
     /// Append-only: Set.forEach → CallHost `__syx_set_for_each` (Void).
     SetForEach,
+    /// Append-only: Array.allSatisfy → CallHost `__syx_array_all_satisfy`.
+    ArrAllSatisfy,
 }
 
 impl MethodId {
@@ -3798,6 +3800,7 @@ pub static ARRAY_METHODS: LazyLock<IndexMap<&'static str, MethodId>> = LazyLock:
         ("isEmpty", MethodId::ArrIsEmpty),
         ("reversed", MethodId::ArrReversed),
         ("remove", MethodId::ArrRemoveAt),
+        ("allSatisfy", MethodId::ArrAllSatisfy),
     ])
 });
 
@@ -4766,7 +4769,10 @@ pub fn method_return_type(method: MethodId) -> &'static str {
         | MethodId::ArrSorted
         | MethodId::ArrReverse
         | MethodId::ArrFlatMap => "Array",
-        MethodId::ArrContains | MethodId::ArrContainsWhere | MethodId::ArrIsEmpty => "Bool",
+        MethodId::ArrContains
+        | MethodId::ArrContainsWhere
+        | MethodId::ArrAllSatisfy
+        | MethodId::ArrIsEmpty => "Bool",
         MethodId::ArrJoined => "String",
         MethodId::ArrReduce => "Unknown",
         MethodId::ArrPopLast | MethodId::ArrFirst | MethodId::ArrLast => "Optional",
@@ -4841,6 +4847,7 @@ pub fn method_param_label(method: MethodId) -> &'static str {
         MethodId::ArrReduce => "initial: Int, combine: Function",
         MethodId::ArrContains => "item: Object",
         MethodId::ArrContainsWhere => "where: Function",
+        MethodId::ArrAllSatisfy => "predicate: Function",
         MethodId::ArrJoined => "sep: String",
         MethodId::HttpResponseJson
         | MethodId::HttpResponseStatus
@@ -5541,6 +5548,7 @@ pub fn method_from_index(id: u32) -> Option<MethodId> {
         53 => Some(ArrContainsWhere),
         54 => Some(DictForEach),
         55 => Some(SetForEach),
+        56 => Some(ArrAllSatisfy),
         _ => None,
     }
 }
@@ -5563,6 +5571,7 @@ pub fn method_id_call_host_index(method: MethodId) -> Option<u32> {
         // ArrSorted: MirOp::ArrSorted witness compare loop
         MethodId::ArrContains => "__syx_array_contains",
         MethodId::ArrContainsWhere => "__syx_array_contains_where",
+        MethodId::ArrAllSatisfy => "__syx_array_all_satisfy",
         MethodId::ArrReverse => "__syx_array_reverse",
         MethodId::ArrPopLast => "__syx_array_pop_last",
         MethodId::ArrFirst => "__syx_array_first",

@@ -33,6 +33,7 @@ pub fn manifest_host_name(surface: &str, op: &str) -> Option<String> {
             "reversed" => "reverse",
             // `remove(at:)` — index removal, distinct from Set/Dictionary `remove`.
             "remove" => "remove_at",
+            "allSatisfy" => "all_satisfy",
             other => other,
         };
         return Some(format!("__syx_array_{host_op}"));
