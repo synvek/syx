@@ -125,6 +125,32 @@ func main() { }
 }
 
 #[test]
+fn class_method_wrong_return_s004() {
+    let code = compile_fail_code(
+        r#"
+class A {
+    func f() -> Int { return "s" }
+}
+func main() { }
+"#,
+    );
+    assert_eq!(code.as_deref(), Some("S004"), "got={code:?}");
+}
+
+#[test]
+fn class_method_missing_return_s004() {
+    let code = compile_fail_code(
+        r#"
+class A {
+    func f() -> Int { }
+}
+func main() { }
+"#,
+    );
+    assert_eq!(code.as_deref(), Some("S004"), "got={code:?}");
+}
+
+#[test]
 fn method_correct_return_ok() {
     compile_ok(
         r#"

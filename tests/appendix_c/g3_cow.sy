@@ -1,0 +1,14 @@
+func change(_ xs: [Int]) -> Int {
+    var ys = xs
+    ys[0] = 100
+    return ys[0]
+}
+func main() {
+    var a = [1, 2]
+    var b = a
+    b[0] = 9
+    print(a[0])
+    let c = [1, 2]
+    print(change(c))
+    print(c[0])
+}

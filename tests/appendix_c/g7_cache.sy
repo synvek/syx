@@ -1,0 +1,11 @@
+class M {
+    var cache: [Int: Int] = [:]
+    func put() { cache[1] = 5 }
+    func get() -> Int { return cache[1] ?? -1 }
+}
+func main() {
+    let m = M()
+    m.put()
+    print(m.get())
+    print(m.cache.count)
+}

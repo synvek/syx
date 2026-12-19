@@ -37,7 +37,7 @@
 
 ## Required jobs (unchanged P1-5 minimum)
 
-`fmt` · `lint` (clippy) · `test-driver-lang` · `test-corpus` · `test-conformance` · `test-driver-mir-floor` · `fuzz-smoke`  
+`fmt` · `lint` (clippy) · `test-driver-lang` · `test-corpus` · `test-conformance` · `test-appendix-c` · `test-driver-mir-floor` · `fuzz-smoke`  
 (+ other hard jobs: Core driver shards, `full-native-linux`, wasm, …)
 
 ---

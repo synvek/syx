@@ -122,6 +122,7 @@ mod struct_protocol;
 mod system_import_smoke;
 mod syxhost_compare_and_filepath_exists;
 mod throw_requires_throws;
+mod top_level_print;
 mod try_async_sorted;
 mod type_is_hierarchy;
 mod type_soundness;

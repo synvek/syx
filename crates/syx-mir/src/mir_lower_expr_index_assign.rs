@@ -1,12 +1,38 @@
 //! SYX MIR `Expr::IndexAssign` lowering.
 //! Extracted in S2-I177 (zero semantics; crate-private).
 
+use crate::expr_is_dict_like;
+use crate::infer_object_type_name;
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::type_name_dispatch_base;
 use smol_str::SmolStr;
 use syx_ast::Expr;
+
+fn type_is_dict(ty: &SmolStr) -> bool {
+    let base = type_name_dispatch_base(ty);
+    let s = ty.as_str();
+    s == "Object"
+        || s == "Dictionary"
+        || s.starts_with("Dictionary<")
+        || base.as_str() == "Dictionary"
+        || base.as_str() == "Object"
+}
+
+fn emit_dict_index_set(index: &Expr, value: &Expr, ctx: &mut LowerCtx, block: u32) {
+    // ObjectSet stack: obj, val, key.
+    lower_expr(value, ctx.fresh_reg(), ctx, block);
+    lower_expr(index, ctx.fresh_reg(), ctx, block);
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ObjectSet,
+            span: None,
+        },
+    );
+}
 
 pub(crate) fn lower_expr_index_assign(
     object: &Box<Expr>,
@@ -24,6 +50,10 @@ pub(crate) fn lower_expr_index_assign(
     {
         if let Expr::Ident { name: recv, .. } = base.as_ref() {
             if ctx.locals.contains_key(recv) {
+                let field_is_dict = infer_object_type_name(object, ctx)
+                    .as_ref()
+                    .is_some_and(type_is_dict)
+                    || expr_is_dict_like(object, ctx);
                 lower_expr(base, ctx.fresh_reg(), ctx, block);
                 ctx.emit(
                     block,
@@ -41,13 +71,35 @@ pub(crate) fn lower_expr_index_assign(
                         span: None,
                     },
                 );
-                lower_expr(index, ctx.fresh_reg(), ctx, block);
-                lower_expr(value, ctx.fresh_reg(), ctx, block);
+                if field_is_dict {
+                    emit_dict_index_set(index, value, ctx, block);
+                } else {
+                    lower_expr(index, ctx.fresh_reg(), ctx, block);
+                    lower_expr(value, ctx.fresh_reg(), ctx, block);
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::ArraySet,
+                            span: None,
+                        },
+                    );
+                }
+                let updated = ctx.alloc_local(&SmolStr::new(format!("__syx_idx_{field}")));
                 ctx.emit(
                     block,
                     MirInstr {
                         dest: None,
-                        op: MirOp::ArraySet,
+                        op: MirOp::StoreLocal(updated),
+                        span: None,
+                    },
+                );
+                lower_expr(base, ctx.fresh_reg(), ctx, block);
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::LoadLocal(updated),
                         span: None,
                     },
                 );
@@ -121,26 +173,10 @@ pub(crate) fn lower_expr_index_assign(
             }
         }
     }
-    let obj_ty = match object.as_ref() {
-        Expr::Ident { name, .. } => ctx.local_types.get(name).cloned(),
-        _ => None,
-    };
-    let use_object_set = obj_ty.as_ref().is_some_and(|t| {
-        let s = t.as_str();
-        s == "Object" || s == "Dictionary" || s.starts_with("Dictionary<")
-    });
+    let use_object_set = expr_is_dict_like(object, ctx);
     if use_object_set {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
-        lower_expr(value, ctx.fresh_reg(), ctx, block);
-        lower_expr(index, ctx.fresh_reg(), ctx, block);
-        ctx.emit(
-            block,
-            MirInstr {
-                dest: None,
-                op: MirOp::ObjectSet,
-                span: None,
-            },
-        );
+        emit_dict_index_set(index, value, ctx, block);
     } else {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
         lower_expr(index, ctx.fresh_reg(), ctx, block);
@@ -164,6 +200,9 @@ pub(crate) fn lower_expr_index_assign(
                     span: None,
                 },
             );
+        } else if ctx.is_enclosing_stored_field(recv) {
+            // G7: implicit `cache[k] = v` writes the updated dict back to `self.cache`.
+            let _ = ctx.lower_enclosing_field_store(recv, block);
         }
     }
 }

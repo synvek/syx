@@ -123,7 +123,8 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                     MirOp::ConstStr(_) => {
                         used.insert(aot::Import::ConstStr);
                     }
-                    MirOp::ArrayBuild(n) if *n <= 16 => {
+                    MirOp::ArrayBuild(_) => {
+                        // Host pops `n` RT values; the old ≤16 cap was the flat ABI.
                         used.insert(aot::Import::ArrayBuild);
                     }
                     MirOp::DictBuild(_) => {
@@ -241,6 +242,7 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                     }
                     MirOp::Throw => {
                         used.insert(aot::Import::Throw);
+                        used.insert(aot::Import::TakeCatchPc);
                     }
                     MirOp::EndTry => {
                         used.insert(aot::Import::EndTry);
@@ -531,12 +533,12 @@ fn build_emit_plan(module: &MirModule, aot: bool) -> EmitPlan {
         }
         aot_import_map.insert(aot::Import::SetFnIndex, import_count);
         import_count += 1;
-        if module.functions.iter().any(|f| f.param_count > 0) {
-            aot_import_map.insert(aot::Import::BeginFn, import_count);
-            import_count += 1;
-            aot_import_map.insert(aot::Import::EndFn, import_count);
-            import_count += 1;
-        }
+        // Zero-arg callees still need a locals frame; otherwise their StoreLocal
+        // writes clobber the caller (empty class `N_init` vs `let b = a`).
+        aot_import_map.insert(aot::Import::BeginFn, import_count);
+        import_count += 1;
+        aot_import_map.insert(aot::Import::EndFn, import_count);
+        import_count += 1;
         for kind in collect_used_aot_imports(module) {
             aot_import_map.insert(kind, import_count);
             import_count += 1;
@@ -922,15 +924,13 @@ fn emit_function_body(
         body,
         &WasmInstr::Call(plan.aot_import(aot::Import::SetFnIndex)),
     );
-    if !plan.aot || func.param_count > 0 {
-        emit_wasm_instr(body, &WasmInstr::I32Const(func.param_count as i32));
-        emit_wasm_instr(body, &WasmInstr::I32Const(func.local_count as i32));
-        emit_wasm_instr(
-            body,
-            &WasmInstr::Call(plan.aot_import(aot::Import::BeginFn)),
-        );
-        emit_wasm_instr(body, &WasmInstr::Drop);
-    }
+    emit_wasm_instr(body, &WasmInstr::I32Const(func.param_count as i32));
+    emit_wasm_instr(body, &WasmInstr::I32Const(func.local_count as i32));
+    emit_wasm_instr(
+        body,
+        &WasmInstr::Call(plan.aot_import(aot::Import::BeginFn)),
+    );
+    emit_wasm_instr(body, &WasmInstr::Drop);
 
     let block_pos: HashMap<u32, usize> = func
         .blocks
@@ -1064,7 +1064,7 @@ fn emit_linear_body(
     let mut returned = false;
     'linear: for block in &func.blocks {
         for (idx, instr) in block.instructions.iter().enumerate() {
-            if matches!(instr.op, MirOp::Return) {
+            if matches!(instr.op, MirOp::Return | MirOp::Throw) {
                 returned = true;
             }
             stack_tracker::set_mir_context(block.id, idx, &format!("{:?}", instr.op));
@@ -1086,12 +1086,17 @@ fn emit_linear_body(
                 simd_export_shim,
             );
             drop_unused_guest_cond(body, &instr.op, &block.instructions, idx);
-            if matches!(instr.op, MirOp::Return) {
+            if matches!(instr.op, MirOp::Return | MirOp::Throw) {
                 break 'linear;
             }
         }
     }
     if !returned {
+        // Every AOT body begins with BeginFn; falling off without Return must
+        // restore the caller frame or the next TakeCatchPc sees this callee.
+        if plan.aot {
+            emit_wasm_instr(body, &WasmInstr::Call(plan.aot_import(aot::Import::EndFn)));
+        }
         emit_wasm_instr(body, &WasmInstr::I32Const(0));
         emit_wasm_instr(body, &WasmInstr::Return);
     }
@@ -1149,10 +1154,13 @@ fn emit_cfg_body(
                     emit_wasm_instr(body, &WasmInstr::Br(3));
                     emit_wasm_instr(body, &WasmInstr::Else);
                     idx += 1;
+                    // Extra If/Else around the remainder: Jump `Br(n)` must still
+                    // reach the CFG Loop (n=3), not the per-block Block (n=2).
+                    const ELSE_BR_TO_LOOP: u32 = 3;
                     while idx < block.instructions.len() {
                         if matches!(
                             block.instructions[idx].op,
-                            MirOp::Jump(_) | MirOp::Return | MirOp::ReturnErr
+                            MirOp::Jump(_) | MirOp::Return | MirOp::ReturnErr | MirOp::Throw
                         ) {
                             ends_with_transfer = true;
                         }
@@ -1170,7 +1178,7 @@ fn emit_cfg_body(
                             rt_str_map,
                             block_pos,
                             block_idx,
-                            2,
+                            ELSE_BR_TO_LOOP,
                             exit_returns_i32,
                             func_param_count,
                             scratch_offset,
@@ -1215,7 +1223,7 @@ fn emit_cfg_body(
             } else {
                 if matches!(
                     block.instructions[idx].op,
-                    MirOp::Jump(_) | MirOp::Return | MirOp::ReturnErr
+                    MirOp::Jump(_) | MirOp::Return | MirOp::ReturnErr | MirOp::Throw
                 ) {
                     ends_with_transfer = true;
                 }
@@ -1259,6 +1267,9 @@ fn emit_cfg_body(
 
     emit_wasm_instr(body, &WasmInstr::End);
 
+    if plan.aot {
+        emit_wasm_instr(body, &WasmInstr::Call(plan.aot_import(aot::Import::EndFn)));
+    }
     emit_wasm_instr(body, &WasmInstr::I32Const(0));
     emit_wasm_instr(body, &WasmInstr::Return);
 }
@@ -3454,7 +3465,7 @@ fn emit_mir_instr(
     current_block: usize,
     br_to_loop: u32,
     exit_returns_i32: bool,
-    func_param_count: u32,
+    _func_param_count: u32,
     scratch_offset: i32,
     simd128: bool,
     simd_tmp_local: Option<u32>,
@@ -3564,7 +3575,7 @@ fn emit_mir_instr(
             return;
         }
         if let MirOp::Return = &instr.op {
-            if plan.aot && func_param_count > 0 {
+            if plan.aot {
                 emit_wasm_instr(body, &WasmInstr::Call(plan.aot_import(aot::Import::EndFn)));
             }
             if exit_returns_i32 && !plan.aot {
@@ -3696,15 +3707,13 @@ fn emit_mir_instr(
             return;
         }
         if let MirOp::ArrayBuild(n) = &instr.op {
-            if *n <= 16 {
-                emit_wasm_instr(body, &WasmInstr::I32Const(*n as i32));
-                emit_wasm_instr(
-                    body,
-                    &WasmInstr::Call(plan.aot_import(aot::Import::ArrayBuild)),
-                );
-                emit_wasm_instr(body, &WasmInstr::Drop);
-                return;
-            }
+            emit_wasm_instr(body, &WasmInstr::I32Const(*n as i32));
+            emit_wasm_instr(
+                body,
+                &WasmInstr::Call(plan.aot_import(aot::Import::ArrayBuild)),
+            );
+            emit_wasm_instr(body, &WasmInstr::Drop);
+            return;
         }
         if let MirOp::DictBuild(n) = &instr.op {
             emit_wasm_instr(body, &WasmInstr::I32Const(*n as i32));
@@ -4059,6 +4068,13 @@ fn emit_mir_instr(
                     &WasmInstr::Call(plan.aot_import(aot::Import::SimdDiv)),
                 );
             }
+            return;
+        }
+        if matches!(instr.op, MirOp::SimdRem) {
+            emit_wasm_instr(
+                body,
+                &WasmInstr::Call(plan.aot_import(aot::Import::SimdRem)),
+            );
             return;
         }
         if matches!(instr.op, MirOp::SimdEq) {
@@ -5503,8 +5519,22 @@ fn emit_mir_instr(
             return;
         }
         if matches!(instr.op, MirOp::Throw) {
+            // Same pad dispatch as ReturnErr: a same-frame catch jumps, otherwise
+            // EndFn restores the caller so its TakeCatchPc can see the handler.
             emit_wasm_instr(body, &WasmInstr::Call(plan.aot_import(aot::Import::Throw)));
             emit_wasm_instr(body, &WasmInstr::Drop);
+            emit_wasm_instr(body, &WasmInstr::I32Const(-1));
+            emit_wasm_instr(
+                body,
+                &WasmInstr::Call(plan.aot_import(aot::Import::TakeCatchPc)),
+            );
+            emit_call_host_take_catch(body, br_to_loop);
+            emit_wasm_instr(body, &WasmInstr::Drop);
+            if plan.aot {
+                emit_wasm_instr(body, &WasmInstr::Call(plan.aot_import(aot::Import::EndFn)));
+            }
+            emit_wasm_instr(body, &WasmInstr::I32Const(0));
+            emit_wasm_instr(body, &WasmInstr::Return);
             return;
         }
         if matches!(instr.op, MirOp::EndTry) {
@@ -5545,7 +5575,7 @@ fn emit_mir_instr(
             emit_call_host_take_catch(body, br_to_loop);
             // take_catch fallthrough restores passthrough i32 — discard before ret.
             emit_wasm_instr(body, &WasmInstr::Drop);
-            if plan.aot && func_param_count > 0 {
+            if plan.aot {
                 emit_wasm_instr(body, &WasmInstr::Call(plan.aot_import(aot::Import::EndFn)));
             }
             emit_wasm_instr(body, &WasmInstr::I32Const(0));
@@ -6367,7 +6397,7 @@ fn emit_mir_instr(
             );
         }
         MirOp::Return => {
-            if plan.aot && func_param_count > 0 {
+            if plan.aot {
                 emit_wasm_instr(body, &WasmInstr::Call(plan.aot_import(aot::Import::EndFn)));
             }
             if exit_returns_i32 && !plan.aot {

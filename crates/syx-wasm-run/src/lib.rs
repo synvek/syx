@@ -2091,7 +2091,7 @@ fn link_syx_host_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) -
             .func_wrap(
                 host::MODULE,
                 import.name(),
-                move |mut caller: Caller<'_, WasmStore>| -> i32 {
+                move |mut caller: Caller<'_, WasmStore>| -> Result<i32, wasmtime::Error> {
                     let mut owned = Vec::new();
                     let memory: &mut [u8] = if let Some(mem) =
                         caller.get_export("memory").and_then(|e| e.into_memory())
@@ -2102,22 +2102,28 @@ fn link_syx_host_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) -
                     } else {
                         &mut owned
                     };
-                    let rt = &mut caller.data_mut().rt;
-                    match rt.exec(op::CALL_HOST, host_idx as i32, 0, 0, memory) {
+                    let host_result = {
+                        let rt = &mut caller.data_mut().rt;
+                        rt.exec(op::CALL_HOST, host_idx as i32, 0, 0, memory)
+                    };
+                    match host_result {
                         Ok(_) => {
-                            let catch = rt.take_catch_pc();
+                            let catch = caller.data_mut().rt.take_catch_pc();
                             if catch >= 0 {
-                                return -(catch + 2);
+                                return Ok(-(catch + 2));
                             }
-                            -1
+                            Ok(-1)
                         }
                         Err(e) => {
-                            let catch = rt.take_catch_pc();
-                            if catch >= 0 {
-                                return -(catch + 2);
+                            // S024 is not catchable; trap before any later print.
+                            if e.code.as_deref() == Some("S024") {
+                                return Err(note_rt_failure(&mut caller, e));
                             }
-                            caller.data_mut().host_fail = Some(e);
-                            -1
+                            let catch = caller.data_mut().rt.take_catch_pc();
+                            if catch >= 0 {
+                                return Ok(-(catch + 2));
+                            }
+                            Err(note_rt_failure(&mut caller, e))
                         }
                     }
                 },
@@ -2301,6 +2307,7 @@ fn run_mir_entry_capture(module: &MirModule, entry: &str) -> SyxResult<WasmRunRe
             )
         })?;
     syx_vm::set_mir_closure_executor(syx_mir_run::execute_mir_closure);
+    syx_vm::set_mir_named_fn_executor(syx_mir_run::execute_mir_named_fn);
     syx_vm::set_mir_closure_preferred(true);
     syx_mir_run::pin_active_mir_runtime(&mut rt);
     if entry != "__init_global" {
@@ -2492,6 +2499,7 @@ pub fn run_wasm_capture(
             )
         })?;
     syx_vm::set_mir_closure_executor(syx_mir_run::execute_mir_closure);
+    syx_vm::set_mir_named_fn_executor(syx_mir_run::execute_mir_named_fn);
     syx_vm::set_mir_closure_preferred(true);
     syx_mir_run::pin_active_mir_runtime(&mut store.data_mut().rt);
     if entry != "__init_global" {
@@ -2504,6 +2512,17 @@ pub fn run_wasm_capture(
     syx_vm::clear_mir_closure_executor();
     if let Some(e) = store.data_mut().host_fail.take() {
         return Err(e);
+    }
+    // AOT Throw leaves the error in pending_catch when no pad remains. The VM
+    // reports that as R007; returning 0 hid uncaught throws on `--wasm`.
+    if let Some(err) = store.data_mut().rt.pending_catch.take() {
+        let text = err.as_str();
+        let msg = if text.is_empty() {
+            syx_runtime_core::value_description(&err)
+        } else {
+            text
+        };
+        return Err(wasm_run_error_at(msg, None, Span::DUMMY, "R007"));
     }
     let printed = collect_printed(&ctx, &store.data().rt);
     Ok(WasmRunResult { exit_code, printed })

@@ -1,0 +1,7 @@
+struct P: Hashable {
+    var x: Int
+}
+func main() {
+    let s: Set<P> = [P(x: 1), P(x: 1), P(x: 2)]
+    print(s.count)
+}

@@ -135,20 +135,11 @@ pub(crate) fn lower_expr_call(
                 cur,
                 MirInstr {
                     dest: None,
-                    op: MirOp::Dup,
-                    span: None,
-                },
-            );
-            ctx.emit(
-                cur,
-                MirInstr {
-                    dest: None,
                     op: MirOp::JumpIfNil(nil_block),
                     span: None,
                 },
             );
-            // Non-nil: receiver is on stack; dispatch like a normal member call.
-            // Pop the Dup'd copy first — lower_expr_call_member re-lowers `object`.
+            // Non-nil: JumpIfNil restored the receiver; member call re-lowers `object`.
             ctx.emit(
                 cur,
                 MirInstr {
@@ -180,14 +171,6 @@ pub(crate) fn lower_expr_call(
             ctx.link(cur, nil_block);
             ctx.link(cur, end);
             ctx.link(after, end);
-            ctx.emit(
-                nil_block,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::Pop,
-                    span: None,
-                },
-            );
             // Legitimate: `a?.f()` on nil yields nil. Not an unresolved callee.
             ctx.emit(
                 nil_block,

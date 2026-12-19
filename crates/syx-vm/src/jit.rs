@@ -23,7 +23,7 @@ fn set_jit_host_perm_err(err: SyxDiagnostic) {
 }
 
 // S3-I66: process-local JIT env gate cache (unset=0, false=1, true=2).
-// Hot Call path must not pay `env::var` every recursion; default remains off.
+// Hot Call path must not pay `env::var` every recursion. Unset `SYX_JIT_TIER2` is on.
 const JIT_ENV_UNSET: u8 = 0;
 const JIT_ENV_FALSE: u8 = 1;
 const JIT_ENV_TRUE: u8 = 2;
@@ -356,11 +356,15 @@ fn jit_int_host_bridge(host_id: u32, args: &[i32]) -> i32 {
     if name.is_empty() {
         return args.first().copied().unwrap_or(0);
     }
+    if syx_cranelift_jit::jit_host_aborted() {
+        return syx_cranelift_jit::NIL_TAG;
+    }
     // Same permission gate as interpreter CallHost (no JIT bypass).
     if let Err(err) = check_runtime_host_permission(&name) {
         let reason = format!("S024:CallHost_denied:{name}");
         syx_cranelift_jit::record_deopt_reason(&reason);
         set_jit_host_perm_err(err);
+        syx_cranelift_jit::set_jit_host_abort(true);
         return syx_cranelift_jit::NIL_TAG;
     }
     if matches!(name.as_str(), "__syx_time_now_ms" | "__syx_instant_now_ms") {
@@ -720,6 +724,7 @@ impl JitCompiler {
             param_count: meta.param_count,
         };
         let _ = take_jit_host_perm_err();
+        syx_cranelift_jit::set_jit_host_abort(false);
         match syx_cranelift_jit::invoke_native(&entry, &iargs) {
             Ok(n) => {
                 if let Some(err) = take_jit_host_perm_err() {

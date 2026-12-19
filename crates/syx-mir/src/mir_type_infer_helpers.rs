@@ -479,6 +479,7 @@ fn trivial_receiver_type(object: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
             .get(name)
             .cloned()
             .or_else(|| ctx.receiver_class_type(name))
+            .or_else(|| enclosing_field_type(name, ctx))
             .or_else(|| {
                 if ctx.module.dataclass_names.contains(name)
                     || ctx.module.class_types.contains_key(name)
@@ -736,14 +737,24 @@ pub(crate) fn expr_is_array_like(expr: &Expr, ctx: &LowerCtx) -> bool {
     infer_expr_init_type(expr, ctx).is_some_and(|t| type_name_is_array(t.as_str()))
 }
 
+pub(crate) fn type_name_is_dict(name: &str) -> bool {
+    let base = name.split('<').next().unwrap_or(name);
+    base == "Dictionary" || base == "Object" || name.starts_with("Dictionary<")
+}
+
 pub(crate) fn expr_is_set_like(expr: &Expr, ctx: &LowerCtx) -> bool {
     if let Expr::Ident { name, .. } = expr {
-        return ctx
+        if ctx
             .local_types
             .get(name)
-            .is_some_and(|t| type_name_is_set(t.as_str()));
+            .is_some_and(|t| type_name_is_set(t.as_str()))
+        {
+            return true;
+        }
     }
-    false
+    infer_expr_init_type(expr, ctx)
+        .or_else(|| infer_object_type_name(expr, ctx))
+        .is_some_and(|t| type_name_is_set(t.as_str()))
 }
 
 pub(crate) fn expr_is_dict_like(expr: &Expr, ctx: &LowerCtx) -> bool {
@@ -757,12 +768,44 @@ pub(crate) fn expr_is_dict_like(expr: &Expr, ctx: &LowerCtx) -> bool {
         return true;
     }
     if let Expr::Ident { name, .. } = expr {
-        return ctx.local_types.get(name).is_some_and(|t| {
+        if ctx.local_types.get(name).is_some_and(|t| {
             let base = type_name_dispatch_base(t);
             base.as_str() == "Dictionary" || base.as_str() == "Object"
-        });
+        }) {
+            return true;
+        }
     }
-    false
+    infer_expr_init_type(expr, ctx)
+        .or_else(|| infer_object_type_name(expr, ctx))
+        .is_some_and(|t| type_name_is_dict(t.as_str()) || type_name_is_dict(type_name_dispatch_base(&t).as_str()))
+}
+
+/// Named tuple labels for `st().sum` / `r.sum`.
+pub(crate) fn tuple_labels_for_expr(expr: &Expr, ctx: &LowerCtx) -> Option<Vec<Option<SmolStr>>> {
+    match expr {
+        Expr::Tuple { elements, .. } => {
+            Some(elements.iter().map(|(label, _)| label.clone()).collect())
+        }
+        Expr::Group { expr, .. } => tuple_labels_for_expr(expr, ctx),
+        Expr::Ident { name, .. } => ctx.local_tuple_labels.get(name).cloned(),
+        Expr::Call { callee, .. } => {
+            if let Expr::Ident { name, .. } = callee.as_ref() {
+                if let Some(labels) = ctx.module.function_tuple_labels.get(name) {
+                    return Some(labels.clone());
+                }
+            }
+            if let Expr::Member { object, name, .. } = callee.as_ref() {
+                if let Some(recv) = infer_object_type_name(object, ctx) {
+                    let mangled = SmolStr::new(format!("{recv}_{name}"));
+                    if let Some(labels) = ctx.module.function_tuple_labels.get(&mangled) {
+                        return Some(labels.clone());
+                    }
+                }
+            }
+            None
+        }
+        _ => None,
+    }
 }
 
 pub(crate) fn expr_is_string_like(expr: &Expr, ctx: &LowerCtx) -> bool {
@@ -913,6 +956,18 @@ pub(crate) fn class_name_from_mangled(func_name: &str) -> Option<SmolStr> {
     syx_ast::parse_mangled_instance_method(func_name).map(|(class, _)| class)
 }
 
+fn enclosing_field_type(name: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
+    if ctx.locals.contains_key(name) {
+        return None;
+    }
+    let class_name = class_name_from_mangled(ctx.func_name.as_str())?;
+    ctx.module
+        .class_field_types
+        .get(&class_name)?
+        .get(name)
+        .cloned()
+}
+
 fn member_field_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
     let class_name = match object {
         Expr::Ident { name, .. } if name == "self" => {
@@ -969,6 +1024,7 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
             .get(name)
             .cloned()
             .or_else(|| ctx.receiver_class_type(name))
+            .or_else(|| enclosing_field_type(name, ctx))
             .or_else(|| {
                 if ctx.module.dataclass_names.contains(name)
                     || ctx.module.class_types.contains_key(name)

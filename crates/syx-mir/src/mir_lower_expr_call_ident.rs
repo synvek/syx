@@ -19,6 +19,32 @@ use syx_stdlib::{
     resolve_alias, HostFnId,
 };
 
+/// Pad an omitted field: foldable literal, else lower the stored default expr (`B()`).
+pub(crate) fn emit_omitted_field_default(
+    ctx: &mut LowerCtx,
+    block: u32,
+    type_name: &SmolStr,
+    field: &SmolStr,
+) {
+    if let Some(lit) = ctx.module.lookup_field_default(type_name, field) {
+        emit_field_default_lit(ctx, block, &lit);
+        return;
+    }
+    if let Some(expr) = ctx.module.lookup_field_default_expr(type_name, field) {
+        let r = ctx.fresh_reg();
+        lower_expr(&expr, r, ctx, block);
+        return;
+    }
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ConstNil,
+            span: None,
+        },
+    );
+}
+
 /// Push a field-default literal onto the MIR stack (memberwise / empty-init pads).
 pub(crate) fn emit_field_default_lit(ctx: &mut LowerCtx, block: u32, lit: &FieldDefaultLit) {
     match lit {
@@ -737,18 +763,8 @@ pub(crate) fn lower_expr_call_ident(
                             let r = ctx.fresh_reg();
                             lower_expr(&arg.value, r, ctx, block);
                         }
-                    } else if let Some(lit) = ctx.module.lookup_field_default(name, field) {
-                        emit_field_default_lit(ctx, block, &lit);
                     } else {
-                        // Legitimate: omitted memberwise field with no literal default.
-                        ctx.emit(
-                            block,
-                            MirInstr {
-                                dest: None,
-                                op: MirOp::ConstNil,
-                                span: None,
-                            },
-                        );
+                        emit_omitted_field_default(ctx, block, name, field);
                     }
                 }
             } else if !lower_args_early {
@@ -802,18 +818,8 @@ pub(crate) fn lower_expr_call_ident(
                             let r = ctx.fresh_reg();
                             lower_expr(&arg.value, r, ctx, block);
                         }
-                    } else if let Some(lit) = ctx.module.lookup_field_default(name, field) {
-                        emit_field_default_lit(ctx, block, &lit);
                     } else {
-                        // Legitimate: omitted memberwise field with no literal default.
-                        ctx.emit(
-                            block,
-                            MirInstr {
-                                dest: None,
-                                op: MirOp::ConstNil,
-                                span: None,
-                            },
-                        );
+                        emit_omitted_field_default(ctx, block, name, field);
                     }
                 }
             } else if !lower_args_early {
@@ -1182,14 +1188,57 @@ fn try_lower_implicit_self_call(
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
                 }
             }
-            ctx.emit(
-                block,
-                MirInstr {
-                    dest: Some(dest),
-                    op: MirOp::Call(call_name),
-                    span: None,
-                },
-            );
+            // G1: implicit `self.s()` must use the same vtable slot as `self.s()`
+            // so subclass overrides dispatch on JIT/WASM (VM already re-resolves Call).
+            let use_vtable = ctx.module.class_types.contains_key(&type_name)
+                && ctx
+                    .module
+                    .class_vtables
+                    .get(&type_name)
+                    .is_some_and(|vt| vt.contains_key(name));
+            if use_vtable {
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::LoadLocal(self_slot),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::ConstStr(format!("__vtable_{name}")),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::ObjectGet,
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::CallIndirect((1 + args.len()) as u32),
+                        span: None,
+                    },
+                );
+            } else {
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::Call(call_name),
+                        span: None,
+                    },
+                );
+            }
         }
         ImplicitSelfTarget::Witness { protocol, method } => {
             let arg_slots = if lower_args_early {

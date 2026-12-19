@@ -202,6 +202,8 @@ pub struct HeapBridge {
     pub array_get: fn(i32, i32) -> i32,
     /// J41: ArraySet on VAL_TAG live Arrays.
     pub array_set: fn(i32, i32, i32) -> i32,
+    /// ArrayBuild(n≤16): n + 16 flat elems; returns VAL_TAG HeapSlot Array.
+    pub array_build: SetBuildFn,
 }
 
 /// TLS slots for IteratorNext multi-value stack ABI (updated_iter, elem).
@@ -215,6 +217,17 @@ pub fn store_iter_next_slots(iter: i32, elem: i32) {
 }
 
 static HEAP_BRIDGE: Mutex<Option<HeapBridge>> = Mutex::new(None);
+
+/// Set when a JIT host call is denied so later Print / CallHost cannot continue.
+static JIT_HOST_ABORT: AtomicI32 = AtomicI32::new(0);
+
+pub fn set_jit_host_abort(aborted: bool) {
+    JIT_HOST_ABORT.store(i32::from(aborted), Ordering::SeqCst);
+}
+
+pub fn jit_host_aborted() -> bool {
+    JIT_HOST_ABORT.load(Ordering::SeqCst) != 0
+}
 
 /// J2/J5: VM registers CallHost bridge (i32-only thin ABI).
 pub fn register_host_bridge(f: fn(u32, &[i32]) -> i32) {
@@ -394,6 +407,11 @@ pub fn begin_jit_print_capture() {
 
 pub fn take_jit_print_capture() -> Vec<String> {
     JIT_PRINT_LOG.with(|log| log.borrow_mut().take().unwrap_or_default())
+}
+
+/// Record a print line when embed/differential capture is active.
+pub fn record_jit_print_line(line: &str) {
+    record_jit_print(line);
 }
 
 /// J39: install RefEq dispatcher (`value_identical` via VM handles).
@@ -3072,12 +3090,26 @@ fn lookup_str_handle(v: i32) -> Option<String> {
     JIT_STRINGS.lock().ok().and_then(|t| t.get(raw).cloned())
 }
 
+static JIT_PRINT_OBSERVER: Mutex<Option<fn(&str)>> = Mutex::new(None);
+
+/// VM registers this so product-default JIT `print` fills embed capture buffers.
+pub fn register_jit_print_observer(f: fn(&str)) {
+    if let Ok(mut g) = JIT_PRINT_OBSERVER.lock() {
+        *g = Some(f);
+    }
+}
+
 fn record_jit_print(line: &str) {
     JIT_PRINT_LOG.with(|log| {
         if let Some(buf) = log.borrow_mut().as_mut() {
             buf.push(line.to_string());
         }
     });
+    if let Ok(g) = JIT_PRINT_OBSERVER.lock() {
+        if let Some(observer) = *g {
+            observer(line);
+        }
+    }
 }
 
 fn format_jit_print(v: i32) -> String {
@@ -3112,6 +3144,9 @@ fn format_jit_print(v: i32) -> String {
 }
 
 extern "C" fn syx_jit_print_i32(v: i32) -> i32 {
+    if jit_host_aborted() {
+        return v;
+    }
     // Match VM `Instruction::Print` → println! (trailing newline).
     if v & VAL_TAG != 0 && v & ARR_TAG == 0 {
         if let Some(out) = with_heap_bridge(|b| (b.print_value)(v)) {
@@ -3439,6 +3474,14 @@ extern "C" fn syx_jit_array_build(
     let elems = [
         a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15,
     ];
+    // Prefer the VM heap so Array properties keep HeapSlot identity for append write-back.
+    if let Some(h) = with_heap_bridge(|b| {
+        (b.array_build)(
+            n, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15,
+        )
+    }) {
+        return h;
+    }
     let take = n.clamp(0, 16) as usize;
     let Ok(mut table) = JIT_ARRAYS.lock() else {
         return 0;
@@ -4331,6 +4374,7 @@ mod tests {
                 value_to_str: |h| intern_string(h.to_string()),
                 array_get: |_, _| 0,
                 array_set: |a, _, _| a,
+                array_build: |_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _| 0,
             });
             let module = MirModule {
                 functions: vec![flat_fn(
@@ -4429,6 +4473,7 @@ mod tests {
                 value_to_str: |h| intern_string(h.to_string()),
                 array_get: |_, _| 0,
                 array_set: |a, _, _| a,
+                array_build: |_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _| 0,
             });
             let module = MirModule {
                 functions: vec![flat_fn(

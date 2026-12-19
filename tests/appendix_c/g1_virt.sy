@@ -1,0 +1,8 @@
+class Base {
+    func s() -> String { return "a" }
+    func t() -> String { return s() }
+}
+class Sub: Base {
+    override func s() -> String { return "c" }
+}
+func main() { print(Sub().t()) }

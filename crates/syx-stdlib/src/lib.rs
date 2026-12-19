@@ -21,7 +21,8 @@ pub use register_hosts::{
     all_registered_host_names, is_manifest_host_op, manifest_host_name, manifest_host_ops_parity,
 };
 pub use registry::{
-    plugin_host_base_index, plugin_host_return_type, register_compile_plugin_hosts,
+    compile_plugin_host_count, plugin_host_base_index, plugin_host_return_type,
+    register_compile_plugin_hosts,
 };
 pub use result_hosts::{
     lookup_result_host, result_host_names, ResultHostEntry, ResultHostOp, RESULT_HOST_TABLE,

@@ -2,9 +2,10 @@
 //! Zero-semantics peel from semantic_analyzer.rs.
 
 use crate::semantic_analyzer::SemanticAnalyzer;
+use crate::semantic_helpers::{block_definitely_exits, block_has_valued_return};
 use crate::{
-    type_expr_to_id, type_expr_to_id_with_aliases, type_id_to_name, Scope, Symbol, TypeId,
-    MAX_COLLECTED_DIAGNOSTICS,
+    type_expr_to_id, type_expr_to_id_with_aliases, type_expr_to_id_with_type_params,
+    type_id_to_name, Scope, Symbol, TypeId, MAX_COLLECTED_DIAGNOSTICS,
 };
 use smol_str::SmolStr;
 use syx_ast::{AccessLevel, Decl, Expr, TypeExpr};
@@ -51,7 +52,27 @@ impl SemanticAnalyzer {
                 ..
             } => {
                 let prev_fn = self.current_function.clone();
-                self.current_function = Some(name.clone());
+                let prev_ret = self.current_return_type.clone();
+                self.current_return_type = return_type
+                    .as_ref()
+                    .map(|ty| self.declared_return_id(ty, type_params));
+                // Extension static methods pre-set `{Type}_{method}` so G19 return checks
+                // hit the mangled `function_return_types` key.
+                let mangled = SmolStr::new(format!(
+                    "{}_{}",
+                    self.current_class_context
+                        .as_ref()
+                        .map(|t| t.as_str())
+                        .unwrap_or(""),
+                    name
+                ));
+                if self.current_class_context.is_some()
+                    && self.current_function.as_ref() == Some(&mangled)
+                {
+                    // keep pre-set mangled name
+                } else {
+                    self.current_function = Some(name.clone());
+                }
                 let prev_async = self.current_function_is_async;
                 self.current_function_is_async = *is_async;
                 // U-19: `throw` only legal inside `throws` (S028).
@@ -162,9 +183,11 @@ impl SemanticAnalyzer {
                 self.moved_bindings.clear();
                 self.mut_borrows.clear();
                 self.analyze_block(body)?;
+                self.check_missing_return(name, return_type.as_ref(), body, *span);
                 self.check_local_mut_returns(body, &params);
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 self.current_function = prev_fn;
+                self.current_return_type = prev_ret;
                 self.current_function_is_async = prev_async;
                 self.current_function_is_throws = prev_throws;
                 self.current_equatable_params = prev_eq_params;
@@ -450,6 +473,57 @@ impl SemanticAnalyzer {
             }
             _ => Ok(()),
         }
+    }
+
+    /// Map a declared return annotation, marking enclosing type/method formals.
+    pub(crate) fn declared_return_id(
+        &self,
+        ty: &syx_ast::TypeExpr,
+        method_type_params: &[SmolStr],
+    ) -> TypeId {
+        let mut params = method_type_params.to_vec();
+        if let Some(owner) = &self.current_class_context {
+            if let Some(formals) = self.generic_type_ctors.get(owner) {
+                for formal in formals {
+                    if !params.iter().any(|p| p == formal) {
+                        params.push(formal.clone());
+                    }
+                }
+            }
+        }
+        for formal in &self.current_type_params {
+            if !params.iter().any(|p| p == formal) {
+                params.push(formal.clone());
+            }
+        }
+        type_expr_to_id_with_type_params(ty, &params)
+    }
+
+    pub(crate) fn check_missing_return(
+        &mut self,
+        name: &SmolStr,
+        return_type: Option<&TypeExpr>,
+        body: &[syx_ast::Stmt],
+        span: syx_diagnostics::Span,
+    ) {
+        let Some(rt) = return_type else {
+            return;
+        };
+        let ty = type_expr_to_id(rt);
+        if matches!(ty, TypeId::Void) {
+            return;
+        }
+        if matches!(&ty, TypeId::Named(n) if matches!(n.as_str(), "Void" | "Never")) {
+            return;
+        }
+        if block_has_valued_return(body) || block_definitely_exits(body) {
+            return;
+        }
+        self.errors.push(self.error_at(
+            format!("missing return in '{name}' with a non-Void return type"),
+            span,
+            "S004",
+        ));
     }
 
     pub(crate) fn resolve_type_expr(&self, ty: &TypeExpr) -> TypeId {

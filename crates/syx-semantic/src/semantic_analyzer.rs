@@ -3,7 +3,8 @@
 
 use crate::{
     attached_conformance_protocols, default_assoc_type_for, global_actor_v4_cross_module_enabled,
-    has_attr, normalize_type_arg_name, type_expr_uses_param, type_id_to_name, type_name_to_id,
+    has_attr, normalize_type_arg_name, type_expr_to_id, type_expr_uses_param, type_id_to_name,
+    type_name_to_id,
     Scope, Symbol, TypeId, MAX_COLLECTED_DIAGNOSTICS,
 };
 use indexmap::IndexMap;
@@ -137,6 +138,10 @@ pub struct SemanticAnalyzer {
     pub(crate) main_actor_types: HashSet<SmolStr>,
     /// Ladder 13: function being analyzed (for isolation checks).
     pub(crate) current_function: Option<SmolStr>,
+    /// G19: declared return of the function/method currently under analysis.
+    /// Overloads share a mangled `function_return_types` key, so return sites
+    /// must use this slot rather than the last collected signature.
+    pub(crate) current_return_type: Option<TypeId>,
     /// Ladder 16: lifetime param on reference bindings in the current function.
     pub(crate) binding_lifetimes: IndexMap<SmolStr, SmolStr>,
     /// Ladder 16: expected lifetime on function return reference type.
@@ -245,7 +250,11 @@ impl SemanticAnalyzer {
     ) -> SyxResult<Self> {
         let analyzer =
             Self::analyze_collecting_with_imports_strict(module, imports, strict_concurrency);
-        if let Some(err) = analyzer.errors.first() {
+        if let Some(err) = analyzer
+            .errors
+            .iter()
+            .find(|e| e.severity != syx_diagnostics::Severity::Warning)
+        {
             return Err(err.clone());
         }
         Ok(analyzer)
@@ -273,7 +282,11 @@ impl SemanticAnalyzer {
         analyzer
             .errors
             .retain(|e| e.code.as_deref() != Some("S020"));
-        if let Some(err) = analyzer.errors.first() {
+        if let Some(err) = analyzer
+            .errors
+            .iter()
+            .find(|e| e.severity != syx_diagnostics::Severity::Warning)
+        {
             return Err(err.clone());
         }
         Ok(analyzer)
@@ -318,7 +331,11 @@ impl SemanticAnalyzer {
             imports,
             import_generic_methods,
         );
-        if let Some(err) = analyzer.errors.first() {
+        if let Some(err) = analyzer
+            .errors
+            .iter()
+            .find(|e| e.severity != syx_diagnostics::Severity::Warning)
+        {
             return Err(err.clone());
         }
         Ok(analyzer)
@@ -344,7 +361,11 @@ impl SemanticAnalyzer {
             &IndexMap::new(),
             true,
         );
-        if let Some(err) = analyzer.errors.first() {
+        if let Some(err) = analyzer
+            .errors
+            .iter()
+            .find(|e| e.severity != syx_diagnostics::Severity::Warning)
+        {
             return Err(err.clone());
         }
         Ok(analyzer)
@@ -1006,6 +1027,33 @@ impl SemanticAnalyzer {
             // Language-guide 09: enum discriminant surface `.tag` → Int.
             if method == "tag" && self.enum_cases.contains_key(n) {
                 return TypeId::Numeric(syx_stdlib::NumericKind::Int);
+            }
+            // Associated-value payload (`self.message`) — G19 checks extension returns.
+            if self.enum_cases.contains_key(n) {
+                let mut found: Option<TypeId> = None;
+                let mut conflict = false;
+                for ((enum_name, _), fields) in &self.enum_case_field_types {
+                    if enum_name != n {
+                        continue;
+                    }
+                    for (fname, ty) in fields {
+                        if fname.as_str() != method {
+                            continue;
+                        }
+                        let id = type_expr_to_id(ty);
+                        match &found {
+                            None => found = Some(id),
+                            Some(prev) if prev == &id => {}
+                            Some(_) => conflict = true,
+                        }
+                    }
+                }
+                if conflict {
+                    return TypeId::Unknown;
+                }
+                if let Some(ty) = found {
+                    return ty;
+                }
             }
             if let Some(tm) = lookup_type_method(n, method) {
                 if let Some(host) = tm.host {

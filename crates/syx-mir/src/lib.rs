@@ -204,6 +204,7 @@ pub(crate) use mir_type_infer_helpers::{
     expr_is_dict_like, expr_is_float32_like, expr_is_float64_like, expr_is_set_like,
     expr_is_string_like, extension_or_hosted_return_type, infer_expr_init_type,
     infer_for_in_elem_type, infer_object_type_name, instance_self_mut_ref_method,
+    tuple_labels_for_expr,
     is_platform_value_type, is_static_type_member_call, literal_expr_type_name,
     service_resolve_type_name, span_type_key, static_method_type_args, syx_host_method_return_type,
     type_arg_from_expr, type_name_dispatch_base, type_name_is_set,

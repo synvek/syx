@@ -66,50 +66,56 @@ pub(crate) fn lower_function_with_params(
     let entry = ctx.fresh_block();
     ctx.active_block = entry;
     for stmt in body {
+        if ctx.block_hard_terminated(ctx.active_block) {
+            break;
+        }
         let block = ctx.active_block;
         lower_stmt(stmt, &mut ctx, block);
     }
     let has_explicit_return = body.iter().any(|s| matches!(s, Stmt::Return { .. }));
-    // auto-call deinit for class locals at scope exit (before Return).
-    if !has_explicit_return {
-        ctx.emit_scope_exit_deinits(ctx.active_block);
-    }
-    let returns_self = !has_explicit_return
-        && params.first().is_some_and(|p| p.name.as_str() == "self")
-        && ctx
-            .module
-            .actor_types
-            .iter()
-            .any(|t| name.starts_with(&format!("{t}_")));
-    if returns_self {
-        if let Some(&self_slot) = ctx.locals.get(&SmolStr::new("self")) {
+    // G10: do not append a second Return after an already-terminated block.
+    if !ctx.block_hard_terminated(ctx.active_block) {
+        // auto-call deinit for class locals at scope exit (before Return).
+        if !has_explicit_return {
+            ctx.emit_scope_exit_deinits(ctx.active_block);
+        }
+        let returns_self = !has_explicit_return
+            && params.first().is_some_and(|p| p.name.as_str() == "self")
+            && ctx
+                .module
+                .actor_types
+                .iter()
+                .any(|t| name.starts_with(&format!("{t}_")));
+        if returns_self {
+            if let Some(&self_slot) = ctx.locals.get(&SmolStr::new("self")) {
+                ctx.emit(
+                    ctx.active_block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::LoadLocal(self_slot),
+                        span: None,
+                    },
+                );
+            }
+        } else if name.as_str() == "main" && !has_explicit_return {
             ctx.emit(
                 ctx.active_block,
                 MirInstr {
                     dest: None,
-                    op: MirOp::LoadLocal(self_slot),
+                    op: MirOp::ConstNil,
                     span: None,
                 },
             );
         }
-    } else if name.as_str() == "main" && !has_explicit_return {
         ctx.emit(
             ctx.active_block,
             MirInstr {
                 dest: None,
-                op: MirOp::ConstNil,
+                op: MirOp::Return,
                 span: None,
             },
         );
     }
-    ctx.emit(
-        ctx.active_block,
-        MirInstr {
-            dest: None,
-            op: MirOp::Return,
-            span: None,
-        },
-    );
     if let Some(d) = ctx.take_error_diagnostic() {
         return Err(d);
     }

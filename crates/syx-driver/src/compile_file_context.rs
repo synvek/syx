@@ -143,7 +143,11 @@ pub fn compile_file_with_context(
         .errors
         .retain(|e| e.code.as_deref() != Some("S020"));
     crate::diagnostic_sink::note_diagnostics(&semantic.errors);
-    if let Some(err) = semantic.errors.first() {
+    if let Some(err) = semantic
+        .errors
+        .iter()
+        .find(|e| e.severity != syx_diagnostics::Severity::Warning)
+    {
         return Err(err.clone());
     }
     // P0c D9: parent chain for runtime `is`/`as?` (embed path already calls this).

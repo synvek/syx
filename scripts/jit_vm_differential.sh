@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Explicit JIT vs VM differential (does NOT enable default-on JIT).
-# JIT leg uses SYX_JIT_TIER2=1 only for this script.
+# Explicit JIT vs VM differential.
+# Product default is JIT on; this script still pins each leg: VM=0, JIT=1.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -21,11 +21,11 @@ run_case() {
   local label="$1"
   local src="$2"
   local f tmp_vm tmp_jit
-  f=$(mktemp -t syx_jitdiff)
+  f=$(mktemp -t syx_jitdiff.XXXXXX)
   mv "$f" "$f.sy"
   f="$f.sy"
-  tmp_vm=$(mktemp -t syx_jitdiff_vm)
-  tmp_jit=$(mktemp -t syx_jitdiff_jit)
+  tmp_vm=$(mktemp -t syx_jitdiff_vm.XXXXXX)
+  tmp_jit=$(mktemp -t syx_jitdiff_jit.XXXXXX)
   printf '%s\n' "$src" >"$f"
   if ! SYX_JIT_TIER2=0 "$SYX" run --no-permission-sandbox "$f" >"$tmp_vm" 2>&1; then
     echo "VM FAIL: $label"
@@ -61,7 +61,7 @@ run_case "string_repeat" 'func main() { print("ab".repeat(3)) }'
 run_case "discard_assign" 'func main() { _ = 1 + 2; print(3) }'
 run_case "catch_payload" $'enum E: Error { case bad(Int) }\nfunc boom() throws { throw E.bad(7) }\nfunc main() {\n  do { try boom() } catch E.bad(let n) { print(n) }\n}'
 run_case "sort_structs" $'struct Item { var n: Int }\nfunc main() {\n  let xs = [Item(n: 3), Item(n: 1)].sorted(by: { $0.n < $1.n })\n  print(xs[0].n)\n}'
-# M15 coverage-table / appendix-adjacent scenes (explicit JIT only; default remains off).
+# M15 coverage-table / appendix-adjacent scenes (explicit JIT vs interpreter).
 run_case "dict_map_values" 'func main() { let d = ["a": 1, "b": 2].mapValues({ $0 * 2 }); print(d["a"]!); print(d["b"]!) }'
 run_case "dict_merge" 'func main() { let m = ["a": 1].merge(["a": 9, "b": 2]); print(m["a"]!); print(m["b"]!); print(["a": 1]["a"]!) }'
 run_case "set_union" $'func main() {\n  let a: Set<Int> = [1, 2]\n  let b: Set<Int> = [2, 3]\n  let u = a.union(b)\n  print(u.count)\n  print(u.contains(1))\n  print(u.contains(3))\n}'

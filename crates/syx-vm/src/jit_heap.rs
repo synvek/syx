@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use syx_runtime_core::{platform_int_value, value_equals, IteratorState, Value};
+use syx_runtime_core::{platform_int_value, IteratorState, Value};
 
 static JIT_VALUE_HEAP: Mutex<Vec<Value>> = Mutex::new(Vec::new());
 
@@ -240,7 +240,11 @@ fn vm_heap_set_build(
     let mut unique = Vec::new();
     for h in flat.iter().take(take) {
         let item = resolve_jit_value(*h);
-        if !unique.iter().any(|u| value_equals(u, &item)) {
+        // Hashable structs compare through synthesized `{T}_==`, same as VM SetBuild.
+        if !unique
+            .iter()
+            .any(|u| crate::hosts::values_equal_for_set(u, &item))
+        {
             unique.push(item);
         }
     }
@@ -387,8 +391,15 @@ fn vm_heap_array_set(arr: i32, idx: i32, val: i32) -> i32 {
     }
 }
 
+fn jit_print_observer(line: &str) {
+    let _ = crate::program_ctx::with_active_vm(|vm| {
+        vm.printed.push(line.to_string());
+    });
+}
+
 /// Install Object/Dict/Set/Iterator VM trampolines into Cranelift.
 pub fn ensure_jit_heap_bridge() {
+    syx_cranelift_jit::register_jit_print_observer(jit_print_observer);
     // Always refresh so new trampoline fields (J13/J14/J41) replace older registrations.
     syx_cranelift_jit::register_heap_bridge(syx_cranelift_jit::HeapBridge {
         object_get: vm_heap_object_get,
@@ -401,12 +412,54 @@ pub fn ensure_jit_heap_bridge() {
         value_to_str: vm_heap_value_to_str,
         array_get: vm_heap_array_get,
         array_set: vm_heap_array_set,
+        array_build: vm_heap_array_build,
     });
+}
+
+fn vm_heap_array_build(
+    n: i32,
+    a0: i32,
+    a1: i32,
+    a2: i32,
+    a3: i32,
+    a4: i32,
+    a5: i32,
+    a6: i32,
+    a7: i32,
+    a8: i32,
+    a9: i32,
+    a10: i32,
+    a11: i32,
+    a12: i32,
+    a13: i32,
+    a14: i32,
+    a15: i32,
+) -> i32 {
+    let flat = [
+        a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15,
+    ];
+    let take = n.clamp(0, 16) as usize;
+    let items: Vec<Value> = flat
+        .iter()
+        .take(take)
+        .copied()
+        .map(resolve_jit_value)
+        .collect();
+    let array = Value::Array(items);
+    if Value::heap_v4_enabled() {
+        intern_jit_value(Value::alloc_heap_slot(
+            array,
+            syx_runtime_core::HeapSlotKind::Array,
+        ))
+    } else {
+        intern_jit_value(array)
+    }
 }
 
 fn vm_heap_print_value(h: i32) -> i32 {
     let v = resolve_jit_value(h);
     let text = syx_runtime_core::value_description(&v);
+    syx_cranelift_jit::record_jit_print_line(&text);
     println!("{text}");
     h
 }

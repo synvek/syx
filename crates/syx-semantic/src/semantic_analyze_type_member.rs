@@ -36,13 +36,19 @@ impl SemanticAnalyzer {
                 body,
                 throws_type,
                 attrs,
+                return_type,
+                type_params,
                 ..
             } => {
                 let prev_throws = self.current_function_is_throws;
                 let prev_mutating = self.current_function_is_mutating;
                 // Mangled key matches collect_decls `Type_method` return table.
                 let prev_fn = self.current_function.clone();
+                let prev_ret = self.current_return_type.clone();
                 self.current_function = Some(SmolStr::new(format!("{type_name}_{method}")));
+                self.current_return_type = return_type
+                    .as_ref()
+                    .map(|ty| self.declared_return_id(ty, type_params));
                 self.current_function_is_throws = throws_type.is_some();
                 let is_mutating = attrs.iter().any(|a| a.name.as_str() == "mutating");
                 self.current_function_is_mutating = is_mutating;
@@ -90,8 +96,10 @@ impl SemanticAnalyzer {
                 self.moved_bindings.clear();
                 self.mut_borrows.clear();
                 let r = self.analyze_block(body);
+                self.check_missing_return(method, return_type.as_ref(), body, *span);
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 self.current_function = prev_fn;
+                self.current_return_type = prev_ret;
                 self.current_untyped_params = prev_untyped;
                 self.current_function_is_throws = prev_throws;
                 self.current_function_is_mutating = prev_mutating;
@@ -1106,24 +1114,38 @@ impl SemanticAnalyzer {
     ) -> SyxResult<()> {
         match member {
             Decl::Function {
+                name: method,
                 span,
                 params,
                 body,
                 attrs,
+                return_type,
+                type_params,
                 ..
             } => {
                 let is_static = attrs.iter().any(|a| a.name.as_str() == "static");
                 if is_static {
                     // Keep class context for SyxHost bare-Array param carve-out (S040).
                     let prev_class = self.current_class_context.clone();
+                    let prev_fn = self.current_function.clone();
                     self.current_class_context = Some(type_name.clone());
+                    // G19: analyze_decl would otherwise key returns by the bare method name.
+                    self.current_function =
+                        Some(SmolStr::new(format!("{type_name}_{method}")));
                     let r = self.analyze_decl(member);
+                    self.current_function = prev_fn;
                     self.current_class_context = prev_class;
                     return r;
                 }
                 let prev_class = self.current_class_context.clone();
+                let prev_fn = self.current_function.clone();
+                let prev_ret = self.current_return_type.clone();
                 let prev_mutating = self.current_function_is_mutating;
                 self.current_class_context = Some(type_name.clone());
+                self.current_function = Some(SmolStr::new(format!("{type_name}_{method}")));
+                self.current_return_type = return_type
+                    .as_ref()
+                    .map(|ty| self.declared_return_id(ty, type_params));
                 let is_mutating = attrs.iter().any(|a| a.name.as_str() == "mutating");
                 self.current_function_is_mutating = is_mutating;
                 let has_self = params.iter().any(|p| p.name.as_str() == "self");
@@ -1166,7 +1188,10 @@ impl SemanticAnalyzer {
                 self.moved_bindings.clear();
                 self.mut_borrows.clear();
                 let r = self.analyze_block(body);
+                self.check_missing_return(method, return_type.as_ref(), body, *span);
                 self.scope = *self.scope.parent.take().unwrap_or_default();
+                self.current_function = prev_fn;
+                self.current_return_type = prev_ret;
                 self.current_function_is_mutating = prev_mutating;
                 self.current_class_context = prev_class;
                 r

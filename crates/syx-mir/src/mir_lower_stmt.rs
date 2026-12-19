@@ -8,6 +8,7 @@ use crate::extension_or_hosted_return_type;
 use crate::infer_expr_init_type;
 use crate::infer_for_in_elem_type;
 use crate::infer_object_type_name;
+use crate::tuple_labels_for_expr;
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_lower_switch_pattern::{bind_pattern, lower_switch_pattern_match};
@@ -208,6 +209,9 @@ fn emit_always_rethrow(ctx: &mut LowerCtx, block: u32, rethrow: u32) {
 }
 
 pub(crate) fn lower_stmt(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
+    if ctx.block_hard_terminated(block) || ctx.block_hard_terminated(ctx.active_block) {
+        return;
+    }
     let prev_span = ctx.current_span;
     ctx.current_span = Some(stmt_span_tuple(stmt));
     lower_stmt_inner(stmt, ctx, block);
@@ -469,6 +473,13 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     if let Some(type_name) = infer_expr_init_type(expr, ctx) {
                         ctx.local_types.insert(name.clone(), type_name);
                     }
+                }
+                if let Some(labels) = ty
+                    .as_ref()
+                    .and_then(crate::mir_module_index::tuple_labels_from_type)
+                    .or_else(|| tuple_labels_for_expr(expr, ctx))
+                {
+                    ctx.local_tuple_labels.insert(name.clone(), labels);
                 }
                 if let Some(to_name) = ty.as_ref().and_then(|t| mir_type_expr_name(t)) {
                     if let Some(from_name) = infer_expr_init_type(expr, ctx) {
@@ -1075,22 +1086,26 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 lower_stmt(s, ctx, ctx.active_block);
             }
             let body_end = ctx.active_block;
-            ctx.emit(
-                body_end,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::EndTry,
-                    span: None,
-                },
-            );
-            ctx.emit(
-                body_end,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::Jump(after_block),
-                    span: None,
-                },
-            );
+            let end_try = MirInstr {
+                dest: None,
+                op: MirOp::EndTry,
+                span: None,
+            };
+            // `do { return … }` hard-terminates the body; EndTry must precede Return
+            // so G10 keeps a single terminator and MIR009 still sees a closed try.
+            if ctx.block_hard_terminated(body_end) {
+                ctx.emit_before_hard_terminator(body_end, end_try);
+            } else {
+                ctx.emit(body_end, end_try);
+                ctx.emit(
+                    body_end,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::Jump(after_block),
+                        span: None,
+                    },
+                );
+            }
             ctx.link(body_end, catch_block);
             ctx.link(body_end, after_block);
             ctx.active_block = catch_block;

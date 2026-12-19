@@ -509,6 +509,19 @@ impl Value {
         }
     }
 
+    /// Copy-on-write: clone a HeapSlot into a fresh slot so aliases keep the old value.
+    /// Non-slot values are returned unchanged (already unique after resolve/clone).
+    pub fn uniquify_for_write(outer: Value) -> Value {
+        match &outer {
+            Value::HeapSlot { kind, .. } => {
+                let kind = *kind;
+                let inner = Self::resolve_heap_slot(&outer);
+                Self::alloc_heap_slot(inner, kind)
+            }
+            _ => outer,
+        }
+    }
+
     pub fn alloc_heap_slot(value: Value, kind: HeapSlotKind) -> Value {
         if !Self::heap_v4_enabled() {
             return value;

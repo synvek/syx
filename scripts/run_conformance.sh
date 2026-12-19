@@ -2,6 +2,8 @@
 # Language-book conformance matrix (tests/conformance).
 # Status: pass | compile-diag | wrong-value | skip
 # P0-5: exact stdout vs name.expected; gate requires wrong_value==0 and pass rate ≥ MIN_PCT.
+# P0-7: unset SYX_JIT_TIER2 uses the product default (JIT on). Set SYX_JIT_TIER2=0 for the interpreter leg.
+# Optional SYX_RUN_ARGS (e.g. --wasm) is appended to `syx run`.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -21,9 +23,6 @@ TIMEOUT="${CONFORMANCE_TIMEOUT_SECS:-90}"
 MIN_PCT="${CONFORMANCE_MIN_PCT:-95}"
 OUT_DIR="${CONFORMANCE_OUT:-$DIR/out}"
 mkdir -p "$OUT_DIR"
-
-# Default interpreter path (JIT opt-in only).
-export SYX_JIT_TIER2="${SYX_JIT_TIER2:-0}"
 
 python3 - "$SYX" "$DIR" "$MANIFEST" "$TIMEOUT" "$MIN_PCT" "$OUT_DIR" <<'PY'
 import json, os, subprocess, sys, tempfile
@@ -79,8 +78,9 @@ for name, cat in rows:
         ) as err_f:
             out_path, err_path = out_f.name, err_f.name
         try:
+            extra = os.environ.get("SYX_RUN_ARGS", "").split()
             proc = subprocess.run(
-                ["perl", "-e", "alarm shift; exec @ARGV", str(timeout_s), syx, "run", str(src)],
+                ["perl", "-e", "alarm shift; exec @ARGV", str(timeout_s), syx, "run", *extra, str(src)],
                 stdout=open(out_path, "wb"),
                 stderr=open(err_path, "wb"),
                 stdin=subprocess.DEVNULL,

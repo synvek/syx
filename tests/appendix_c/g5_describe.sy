@@ -1,0 +1,4 @@
+struct A {
+    func describe() -> String { return "mine" }
+}
+func main() { print(A().describe()) }

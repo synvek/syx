@@ -1,0 +1,7 @@
+func main() {
+    var n = 0
+    repeat {
+        n += 3
+    } while n < 10
+    print(n)
+}

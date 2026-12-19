@@ -4122,6 +4122,11 @@ impl Parser {
                     expr: Box::new(expr),
                 })
             }
+            TokenKind::Plus => {
+                // Unary plus is a no-op prefix so `return +1` is an expression, not a bare return.
+                self.advance();
+                self.parse_unary()
+            }
             TokenKind::Minus | TokenKind::Bang | TokenKind::Tilde => {
                 let token = self.advance().clone();
                 let op = match token.kind {
@@ -5796,6 +5801,8 @@ impl Parser {
     }
 
     fn check_expr_start(&self) -> bool {
+        // Derived from parse_unary / parse_primary prefixes so `return <expr>`
+        // is not split into a bare return plus a leftover statement.
         matches!(
             self.peek().kind,
             TokenKind::Integer(_, _)
@@ -5811,12 +5818,17 @@ impl Parser {
                 | TokenKind::LBrace
                 | TokenKind::Throw
                 | TokenKind::Minus
+                | TokenKind::Plus
                 | TokenKind::Bang
+                | TokenKind::Tilde
                 | TokenKind::Await
                 | TokenKind::Task
                 | TokenKind::Try
                 | TokenKind::Amp
                 | TokenKind::SelfKw
+                | TokenKind::SuperKw
+                | TokenKind::Dot
+                | TokenKind::Backslash
         ) || Self::soft_keyword_ident(&self.peek().kind).is_some()
     }
 
@@ -6637,6 +6649,65 @@ func main() {}
                 ..
             } => body,
             other => panic!("expected let f = Closure…, got {other:?}"),
+        }
+    }
+
+    fn first_return(module: &Module) -> &Stmt {
+        let Decl::Function { body, .. } = &module.decls[0] else {
+            panic!("expected function");
+        };
+        body.iter()
+            .find(|s| matches!(s, Stmt::Return { .. }))
+            .expect("return stmt")
+    }
+
+    #[test]
+    fn return_super_is_expression() {
+        let source = SourceFile::new(
+            "r.sy",
+            "class A { func f() -> Int { return 1 } }\nclass B: A { override func f() -> Int { return super.f() + 10 } }\nfunc main() {}\n",
+        );
+        let module = Parser::parse(source).expect("return super.f() must parse");
+        let Decl::Class { members, .. } = &module.decls[1] else {
+            panic!("expected class B");
+        };
+        let Decl::Function { body, .. } = &members[0] else {
+            panic!("expected method");
+        };
+        match &body[0] {
+            Stmt::Return { value: Some(_), .. } => {}
+            other => panic!("return super.f() must keep the expression, got {other:?}"),
+        }
+        assert_eq!(body.len(), 1, "must not leave a leftover expression statement");
+    }
+
+    #[test]
+    fn return_implicit_member_is_expression() {
+        let source = SourceFile::new(
+            "r.sy",
+            "enum Light { case red\ncase green }\nfunc next() -> Light { return .green }\nfunc main() {}\n",
+        );
+        let module = Parser::parse(source).expect("return .green must parse");
+        let Decl::Function { body, .. } = &module.decls[1] else {
+            panic!("expected next");
+        };
+        match &body[0] {
+            Stmt::Return { value: Some(_), .. } => {}
+            other => panic!("return .green must keep the expression, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn return_tilde_and_plus_are_expressions() {
+        for src in [
+            "func f() -> Int { return ~1 }\nfunc main() {}\n",
+            "func f() -> Int { return +1 }\nfunc main() {}\n",
+        ] {
+            let module = Parser::parse(SourceFile::new("r.sy", src)).expect(src);
+            match first_return(&module) {
+                Stmt::Return { value: Some(_), .. } => {}
+                other => panic!("expected valued return in {src}, got {other:?}"),
+            }
         }
     }
 

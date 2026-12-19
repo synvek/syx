@@ -9,7 +9,7 @@ use crate::{
 use indexmap::{IndexMap, IndexSet};
 use smol_str::SmolStr;
 use std::collections::HashSet;
-use syx_ast::{AccessLevel, Decl, Expr, ParamLabel, TypeExpr};
+use syx_ast::{AccessLevel, Decl, Expr, ParamLabel, Stmt, TypeExpr};
 use syx_diagnostics::SyxResult;
 
 impl SemanticAnalyzer {
@@ -115,7 +115,11 @@ impl SemanticAnalyzer {
                             .as_ref()
                             .map(type_expr_to_id)
                             .unwrap_or(TypeId::Void);
-                        methods.push((method.clone(), ret));
+                        methods.push((method.clone(), ret.clone()));
+                        self.function_return_types.insert(
+                            SmolStr::new(format!("{qualified}_{method}")),
+                            ret,
+                        );
                     }
                 }
                 if !methods.is_empty() {
@@ -508,6 +512,11 @@ impl SemanticAnalyzer {
                                 self.subscript_set_types.insert(name.clone());
                             }
                             methods.push((method.clone(), ret.clone()));
+                            // G19: class method bodies look up `{Type}_{method}` for S004.
+                            self.function_return_types.insert(
+                                SmolStr::new(format!("{name}_{method}")),
+                                ret.clone(),
+                            );
                             if *is_final {
                                 self.final_methods.insert((name.clone(), method.clone()));
                             }
@@ -1189,6 +1198,7 @@ impl SemanticAnalyzer {
                             return_type,
                             params,
                             type_params,
+                            body,
                             ..
                         } = method
                         {
@@ -1196,6 +1206,14 @@ impl SemanticAnalyzer {
                                 .as_ref()
                                 .map(type_expr_to_id)
                                 .unwrap_or(TypeId::Void);
+                            // SyxHost façades `return __syx_*`; those host calls are
+                            // otherwise inference holes and fail G19 return checks.
+                            if type_name.as_str() == "SyxHost" {
+                                if let Some(host) = syx_host_intrinsic_return(body) {
+                                    self.function_return_types
+                                        .insert(host, ret.clone());
+                                }
+                            }
                             // Desugared accessors → surface property name (completion / assign).
                             if let Some(field) = name.as_str().strip_prefix("__get_") {
                                 let field = SmolStr::new(field);
@@ -1395,4 +1413,23 @@ impl SemanticAnalyzer {
         }
         Ok(())
     }
+}
+
+/// `__syx_*` callee of a SyxHost façade that is a single `return host(...)`.
+fn syx_host_intrinsic_return(body: &[Stmt]) -> Option<SmolStr> {
+    for stmt in body {
+        let Stmt::Return {
+            value: Some(Expr::Call { callee, .. }),
+            ..
+        } = stmt
+        else {
+            continue;
+        };
+        if let Expr::Ident { name, .. } = callee.as_ref() {
+            if name.as_str().starts_with("__syx_") {
+                return Some(name.clone());
+            }
+        }
+    }
+    None
 }

@@ -16,6 +16,15 @@ fn is_terminator_floor(op: &MirOp) -> bool {
     )
 }
 
+/// Hard terminators end sequential execution. `JumpIfFalse` / `JumpIfNil` may be
+/// followed by an explicit `Jump` in the same block (SYX MIR dialect).
+fn is_hard_terminator(op: &MirOp) -> bool {
+    matches!(
+        op,
+        MirOp::Return | MirOp::ReturnErr | MirOp::Jump(_) | MirOp::Throw
+    )
+}
+
 fn branch_target(op: &MirOp) -> Option<u32> {
     match op {
         MirOp::Jump(t)
@@ -76,6 +85,21 @@ fn verify_function_cfg_floor(func: &MirFunction) -> SyxResult<()> {
                     ),
                     "MIR002",
                 ));
+            }
+        }
+        // G10: Return/Jump/Throw may only appear as the last instruction of a block.
+        // JumpIfFalse/JumpIfNil are allowed mid-block when followed by an explicit Jump.
+        if block.instructions.len() > 1 {
+            for instr in &block.instructions[..block.instructions.len() - 1] {
+                if is_hard_terminator(&instr.op) {
+                    return Err(mir_error(
+                        format!(
+                            "internal compiler error: terminator before end of block in '{}'; block {}",
+                            func.name, block.id
+                        ),
+                        "MIR002",
+                    ));
+                }
             }
         }
     }
@@ -140,6 +164,27 @@ mod tests {
     }
 
     #[test]
+    fn accepts_jump_if_false_then_jump() {
+        let mir = MirModule {
+            functions: vec![func(
+                "branch",
+                0,
+                vec![
+                    block(
+                        0,
+                        vec![MirOp::JumpIfFalse(1), MirOp::Jump(2)],
+                        vec![1, 2],
+                    ),
+                    block(1, vec![MirOp::Return], vec![]),
+                    block(2, vec![MirOp::Return], vec![]),
+                ],
+            )],
+            ..Default::default()
+        };
+        verify_mir_cfg_floor(&mir).expect("JumpIfFalse may precede Jump");
+    }
+
+    #[test]
     fn rejects_bad_entry() {
         let mir = MirModule {
             functions: vec![func(
@@ -182,5 +227,20 @@ mod tests {
         let err = verify_mir_cfg_floor(&mir).expect_err("missing terminator");
         assert_eq!(err.code.as_deref(), Some("MIR002"));
         assert!(format!("{err}").contains("missing terminator"));
+    }
+
+    #[test]
+    fn rejects_terminator_before_end() {
+        let mir = MirModule {
+            functions: vec![func(
+                "mid_term",
+                0,
+                vec![block(0, vec![MirOp::Return, MirOp::ConstNil, MirOp::Return], vec![])],
+            )],
+            ..Default::default()
+        };
+        let err = verify_mir_cfg_floor(&mir).expect_err("mid-block terminator");
+        assert_eq!(err.code.as_deref(), Some("MIR002"));
+        assert!(format!("{err}").contains("terminator before end"));
     }
 }

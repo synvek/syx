@@ -27,6 +27,22 @@ pub fn run_wasm_bytes_with_module(
     syx_wasm_run::run_wasm_with_module(wasm, entry, Some(module))
 }
 
+/// DI / service hosts resolve constructors through the active program.
+fn run_wasm_with_program(
+    wasm: &[u8],
+    entry: &str,
+    mir: &syx_mir::MirModule,
+    program: syx_codegen::CompiledProgram,
+) -> SyxResult<i32> {
+    syx_vm::set_program_ctx(syx_vm::ProgramCtx {
+        program: std::sync::Arc::new(program),
+        runtime: None,
+    });
+    let result = run_wasm_bytes_with_module(wasm, entry, mir);
+    syx_vm::clear_program_ctx();
+    result
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct WasmEntryCache {
     cache_version_tag: String,
@@ -258,8 +274,8 @@ pub fn run_wasm_file_with_options(
         if syx.exists() {
             let parent = syx.parent().unwrap_or_else(|| Path::new(".")).to_path_buf();
             syx_host_plugin::register_compile_plugin_manifests(&parent);
-            let (_unit, mir, _) = compile_wasm_artifacts(&syx, &parent, options)?;
-            return run_wasm_bytes_with_module(&wasm, entry, &mir);
+            let (unit, mir, _) = compile_wasm_artifacts(&syx, &parent, options)?;
+            return run_wasm_with_program(&wasm, entry, &mir, unit.program);
         }
     }
     run_wasm_bytes(&wasm, entry)
@@ -278,15 +294,15 @@ pub fn run_wasm_project_with_options(
     let opts = driver_options_with_deps(root, &project.manifest, options)?;
     let main_path = project.entry.path.clone();
     let source = std::fs::read_to_string(&main_path).unwrap_or_default();
-    if let Some((_program, mir, wasm)) = try_load_wasm_process(&main_path, &source, opts.wasm_aot) {
-        return run_wasm_bytes_with_module(&wasm, entry, &mir);
+    if let Some((program, mir, wasm)) = try_load_wasm_process(&main_path, &source, opts.wasm_aot) {
+        return run_wasm_with_program(&wasm, entry, &mir, program);
     }
     if opts.incremental_cache {
         if let Some((program, mir, wasm)) =
             try_load_wasm_entry_cache(root, &main_path, &source, opts.wasm_aot)
         {
             store_wasm_process(&main_path, &source, opts.wasm_aot, &program, &mir, &wasm);
-            return run_wasm_bytes_with_module(&wasm, entry, &mir);
+            return run_wasm_with_program(&wasm, entry, &mir, program);
         }
     }
     let mir = build_unified_mir(
@@ -316,7 +332,7 @@ pub fn run_wasm_project_with_options(
             &wasm,
         );
     }
-    run_wasm_bytes_with_module(&wasm, entry, &mir)
+    run_wasm_with_program(&wasm, entry, &mir, project.entry.program)
 }
 
 pub fn run_wasm_source(path: &Path, entry: &str) -> SyxResult<i32> {
@@ -328,10 +344,15 @@ pub fn run_wasm_source_with_options(
     entry: &str,
     options: &DriverOptions,
 ) -> SyxResult<i32> {
+    // Package `main.sy` merges sibling sources on the VM path. WASM must use the
+    // same project unit, or calls such as `runBasics` stay unresolved (S002).
+    if let Some(root) = crate::project_root_if_manifest_entry(path) {
+        return run_wasm_project_with_options(&root, entry, options);
+    }
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     syx_host_plugin::register_compile_plugin_manifests(parent);
-    let (_unit, mir, wasm) = compile_wasm_artifacts(path, parent, options)?;
-    run_wasm_bytes_with_module(&wasm, entry, &mir)
+    let (unit, mir, wasm) = compile_wasm_artifacts(path, parent, options)?;
+    run_wasm_with_program(&wasm, entry, &mir, unit.program)
 }
 
 pub fn run_wasm_source_printed(
@@ -339,6 +360,26 @@ pub fn run_wasm_source_printed(
     entry: &str,
     options: &DriverOptions,
 ) -> SyxResult<(i32, Vec<String>)> {
+    if let Some(root) = crate::project_root_if_manifest_entry(path) {
+        let project = compile_project_with_options(&root, options)?;
+        let opts = driver_options_with_deps(&root, &project.manifest, options)?;
+        let mir = build_unified_mir(
+            &project.graph,
+            &project.entry,
+            &root,
+            &opts,
+            &project.manifest,
+        )?;
+        let wasm = syx_wasm_emit::emit_wasm_with_options(&mir, opts.wasm_aot)?;
+        syx_vm::set_program_ctx(syx_vm::ProgramCtx {
+            program: std::sync::Arc::new(project.entry.program.clone()),
+            runtime: None,
+        });
+        let result = syx_wasm_run::run_wasm_capture(&wasm, entry, Some(&mir));
+        syx_vm::clear_program_ctx();
+        let result = result?;
+        return Ok((result.exit_code, result.printed));
+    }
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     syx_host_plugin::register_compile_plugin_manifests(parent);
     let (unit, mir, wasm) = compile_wasm_artifacts(path, parent, options)?;
@@ -391,6 +432,7 @@ pub fn run_native_mir_file_printed(
         runtime: None,
     });
     syx_vm::set_mir_closure_executor(syx_mir_run::execute_mir_closure);
+    syx_vm::set_mir_named_fn_executor(syx_mir_run::execute_mir_named_fn);
     syx_vm::set_mir_closure_preferred(true);
     syx_mir_run::pin_active_mir_runtime(&mut rt);
     let code = syx_mir_run::run_mir_function(main, &mut rt, &mut [])?;

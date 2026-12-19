@@ -2,6 +2,7 @@
 //! Extracted in S2-I206 (zero semantics; crate-private).
 
 use crate::flatten_blocks;
+use crate::lower_expr;
 use crate::lower_stmt;
 use crate::mir_local_names_for_slots;
 use crate::mir_local_types_for_slots;
@@ -244,6 +245,10 @@ pub(crate) fn lower_class_init(
         } else if let Some(lit) = module_idx.lookup_field_default(type_name, field) {
             // R-35 / U-33…U-38 + E20: own or ancestor FieldDefaultLit when init omits the field.
             emit_field_default_lit(&mut ctx, entry, &lit);
+        } else if let Some(expr) = module_idx.lookup_field_default_expr(type_name, field) {
+            // G18: `var b: B? = B()` constructs instead of padding ConstNil.
+            let r = ctx.fresh_reg();
+            lower_expr(&expr, r, &mut ctx, entry);
         } else {
             ctx.emit(
                 entry,

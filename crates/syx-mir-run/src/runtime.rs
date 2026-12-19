@@ -67,6 +67,8 @@ pub struct MirRuntime {
     pub fn_name_to_index: HashMap<String, usize>,
     pub runtime: Option<VmRuntime>,
     pub string_pool: Vec<u8>,
+    /// Stable ConstStr / actor-name offsets into `string_pool`.
+    string_intern: HashMap<String, (i32, i32)>,
     pub pending_catch: Option<Value>,
     pub try_handlers: Vec<u32>,
     /// Wave A W6 / ADR-350: `try_handlers.len()` at each function entry so a
@@ -75,6 +77,9 @@ pub struct MirRuntime {
     pub printed: Vec<String>,
     pub block_pos_by_fn: Vec<HashMap<u32, usize>>,
     pub current_fn: usize,
+    /// WASM SetFnIndex pushes the caller index; EndFn restores it so the
+    /// caller's TakeCatchPc looks up the catch pad in the caller CFG.
+    fn_index_frames: Vec<usize>,
     /// Ladder 14: SSA virtual registers keyed by `MirInstr.dest`.
     pub ssa_regs: Vec<Value>,
     /// Ladder 39: low/high halves for pending `ConstNumeric128` literal.
@@ -112,12 +117,14 @@ impl MirRuntime {
             fn_name_to_index: HashMap::new(),
             runtime: None,
             string_pool: Vec::new(),
+            string_intern: HashMap::new(),
             pending_catch: None,
             try_handlers: Vec::new(),
             try_handler_frames: Vec::new(),
             printed: Vec::new(),
             block_pos_by_fn: Vec::new(),
             current_fn: 0,
+            fn_index_frames: Vec::new(),
             ssa_regs: Vec::new(),
             pending_const128_lo: 0,
             pending_const128_hi: 0,
@@ -514,9 +521,14 @@ impl MirRuntime {
     }
 
     pub fn intern_string(&mut self, s: &str) -> (i32, i32) {
+        if let Some(&hit) = self.string_intern.get(s) {
+            return hit;
+        }
         let offset = self.string_pool.len() as i32;
         self.string_pool.extend_from_slice(s.as_bytes());
-        (offset, s.len() as i32)
+        let slot = (offset, s.len() as i32);
+        self.string_intern.insert(s.to_string(), slot);
+        slot
     }
 
     pub fn begin_function(&mut self, local_count: u32) {
@@ -552,6 +564,9 @@ impl MirRuntime {
         }
         if let Some(base) = self.try_handler_frames.pop() {
             self.try_handlers.truncate(base);
+        }
+        if let Some(prev) = self.fn_index_frames.pop() {
+            self.current_fn = prev;
         }
         self.stack.push(result);
     }
@@ -617,6 +632,7 @@ impl MirRuntime {
                 return Ok(0);
             }
             op::SET_FN_INDEX => {
+                self.fn_index_frames.push(self.current_fn);
                 self.current_fn = a.max(0) as usize;
                 return Ok(0);
             }
@@ -1974,11 +1990,10 @@ impl MirRuntime {
                 self.locals[slot] = cap.clone();
             }
         }
-        let mut pool = if memory.is_empty() {
-            self.string_pool.clone()
-        } else {
-            memory.to_vec()
-        };
+        // Nested MIR ConstStr offsets are runtime-pool offsets, not WASM data-section
+        // offsets. Always execute against a snapshot of `string_pool`.
+        let _ = memory;
+        let mut pool = self.string_pool.clone();
         let result = run_mir_function_body(&func, self, &mut pool)?;
         self.pop_try_handler_frame();
         self.stack = saved_stack;
@@ -2191,7 +2206,7 @@ impl MirRuntime {
     fn array_set(&mut self) -> SyxResult<()> {
         let val = self.stack.pop().unwrap_or(Value::Nil);
         let idx = self.stack.pop().unwrap_or(Value::I32(0));
-        let arr_outer = self.stack.pop().unwrap_or(Value::Array(vec![]));
+        let arr_outer = Value::uniquify_for_write(self.stack.pop().unwrap_or(Value::Array(vec![])));
         let arr = Value::materialize_receiver(arr_outer.clone());
         if let Value::Array(mut items) = arr {
             let i = idx.as_i32();
@@ -2639,15 +2654,25 @@ impl MirRuntime {
             items.push(self.stack.pop().unwrap_or(Value::Nil));
         }
         items.reverse();
+        // VM SetBuild: Hashable / Equatable membership via `{T}_==` + `{T}_hash_into`.
+        let mut unique = Vec::new();
+        for item in items {
+            if !unique
+                .iter()
+                .any(|u| syx_vm::values_equal_for_set(u, &item))
+            {
+                unique.push(item);
+            }
+        }
         // ADR-224 / M2-S1-02: HeapSlot so Set mutation write-back matches VM.
         if Value::heap_v4_enabled() {
-            let set = Value::Set(items);
+            let set = Value::Set(unique);
             self.stack.push(Value::alloc_heap_slot(
                 set,
                 syx_runtime_core::HeapSlotKind::Set,
             ));
         } else {
-            self.stack.push(Value::Set(items));
+            self.stack.push(Value::Set(unique));
         }
     }
 
@@ -2659,15 +2684,36 @@ impl MirRuntime {
         // field-graph GC walk / ≠ enable / ≠ B-09 [x].
         let key_val = self.stack.pop().unwrap_or(Value::Str(String::new()));
         let value = self.stack.pop().unwrap_or(Value::Nil);
-        let obj = self
-            .stack
-            .pop()
-            .unwrap_or(Value::Object(Default::default()));
-        if let Value::Str(key) = key_val {
+        let obj = Value::uniquify_for_write(
+            self.stack
+                .pop()
+                .unwrap_or(Value::Object(Default::default())),
+        );
+        // Match VM ObjectSet: only real string/character keys take the field path.
+        // Numeric keys must dict_insert so Dictionary<Int, _> round-trips (G7 WASM).
+        let key_mat = Value::materialize_receiver(key_val.clone());
+        let string_key = match &key_mat {
+            Value::Str(s) if !s.is_empty() => Some(s.clone()),
+            Value::Character(c) if !c.is_empty() => Some(c.clone()),
+            _ => None,
+        };
+        if let Some(key) = string_key {
             self.stack
                 .push(Value::mut_ref_cell_set_field(obj, &key, value));
         } else {
-            self.stack.push(obj);
+            let resolved = Value::materialize_receiver(obj.clone());
+            let updated = match resolved {
+                Value::Dict(mut map) => {
+                    syx_runtime_core::dict_insert(&mut map, key_val, value);
+                    Value::Dict(map)
+                }
+                Value::Object(mut map) => {
+                    syx_runtime_core::dict_insert(&mut map, key_val, value);
+                    Value::Object(map)
+                }
+                other => other,
+            };
+            self.stack.push(Value::write_back_receiver(obj, updated));
         }
     }
 
@@ -2699,7 +2745,9 @@ impl MirRuntime {
         let saved_locals = std::mem::take(&mut self.locals);
         let mut combined = args;
         combined.extend(captures);
-        let result = run_mir_function_with_args(&func, self, memory, &combined)?;
+        let _ = memory;
+        let mut pool = self.string_pool.clone();
+        let result = run_mir_function_with_args(&func, self, &mut pool, &combined)?;
         self.locals = saved_locals;
         self.stack.push(result);
         // Wave A W507 / ADR-851: after successful call_closure return, dual-register
@@ -3246,21 +3294,27 @@ pub fn module_runtime_string_offsets(
 ) -> (Vec<u8>, HashMap<String, (i32, i32)>) {
     let mut rt = MirRuntime::new();
     let mut offsets = HashMap::new();
+    let mut intern_instr = |instr: &syx_mir::MirInstr| {
+        let key = match &instr.op {
+            syx_mir::MirOp::ConstStr(s) => Some(s.to_string()),
+            syx_mir::MirOp::ActorCall(n)
+            | syx_mir::MirOp::ActorSend(n)
+            | syx_mir::MirOp::TaskSpawn(n) => Some(n.to_string()),
+            _ => None,
+        };
+        if let Some(s) = key {
+            offsets
+                .entry(s.clone())
+                .or_insert_with(|| rt.intern_string(&s));
+        }
+    };
     for func in &module.functions {
+        for instr in &func.instructions {
+            intern_instr(instr);
+        }
         for block in &func.blocks {
             for instr in &block.instructions {
-                let key = match &instr.op {
-                    syx_mir::MirOp::ConstStr(s) => Some(s.to_string()),
-                    syx_mir::MirOp::ActorCall(n)
-                    | syx_mir::MirOp::ActorSend(n)
-                    | syx_mir::MirOp::TaskSpawn(n) => Some(n.to_string()),
-                    _ => None,
-                };
-                if let Some(s) = key {
-                    offsets
-                        .entry(s.clone())
-                        .or_insert_with(|| rt.intern_string(&s));
-                }
+                intern_instr(instr);
             }
         }
     }
@@ -3268,8 +3322,9 @@ pub fn module_runtime_string_offsets(
 }
 
 pub fn install_module_string_pool(rt: &mut MirRuntime, module: &syx_mir::MirModule) {
-    let (pool, _) = module_runtime_string_offsets(module);
+    let (pool, offsets) = module_runtime_string_offsets(module);
     rt.string_pool = pool;
+    rt.string_intern = offsets;
 }
 
 pub fn mir_op_immediates(op: &MirOp, memory: &mut [u8], rt: &mut MirRuntime) -> (u32, i32, i32) {
@@ -3474,6 +3529,17 @@ pub fn with_active_mir_runtime<R>(rt: &mut MirRuntime, f: impl FnOnce() -> R) ->
 /// True when a MIR runtime is pinned for HOF host closure execution.
 pub fn mir_closure_runtime_active() -> bool {
     ACTIVE_MIR_RT.with(|cell| cell.borrow().is_some())
+}
+
+/// Execute a named MIR function (`P_==`) on the active runtime.
+pub fn execute_mir_named_fn(name: &str, args: &[Value]) -> Option<Value> {
+    ACTIVE_MIR_RT.with(|cell| {
+        let rt_ptr = (*cell.borrow())?;
+        let rt = unsafe { &mut *rt_ptr };
+        let idx = rt.functions.iter().position(|f| f.name.as_str() == name)? as u32;
+        let mut pool = rt.string_pool.clone();
+        rt.run_closure_with_captures(idx, &[], args, &mut pool).ok()
+    })
 }
 
 /// Execute a MIR closure when [`with_active_mir_runtime`] is active.

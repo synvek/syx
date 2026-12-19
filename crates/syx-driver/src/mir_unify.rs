@@ -42,6 +42,7 @@ struct StdlibMirCacheEntry {
     tag: String,
     mono_key: u64,
     modules_key: u64,
+    plugin_host_len: u32,
     functions: Arc<Vec<MirFunction>>,
 }
 
@@ -599,6 +600,7 @@ fn store_stdlib_mir_process(
             tag,
             mono_key,
             modules_key,
+            plugin_host_len: syx_stdlib::compile_plugin_host_count(),
             functions,
         });
     }
@@ -633,6 +635,7 @@ fn merge_stdlib_modules_into_mir(
     if let Ok(guard) = stdlib_mir_cache().lock() {
         if let Some(entry) = guard.as_ref() {
             if entry.tag == tag && entry.mono_key == mono_key && entry.modules_key == modules_key {
+                let cached_plugin_len = entry.plugin_host_len;
                 STDLIB_MIR_CACHE_HIT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 if trace {
                     eprintln!("stdlib_mir_trace=process fns={}", entry.functions.len());
@@ -641,6 +644,10 @@ fn merge_stdlib_modules_into_mir(
                 // predates Call-closure linking (embed/disk may still be incomplete).
                 let mut functions = entry.functions.as_ref().clone();
                 drop(guard);
+                crate::stdlib_mir_image::remap_stdlib_mir_plugin_hosts(
+                    &mut functions,
+                    cached_plugin_len,
+                );
                 ensure_stdlib_mir_call_closure(graph, instantiations, options, &mut functions)?;
                 append_mir_functions(mir, &functions);
                 store_stdlib_mir_process(tag, mono_key, modules_key, Arc::new(functions));
@@ -918,7 +925,12 @@ pub(crate) fn build_mir_from_graph(
                 syx_mir::prefix_user_dep_mir_batch(&mut batch, module_stem);
                 for mut func in batch {
                     set_owner_module(&mut func, owner);
-                    if !mir.functions.iter().any(|f| f.name == func.name) {
+                    if let Some(pos) = mir.functions.iter().position(|f| f.name == func.name) {
+                        // G5: user methods replace synthesized describe/copy shells.
+                        if !func.name.ends_with("_init") {
+                            mir.functions[pos] = func;
+                        }
+                    } else {
                         mir.functions.push(func);
                     }
                 }
@@ -985,6 +997,9 @@ pub(crate) fn build_mir_from_graph(
                 if has_lit_fields {
                     mir.functions[pos] = func;
                 }
+            } else if !func.name.ends_with("_init") {
+                // G5: entry `describe()` wins over the dataclass describe shell.
+                mir.functions[pos] = func;
             }
         } else {
             mir.functions.push(func);

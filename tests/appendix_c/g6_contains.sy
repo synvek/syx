@@ -1,0 +1,4 @@
+struct P: Equatable {
+    var x: Int
+}
+func main() { print([P(x: 1), P(x: 2)].contains(P(x: 2))) }

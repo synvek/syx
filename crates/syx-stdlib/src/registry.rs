@@ -4005,6 +4005,11 @@ pub(crate) fn compile_plugin_hosts() -> Vec<(&'static str, &'static str)> {
         .unwrap_or_default()
 }
 
+/// Number of compile-time plugin Hosts currently registered in this process.
+pub fn compile_plugin_host_count() -> u32 {
+    compile_plugin_hosts().len() as u32
+}
+
 pub fn plugin_host_return_type(name: &str) -> Option<&'static str> {
     compile_plugin_hosts()
         .iter()

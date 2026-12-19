@@ -1,0 +1,7 @@
+class A {
+    func f() -> Int { return 1 }
+}
+class B: A {
+    override func f() -> Int { return super.f() + 10 }
+}
+func main() { print(B().f()) }

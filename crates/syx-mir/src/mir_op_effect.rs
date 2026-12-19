@@ -72,7 +72,9 @@ pub fn mir_op_stack_effect(
         | MirOp::IteratorNext
         | MirOp::CallClosure => Some((1, 1)),
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
-        MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
+        MirOp::JumpIfFalse(_) => Some((1, 0)),
+        // VM/JIT: pop to test; nil edge jumps; non-nil fallthrough restores the value.
+        MirOp::JumpIfNil(_) => Some((1, 1)),
         // Return handled in verify_instr_stream (mir-run Nil pad when empty).
         MirOp::Return => None,
         MirOp::Call(name)

@@ -86,7 +86,7 @@ enum SyxHost {
         return __syx_array_remove_at(receiver, index)
     }
 
-    static func array_reduce(_ receiver: Any, _ initial: Any, _ combine: Any) -> Object {
+    static func array_reduce(_ receiver: Any, _ initial: Any, _ combine: Any) -> Int {
         return __syx_array_reduce(receiver, initial, combine)
     }
 
@@ -1436,7 +1436,7 @@ enum SyxHost {
         return __syx_service_reset()
     }
 
-    static func service_resolve_dynamic(typeName: String) -> String {
+    static func service_resolve_dynamic(typeName: String) -> Object {
         return __syx_service_resolve_dynamic(typeName)
     }
 

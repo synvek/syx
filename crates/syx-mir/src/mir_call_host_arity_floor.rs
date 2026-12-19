@@ -94,7 +94,8 @@ fn stack_effect(
         | MirOp::Shr { .. } => Some((2, 1)),
         MirOp::Print => Some((1, 0)),
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
-        MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_) => Some((1, 0)),
+        MirOp::JumpIfFalse(_) => Some((1, 0)),
+        MirOp::JumpIfNil(_) => Some((1, 1)),
         MirOp::Return => None, // handled inline (Nil pad)
         MirOp::Call(name)
         | MirOp::ActorCall(name)

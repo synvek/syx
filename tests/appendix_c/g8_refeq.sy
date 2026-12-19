@@ -1,0 +1,8 @@
+class N {}
+func main() {
+    let a = N()
+    let b = a
+    let c = N()
+    print(a === b)
+    print(a === c)
+}

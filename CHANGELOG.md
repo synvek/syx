@@ -1,4 +1,19 @@
+### SYX 0.6.2
+
+#### Highlights (0.6.2 · M21 / P0 correctness)
+
+- fix(gates/P0-7): conformance and appendix C run the product default (JIT on) when `SYX_JIT_TIER2` is unset; CI adds interpreter and WASM legs, and appendix C is required
+- fix(parser+semantic+MIR/P0-2): `return super…` / `return .case` / prefix `~` parse; class and extension methods check declared returns (`S004`); MIR rejects a terminator in the middle of a block
+- fix(JIT/P0-1): class array fields keep heap identity across `append`; implicit `self` dispatches virtually; optional-chain `??` keeps nil through the join
+- fix(runtime/P0-3): array, dictionary, and object writes copy on write; method-name `HeapSlotUniquify` is gone
+- fix(MIR/P0-4): call-result and named-tuple members, user `describe`, Equatable `contains`, class dictionary subscripts, and non-literal field defaults
+- fix(WASM/P0-5): `repeat-while` and compound `while` stay in the CFG loop; `===`, Hashable `Set`, HOF, and implicit-self dispatch match the interpreter; package `main.sy` compiles the project unit; `ArrayBuild` accepts any element count; `SimdRem` emits
+- fix(JIT+WASM/P0-6): a permission deny traps immediately; nothing prints after `S024`
+- test: appendix B originals for G1–G8, G18, and G19 are in the public appendix C regression; G9 stays `gap` because appendix C runs with the permission sandbox off
+- Known: version remains 0.6.2. This close is not language GA, not JIT≡VM, and not an independent holdout result. M22 (manifest lock, holdout, implicit `self`, type-table ratchet) is still open
+
 ### SYX 0.6.1
+
 
 #### Highlights (0.6.1 · correctness recovery / M11–M18)
 

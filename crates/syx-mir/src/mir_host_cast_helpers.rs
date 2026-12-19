@@ -120,9 +120,9 @@ fn is_collection_mutating_method(method: &str) -> bool {
     )
 }
 
-/// R-31: before a mutating call on an Ident local, uniquify its HeapSlot so
-/// aliases from `var b = a` do not share write-back.
-fn emit_ident_receiver_uniquify_if_needed(
+/// After a mutating call, store the uniquified receiver when the host returns it.
+/// Void methods (`append`) then yield Nil for the statement Pop.
+fn emit_ident_receiver_store_after_mutate(
     object: &Expr,
     method: &SmolStr,
     ctx: &mut LowerCtx,
@@ -131,37 +131,99 @@ fn emit_ident_receiver_uniquify_if_needed(
     if !is_collection_mutating_method(method.as_str()) {
         return;
     }
-    let Expr::Ident { name, .. } = object else {
+    // popLast yields the element, not the array — leave the return value alone.
+    if method.as_str() == "popLast" {
         return;
-    };
-    let resolved = ctx.resolve_binding_name(name).clone();
-    let Some(&slot) = ctx.locals.get(&resolved) else {
+    }
+    if let Expr::Ident { name, .. } = object {
+        let resolved = ctx.resolve_binding_name(name).clone();
+        if let Some(&slot) = ctx.locals.get(&resolved) {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::StoreLocal(slot),
+                    span: None,
+                },
+            );
+        } else if !ctx.lower_enclosing_field_store(name, block) {
+            return;
+        }
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::ConstNil,
+                span: None,
+            },
+        );
         return;
-    };
-    ctx.emit(
-        block,
-        MirInstr {
-            dest: None,
-            op: MirOp::LoadLocal(slot),
-            span: None,
-        },
-    );
-    ctx.emit(
-        block,
-        MirInstr {
-            dest: None,
-            op: MirOp::CallHost(host_fn_index(HostFnId::HeapSlotUniquify)),
-            span: None,
-        },
-    );
-    ctx.emit(
-        block,
-        MirInstr {
-            dest: None,
-            op: MirOp::StoreLocal(slot),
-            span: None,
-        },
-    );
+    }
+    if let Expr::Member {
+        object: base,
+        name: field,
+        ..
+    } = object
+    {
+        let tmp = ctx.alloc_local(&SmolStr::new(format!(
+            "__syx_cow_{}",
+            ctx.next_local_slot
+        )));
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::StoreLocal(tmp),
+                span: None,
+            },
+        );
+        lower_expr(base, ctx.fresh_reg(), ctx, block);
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::LoadLocal(tmp),
+                span: None,
+            },
+        );
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::ConstStr(field.to_string()),
+                span: None,
+            },
+        );
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::ObjectSet,
+                span: None,
+            },
+        );
+        if let Expr::Ident { name, .. } = base.as_ref() {
+            let resolved = ctx.resolve_binding_name(name).clone();
+            if let Some(&slot) = ctx.locals.get(&resolved) {
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::StoreLocal(slot),
+                        span: None,
+                    },
+                );
+            }
+        }
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::ConstNil,
+                span: None,
+            },
+        );
+    }
 }
 
 pub(crate) fn emit_hosted_collection_call(
@@ -173,7 +235,6 @@ pub(crate) fn emit_hosted_collection_call(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
-    emit_ident_receiver_uniquify_if_needed(object, method, ctx, block);
     lower_expr(object, ctx.fresh_reg(), ctx, block);
     for arg in args {
         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
@@ -216,6 +277,7 @@ pub(crate) fn emit_hosted_collection_call(
             span: None,
         },
     );
+    emit_ident_receiver_store_after_mutate(object, method, ctx, block);
 }
 
 pub(crate) fn emit_integer_narrow_cast_if_needed(

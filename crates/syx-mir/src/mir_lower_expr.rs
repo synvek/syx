@@ -190,21 +190,13 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
             ctx.active_block = end;
         }
         // P0a/D2: optional chain `obj?.name` — nil object → nil; else ObjectGet.
-        // Dup before JumpIfNil so linear stack floors keep a receiver for ObjectGet
-        // (VM non-nil path also keeps the value; nil path pops the Dup'd copy).
+        // JumpIfNil restores the receiver on the non-nil path (same as `??`).
+        // Both joins leave one value so JIT spill/reload does not pad a 0.
         Expr::OptionalChain { object, name, .. } => {
             lower_expr(object, dest, ctx, block);
             let cur = ctx.active_block;
             let nil_block = ctx.fresh_block();
             let end = ctx.fresh_block();
-            ctx.emit(
-                cur,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::Dup,
-                    span: None,
-                },
-            );
             ctx.emit(
                 cur,
                 MirInstr {
@@ -239,15 +231,6 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
             );
             ctx.link(cur, nil_block);
             ctx.link(cur, end);
-            // Nil: JumpIfNil popped one copy; drop the Dup'd leftover → ConstNil.
-            ctx.emit(
-                nil_block,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::Pop,
-                    span: None,
-                },
-            );
             ctx.emit(
                 nil_block,
                 MirInstr {

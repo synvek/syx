@@ -1,0 +1,11 @@
+class B {
+    var v = 1
+}
+class A {
+    var b: B? = B()
+}
+func main() {
+    let a = A()
+    print(a.b == nil)
+    print(a.b?.v ?? -1)
+}

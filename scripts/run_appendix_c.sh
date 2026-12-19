@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Public appendix-C regression (tests/appendix_c). Exact stdout for promised.
+# P0-7: unset SYX_JIT_TIER2 uses the product default (JIT on). Set SYX_JIT_TIER2=0 for the interpreter leg.
+# Optional SYX_RUN_ARGS (e.g. --wasm) is appended to `syx run`.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -18,8 +20,6 @@ MANIFEST="${APPENDIX_C_MANIFEST:-$DIR/manifest.txt}"
 TIMEOUT="${APPENDIX_C_TIMEOUT_SECS:-60}"
 OUT_DIR="${APPENDIX_C_OUT:-$DIR/out}"
 mkdir -p "$OUT_DIR"
-
-export SYX_JIT_TIER2="${SYX_JIT_TIER2:-0}"
 
 python3 - "$SYX" "$DIR" "$MANIFEST" "$TIMEOUT" "$OUT_DIR" <<'PY'
 import json, os, subprocess, sys, tempfile
@@ -63,16 +63,36 @@ for name, cat in rows:
         gap_skip += 1
         results.append({"name": name, "category": cat, "status": "skip"})
         continue
+    if cat == "diag":
+        promised_total += 1
+        extra = os.environ.get("SYX_RUN_ARGS", "").split()
+        proc = subprocess.run(
+            [syx, "run", "--no-permission-sandbox", *extra, str(src)],
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            env=os.environ.copy(),
+        )
+        needle = exp_path.read_text(encoding="utf-8").strip() if exp_path.exists() else ""
+        err = (proc.stderr or "") + (proc.stdout or "")
+        if proc.returncode != 0 and needle and needle in err and not (proc.stdout or "").strip():
+            promised_pass += 1
+            results.append({"name": name, "category": cat, "status": "pass"})
+        else:
+            compile_diag += 1
+            results.append({"name": name, "category": cat, "status": "compile-diag", "detail": err[-400:]})
+        continue
     promised_total += 1
     with tempfile.NamedTemporaryFile(mode="w", suffix=".out", delete=False) as tf:
         out_path = tf.name
     try:
+        extra = os.environ.get("SYX_RUN_ARGS", "").split()
         proc = subprocess.run(
-            [syx, "run", "--no-permission-sandbox", str(src)],
+            [syx, "run", "--no-permission-sandbox", *extra, str(src)],
             capture_output=True,
             text=True,
             timeout=timeout_s,
-            env={**os.environ, "SYX_JIT_TIER2": os.environ.get("SYX_JIT_TIER2", "0")},
+            env=os.environ.copy(),
         )
     except subprocess.TimeoutExpired:
         results.append({"name": name, "category": cat, "status": "timeout"})

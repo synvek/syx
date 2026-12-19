@@ -8,7 +8,7 @@ use crate::mir_types::{MirInstr, MirOp};
 use crate::{
     collection_method_mir_op, expr_is_array_like, expr_is_dict_like, expr_is_set_like,
     expr_is_string_like, extension_call_op, infer_object_type_name, is_hosted_collection_method,
-    is_static_type_member_call, method_id_mir_op, type_name_dispatch_base,
+    is_static_type_member_call, method_id_mir_op, tuple_labels_for_expr, type_name_dispatch_base,
 };
 use smol_str::SmolStr;
 use syx_ast::Expr;
@@ -23,6 +23,33 @@ pub(crate) fn lower_expr_member(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
+    // G2: `return .green` parses as `Self.green`; resolve Self from the function return type.
+    if matches!(object.as_ref(), Expr::Ident { name, .. } if name.as_str() == "Self") {
+        let resolved = ctx
+            .module
+            .function_returns
+            .get(&ctx.func_name)
+            .cloned()
+            .or_else(|| class_name_from_mangled(ctx.func_name.as_str()));
+        if let Some(type_name) = resolved {
+            if ctx
+                .module
+                .enum_case_tags
+                .contains_key(&(type_name.clone(), name.clone()))
+            {
+                let init_fn = SmolStr::new(format!("{type_name}_{name}_init"));
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::Call(init_fn),
+                        span: None,
+                    },
+                );
+                return;
+            }
+        }
+    }
     if let Expr::Ident {
         name: type_name, ..
     } = object.as_ref()
@@ -65,6 +92,29 @@ pub(crate) fn lower_expr_member(
                 );
                 return;
             }
+        }
+    }
+    // G4: `st().sum` — unlabeled `(6, 3)` stores index keys; map the declared label.
+    if let Some(labels) = tuple_labels_for_expr(object, ctx) {
+        if let Some(idx) = labels.iter().position(|label| label.as_ref() == Some(name)) {
+            lower_expr(object, dest, ctx, block);
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(idx.to_string()),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::ObjectGet,
+                    span: None,
+                },
+            );
+            return;
         }
     }
     // Class methods keep untyped `self`; recover the owning type from the mangled name

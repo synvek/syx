@@ -1,0 +1,10 @@
+class Bag {
+    var xs: [Int] = []
+    func add() { xs.append(1) }
+}
+func main() {
+    let b = Bag()
+    b.add()
+    b.add()
+    print(b.xs.count)
+}

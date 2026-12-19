@@ -1,0 +1,9 @@
+struct P { var x: Int }
+func main() {
+    let xs = [P(x: 3), P(x: 1), P(x: 2)]
+    let ys = xs.filter { $0.x > 1 }.map { $0.x }
+    print(ys.count)
+    let zs = xs.sorted(by: { $0.x < $1.x })
+    print(zs[0].x)
+    print(zs[2].x)
+}

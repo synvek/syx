@@ -1647,6 +1647,33 @@ pub fn cache_invalidation_tip_digest() -> String {
     for id in syx_stdlib::HostFnId::all() {
         hasher.update(id.name().as_bytes());
     }
+    // P0-2 / G10: function epilogue no longer emits a second Return after explicit return.
+    hasher.update(b"mir-g10-v1:single-hard-terminator-per-block");
+    // P0-2 / G19: class/extension return checks; SyxHost.reduce Int; timestamp ms cast.
+    hasher.update(b"stdlib-parity-pin-v1:118.0");
+    // P0-2: inlined void `__syx_*` helpers must still yield Nil for the caller Pop.
+    hasher.update(b"mir-inline-void-v1:nil-after-void-helper");
+    // P0-1: optional-chain joins keep one value; JumpIfNil restores the receiver.
+    hasher.update(b"mir-opt-chain-v1:jumpifnil-restore-join");
+    // P0-3: runtime CoW on array/dict writes; mutating calls store the uniquified slot.
+    hasher.update(b"mir-cow-v1:uniquify-write-store-receiver");
+    // P0-4: call-result Set/tuple members, user describe, Equatable contains,
+    // class dict subscripts, and non-literal field defaults.
+    hasher.update(b"mir-p0-4-v1:object-model-g4-g18");
+    // P0-5: mid-block Jump after JumpIfFalse re-enters the WASM CFG loop;
+    // SetBuild dedups Hashable elements the same way as the VM.
+    hasher.update(b"wasm-p0-5-v1:cfg-else-br-loop+set-build-dedup");
+    // Nested MIR equality/HOF ConstStr reuses interned pool offsets; zero-arg
+    // WASM callees push a locals frame so aliases keep identity.
+    hasher.update(b"wasm-p0-5-v2:string-intern+zero-arg-begin-fn");
+    // Set.insert/remove return the updated slot; permission deny aborts JIT/WASM.
+    hasher.update(b"m21-p0-6-v1:set-mutate-slot+perm-abort");
+    // Throw restores the callee frame and dispatches the same-frame catch pad.
+    hasher.update(b"m21-wasm-throw-v1:endfn+take-catch");
+    // JIT SetBuild dedups Hashable structs through synthesized `{T}_==`.
+    hasher.update(b"m21-jit-set-v1:values-equal-for-set");
+    // WASM ArrayBuild pops n RT values for any n; package main.sy uses the project unit.
+    hasher.update(b"m21-wasm-pkg-v1:array-build-any-n+package-main");
     format!("{:x}", hasher.finalize())
 }
 
@@ -1946,7 +1973,6 @@ pub fn hash_source(contents: &str) -> String {
     hasher.update(contents.as_bytes());
     format!("{:x}", hasher.finalize())
 }
-
 
 pub fn read_module_source_for_cache(path: &str) -> Option<String> {
     if let Some(rest) = path.strip_prefix("<stdlib>/") {

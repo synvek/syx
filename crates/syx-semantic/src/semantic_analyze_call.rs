@@ -935,7 +935,12 @@ impl SemanticAnalyzer {
                     if let Some(arg) = args.first() {
                         self.analyze_expr(&arg.value)?;
                     }
-                    return Ok(TypeId::Named(SmolStr::new("Object")));
+                    // Host registry + `Di.resolve` surface are `Object`.
+                    return Ok(self
+                        .function_return_types
+                        .get(name)
+                        .cloned()
+                        .unwrap_or(TypeId::Named(SmolStr::new("Object"))));
                 }
                 if name.as_str() == "resolve" {
                     if let Some(arg) = args.first() {
@@ -969,7 +974,12 @@ impl SemanticAnalyzer {
                             ));
                         }
                     }
-                    return Ok(TypeId::Void);
+                    // Host registry `ChannelSend` is Bool (send succeeded).
+                    return Ok(self
+                        .function_return_types
+                        .get(name)
+                        .cloned()
+                        .unwrap_or(TypeId::Bool));
                 }
                 if self.throwing_functions.contains_key(name) && self.try_depth == 0 {
                     self.errors.push(self.error_at(
@@ -2195,6 +2205,21 @@ impl SemanticAnalyzer {
                 if matches!(expr, Expr::Closure { .. }) {
                     let _ = self.analyze_expr(expr)?;
                     let ty = TypeId::Named(SmolStr::new("Closure"));
+                    self.record_expr_type(expr, ty.clone());
+                    return Ok(ty);
+                }
+            }
+        }
+        // G2: `return .green` parses as `Self.green`; resolve against the expected enum.
+        if let Some(TypeId::Named(exp)) = expected {
+            if let Expr::Member { object, name, .. } = expr {
+                if matches!(object.as_ref(), Expr::Ident { name: obj, .. } if obj.as_str() == "Self")
+                    && self
+                        .enum_cases
+                        .get(exp)
+                        .is_some_and(|cases| cases.iter().any(|c| c == name))
+                {
+                    let ty = TypeId::Named(exp.clone());
                     self.record_expr_type(expr, ty.clone());
                     return Ok(ty);
                 }

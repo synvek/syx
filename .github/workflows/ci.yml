@@ -397,10 +397,22 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build release syx
         run: cargo build -p syx-cli --release
-      - name: Run conformance matrix
+      - name: Run conformance matrix (product default JIT)
         run: |
           set -euo pipefail
           CONFORMANCE_MIN_PCT=95 SYX=./target/release/syx bash scripts/run_conformance.sh | tee /tmp/syx-conformance.out
+      - name: Run conformance matrix (interpreter)
+        run: |
+          set -euo pipefail
+          CONFORMANCE_MIN_PCT=95 SYX_JIT_TIER2=0 SYX=./target/release/syx bash scripts/run_conformance.sh | tee /tmp/syx-conformance-interp.out
+      - name: Run conformance matrix (WASM)
+        run: |
+          set -euo pipefail
+          CONFORMANCE_MIN_PCT=95 SYX_RUN_ARGS=--wasm SYX=./target/release/syx bash scripts/run_conformance.sh | tee /tmp/syx-conformance-wasm.out
+      - name: JIT vs VM differential
+        run: |
+          set -euo pipefail
+          SYX=./target/release/syx bash scripts/jit_vm_differential.sh | tee /tmp/syx-jit-diff.out
       - name: Summarize conformance
         if: always()
         run: |
@@ -422,6 +434,41 @@ jobs:
             /tmp/syx-conformance.out
             tests/conformance/out/matrix.json
             tests/conformance/out/matrix.md
+          retention-days: 7
+          if-no-files-found: warn
+
+  # Appendix C public regression; P0-7 product-default + interpreter + WASM.
+  test-appendix-c:
+    name: Appendix C regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [fmt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release syx
+        run: cargo build -p syx-cli --release
+      - name: Run appendix C (product default JIT)
+        run: |
+          set -euo pipefail
+          SYX=./target/release/syx bash scripts/run_appendix_c.sh | tee /tmp/syx-appendix-c.out
+      - name: Run appendix C (interpreter)
+        run: |
+          set -euo pipefail
+          SYX_JIT_TIER2=0 SYX=./target/release/syx bash scripts/run_appendix_c.sh | tee /tmp/syx-appendix-c-interp.out
+      - name: Run appendix C (WASM)
+        run: |
+          set -euo pipefail
+          SYX_RUN_ARGS=--wasm SYX=./target/release/syx bash scripts/run_appendix_c.sh | tee /tmp/syx-appendix-c-wasm.out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appendix-c-matrix
+          path: |
+            /tmp/syx-appendix-c.out
+            tests/appendix_c/out/matrix.json
+            tests/appendix_c/out/matrix.md
           retention-days: 7
           if-no-files-found: warn
 
@@ -479,10 +526,11 @@ jobs:
       - test-driver-concurrency
       - test-corpus
       - test-conformance
+      - test-appendix-c
       - book-doctest
     steps:
       - name: Required Core driver suites passed
-        run: echo "data+lang+mir_floor+concurrency+corpus+conformance+book green"
+        run: echo "data+lang+mir_floor+concurrency+corpus+conformance+appendix_c+book green"
 
   # ---------------------------------------------------------------------------
   # Required: WASM / browser compiler artifacts

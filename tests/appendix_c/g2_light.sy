@@ -1,0 +1,16 @@
+enum Light {
+    case red
+    case green
+}
+func next(_ l: Light) -> Light {
+    switch l {
+    case .red: return .green
+    case .green: return .red
+    }
+}
+func main() {
+    switch next(Light.red) {
+    case .red: print("R")
+    case .green: print("G")
+    }
+}

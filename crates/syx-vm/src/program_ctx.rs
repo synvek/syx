@@ -12,9 +12,11 @@ thread_local! {
 
 /// Native/MIR closure executor registered by `syx-rt` when bytecode `ProgramCtx` is absent.
 type MirClosureExecutor = fn(u32, &[crate::Value], &[crate::Value]) -> crate::Value;
+type MirNamedFnExecutor = fn(&str, &[crate::Value]) -> Option<crate::Value>;
 
 thread_local! {
     static MIR_CLOSURE_EXECUTOR: RefCell<Option<MirClosureExecutor>> = const { RefCell::new(None) };
+    static MIR_NAMED_FN_EXECUTOR: RefCell<Option<MirNamedFnExecutor>> = const { RefCell::new(None) };
     static MIR_CLOSURE_PREFERRED: RefCell<bool> = const { RefCell::new(false) };
 }
 
@@ -54,6 +56,19 @@ pub fn set_mir_closure_executor(exec: MirClosureExecutor) {
     MIR_CLOSURE_EXECUTOR.with(|c| *c.borrow_mut() = Some(exec));
 }
 
+/// G6: WASM/MIR host equality calls `{Type}_==` by name on the active MIR runtime.
+pub fn set_mir_named_fn_executor(exec: MirNamedFnExecutor) {
+    MIR_NAMED_FN_EXECUTOR.with(|c| *c.borrow_mut() = Some(exec));
+}
+
+pub fn execute_mir_named_fn(name: &str, args: &[crate::Value]) -> Option<crate::Value> {
+    MIR_NAMED_FN_EXECUTOR.with(|c| c.borrow().and_then(|exec| exec(name, args)))
+}
+
+pub fn mir_named_fn_available() -> bool {
+    MIR_NAMED_FN_EXECUTOR.with(|c| c.borrow().is_some())
+}
+
 /// Prefer MIR closure executor over bytecode VM (MIR/WASM driver paths).
 pub fn set_mir_closure_preferred(preferred: bool) {
     MIR_CLOSURE_PREFERRED.with(|c| *c.borrow_mut() = preferred);
@@ -61,6 +76,7 @@ pub fn set_mir_closure_preferred(preferred: bool) {
 
 pub fn clear_mir_closure_executor() {
     MIR_CLOSURE_EXECUTOR.with(|c| *c.borrow_mut() = None);
+    MIR_NAMED_FN_EXECUTOR.with(|c| *c.borrow_mut() = None);
     MIR_CLOSURE_PREFERRED.with(|c| *c.borrow_mut() = false);
 }
 

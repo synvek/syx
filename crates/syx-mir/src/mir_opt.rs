@@ -6,7 +6,9 @@ use indexmap::IndexSet;
 use smol_str::SmolStr;
 use std::collections::{HashMap, HashSet};
 
+use crate::mir_op_effect::mir_op_stack_effect;
 use crate::{flatten_blocks, MirFunction, MirInstr, MirModule, MirOp};
+use indexmap::IndexMap;
 
 pub fn const_fold(module: &mut MirModule) {
     for func in &mut module.functions {
@@ -228,8 +230,38 @@ fn inlineable_body(
     Some(ins[..ins.len().saturating_sub(1)].to_vec())
 }
 
+/// Net stack height of an inlined body. `None` if any op has unknown Δ.
+fn inline_body_stack_height(body: &[MirInstr]) -> Option<i32> {
+    let callees = IndexMap::new();
+    let by_index: &[u32] = &[];
+    let mut height = 0i32;
+    for instr in body {
+        let (pops, pushes) = mir_op_stack_effect(&instr.op, &callees, by_index)?;
+        if height < pops as i32 {
+            return None;
+        }
+        height = height - pops as i32 + pushes as i32;
+    }
+    Some(height)
+}
+
 fn remap_inline_locals(body: Vec<MirInstr>, call_dest: Option<u32>) -> Vec<MirInstr> {
     let mut out = body;
+    // `Call` always pushes one result. Void helpers (`Print`, empty body) leave
+    // height 0 after the stripped `Return`; the caller `Pop` then underflows.
+    let leaves_value = match inline_body_stack_height(&out) {
+        Some(1) => true,
+        Some(_) => false,
+        None => out.last().is_some_and(|i| i.dest.is_some()),
+    };
+    if !leaves_value {
+        out.push(MirInstr {
+            dest: call_dest,
+            op: MirOp::ConstNil,
+            span: None,
+        });
+        return out;
+    }
     if let Some(dest) = call_dest {
         if let Some(last) = out.last_mut() {
             if last.dest.is_none() {
@@ -334,8 +366,36 @@ pub fn optimize(module: &mut MirModule) {
     inline_small_host_functions(module);
     remove_unreachable_blocks(module);
     dead_code_elim(module);
+    // G10: cached/legacy MIR may still carry a second Return after an explicit return.
+    truncate_after_hard_terminator(module);
     // keep flat instruction stream aligned with blocks (VM vs LLVM/Wasm).
     resync_flat_from_blocks(module);
+}
+
+fn is_hard_terminator_op(op: &MirOp) -> bool {
+    matches!(
+        op,
+        MirOp::Return | MirOp::ReturnErr | MirOp::Jump(_) | MirOp::Throw
+    )
+}
+
+/// Drop dead instructions after Return/Jump/Throw so each block ends at its terminator.
+fn truncate_after_hard_terminator(module: &mut MirModule) {
+    for func in &mut module.functions {
+        truncate_instrs_after_hard_terminator(&mut func.instructions);
+        for block in &mut func.blocks {
+            truncate_instrs_after_hard_terminator(&mut block.instructions);
+        }
+    }
+}
+
+fn truncate_instrs_after_hard_terminator(instructions: &mut Vec<MirInstr>) {
+    if let Some(idx) = instructions
+        .iter()
+        .position(|instr| is_hard_terminator_op(&instr.op))
+    {
+        instructions.truncate(idx + 1);
+    }
 }
 
 fn resync_flat_from_blocks(module: &mut MirModule) {
@@ -892,6 +952,132 @@ fn simple_licm(module: &mut MirModule) {
             let instrs = std::mem::take(&mut block.instructions);
             block.instructions = effect_aware_licm_block(instrs);
         }
+    }
+}
+
+#[cfg(test)]
+mod truncate_tests {
+    use super::*;
+    use crate::MirBlock;
+
+    #[test]
+    fn drops_second_return_after_explicit_return() {
+        let mut mir = MirModule {
+            functions: vec![MirFunction {
+                name: SmolStr::new("getter"),
+                param_count: 0,
+                local_count: 0,
+                entry: 0,
+                blocks: vec![MirBlock {
+                    id: 0,
+                    instructions: vec![
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::Return,
+                            span: None,
+                        },
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::Return,
+                            span: None,
+                        },
+                    ],
+                    successors: vec![],
+                }],
+                instructions: vec![],
+                local_names: vec![],
+                local_types: vec![],
+                init_body_pc: 0,
+                init_wrap_pc: 0,
+                owner_module: None,
+            }],
+            ..Default::default()
+        };
+        truncate_after_hard_terminator(&mut mir);
+        assert_eq!(mir.functions[0].blocks[0].instructions.len(), 1);
+        crate::verify_mir_cfg_floor(&mir).expect("single Return is a valid block end");
+    }
+
+    fn void_helper(name: &str, body: Vec<MirInstr>) -> MirFunction {
+        MirFunction {
+            name: SmolStr::new(name),
+            param_count: 0,
+            local_count: 0,
+            entry: 0,
+            blocks: vec![MirBlock {
+                id: 0,
+                instructions: body.clone(),
+                successors: vec![],
+            }],
+            instructions: body,
+            local_names: vec![],
+            local_types: vec![],
+            init_body_pc: 0,
+            init_wrap_pc: 0,
+            owner_module: None,
+        }
+    }
+
+    #[test]
+    fn void_inline_yields_nil_for_caller_pop() {
+        let helper = void_helper(
+            "__syx_main_top_level",
+            vec![
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr("hi".into()),
+                    span: None,
+                },
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Print,
+                    span: None,
+                },
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Return,
+                    span: None,
+                },
+            ],
+        );
+        let main = void_helper(
+            "main",
+            vec![
+                MirInstr {
+                    dest: Some(0),
+                    op: MirOp::Call(SmolStr::new("__syx_main_top_level")),
+                    span: None,
+                },
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Pop,
+                    span: None,
+                },
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Return,
+                    span: None,
+                },
+            ],
+        );
+        let mut mir = MirModule {
+            functions: vec![helper, main],
+            ..Default::default()
+        };
+        inline_small_host_functions(&mut mir);
+        let ops: Vec<String> = mir.functions[1]
+            .instructions
+            .iter()
+            .map(|i| format!("{:?}", i.op))
+            .collect();
+        assert!(
+            ops.iter().any(|op| op == "ConstNil"),
+            "void inline must yield Nil so Pop does not underflow; ops={ops:?}"
+        );
+        let print_at = ops.iter().position(|op| op == "Print").expect("Print");
+        let pop_at = ops.iter().position(|op| op == "Pop").expect("Pop");
+        let nil_at = ops.iter().position(|op| op == "ConstNil").expect("ConstNil");
+        assert!(print_at < nil_at && nil_at < pop_at, "ops={ops:?}");
     }
 }
 

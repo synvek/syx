@@ -593,11 +593,7 @@ fn call_array_method(method: MethodId, receiver: &Value, args: &[Value]) -> Valu
         MethodId::ArrContains => {
             let needle = args.first().cloned().unwrap_or(Value::Nil);
             // value_equals unwraps HeapSlot strings (PartialEq would miss Str vs HeapSlot).
-            Value::Bool(
-                items
-                    .iter()
-                    .any(|v| syx_runtime_core::value_equals(v, &needle)),
-            )
+            Value::Bool(items.iter().any(|v| values_equal_for_set(v, &needle)))
         }
         MethodId::ArrJoined => {
             let sep = args.first().map(|v| v.as_str()).unwrap_or_default();
@@ -655,7 +651,7 @@ fn unique_values(items: &[Value]) -> Vec<Value> {
 
 /// Set membership: synthesized `{Type}_hash_into` + `{Type}_==` when both shells
 /// exist (Hashable struct). Otherwise identity / primitive `value_equals`.
-pub(crate) fn values_equal_for_set(a: &Value, b: &Value) -> bool {
+pub fn values_equal_for_set(a: &Value, b: &Value) -> bool {
     if let Some(eq) = synthesized_struct_equals(a, b) {
         return eq;
     }
@@ -668,6 +664,12 @@ fn struct_shell_type_name(v: &Value) -> Option<String> {
 }
 
 fn run_program_fn(name: &str, args: Vec<Value>) -> Option<Value> {
+    // WASM/MIR: bytecode ProgramCtx cannot execute `{Type}_==` shells.
+    if crate::program_ctx::mir_named_fn_available() {
+        if let Some(v) = crate::program_ctx::execute_mir_named_fn(name, &args) {
+            return Some(v);
+        }
+    }
     let ctx = crate::program_ctx::with_program_ctx(|c| c.clone())?;
     let idx = ctx
         .program
@@ -696,19 +698,23 @@ fn synthesized_struct_equals(a: &Value, b: &Value) -> Option<bool> {
     }
     let eq_name = format!("{ta}_==");
     let hash_name = format!("{ta}_hash_into");
-    let (has_eq, has_hash) = crate::program_ctx::with_program_ctx(|ctx| {
-        let has_eq = ctx
-            .program
-            .functions
-            .iter()
-            .any(|f| f.name.as_str() == eq_name);
-        let has_hash = ctx
-            .program
-            .functions
-            .iter()
-            .any(|f| f.name.as_str() == hash_name);
-        (has_eq, has_hash)
-    })?;
+    let (has_eq, has_hash) = if crate::program_ctx::mir_named_fn_available() {
+        (true, true)
+    } else {
+        crate::program_ctx::with_program_ctx(|ctx| {
+            let has_eq = ctx
+                .program
+                .functions
+                .iter()
+                .any(|f| f.name.as_str() == eq_name);
+            let has_hash = ctx
+                .program
+                .functions
+                .iter()
+                .any(|f| f.name.as_str() == hash_name);
+            (has_eq, has_hash)
+        })?
+    };
     if !has_eq || !has_hash {
         return None;
     }
@@ -751,22 +757,34 @@ fn call_set_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value 
     match method {
         MethodId::SetInsert => {
             let item = args.first().cloned().unwrap_or(Value::Nil);
-            let mut set = items.to_vec();
-            let inserted = !set.iter().any(|v| values_equal_for_set(v, &item));
-            if inserted {
+            let outer = Value::uniquify_for_write(receiver.clone());
+            let resolved = match &outer {
+                Value::HeapSlot { .. } => Value::resolve_heap_slot(&outer),
+                other => other.clone(),
+            };
+            let mut set = match resolved {
+                Value::Set(items) => items,
+                _ => items.to_vec(),
+            };
+            if !set.iter().any(|v| values_equal_for_set(v, &item)) {
                 set.push(item);
             }
-            let _ = Value::write_back_heap_slot(receiver.clone(), Value::Set(set));
-            Value::Bool(inserted)
+            // MIR stores the mutating-call result back onto the receiver (append ABI).
+            Value::write_back_heap_slot(outer, Value::Set(set))
         }
         MethodId::SetRemove => {
             let item = args.first().cloned().unwrap_or(Value::Nil);
-            let mut set: Vec<Value> = items.to_vec();
-            let before = set.len();
+            let outer = Value::uniquify_for_write(receiver.clone());
+            let resolved = match &outer {
+                Value::HeapSlot { .. } => Value::resolve_heap_slot(&outer),
+                other => other.clone(),
+            };
+            let mut set = match resolved {
+                Value::Set(items) => items,
+                _ => items.to_vec(),
+            };
             set.retain(|v| !values_equal_for_set(v, &item));
-            let removed = set.len() != before;
-            let _ = Value::write_back_heap_slot(receiver.clone(), Value::Set(set));
-            Value::Bool(removed)
+            Value::write_back_heap_slot(outer, Value::Set(set))
         }
         MethodId::SetContains => {
             let item = args.first().cloned().unwrap_or(Value::Nil);
@@ -2723,7 +2741,7 @@ pub fn host_array_set_at(stack: &mut Vec<Value>) -> SyxResult<()> {
     // ADR-224 / M2-S1-02: align with ArraySet — HeapSlot write-back + return updated array.
     let val = stack.pop().unwrap_or(Value::Nil);
     let idx = stack.pop().unwrap_or(Value::I32(0)).as_i32();
-    let arr_outer = stack.pop().unwrap_or(Value::Array(vec![]));
+    let arr_outer = Value::uniquify_for_write(stack.pop().unwrap_or(Value::Array(vec![])));
     let resolved = match &arr_outer {
         Value::HeapSlot { .. } => Value::resolve_heap_slot(&arr_outer),
         other => other.clone(),
@@ -2749,17 +2767,21 @@ pub fn host_array_set_at(stack: &mut Vec<Value>) -> SyxResult<()> {
 pub fn host_array_append(stack: &mut Vec<Value>) -> SyxResult<()> {
     // Grow array in place via HeapSlot write-back; return Nil (Void).
     let val = stack.pop().unwrap_or(Value::Nil);
-    let arr_outer = stack.pop().unwrap_or(Value::Array(vec![]));
+    let arr_outer = Value::uniquify_for_write(stack.pop().unwrap_or(Value::Array(vec![])));
     let resolved = match &arr_outer {
         Value::HeapSlot { .. } => Value::resolve_heap_slot(&arr_outer),
         other => other.clone(),
     };
-    if let Value::Array(mut items) = resolved {
+    let updated_slot = if let Value::Array(mut items) = resolved {
         items.push(val);
         let updated = Value::Array(items);
-        let _ = Value::write_back_heap_slot(arr_outer, updated);
-    }
-    stack.push(Value::Nil);
+        Value::write_back_heap_slot(arr_outer, updated)
+    } else {
+        arr_outer
+    };
+    // Return the uniquified slot so the caller can StoreLocal; Void surface still
+    // pops this value. Aliases keep the pre-write slot.
+    stack.push(updated_slot);
     Ok(())
 }
 
@@ -2932,9 +2954,7 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
             let receiver = resolve_collection_receiver(stack.pop().unwrap_or(Value::Nil));
             let found = match &receiver {
                 Value::Set(items) => items.iter().any(|x| values_equal_for_set(x, &item)),
-                Value::Array(items) => items
-                    .iter()
-                    .any(|x| syx_runtime_core::value_equals(x, &item)),
+                Value::Array(items) => items.iter().any(|x| values_equal_for_set(x, &item)),
                 Value::Dict(map) | Value::Object(map) => {
                     syx_runtime_core::dict_contains(map, &item)
                 }
@@ -2962,26 +2982,25 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
             return Ok(true);
         }
         CollectionHostOp::Insert => {
-            // ADR-224 / M2-S1-02: Set.insert → Bool + HeapSlot write-back (registry contract).
+            // Mutating Set.insert returns the updated slot so MIR can StoreLocal
+            // the receiver (same ABI as Array.append).
             let item = stack.pop().unwrap_or(Value::Nil);
-            let receiver = stack.pop().unwrap_or(Value::Nil);
+            let receiver = Value::uniquify_for_write(stack.pop().unwrap_or(Value::Nil));
             let resolved = match &receiver {
                 Value::HeapSlot { .. } => Value::resolve_heap_slot(&receiver),
                 other => other.clone(),
             };
-            let inserted = match &resolved {
+            let updated = match resolved {
                 Value::Set(items) => {
-                    let mut set = items.clone();
-                    let ok = !set.iter().any(|x| values_equal_for_set(x, &item));
-                    if ok {
+                    let mut set = items;
+                    if !set.iter().any(|x| values_equal_for_set(x, &item)) {
                         set.push(item);
                     }
-                    let _ = Value::write_back_heap_slot(receiver, Value::Set(set));
-                    ok
+                    Value::write_back_heap_slot(receiver, Value::Set(set))
                 }
-                _ => false,
+                _ => receiver,
             };
-            stack.push(Value::Bool(inserted));
+            stack.push(updated);
             return Ok(true);
         }
         CollectionHostOp::Remove => {
@@ -3005,11 +3024,10 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
                 }
                 Value::Set(items) => {
                     let mut set = items.clone();
-                    let before = set.len();
                     set.retain(|v| !values_equal_for_set(v, &key));
-                    let ok = set.len() != before;
-                    let _ = Value::write_back_heap_slot(receiver, Value::Set(set));
-                    ok
+                    let updated = Value::write_back_heap_slot(receiver.clone(), Value::Set(set));
+                    stack.push(updated);
+                    return Ok(true);
                 }
                 _ => false,
             };

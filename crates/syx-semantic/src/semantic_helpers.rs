@@ -232,6 +232,69 @@ pub fn expr_span_start(expr: &Expr) -> u32 {
     expr_span(expr).start as u32
 }
 
+pub(crate) fn stmt_span(stmt: &Stmt) -> syx_diagnostics::Span {
+    match stmt {
+        Stmt::Expr { span, .. }
+        | Stmt::VarDecl { span, .. }
+        | Stmt::Return { span, .. }
+        | Stmt::If { span, .. }
+        | Stmt::While { span, .. }
+        | Stmt::ForIn { span, .. }
+        | Stmt::Block { span, .. }
+        | Stmt::Seq { span, .. }
+        | Stmt::Break { span, .. }
+        | Stmt::Continue { span, .. }
+        | Stmt::Try { span, .. }
+        | Stmt::Switch { span, .. }
+        | Stmt::IfCase { span, .. }
+        | Stmt::IfLet { span, .. }
+        | Stmt::GuardLet { span, .. }
+        | Stmt::Print { span, .. }
+        | Stmt::Throw { span, .. }
+        | Stmt::RepeatWhile { span, .. }
+        | Stmt::MacroInvoke { span, .. } => *span,
+    }
+}
+
+pub(crate) fn block_has_valued_return(stmts: &[Stmt]) -> bool {
+    stmts.iter().any(stmt_has_valued_return)
+}
+
+fn stmt_has_valued_return(stmt: &Stmt) -> bool {
+    match stmt {
+        Stmt::Return { value: Some(_), .. } => true,
+        Stmt::Block { stmts, .. } | Stmt::Seq { stmts, .. } => block_has_valued_return(stmts),
+        Stmt::If {
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            block_has_valued_return(then_branch)
+                || else_branch
+                    .as_ref()
+                    .is_some_and(|s| block_has_valued_return(s))
+        }
+        Stmt::While { body, .. }
+        | Stmt::ForIn { body, .. }
+        | Stmt::RepeatWhile { body, .. }
+        | Stmt::IfCase { body, .. }
+        | Stmt::IfLet { body, .. } => block_has_valued_return(body),
+        Stmt::GuardLet {
+            body, else_branch, ..
+        } => block_has_valued_return(body) || block_has_valued_return(else_branch),
+        Stmt::Try {
+            body, catch_body, ..
+        } => block_has_valued_return(body) || block_has_valued_return(catch_body),
+        Stmt::Switch { cases, default, .. } => {
+            cases.iter().any(|c| block_has_valued_return(&c.body))
+                || default
+                    .as_ref()
+                    .is_some_and(|s| block_has_valued_return(s))
+        }
+        _ => false,
+    }
+}
+
 pub(crate) fn expr_span(expr: &Expr) -> syx_diagnostics::Span {
     match expr {
         Expr::Literal { span, .. }

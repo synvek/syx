@@ -89,7 +89,7 @@ public class Time {
         if s == ""
         return SyxHost.time_now_ms()
         let parsed = SyxHost.datetime_parse(s)
-        return SyxHost.keypath_get(parsed, "DateTime", "ms", false)
+        return SyxHost.keypath_get(parsed, "DateTime", "ms", false) as Int
     }
 }
 

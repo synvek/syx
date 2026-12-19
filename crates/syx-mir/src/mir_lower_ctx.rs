@@ -41,6 +41,8 @@ pub(crate) struct LowerCtx {
     pub(crate) await_segment: u32,
     pub(crate) active_block: u32,
     pub(crate) local_types: indexmap::IndexMap<SmolStr, SmolStr>,
+    /// Named tuple labels for locals (`r.sum` → index `0`).
+    pub(crate) local_tuple_labels: indexmap::IndexMap<SmolStr, Vec<Option<SmolStr>>>,
     pub(crate) prefer_set_build: bool,
     /// Lowering soft-fail: `(optional diagnostic code, message, optional span)`.
     pub(crate) error: Option<(Option<&'static str>, String, Option<Span>)>,
@@ -82,6 +84,7 @@ impl LowerCtx {
             await_segment: 0,
             active_block: 0,
             local_types: indexmap::IndexMap::new(),
+            local_tuple_labels: indexmap::IndexMap::new(),
             prefer_set_build: false,
             error: None,
             mut_ref_aliases: IndexMap::new(),
@@ -835,6 +838,11 @@ impl LowerCtx {
     }
 
     pub(crate) fn emit(&mut self, block_id: u32, mut instr: MirInstr) {
+        // G10: drop dead ops after Return/Jump/Throw so post-branch Jumps
+        // are not appended onto an already-terminated block.
+        if self.block_hard_terminated(block_id) {
+            return;
+        }
         if instr.span.is_none() {
             instr.span = self.current_span;
         }
@@ -844,6 +852,16 @@ impl LowerCtx {
     }
 
     pub(crate) fn link(&mut self, from: u32, to: u32) {
+        // Return/Throw already leave the function; a post-body Jump to merge was
+        // dropped (G10), so do not record a successor without a matching edge.
+        if self.blocks.iter().any(|b| {
+            b.id == from
+                && b.instructions.last().is_some_and(|ins| {
+                    matches!(ins.op, MirOp::Return | MirOp::ReturnErr | MirOp::Throw)
+                })
+        }) {
+            return;
+        }
         if let Some(block) = self.blocks.iter_mut().find(|b| b.id == from) {
             if !block.successors.contains(&to) {
                 block.successors.push(to);
@@ -885,5 +903,38 @@ impl LowerCtx {
         let r = self.next_reg;
         self.next_reg += 1;
         r
+    }
+
+    /// G10 drops ops after Return/Throw, but `try` still needs `EndTry` on that path.
+    /// Insert the closer immediately before the hard terminator.
+    pub(crate) fn emit_before_hard_terminator(&mut self, block_id: u32, instr: MirInstr) {
+        let Some(block) = self.blocks.iter_mut().find(|b| b.id == block_id) else {
+            return;
+        };
+        let insert_at = block
+            .instructions
+            .iter()
+            .rposition(|ins| {
+                matches!(
+                    ins.op,
+                    MirOp::Return | MirOp::ReturnErr | MirOp::Jump(_) | MirOp::Throw
+                )
+            })
+            .unwrap_or(block.instructions.len());
+        block.instructions.insert(insert_at, instr);
+    }
+
+    /// True when the block already ends in Return/Jump/Throw (no fallthrough).
+    pub(crate) fn block_hard_terminated(&self, block_id: u32) -> bool {
+        self.blocks
+            .iter()
+            .find(|b| b.id == block_id)
+            .and_then(|b| b.instructions.last())
+            .is_some_and(|ins| {
+                matches!(
+                    ins.op,
+                    MirOp::Return | MirOp::ReturnErr | MirOp::Jump(_) | MirOp::Throw
+                )
+            })
     }
 }

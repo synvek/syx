@@ -643,6 +643,33 @@ pub(crate) fn lower_expr_call_member(
             }
         }
     }
+    if matches!(object.as_ref(), Expr::Ident { name, .. } if name.as_str() == "Self") {
+        if let Some(type_name) = ctx.module.function_returns.get(&ctx.func_name).cloned() {
+            if (ctx.module.enum_classes.contains(&type_name)
+                || ctx.module.final_classes.contains(&type_name))
+                && ctx
+                    .module
+                    .enum_case_tags
+                    .contains_key(&(type_name.clone(), name.clone()))
+            {
+                let init_fn = SmolStr::new(format!("{type_name}_{name}_init"));
+                if member_kind != MemberCallKind::ArgsEarly {
+                    for arg in args {
+                        lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    }
+                }
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::Call(init_fn),
+                        span: None,
+                    },
+                );
+                return;
+            }
+        }
+    }
     if let Expr::Ident { name: mod_name, .. } = object.as_ref() {
         // User enum cases (e.g. `enum Result { success(...) }`) must win over
         // the builtin Result/BigInt static-method shortcut below.
@@ -850,14 +877,6 @@ pub(crate) fn lower_expr_call_member(
                 cur,
                 MirInstr {
                     dest: None,
-                    op: MirOp::Dup,
-                    span: None,
-                },
-            );
-            ctx.emit(
-                cur,
-                MirInstr {
-                    dest: None,
                     op: MirOp::JumpIfNil(nil_block),
                     span: None,
                 },
@@ -919,14 +938,6 @@ pub(crate) fn lower_expr_call_member(
             );
             ctx.link(cur, nil_block);
             ctx.link(cur, end);
-            ctx.emit(
-                nil_block,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::Pop,
-                    span: None,
-                },
-            );
             // Legitimate: `opt.map` on nil yields nil.
             ctx.emit(
                 nil_block,

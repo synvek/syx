@@ -54,7 +54,10 @@ func main() {{
         || match compile_and_run_embedded(&src, &DriverOptions::default()) {
             Err(e) if e.code.as_deref() == Some("S024") => {}
             Err(e) => panic!("expected S024 under JIT, got: {e:?}"),
-            Ok(r) => panic!("expected S024 under JIT, ran: {:?}", r.printed),
+            Ok(r) => panic!(
+                "expected S024 under JIT with no print after deny, ran: {:?}",
+                r.printed
+            ),
         },
     );
     assert!(

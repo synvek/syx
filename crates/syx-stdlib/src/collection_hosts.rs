@@ -75,8 +75,8 @@ pub static COLLECTION_HOST_TABLE: &[CollectionHostEntry] = &[
     ch("__syx_array_len", CollectionHostOp::Len, "Int"),
     ch("__syx_set_count", CollectionHostOp::Count, "Int"),
     ch("__syx_set_contains", CollectionHostOp::Contains, "Bool"),
-    ch("__syx_set_insert", CollectionHostOp::Insert, "Bool"),
-    ch("__syx_set_remove", CollectionHostOp::Remove, "Bool"),
+    ch("__syx_set_insert", CollectionHostOp::Insert, "Set"),
+    ch("__syx_set_remove", CollectionHostOp::Remove, "Set"),
     ch("__syx_set_union", CollectionHostOp::Union, "Set"),
     ch(
         "__syx_set_intersection",

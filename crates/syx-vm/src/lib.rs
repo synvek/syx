@@ -193,7 +193,7 @@ pub use hosts::{
     file_watch_force_close, file_watch_live_count, host_fn_for, reset_file_handles_for_tests,
     tcp_listener_force_close, tcp_listener_live_count, tcp_stream_force_close,
     tcp_stream_live_count, try_array_remove_at, try_call_array_hof, try_call_array_method_for_mir,
-    try_dict_for_each, try_dict_map_values, try_set_for_each,
+    try_dict_for_each, try_dict_map_values, try_set_for_each, values_equal_for_set,
 };
 pub use hosts::{dispatch_bigint_host, dispatch_collection_host, dispatch_result_host};
 pub use http::execute_http_request;
@@ -203,8 +203,9 @@ pub use http::try_poll_http_request;
 pub use http::{http_body_stream_force_close, http_body_stream_live_count};
 #[cfg(feature = "interpreter")]
 pub use program_ctx::{
-    clear_active_vm, clear_mir_closure_executor, clear_program_ctx, execute_closure, set_active_vm,
-    set_mir_closure_executor, set_mir_closure_preferred, set_program_ctx, with_active_vm,
+    clear_active_vm, clear_mir_closure_executor, clear_program_ctx, execute_closure,
+    execute_mir_named_fn, mir_named_fn_available, set_active_vm, set_mir_closure_executor,
+    set_mir_closure_preferred, set_mir_named_fn_executor, set_program_ctx, with_active_vm,
     with_program_ctx, ProgramCtx,
 };
 pub use service_hosts::materialize_lazy_receiver;
@@ -509,7 +510,20 @@ impl VmInstance {
             runtime: self.runtime.clone(),
         });
         set_active_vm(self);
+        // Product-default JIT prints via `syx_jit_print_*`, which records a side
+        // log rather than `VmInstance.printed`. Embed/file capture reads `printed`.
+        #[cfg(feature = "jit-tier2")]
+        syx_cranelift_jit::begin_jit_print_capture();
         let result = self.run_program_inner(program);
+        #[cfg(feature = "jit-tier2")]
+        {
+            let jit_printed = syx_cranelift_jit::take_jit_print_capture();
+            // Observer already copied JIT prints into `self.printed` when the heap
+            // bridge is installed. Keep the log as a fallback for early JIT prints.
+            if self.printed.is_empty() {
+                self.printed = jit_printed;
+            }
+        }
         let outcomes = if result.is_ok() {
             self.drain_registered_tests(program)
         } else {
@@ -2827,7 +2841,9 @@ impl VmInstance {
             Instruction::ArraySet => {
                 let val = self.stack.pop().unwrap_or(Value::Nil);
                 let idx = self.stack.pop().unwrap_or(Value::I32(0));
-                let arr_outer = self.stack.pop().unwrap_or(Value::Array(vec![]));
+                let arr_outer = Value::uniquify_for_write(
+                    self.stack.pop().unwrap_or(Value::Array(vec![])),
+                );
                 let arr = Value::resolve_heap_slot(&arr_outer);
                 if let Value::Array(mut items) = arr {
                     let i = idx.as_i32();
@@ -2859,7 +2875,7 @@ impl VmInstance {
                 // field-graph GC walk / ≠ enable / ≠ B-09 [x].
                 let key = self.stack.pop().unwrap_or(Value::Str(String::new()));
                 let val = self.stack.pop().unwrap_or(Value::Nil);
-                let obj = self.stack.pop().unwrap_or(Value::Nil);
+                let obj = Value::uniquify_for_write(self.stack.pop().unwrap_or(Value::Nil));
                 // Only real string/character keys use the field path. Numerics also
                 // have a non-empty as_str() display, but must go through dict_insert
                 // so Dictionary<Int, _> IndexAssign round-trips with ObjectGet.

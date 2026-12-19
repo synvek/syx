@@ -2,7 +2,7 @@
 //! Zero-semantics peel from semantic_analyzer.rs.
 
 use crate::semantic_analyzer::SemanticAnalyzer;
-use crate::semantic_helpers::block_definitely_exits;
+use crate::semantic_helpers::{block_definitely_exits, stmt_span};
 use crate::{
     borrow_regions_v7_enabled, expr_span, type_expr_to_id, Scope, Symbol, TypeId,
     MAX_COLLECTED_DIAGNOSTICS,
@@ -60,13 +60,29 @@ impl SemanticAnalyzer {
             ..Default::default()
         };
         std::mem::swap(&mut self.scope, &mut child);
+        let mut seen_exit = false;
         for stmt in stmts {
             if self.errors.len() >= MAX_COLLECTED_DIAGNOSTICS {
                 break;
             }
+            if seen_exit {
+                let mut warn = self.error_at(
+                    "unreachable statement after return / throw / break / continue",
+                    stmt_span(stmt),
+                    "S004",
+                );
+                warn.severity = syx_diagnostics::Severity::Warning;
+                self.errors.push(warn);
+            }
             // Keep analyzing later statements so LSP can show multiple errors at once.
             if let Err(e) = self.analyze_stmt(stmt) {
                 self.push_diagnostic(e);
+            }
+            if matches!(
+                stmt,
+                Stmt::Return { .. } | Stmt::Throw { .. } | Stmt::Break { .. } | Stmt::Continue { .. }
+            ) {
+                seen_exit = true;
             }
         }
         self.scope = *self.scope.parent.take().unwrap_or_default();
@@ -216,11 +232,17 @@ impl SemanticAnalyzer {
                 if let Some(v) = value {
                     // Closure expr analyze returns body result (HOF); return sites need
                     // the callable surface type (P0b D6 — mirror let/global remap).
+                    let expected_ret = self.current_return_type.clone().or_else(|| {
+                        self.current_function.as_ref().and_then(|fn_name| {
+                            self.function_return_types.get(fn_name).cloned()
+                        })
+                    });
                     let found = if matches!(v, Expr::Closure { .. }) {
                         let _ = self.analyze_expr(v)?;
                         TypeId::Named(SmolStr::new("Closure"))
                     } else {
-                        self.analyze_expr(v)?
+                        // Contextual integer/float literals (`return 0` in `-> UInt`).
+                        self.analyze_expr_with_expected(v, expected_ret.as_ref())?
                     };
                     self.check_return_lifetime(v);
                     if let Expr::Borrow { expr, .. } = v {
@@ -235,8 +257,9 @@ impl SemanticAnalyzer {
                         }
                     }
                     if let Some(fn_name) = self.current_function.clone() {
-                        if let Some(mut expected) =
+                        if let Some(mut expected) = self.current_return_type.clone().or_else(|| {
                             self.function_return_types.get(&fn_name).cloned()
+                        })
                         {
                             // `static let k = 1` desugars to `__get_k` with no return
                             // annotation, which collect records as Void.
@@ -266,7 +289,9 @@ impl SemanticAnalyzer {
                         }
                     }
                 } else if let Some(fn_name) = self.current_function.clone() {
-                    if let Some(expected) = self.function_return_types.get(&fn_name).cloned() {
+                    if let Some(expected) = self.current_return_type.clone().or_else(|| {
+                        self.function_return_types.get(&fn_name).cloned()
+                    }) {
                         if !matches!(expected, TypeId::Void) {
                             self.check_assignable_with_literal(
                                 expected,

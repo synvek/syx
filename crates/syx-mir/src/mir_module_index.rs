@@ -174,6 +174,10 @@ pub(crate) struct ModuleIndex {
     pub(crate) dataclass_fields: IndexMap<SmolStr, Vec<SmolStr>>,
     /// `(type, field)` → default literal for omitted memberwise / empty-init args (U-33).
     pub(crate) dataclass_field_defaults: IndexMap<(SmolStr, SmolStr), FieldDefaultLit>,
+    /// `(type, field)` → non-literal default (`B()`), lowered at init / memberwise pads.
+    pub(crate) field_default_exprs: IndexMap<(SmolStr, SmolStr), Expr>,
+    /// Free / mangled function → named tuple labels (`st` → `[sum, count]`).
+    pub(crate) function_tuple_labels: IndexMap<SmolStr, Vec<Option<SmolStr>>>,
     pub(crate) enum_classes: IndexSet<SmolStr>,
     pub(crate) final_classes: IndexSet<SmolStr>,
     pub(crate) enum_case_tags: IndexMap<(SmolStr, SmolStr), i64>,
@@ -250,6 +254,22 @@ impl ModuleIndex {
                 .get(&(t.clone(), field.clone()))
             {
                 return Some(lit.clone());
+            }
+            cur = self.class_superclasses.get(&t).cloned();
+        }
+        None
+    }
+
+    /// Non-literal stored default (`var b: B? = B()`) on `ty` or an ancestor.
+    pub(crate) fn lookup_field_default_expr(
+        &self,
+        ty: &SmolStr,
+        field: &SmolStr,
+    ) -> Option<Expr> {
+        let mut cur = Some(ty.clone());
+        while let Some(t) = cur {
+            if let Some(expr) = self.field_default_exprs.get(&(t.clone(), field.clone())) {
+                return Some(expr.clone());
             }
             cur = self.class_superclasses.get(&t).cloned();
         }
@@ -445,6 +465,9 @@ impl ModuleIndex {
                                 );
                                 idx.dataclass_field_defaults
                                     .insert((name.clone(), field.clone()), lit);
+                            } else {
+                                idx.field_default_exprs
+                                    .insert((name.clone(), field.clone()), init_expr.clone());
                             }
                         }
                         if let Decl::Function {
@@ -473,6 +496,12 @@ impl ModuleIndex {
                                     .insert((name.clone(), method.clone()), ret.clone());
                                 let mangled = SmolStr::new(format!("{name}_{method}"));
                                 idx.function_returns.insert(mangled, ret);
+                            }
+                            if let Some(labels) =
+                                return_type.as_ref().and_then(tuple_labels_from_type)
+                            {
+                                let mangled = SmolStr::new(format!("{name}_{method}"));
+                                idx.function_tuple_labels.insert(mangled, labels);
                             }
                         }
                     }
@@ -525,6 +554,9 @@ impl ModuleIndex {
                         .insert(name.clone(), params.iter().map(|p| p.ty.clone()).collect());
                     if let Some(ret) = return_type.as_ref().and_then(mir_type_expr_name) {
                         idx.function_returns.insert(name.clone(), ret);
+                    }
+                    if let Some(labels) = return_type.as_ref().and_then(tuple_labels_from_type) {
+                        idx.function_tuple_labels.insert(name.clone(), labels);
                     }
                     if matches!(return_type, Some(TypeExpr::OpaqueSome(_))) {
                         idx.opaque_functions.insert(name.clone());
@@ -597,6 +629,10 @@ impl ModuleIndex {
                                     );
                                     idx.dataclass_field_defaults
                                         .insert((name.clone(), key), lit);
+                                } else {
+                                    // G18: `B()` and other non-foldable defaults must construct.
+                                    idx.field_default_exprs
+                                        .insert((name.clone(), key), init_expr.clone());
                                 }
                             }
                         }
@@ -647,7 +683,15 @@ impl ModuleIndex {
                             }
                             if let Some(ret) = return_type.as_ref().and_then(mir_type_expr_name) {
                                 idx.extension_method_returns
-                                    .insert((name.clone(), method.clone()), ret);
+                                    .insert((name.clone(), method.clone()), ret.clone());
+                                let mangled = SmolStr::new(format!("{name}_{method}"));
+                                idx.function_returns.insert(mangled, ret);
+                            }
+                            if let Some(labels) =
+                                return_type.as_ref().and_then(tuple_labels_from_type)
+                            {
+                                let mangled = SmolStr::new(format!("{name}_{method}"));
+                                idx.function_tuple_labels.insert(mangled, labels);
                             }
                             if !type_params.is_empty()
                                 && attrs.iter().any(|a| a.name.as_str() == "static")
@@ -937,6 +981,16 @@ pub(crate) fn mir_type_expr_name(ty: &TypeExpr) -> Option<SmolStr> {
         }
         // S1-I7: `(Int) -> Void` stored properties dispatch via CallClosure.
         TypeExpr::Function { .. } => Some(SmolStr::new("Closure")),
+        TypeExpr::Tuple { .. } => Some(SmolStr::new("Tuple")),
+        _ => None,
+    }
+}
+
+pub(crate) fn tuple_labels_from_type(ty: &TypeExpr) -> Option<Vec<Option<SmolStr>>> {
+    match ty {
+        TypeExpr::Tuple { elements } => {
+            Some(elements.iter().map(|(label, _)| label.clone()).collect())
+        }
         _ => None,
     }
 }

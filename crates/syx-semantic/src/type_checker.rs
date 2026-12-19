@@ -6,6 +6,16 @@ pub fn is_compatible(expected: &TypeId, found: &TypeId) -> bool {
     if expected == found {
         return true;
     }
+    // `T` may be stored as Named or GenericParam depending on the declaration site.
+    match (expected, found) {
+        (TypeId::GenericParam(a), TypeId::Named(b))
+        | (TypeId::Named(a), TypeId::GenericParam(b))
+            if a == b =>
+        {
+            return true;
+        }
+        _ => {}
+    }
     if let (TypeId::Numeric(to), TypeId::Numeric(from)) = (expected, found) {
         return is_implicit_convertible(*from, *to) || is_integer_narrowing(*from, *to);
     }

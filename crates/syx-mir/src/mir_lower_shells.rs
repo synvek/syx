@@ -483,7 +483,13 @@ pub fn merge_mir_functions(mir: &mut MirModule, extra: Vec<MirFunction>) {
 pub fn merge_mir_shell_functions(mir: &mut MirModule, extra: Vec<MirFunction>) {
     for func in extra {
         match mir.functions.iter_mut().find(|f| f.name == func.name) {
-            Some(existing) => *existing = func,
+            Some(existing) => {
+                // R-21: memberwise `{Type}_init` must replace the generic zero-arg init.
+                // User methods such as `describe()` keep their own body (G5).
+                if func.name.ends_with("_init") {
+                    *existing = func;
+                }
+            }
             None => mir.functions.push(func),
         }
     }

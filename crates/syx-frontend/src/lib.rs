@@ -159,7 +159,11 @@ impl FrontendPipeline {
                 &options.import_generic_methods,
                 options.skip_prelude_name_shadow,
             );
-            if let Some(err) = analyzer.errors.first() {
+            if let Some(err) = analyzer
+                .errors
+                .iter()
+                .find(|e| e.severity != syx_diagnostics::Severity::Warning)
+            {
                 return Err(err.clone());
             }
             analyzer

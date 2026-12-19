@@ -326,6 +326,11 @@ impl SemanticAnalyzer {
                 }
             }),
             Expr::Ident { name, span, .. } => {
+                if name.as_str() == "Self" {
+                    if let Some(ctx) = &self.current_class_context {
+                        return Ok(TypeId::Named(ctx.clone()));
+                    }
+                }
                 if matches!(
                     name.as_str(),
                     "Result" | "BigInt" | "SIMD4" | "SIMD8" | "SIMD16"
@@ -477,7 +482,7 @@ impl SemanticAnalyzer {
                 Ok(TypeId::Named(SmolStr::new("Metatype")))
             }
             Expr::Super { span, .. } => {
-                if self.current_class_context.is_none() {
+                let Some(class) = self.current_class_context.clone() else {
                     self.errors.push(self.error_at(
                         "'super' is only valid inside class instance methods",
                         *span,
@@ -485,8 +490,16 @@ impl SemanticAnalyzer {
                     ));
                     // Invalid `super` → ErrorType poison (demo path).
                     return Ok(TypeId::ErrorType);
+                };
+                if let Some(super_name) = self.class_superclasses.get(&class).cloned() {
+                    return Ok(TypeId::Named(super_name));
                 }
-                Ok(TypeId::InferenceVar)
+                self.errors.push(self.error_at(
+                    format!("'{class}' has no superclass for 'super'"),
+                    *span,
+                    "S055",
+                ));
+                Ok(TypeId::ErrorType)
             }
             Expr::Binary {
                 left,
@@ -1136,6 +1149,7 @@ impl SemanticAnalyzer {
                 // E17: isolate outer function return context so `return` inside a closure
                 // does not S004 against the enclosing `-> Closure` / HOF result type.
                 let prev_fn = self.current_function.take();
+                let prev_ret = self.current_return_type.take();
                 // Expression type of a closure is its result type (for HOF inference).
                 let result = if let Some(ann) = annotated {
                     let body_res = match body {
@@ -1176,6 +1190,7 @@ impl SemanticAnalyzer {
                     }
                 };
                 self.current_function = prev_fn;
+                self.current_return_type = prev_ret;
                 self.current_function_is_throws = prev_throws;
                 self.scope = *self.scope.parent.take().unwrap_or_default();
                 result

@@ -93,6 +93,30 @@ fn compile_from_mir_rejects_missing_terminator() {
 }
 
 #[test]
+fn compile_from_mir_rejects_terminator_before_end() {
+    let mir = MirModule {
+        functions: vec![mir_fn(
+            "mid_term",
+            0,
+            vec![block(
+                0,
+                vec![MirOp::Return, MirOp::ConstNil, MirOp::Return],
+                vec![],
+            )],
+        )],
+        ..Default::default()
+    };
+    let mut program = CompiledProgram::default();
+    let err = CodeGenerator::compile_from_mir(&mir, &empty_module(), &mut program)
+        .expect_err("mid-block terminator must fail closed");
+    assert_eq!(err.code.as_deref(), Some("MIR002"), "{err}");
+    assert!(
+        format!("{err}").contains("terminator before end"),
+        "{err}"
+    );
+}
+
+#[test]
 fn compile_from_mir_accepts_minimal_return() {
     let mir = MirModule {
         functions: vec![mir_fn(
