@@ -1609,6 +1609,14 @@ impl CodeGenerator {
                             self.dataclass_field_defaults
                                 .insert((name.clone(), field.clone()), *value as i32);
                         }
+                        if let Decl::Function { name: method, .. } = member {
+                            if method.as_str() == "__subscript_get"
+                                || method.as_str() == "__subscript_set"
+                            {
+                                self.extension_methods
+                                    .insert((name.clone(), method.clone()));
+                            }
+                        }
                     }
                 }
                 Decl::Enum {
@@ -3613,24 +3621,35 @@ impl CodeGenerator {
             }
             Expr::Index { object, index, .. } => {
                 self.compile_expr(object, out)?;
-                self.compile_expr(index, out)?;
-                if self.expr_is_string_like(object) {
-                    out.push(Instruction::CallHost(host_fn_index(HostFnId::StringCharAt)));
-                } else if self.expr_is_dict_like(object) {
-                    out.push(Instruction::ObjectGet);
-                } else if let Some(type_name) = self.infer_expr_type(object) {
+                let subscript_get = self.infer_expr_type(object).and_then(|type_name| {
                     let base = type_name_dispatch_base(&type_name);
                     if self
                         .extension_methods
                         .contains(&(base.clone(), smol_str::SmolStr::new("__subscript_get")))
                     {
-                        let get_fn = SmolStr::new(format!("{base}___subscript_get"));
-                        out.push(Instruction::Call(self.function_index(&get_fn)));
+                        Some(SmolStr::new(format!("{base}___subscript_get")))
+                    } else {
+                        None
+                    }
+                });
+                if let Some(get_fn) = subscript_get {
+                    if let Expr::Tuple { elements, .. } = index.as_ref() {
+                        for (_, el) in elements {
+                            self.compile_expr(el, out)?;
+                        }
+                    } else {
+                        self.compile_expr(index, out)?;
+                    }
+                    out.push(Instruction::Call(self.function_index(&get_fn)));
+                } else {
+                    self.compile_expr(index, out)?;
+                    if self.expr_is_string_like(object) {
+                        out.push(Instruction::CallHost(host_fn_index(HostFnId::StringCharAt)));
+                    } else if self.expr_is_dict_like(object) {
+                        out.push(Instruction::ObjectGet);
                     } else {
                         out.push(Instruction::ArrayGet);
                     }
-                } else {
-                    out.push(Instruction::ArrayGet);
                 }
             }
             Expr::Assign { name, value, .. } => {

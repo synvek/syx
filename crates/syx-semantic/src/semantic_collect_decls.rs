@@ -50,11 +50,15 @@ impl SemanticAnalyzer {
         enum_name: &SmolStr,
         case: &SmolStr,
         fields: &[(SmolStr, TypeExpr)],
+        type_params: &[SmolStr],
     ) {
         if fields.is_empty() {
             return;
         }
-        let tys: Vec<TypeId> = fields.iter().map(|(_, te)| type_expr_to_id(te)).collect();
+        let tys: Vec<TypeId> = fields
+            .iter()
+            .map(|(_, te)| type_expr_to_id_with_type_params(te, type_params))
+            .collect();
         let labels: Vec<(ParamLabel, SmolStr)> = fields
             .iter()
             .map(|(f, _)| (ParamLabel::Same, f.clone()))
@@ -176,6 +180,7 @@ impl SemanticAnalyzer {
                 let qualified = SmolStr::new(format!("{outer}_{name}"));
                 self.register_nested_type_path(outer, name, &qualified);
                 self.class_names.insert(qualified.clone());
+                self.dataclass_names.insert(qualified.clone());
                 self.type_decl_spans.insert(qualified.clone(), *span);
                 if !conformances.is_empty() {
                     self.type_conformances
@@ -220,6 +225,17 @@ impl SemanticAnalyzer {
                         access: *access,
                     },
                 );
+                for member in members {
+                    if matches!(
+                        member,
+                        Decl::Class { .. }
+                            | Decl::Struct { .. }
+                            | Decl::Enum { .. }
+                            | Decl::FinalClass { .. }
+                    ) {
+                        self.collect_nested_type_decl(&qualified, member);
+                    }
+                }
             }
             Decl::Enum {
                 name,
@@ -240,7 +256,12 @@ impl SemanticAnalyzer {
                     if !fields.is_empty() {
                         self.enum_case_field_types
                             .insert((qualified.clone(), case.clone()), fields.clone());
-                        self.register_enum_case_payload_params(&qualified, case, fields);
+                        self.register_enum_case_payload_params(
+                            &qualified,
+                            case,
+                            fields,
+                            type_params,
+                        );
                     }
                 }
                 self.enum_cases.insert(qualified.clone(), case_names);
@@ -276,7 +297,12 @@ impl SemanticAnalyzer {
                     if !fields.is_empty() {
                         self.enum_case_field_types
                             .insert((qualified.clone(), variant.clone()), fields.clone());
-                        self.register_enum_case_payload_params(&qualified, variant, fields);
+                        self.register_enum_case_payload_params(
+                            &qualified,
+                            variant,
+                            fields,
+                            type_params,
+                        );
                     }
                 }
                 self.enum_cases.insert(qualified.clone(), variant_names);
@@ -1141,6 +1167,17 @@ impl SemanticAnalyzer {
                             access: *access,
                         },
                     );
+                    for member in members {
+                        if matches!(
+                            member,
+                            Decl::Class { .. }
+                                | Decl::Struct { .. }
+                                | Decl::Enum { .. }
+                                | Decl::FinalClass { .. }
+                        ) {
+                            self.collect_nested_type_decl(name, member);
+                        }
+                    }
                 }
                 Decl::FinalClass {
                     name,
@@ -1159,7 +1196,12 @@ impl SemanticAnalyzer {
                         if !fields.is_empty() {
                             self.enum_case_field_types
                                 .insert((name.clone(), variant.clone()), fields.clone());
-                            self.register_enum_case_payload_params(name, variant, fields);
+                            self.register_enum_case_payload_params(
+                                name,
+                                variant,
+                                fields,
+                                type_params,
+                            );
                         }
                     }
                     self.enum_cases.insert(name.clone(), variant_names);
@@ -1354,7 +1396,12 @@ impl SemanticAnalyzer {
                             self.enum_case_field_types
                                 .insert((name.clone(), case.clone()), fields.clone());
                             // Enum case payload params (≠ Module.Type /).
-                            self.register_enum_case_payload_params(name, case, fields);
+                            self.register_enum_case_payload_params(
+                                name,
+                                case,
+                                fields,
+                                type_params,
+                            );
                         }
                     }
                     self.enum_cases.insert(name.clone(), case_names.clone());

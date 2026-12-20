@@ -344,7 +344,10 @@ pub fn desugar_subscript_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
                 }
                 false
             } else {
-                if let Decl::Class { name, members, .. } = decl {
+                if let Decl::Class { name, members, .. }
+                | Decl::Actor { name, members, .. }
+                | Decl::Struct { name, members, .. } = decl
+                {
                     desugar_in_decls(members, Some(name.clone())).ok();
                 }
                 if let Decl::Extension {

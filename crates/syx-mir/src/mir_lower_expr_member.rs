@@ -16,6 +16,19 @@ use syx_stdlib::{
     lookup_array_method, lookup_dict_method, lookup_set_method, lookup_string_method,
 };
 
+fn expr_type_path(expr: &Expr) -> Option<SmolStr> {
+    match expr {
+        Expr::Ident { name, .. } => Some(name.clone()),
+        Expr::Member { object, name, .. }
+            if name.chars().next().is_some_and(|c| c.is_uppercase()) =>
+        {
+            let base = expr_type_path(object)?;
+            Some(SmolStr::new(format!("{base}_{name}")))
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn lower_expr_member(
     object: &Box<Expr>,
     name: &SmolStr,
@@ -23,6 +36,26 @@ pub(crate) fn lower_expr_member(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
+    if let Some(enum_name) = expr_type_path(object) {
+        if (ctx.module.enum_classes.contains(&enum_name)
+            || ctx.module.final_classes.contains(&enum_name))
+            && ctx
+                .module
+                .enum_case_tags
+                .contains_key(&(enum_name.clone(), name.clone()))
+        {
+            let init_fn = SmolStr::new(format!("{enum_name}_{name}_init"));
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::Call(init_fn),
+                    span: None,
+                },
+            );
+            return;
+        }
+    }
     // G2: `return .green` parses as `Self.green`; resolve Self from the function return type.
     if matches!(object.as_ref(), Expr::Ident { name, .. } if name.as_str() == "Self") {
         let resolved = ctx
@@ -162,7 +195,10 @@ pub(crate) fn lower_expr_member(
             return;
         }
         let nested_ty = SmolStr::new(format!("{type_name}_{name}"));
-        if ctx.module.class_types.contains_key(&nested_ty) {
+        if ctx.module.class_types.contains_key(&nested_ty)
+            && !ctx.module.enum_classes.contains(&nested_ty)
+            && !ctx.module.final_classes.contains(&nested_ty)
+        {
             let init_fn = SmolStr::new(format!("{nested_ty}_init"));
             ctx.emit(
                 block,

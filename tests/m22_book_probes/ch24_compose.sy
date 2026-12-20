@@ -1,0 +1,7 @@
+func compose<A, B, C>(f: (B) -> C, g: (A) -> B) -> (A) -> C {
+    return { x in f(g(x)) }
+}
+func main() {
+    let f = compose(f: { x in x + 1 }, g: { x in x * 2 })
+    print(f(3))
+}

@@ -356,6 +356,17 @@ impl ModuleIndex {
         }
     }
 
+    fn note_explicit_init(&mut self, type_name: &SmolStr, members: &[Decl]) {
+        for member in members {
+            if let Decl::Init { params, .. } = member {
+                self.class_explicit_init.insert(type_name.clone());
+                if params.is_empty() {
+                    self.class_zero_arg_init.insert(type_name.clone());
+                }
+            }
+        }
+    }
+
     fn register_nested_type(&mut self, outer: &SmolStr, decl: &Decl) {
         match decl {
             Decl::Class { name, members, .. } => {
@@ -388,9 +399,82 @@ impl ModuleIndex {
                     }
                 }
             }
-            Decl::Struct { name, .. } | Decl::Enum { name, .. } | Decl::FinalClass { name, .. } => {
+            Decl::Struct {
+                name,
+                fields,
+                members,
+                ..
+            } => {
                 let qualified = SmolStr::new(format!("{outer}_{name}"));
-                self.class_types.insert(qualified, vec![]);
+                let mut field_names: Vec<SmolStr> = fields.iter().map(|(f, _)| f.clone()).collect();
+                for member in members {
+                    if let Some(fname) = syx_ast::var_global_stored_field_name(member) {
+                        if !field_names.iter().any(|f| f == &fname) {
+                            field_names.push(fname);
+                        }
+                    }
+                    if matches!(
+                        member,
+                        Decl::Class { .. }
+                            | Decl::Struct { .. }
+                            | Decl::Enum { .. }
+                            | Decl::FinalClass { .. }
+                    ) {
+                        self.register_nested_type(&qualified, member);
+                    }
+                }
+                self.dataclass_names.insert(qualified.clone());
+                self.dataclass_fields
+                    .insert(qualified.clone(), field_names.clone());
+                self.note_explicit_init(&qualified, members);
+                self.class_types.insert(qualified, field_names);
+            }
+            Decl::Enum { name, cases, .. } => {
+                let qualified = SmolStr::new(format!("{outer}_{name}"));
+                self.enum_classes.insert(qualified.clone());
+                self.class_types.insert(qualified.clone(), vec![]);
+                let mut next_tag = 0i64;
+                for (case, value, fields) in cases {
+                    let tag = if let Some(expr) = value {
+                        match expr {
+                            Expr::Literal {
+                                value: Literal::Integer { value: v, .. },
+                                ..
+                            } => Some(*v as i64),
+                            _ => None,
+                        }
+                    } else {
+                        None
+                    };
+                    let tag_val = tag.unwrap_or(next_tag);
+                    next_tag = tag_val + 1;
+                    self.enum_case_tags
+                        .insert((qualified.clone(), case.clone()), tag_val);
+                    if !fields.is_empty() {
+                        self.enum_associated_fields.insert(
+                            (qualified.clone(), case.clone()),
+                            fields.iter().map(|(f, _)| f.clone()).collect(),
+                        );
+                    }
+                }
+            }
+            Decl::FinalClass { name, variants, .. } => {
+                let qualified = SmolStr::new(format!("{outer}_{name}"));
+                self.final_classes.insert(qualified.clone());
+                self.class_types.insert(qualified.clone(), vec![]);
+                let mut next_tag = 0i64;
+                for (variant, fields) in variants {
+                    let tag_val = next_tag;
+                    next_tag += 1;
+                    self.enum_case_tags
+                        .insert((qualified.clone(), variant.clone()), tag_val);
+                    if !fields.is_empty() {
+                        self.enum_associated_fields.insert(
+                            (qualified.clone(), variant.clone()),
+                            fields.iter().map(|(f, _)| f.clone()).collect(),
+                        );
+                    }
+                }
             }
             _ => {}
         }
@@ -491,6 +575,14 @@ impl ModuleIndex {
                                 idx.static_class_methods
                                     .insert((name.clone(), method.clone()));
                             }
+                            // Struct `subscript` desugars to `__subscript_get` / `__subscript_set`.
+                            // Index lowering dispatches through `extension_methods`.
+                            if method.as_str() == "__subscript_get"
+                                || method.as_str() == "__subscript_set"
+                            {
+                                idx.extension_methods
+                                    .insert((name.clone(), method.clone()));
+                            }
                             if let Some(ret) = return_type.as_ref().and_then(mir_type_expr_name) {
                                 idx.extension_method_returns
                                     .insert((name.clone(), method.clone()), ret.clone());
@@ -506,6 +598,21 @@ impl ModuleIndex {
                         }
                     }
                     idx.dataclass_fields.insert(name.clone(), field_names);
+                    // Explicit `init` must win over memberwise field padding.
+                    // Otherwise `Grid()` pads `cells` with nil and the memberwise
+                    // shell replaces the body that fills the stored array.
+                    idx.note_explicit_init(name, members);
+                    for member in members {
+                        if matches!(
+                            member,
+                            Decl::Class { .. }
+                                | Decl::Struct { .. }
+                                | Decl::Enum { .. }
+                                | Decl::FinalClass { .. }
+                        ) {
+                            idx.register_nested_type(name, member);
+                        }
+                    }
                     idx.register_arity_overloads(name, members);
                 }
                 Decl::VarGlobal {

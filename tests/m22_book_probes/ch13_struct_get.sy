@@ -1,0 +1,11 @@
+struct Grid {
+    var cells: Array<String>
+    init() { self.cells = ["a", "b", "c"] }
+    subscript(i: Int) -> String {
+        get { return self.cells[i] }
+    }
+}
+func main() {
+    var g = Grid()
+    print(g[0])
+}

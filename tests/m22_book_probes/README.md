@@ -22,6 +22,16 @@ Each `*.sy` has a sibling `*.expected` with the exact stdout from the book sampl
 | `ch23_default.sy` | 23 | Protocol default implementation |
 | `ch23_existential.sy` | 23 | `any` existential dispatch |
 | `ch23_iterator.sy` | 23 | Custom `Iterator` `for-in` |
+| `ch13_struct_get.sy` | 13 | Struct get-only subscript |
+| `ch13_multi_get.sy` | 13 | Two-parameter get-only subscript |
+| `ch13_label_get.sy` | 13 | Multi-label get-only subscript |
+| `ch09_generic_enum.sy` | 09 | Generic enum construction and `switch` |
+| `ch21_struct_nested.sy` | 21 | Nested `struct` construction |
+| `ch21_enum_nested.sy` | 21 | Nested `enum` case |
+| `ch21_outer_ref.sy` | 21 | Outer method constructs the nested type |
+| `ch08_adder.sy` | 08 | Function returning a capturing closure |
+| `ch24_compose.sy` | 24 | Generic function composition |
+| `ch07_nested.sy` | 07 | Nested function call |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -41,3 +51,23 @@ New probes, same result on default, interpreter, and WASM:
 ## After the public fixes (debug, then release remeasure)
 
 All 16 probes matched their `.expected` files on default, interpreter, and WASM, on both the debug binary and the release binary. These probes are public book forms. They are not the independent holdout.
+
+## After the uncovered-form fixes (release, three configs)
+
+All 26 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 baseline for the next book forms (prior release, three configs)
+
+The earlier 16 probes still passed on the prior release binary. Conformance stayed 79/79 and appendix C stayed 105/105 on default, interpreter, and WASM, with `wrong_value=0`. `verify_corpus.sh` with `CORPUS_RELEASE=1` rebuilds `target/release/syx`, so the corpus leg of that reconfirm started after the working-tree fixes were compiled. Corpus is remeasured on the fixed release in the public-gate wave.
+
+New probes on that prior release, same result on default, interpreter, and WASM unless noted:
+
+| Probe | Result |
+|-------|--------|
+| `ch07_nested`, `ch08_adder`, `ch24_compose` | pass |
+| `ch13_struct_get` | silent wrong: default `0`, interpreter printed the struct, WASM `nil`; expected `a` |
+| `ch13_multi_get`, `ch13_label_get` | rejected `S004`: the subscript index was checked as a single `Int` |
+| `ch09_generic_enum` | rejected `S002` `Self` |
+| `ch21_struct_nested` | rejected `S002` `Outer_Inner` |
+| `ch21_enum_nested` | internal error `MIR016` `Outer_Inner_init` |
+| `ch21_outer_ref` | rejected `S002` `Inner` |

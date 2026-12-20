@@ -236,12 +236,23 @@ pub(crate) fn lower_type_members(
             )?;
         } else if let Decl::Struct {
             name: inner,
-            fields,
+            members: nested,
+            conformances,
             ..
         } = member
         {
             let qualified = SmolStr::new(format!("{type_name}_{inner}"));
-            let _ = (qualified, fields);
+            lower_type_members(
+                mir,
+                &qualified,
+                nested,
+                false,
+                conformances,
+                module_idx,
+                imports,
+                globals,
+                Rc::clone(&closure_ids),
+            )?;
         } else if let Decl::Enum {
             name: inner, cases, ..
         } = member

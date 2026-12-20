@@ -1,0 +1,13 @@
+class Outer {
+    class Inner {
+        func value() -> Int { return 7 }
+    }
+    func make() -> Int {
+        var inner = Inner()
+        return inner.value()
+    }
+}
+func main() {
+    var o = Outer()
+    print(o.make())
+}

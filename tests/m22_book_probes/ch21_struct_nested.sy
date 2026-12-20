@@ -1,0 +1,10 @@
+struct Outer {
+    struct Inner {
+        var n: Int
+        init(n: Int) { self.n = n }
+    }
+}
+func main() {
+    var inner = Outer.Inner(n: 5)
+    print(inner.n)
+}

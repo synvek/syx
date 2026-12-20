@@ -1,0 +1,7 @@
+func makeAdder(n: Int) -> (Int) -> Int {
+    return { x in x + n }
+}
+func main() {
+    let add5 = makeAdder(n: 5)
+    print(add5(3))
+}

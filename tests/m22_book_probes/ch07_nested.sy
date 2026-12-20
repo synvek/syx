@@ -1,0 +1,7 @@
+func outer() -> Int {
+    func inner(x: Int) -> Int { return x * 2 }
+    return inner(x: 21)
+}
+func main() {
+    print(outer())
+}

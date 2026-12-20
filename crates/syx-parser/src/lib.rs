@@ -4378,7 +4378,9 @@ impl Parser {
                 TokenKind::Less if matches!(&expr, Expr::Ident { .. }) => {
                     let save = self.current;
                     if let Some(args) = self.try_parse_generic_type_args() {
-                        if self.check(TokenKind::LParen) {
+                        // `Holder<Int>(…)` and `Box<Int>.some(…)` both keep the type args
+                        // for the following call. A bare `<` stays a comparison.
+                        if self.check(TokenKind::LParen) || self.check(TokenKind::Dot) {
                             pending_type_args = args;
                             continue;
                         }

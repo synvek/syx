@@ -966,6 +966,18 @@ impl SemanticAnalyzer {
     ) -> SyxResult<TypeId> {
         match callee {
             Expr::Ident { name, span, .. } => {
+                let nested_name = self.current_class_context.as_ref().and_then(|outer| {
+                    let nested = SmolStr::new(format!("{outer}_{name}"));
+                    if self.class_names.contains(&nested)
+                        || self.dataclass_names.contains(&nested)
+                        || self.enum_cases.contains_key(&nested)
+                    {
+                        Some(nested)
+                    } else {
+                        None
+                    }
+                });
+                let name = nested_name.as_ref().unwrap_or(name);
                 self.note_free_call(*span, name);
                 if name.as_str() == "reflect" {
                     if let Some(arg) = args.first() {
@@ -1629,9 +1641,32 @@ impl SemanticAnalyzer {
                         .and_then(|m| self.function_params.get(m).cloned());
                     if let Some(params) = params {
                         for (i, arg) in args.iter().enumerate() {
-                            let raw = params
-                                .get(i)
-                                .map(|t| self.substitute_receiver_type(object, &obj_ty, t));
+                            let raw = params.get(i).map(|t| {
+                                let substituted =
+                                    self.substitute_receiver_type(object, &obj_ty, t);
+                                if let TypeId::Named(enum_name) = &obj_ty {
+                                    if let Some((type_params, _)) =
+                                        self.generic_enums.get(enum_name).cloned()
+                                    {
+                                        let type_args = if !explicit_type_args.is_empty() {
+                                            self.explicit_type_arg_names(explicit_type_args)
+                                        } else {
+                                            self.infer_enum_case_type_args(
+                                                &type_params,
+                                                enum_name,
+                                                name,
+                                                args,
+                                            )
+                                        };
+                                        return Self::subst_type_id(
+                                            &substituted,
+                                            &type_params,
+                                            &type_args,
+                                        );
+                                    }
+                                }
+                                substituted
+                            });
                             let expected = raw.as_ref().filter(|t| !t.is_inference_hole());
                             let found = self.analyze_expr_with_expected(&arg.value, expected)?;
                             if let Some(param_ty) = expected {

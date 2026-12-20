@@ -19,6 +19,28 @@ use syx_stdlib::{
     resolve_alias, HostFnId,
 };
 
+/// Unqualified nested type constructor in the enclosing nominal type
+/// (`Inner()` → `Outer_Inner`). A known top-level type or local keeps its name.
+fn resolve_nested_ctor(name: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
+    if ctx.locals.contains_key(name) || ident_names_known_type(name, ctx) {
+        return None;
+    }
+    let outer = enclosing_nominal_type(ctx)?;
+    let nested = SmolStr::new(format!("{outer}_{name}"));
+    if ident_names_known_type(&nested, ctx) {
+        Some(nested)
+    } else {
+        None
+    }
+}
+
+fn ident_names_known_type(name: &SmolStr, ctx: &LowerCtx) -> bool {
+    ctx.module.dataclass_names.contains(name)
+        || ctx.module.class_types.contains_key(name)
+        || ctx.module.actor_types.contains(name)
+        || ctx.module.enum_classes.contains(name)
+}
+
 /// Pad an omitted field: foldable literal, else lower the stored default expr (`B()`).
 pub(crate) fn emit_omitted_field_default(
     ctx: &mut LowerCtx,
@@ -126,6 +148,11 @@ pub(crate) fn lower_expr_call_ident(
     unbox_targets: Vec<(SmolStr, u32)>,
     call_key: (u32, u32),
 ) {
+    // Semantic analysis accepts `Inner()` inside `Outer`, but the AST still
+    // says `Inner`. Call-binding spans collide across imported modules, so
+    // resolve the nested constructor from the enclosing type instead.
+    let resolved_name = resolve_nested_ctor(name, ctx);
+    let name = resolved_name.as_ref().unwrap_or(name);
     // Builtin `Set` is `Value::Set`, not a class instance.
     // Empty `Set()` must lower like `[]` under `: Set<T>` → SetBuild(0).
     if name.as_str() == "Set" && args.is_empty() {
@@ -758,9 +785,13 @@ pub(crate) fn lower_expr_call_ident(
                     lower_expr(&arg.value, r, ctx, block);
                 }
             }
-        } else if is_class_or_actor && ctx.module.class_explicit_init.contains(name) {
+        } else if (is_class_or_actor || ctx.module.dataclass_names.contains(name))
+            && ctx.module.class_explicit_init.contains(name)
+        {
             // P0d: designated `init(...)` arity = params, not stored fields.
             // Field-pad here drained the wrong stack top into locals (R003).
+            // Structs with `init` use the same explicit arity; memberwise pad
+            // would call the user initializer with the wrong argument list.
             if !lower_args_early {
                 for arg in args {
                     let r = ctx.fresh_reg();

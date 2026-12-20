@@ -8,7 +8,9 @@ use crate::{
     Scope, Symbol, TypeId,
 };
 use smol_str::SmolStr;
-use syx_ast::{is_pattern_wildcard, AccessLevel, BinOp, Expr, Literal, Stmt, TypeExpr, UnaryOp};
+use syx_ast::{
+    is_pattern_wildcard, AccessLevel, BinOp, Expr, Literal, ParamLabel, Stmt, TypeExpr, UnaryOp,
+};
 use syx_diagnostics::SyxResult;
 use syx_stdlib::{
     default_float_kind, default_integer_kind, from_suffix, int_range, is_float,
@@ -16,6 +18,68 @@ use syx_stdlib::{
 };
 
 impl SemanticAnalyzer {
+    fn check_subscript_index_args(
+        &mut self,
+        index: &Expr,
+        params: &[TypeId],
+        labels: &[(ParamLabel, SmolStr)],
+        span: syx_diagnostics::Span,
+    ) -> SyxResult<()> {
+        let Expr::Tuple { elements, .. } = index else {
+            self.analyze_expr(index)?;
+            self.errors.push(self.error_at(
+                format!(
+                    "Type mismatch for 'index': expected {} subscript arguments, found a single index",
+                    params.len()
+                ),
+                span,
+                "S004",
+            ));
+            return Ok(());
+        };
+        if elements.len() != params.len() {
+            for (_, el) in elements {
+                self.analyze_expr(el)?;
+            }
+            self.errors.push(self.error_at(
+                format!(
+                    "Type mismatch for 'index': expected {} subscript arguments, found {}",
+                    params.len(),
+                    elements.len()
+                ),
+                span,
+                "S004",
+            ));
+            return Ok(());
+        }
+        for (i, (label, el)) in elements.iter().enumerate() {
+            if let Some(written) = label {
+                let expected_label = labels.get(i).map(|(lab, name)| match lab {
+                    ParamLabel::Named(n) => n.as_str(),
+                    ParamLabel::Same | ParamLabel::Omitted => name.as_str(),
+                });
+                if expected_label != Some(written.as_str()) {
+                    self.errors.push(self.error_at(
+                        format!("Type mismatch for 'index': unexpected subscript label '{written}'"),
+                        span,
+                        "S004",
+                    ));
+                }
+            }
+            let expected = &params[i];
+            let found = self.analyze_expr_with_expected(el, Some(expected))?;
+            self.check_assignable_with_literal(
+                expected.clone(),
+                found.clone(),
+                "index",
+                Some(el),
+                span,
+            )?;
+            self.check_unknown_to_ground_sink(expected, &found, el, "index", span)?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn analyze_expr(&mut self, expr: &Expr) -> SyxResult<TypeId> {
         let ty = self.analyze_expr_inner(expr)?;
         self.record_expr_type(expr, ty.clone());
@@ -374,6 +438,12 @@ impl SemanticAnalyzer {
                     self.check_private_same_file(name.as_str(), *span)?;
                     return Ok(self.deref_type(&ty));
                 }
+                if let Some(outer) = self.current_class_context.clone() {
+                    let nested = SmolStr::new(format!("{outer}_{name}"));
+                    if let Some(ty) = self.globals.get(&nested).map(|s| s.ty.clone()) {
+                        return Ok(self.deref_type(&ty));
+                    }
+                }
                 Err(self.error_at(format!("Undefined identifier '{name}'"), *span, "S002"))
             }
             Expr::Borrow {
@@ -693,6 +763,10 @@ impl SemanticAnalyzer {
                     {
                         return Ok(TypeId::Named(enum_name.clone()));
                     }
+                    let dotted = SmolStr::new(format!("{enum_name}.{name}"));
+                    if let Some(mangled) = self.nested_type_dotted.get(&dotted).cloned() {
+                        return Ok(TypeId::Named(mangled));
+                    }
                 }
                 if let (
                     Expr::Ident {
@@ -783,19 +857,20 @@ impl SemanticAnalyzer {
                     }
                     TypeId::Named(type_name) if self.has_subscript_get(&type_name) => {
                         let mangled = SmolStr::new(format!("{type_name}___subscript_get"));
-                        if let Some(idx_ty) = self
-                            .function_params
+                        let params = self.function_params.get(&mangled).cloned().unwrap_or_default();
+                        let labels = self
+                            .function_param_labels
                             .get(&mangled)
-                            .and_then(|p| p.first())
-                            .filter(|t| {
-                                !matches!(
-                                    t,
-                                    TypeId::Unknown
-                                        | TypeId::InferenceVar
-                                        | TypeId::GenericParam(_)
-                                )
-                            })
                             .cloned()
+                            .unwrap_or_default();
+                        if params.len() > 1 {
+                            self.check_subscript_index_args(index, &params, &labels, *span)?;
+                        } else if let Some(idx_ty) = params.first().filter(|t| {
+                            !matches!(
+                                t,
+                                TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)
+                            )
+                        }).cloned()
                         {
                             let found = self.analyze_expr_with_expected(index, Some(&idx_ty))?;
                             self.check_assignable_with_literal(

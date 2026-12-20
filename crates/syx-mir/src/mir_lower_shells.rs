@@ -84,38 +84,111 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
         }
     }
     let mut out = Vec::new();
+    fn push_struct_shells(
+        out: &mut Vec<MirFunction>,
+        name: &SmolStr,
+        fields: &[(SmolStr, syx_ast::TypeExpr)],
+        members: &[Decl],
+        conformances: &[SmolStr],
+        protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
+    ) {
+        let owned = struct_shell_fields(fields, members);
+        // A declared `init` is lowered by `lower_class_init`. Replacing that
+        // body with the memberwise shell drops field assignments (`self.cells = …`).
+        let has_explicit_init = members.iter().any(|m| matches!(m, Decl::Init { .. }));
+        if !has_explicit_init {
+            out.push(lower_dataclass_init_shell(
+                name,
+                owned.as_slice(),
+                conformances,
+                protocol_methods,
+            ));
+        }
+        out.push(lower_dataclass_copy_shell(name, owned.as_slice()));
+        out.push(lower_dataclass_describe_shell(name, owned.as_slice()));
+        out.push(lower_dataclass_hash_into_shell(name, owned.as_slice()));
+        out.push(lower_dataclass_eq_shell(name, owned.as_slice()));
+        out.push(lower_dataclass_ne_shell(name, owned.as_slice()));
+        for member in members {
+            if let Decl::Struct {
+                name: inner,
+                fields,
+                members,
+                conformances,
+                ..
+            } = member
+            {
+                let qualified = SmolStr::new(format!("{name}_{inner}"));
+                push_struct_shells(
+                    out,
+                    &qualified,
+                    fields,
+                    members,
+                    conformances,
+                    protocol_methods,
+                );
+            }
+        }
+    }
     for decl in &module.decls {
-        let owned_fields: Vec<(SmolStr, syx_ast::TypeExpr)>;
-        let (name, fields, conformances): (&SmolStr, &[(SmolStr, syx_ast::TypeExpr)], &[SmolStr]) =
-            match decl {
-                Decl::DataClass { name, fields, .. } => (name, fields.as_slice(), &[]),
-                Decl::Struct {
+        match decl {
+            Decl::DataClass { name, fields, .. } => {
+                out.push(lower_dataclass_init_shell(
+                    name,
+                    fields.as_slice(),
+                    &[],
+                    &protocol_methods,
+                ));
+                out.push(lower_dataclass_copy_shell(name, fields));
+                out.push(lower_dataclass_describe_shell(name, fields));
+                out.push(lower_dataclass_hash_into_shell(name, fields));
+                // R-20: structural equality. MIR lowering emits `Call("{T}_==")` for any
+                // struct / data class operand, so these shells are mandatory, not optional.
+                out.push(lower_dataclass_eq_shell(name, fields));
+                out.push(lower_dataclass_ne_shell(name, fields));
+            }
+            Decl::Struct {
+                name,
+                fields,
+                members,
+                conformances,
+                ..
+            } => {
+                // Parser keeps unannotated `var n = 0` on `members`, not `fields`.
+                // Memberwise shells must still store that slot (F16 / G13).
+                push_struct_shells(
+                    &mut out,
                     name,
                     fields,
                     members,
                     conformances,
-                    ..
-                } => {
-                    // Parser keeps unannotated `var n = 0` on `members`, not `fields`.
-                    // Memberwise shells must still store that slot (F16 / G13).
-                    owned_fields = struct_shell_fields(fields, members);
-                    (name, owned_fields.as_slice(), conformances.as_slice())
+                    &protocol_methods,
+                );
+            }
+            Decl::Class { name, members, .. } | Decl::Actor { name, members, .. } => {
+                for member in members {
+                    if let Decl::Struct {
+                        name: inner,
+                        fields,
+                        members,
+                        conformances,
+                        ..
+                    } = member
+                    {
+                        let qualified = SmolStr::new(format!("{name}_{inner}"));
+                        push_struct_shells(
+                            &mut out,
+                            &qualified,
+                            fields,
+                            members,
+                            conformances,
+                            &protocol_methods,
+                        );
+                    }
                 }
-                _ => continue,
-            };
-        out.push(lower_dataclass_init_shell(
-            name,
-            fields,
-            conformances,
-            &protocol_methods,
-        ));
-        out.push(lower_dataclass_copy_shell(name, fields));
-        out.push(lower_dataclass_describe_shell(name, fields));
-        out.push(lower_dataclass_hash_into_shell(name, fields));
-        // R-20: structural equality. MIR lowering emits `Call("{T}_==")` for any
-        // struct / data class operand, so these shells are mandatory, not optional.
-        out.push(lower_dataclass_eq_shell(name, fields));
-        out.push(lower_dataclass_ne_shell(name, fields));
+            }
+            _ => {}
+        }
     }
     out
 }
@@ -281,12 +354,11 @@ pub fn lower_varglobal_inits(module: &Module) -> SyxResult<Vec<MirFunction>> {
 }
 
 /// Enum case init shells for native/WASM (mirrors codegen `{Enum}_{case}_init`).
-pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
-    let mut out = Vec::new();
-    for decl in &module.decls {
-        let Decl::Enum { name, cases, .. } = decl else {
-            continue;
-        };
+fn push_enum_shells(
+    out: &mut Vec<MirFunction>,
+    name: &SmolStr,
+    cases: &[(SmolStr, Option<Expr>, Vec<(SmolStr, syx_ast::TypeExpr)>)],
+) {
         let mut next_tag = 0i64;
         for (case, value, fields) in cases {
             let tag = if let Some(expr) = value {
@@ -341,6 +413,39 @@ pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
                     ins,
                 ));
             }
+        }
+}
+
+fn walk_nested_enum_shells(out: &mut Vec<MirFunction>, outer: &SmolStr, members: &[Decl]) {
+    for member in members {
+        match member {
+            Decl::Enum { name, cases, .. } => {
+                let qualified = SmolStr::new(format!("{outer}_{name}"));
+                push_enum_shells(out, &qualified, cases);
+            }
+            Decl::Class { name, members, .. }
+            | Decl::Actor { name, members, .. }
+            | Decl::Struct { name, members, .. } => {
+                let qualified = SmolStr::new(format!("{outer}_{name}"));
+                walk_nested_enum_shells(out, &qualified, members);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Enum case init shells for native/WASM (mirrors codegen `{Enum}_{case}_init`).
+pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
+    let mut out = Vec::new();
+    for decl in &module.decls {
+        match decl {
+            Decl::Enum { name, cases, .. } => push_enum_shells(&mut out, name, cases),
+            Decl::Class { name, members, .. }
+            | Decl::Actor { name, members, .. }
+            | Decl::Struct { name, members, .. } => {
+                walk_nested_enum_shells(&mut out, name, members);
+            }
+            _ => {}
         }
     }
     out

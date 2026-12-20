@@ -1,0 +1,11 @@
+enum Box<T> {
+    case some(T)
+    case none
+}
+func main() {
+    let b: Box<Int> = Box<Int>.some(4)
+    switch (b) {
+    case .some(let v) { print(v) }
+    case .none { print(0) }
+    }
+}

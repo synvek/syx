@@ -1,0 +1,14 @@
+class Grid {
+    var cells: Array<String> = ["a", "b", "c"]
+    subscript(safe i: Int, default d: String) -> String {
+        get {
+            if (i < 0) { return d }
+            if (i >= self.cells.count) { return d }
+            return self.cells[i]
+        }
+    }
+}
+func main() {
+    var g = Grid()
+    print(g[safe: 9, default: "z"])
+}
