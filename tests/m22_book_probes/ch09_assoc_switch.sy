@@ -1,0 +1,21 @@
+enum NetworkResult {
+    case success(String)
+    case failure(code: Int, message: String)
+}
+func describe(_ r: NetworkResult) -> String {
+    switch (r) {
+    case .success(let data) {
+        return "ok: \(data)"
+    }
+    case .failure(code: let c, message: let m) {
+        return "fail code=\(c) msg=\(m)"
+    }
+    default {
+        return "?"
+    }
+    }
+}
+func main() {
+    print(describe(NetworkResult.success("OK")))
+    print(describe(NetworkResult.failure(code: 404, message: "Not Found")))
+}

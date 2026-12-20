@@ -1,0 +1,18 @@
+class Outer {
+    class Inner {
+        func value() -> Int { return 7 }
+    }
+}
+class Holder {
+    var inner: Outer.Inner
+    init(inner: Outer.Inner) {
+        self.inner = inner
+    }
+    func read() -> Int {
+        return self.inner.value()
+    }
+}
+func main() {
+    var h = Holder(inner: Outer.Inner())
+    print(h.read())
+}

@@ -1,0 +1,6 @@
+func main() {
+    var items = [10, 20, 30]
+    print(items[0])
+    items[1] = 99
+    print(items)
+}

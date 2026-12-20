@@ -1,0 +1,8 @@
+protocol Describable {
+    func description() -> String { return "witness" }
+}
+class Foo: Describable {}
+func main() {
+    let desc: any Describable = Foo()
+    print(desc.description())
+}

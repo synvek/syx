@@ -17,37 +17,41 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-20. Binary: `syx 0.6.2` release, after the restored public originals and the M22 public fixes. Host: macOS. The earlier published run was Linux against `0a245f89`, before those public fixes.
+The externally custodied set has been delivered. Measurement date: 2026-12-20. Binary: `syx 0.6.2` release, after the public book-probe fixes for enum equality, custom subscript get, KeyPath reads, nested-type field dispatch, and protocol conformance recorded from `class T: P`. Host: macOS. The earlier published run the same day was the same host, before those public fixes.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
 | Config | Promised pass | Silent wrong | Internal error | Rejected | Diag clean | Diag accepted | Diag internal error |
 |--------|---------------|--------------|----------------|----------|------------|---------------|---------------------|
-| default (JIT on) | 146/201 (72.6%) | 19 | 7 | 29 | 11/15 | 3 | 1 |
-| interpreter | 148/201 (73.6%) | 17 | 7 | 29 | 11/15 | 3 | 1 |
-| WASM | 147/201 (73.1%) | 18 | 7 | 29 | 11/15 | 3 | 1 |
+| default (JIT on) | 148/201 (73.6%) | 19 | 7 | 27 | 11/15 | 3 | 1 |
+| interpreter | 150/201 (74.6%) | 16 | 7 | 28 | 11/15 | 3 | 1 |
+| WASM | 149/201 (74.1%) | 17 | 7 | 28 | 11/15 | 3 | 1 |
 
 doc_gap: 0/4 in every config.
 
-Per-chapter promised pass (interpreter): ch02=9/11 ch03=12/13 ch04=12/13 ch05=18/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=3/14 ch10=11/13 ch11=7/7 ch12=5/6 ch13=0/4 ch14=6/8 ch15=4/6 ch16=1/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=3/5 ch23=4/9 ch24=5/8
+Per-chapter promised pass (interpreter): ch02=9/11 ch03=12/13 ch04=12/13 ch05=18/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=4/14 ch10=11/13 ch11=7/7 ch12=5/6 ch13=0/4 ch14=6/8 ch15=4/6 ch16=1/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=3/5 ch23=5/9 ch24=5/8
 
 A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names excluded, still without publishing the names:
 
 | Config | Promised pass | Silent wrong | Internal error | Rejected |
 |--------|---------------|--------------|----------------|----------|
-| default (JIT on) | 123/177 (69.5%) | 18 | 7 | 29 |
-| interpreter | 125/177 (70.6%) | 16 | 7 | 29 |
-| WASM | 124/177 (70.1%) | 17 | 7 | 29 |
+| default (JIT on) | 125/177 (70.6%) | 18 | 7 | 27 |
+| interpreter | 127/177 (71.8%) | 15 | 7 | 28 |
+| WASM | 126/177 (71.2%) | 16 | 7 | 28 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. This measurement meets none of those three conditions. P1-2 stays open. M22 stays open.
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. This measurement meets none of those three conditions. P1-2 stays open. M22 stays open. Public promised gates stayed green; that does not close the holdout bar.
 
 | Field | Published value |
 |-------|-----------------|
 | Independent set delivered | yes |
-| Interpreter promised pass | 148/201 (73.6%) |
-| WASM promised pass | 147/201 (73.1%) |
+| Interpreter promised pass | 150/201 (74.6%) |
+| WASM promised pass | 149/201 (74.1%) |
 | Silent wrong values | not 0 |
 | M22 holdout bar | not met |
+
+## Previous same-day measurement
+
+Before the public book-probe fixes: default 146/201 (72.6%), interpreter 148/201 (73.6%), WASM 147/201 (73.1%). Silent wrong values were 19 / 17 / 18.
 
 ## Maintainer held-out (not independent)
 

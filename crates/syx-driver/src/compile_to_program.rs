@@ -42,12 +42,14 @@ pub(crate) fn contextual_numeric_kinds_from_semantic(
 pub(crate) fn expr_type_names_from_semantic(
     semantic: &SemanticAnalyzer,
 ) -> indexmap::IndexMap<(u32, u32), SmolStr> {
-    use syx_semantic::type_id_to_name;
+    // MIR dispatch keys are IR names (`Outer_Inner`, `Foo_Int`), not the
+    // user-facing demangle (`Outer.Inner`, `Foo<Int>`).
+    use syx_semantic::type_id_to_ir_name;
     semantic
         .expr_span_types
         .iter()
         .filter_map(|(&(start, end), ty)| {
-            let name = type_id_to_name(ty);
+            let name = type_id_to_ir_name(ty);
             if name.as_str() == "_" || name.as_str() == "Unknown" || name.as_str().is_empty() {
                 None
             } else {

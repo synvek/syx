@@ -1648,47 +1648,70 @@ pub fn host_file_mmap_read(stack: &mut Vec<Value>) -> SyxResult<()> {
     Ok(())
 }
 
+fn keypath_receiver(value: Value) -> Value {
+    Value::dispatch_receiver_for_method(Value::resolve_heap_slot(&value))
+}
+
+fn keypath_nominal_type(value: &Value) -> Option<String> {
+    match value {
+        Value::Object(map) | Value::Dict(map) => map.get("__type").map(|t| t.as_str()),
+        Value::ObjectRef { .. } => {
+            let ty = value.get_by_key(&Value::Str("__type".into()));
+            let name = ty.as_str();
+            if name.is_empty() {
+                None
+            } else {
+                Some(name)
+            }
+        }
+        _ => None,
+    }
+    .filter(|name| !name.is_empty())
+}
+
+fn keypath_step(cur: Value, segment: &str) -> Value {
+    let cur = keypath_receiver(cur);
+    if let Some(inner) = segment.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        if let Ok(idx) = inner.parse::<usize>() {
+            return match cur {
+                Value::Array(items) => items.get(idx).cloned().unwrap_or(Value::Nil),
+                _ => Value::Nil,
+            };
+        }
+    }
+    match &cur {
+        Value::Object(map) | Value::Dict(map) => map.get(segment).cloned().unwrap_or(Value::Nil),
+        Value::ObjectRef { .. } => cur.get_by_key(&Value::Str(segment.to_string())),
+        _ => Value::Nil,
+    }
+}
+
 pub fn host_keypath_get(stack: &mut Vec<Value>) -> SyxResult<()> {
     let optional = stack.pop().unwrap_or(Value::Bool(false)).as_bool();
     let property = stack.pop().unwrap_or(Value::Str(String::new())).as_str();
     let root_type = stack.pop().unwrap_or(Value::Str(String::new())).as_str();
-    let receiver = stack.pop().unwrap_or(Value::Nil);
-    if let Value::Object(map) | Value::Dict(map) = &receiver {
-        if let Some(Value::Str(actual)) = map.get("__type") {
-            if actual.as_str() != root_type {
-                if optional {
-                    stack.push(Value::Nil);
-                    return Ok(());
-                }
-                return Err(vm_error_at(
-                    format!("KeyPath root type mismatch: expected {root_type}, found {actual}"),
-                    None,
-                    Span::DUMMY,
-                    "V082",
-                ));
+    let receiver = keypath_receiver(stack.pop().unwrap_or(Value::Nil));
+    if let Some(actual) = keypath_nominal_type(&receiver) {
+        // Collection roots (`Array<Int>`) are not stored on the runtime array.
+        if actual != root_type && !root_type.starts_with("Array<") {
+            if optional {
+                stack.push(Value::Nil);
+                return Ok(());
             }
+            return Err(vm_error_at(
+                format!("KeyPath root type mismatch: expected {root_type}, found {actual}"),
+                None,
+                Span::DUMMY,
+                "V082",
+            ));
         }
     } else if !optional && !matches!(receiver, Value::Nil) {
         // allow optional mismatch to yield nil below
     }
     // Ladder 47: composed key paths (`name.age`) walk nested objects.
-    let value = property.split('.').fold(receiver, |cur, segment| {
-        if let Some(inner) = segment.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
-            if let Ok(idx) = inner.parse::<usize>() {
-                return match cur {
-                    Value::Array(items) => items.get(idx).cloned().unwrap_or(Value::Nil),
-                    _ => Value::Nil,
-                };
-            }
-        }
-        match cur {
-            Value::Object(map) | Value::Dict(map) => {
-                map.get(segment).cloned().unwrap_or(Value::Nil)
-            }
-            _ => Value::Nil,
-        }
-    });
-    let _ = root_type;
+    let value = property
+        .split('.')
+        .fold(receiver, |cur, segment| keypath_step(cur, segment));
     stack.push(value);
     Ok(())
 }

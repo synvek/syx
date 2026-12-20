@@ -701,6 +701,14 @@ impl ModuleIndex {
                                 idx.static_class_methods
                                     .insert((name.clone(), method.clone()));
                             }
+                            // Custom `subscript` desugars to a class method. Index
+                            // lowering dispatches through `extension_methods`.
+                            if method.as_str() == "__subscript_get"
+                                || method.as_str() == "__subscript_set"
+                            {
+                                idx.extension_methods
+                                    .insert((name.clone(), method.clone()));
+                            }
                             if let Some(ret) = return_type.as_ref().and_then(mir_type_expr_name) {
                                 idx.extension_method_returns
                                     .insert((name.clone(), method.clone()), ret.clone());

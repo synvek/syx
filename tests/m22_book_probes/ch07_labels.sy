@@ -1,0 +1,14 @@
+func greet(name: String) {
+    print("Hello, \(name)")
+}
+func move(to destination: String) {
+    print(destination)
+}
+func join(_ task: String) -> String {
+    return task
+}
+func main() {
+    greet(name: "SYX")
+    move(to: "home")
+    print(join("worker"))
+}

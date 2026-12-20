@@ -1,0 +1,10 @@
+@Equatable
+enum Status {
+    case ok
+    case err
+    case pending
+}
+func main() {
+    print(Status.ok == Status.err)
+    print(Status.ok == Status.ok)
+}

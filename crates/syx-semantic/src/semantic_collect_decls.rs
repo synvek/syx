@@ -457,7 +457,11 @@ impl SemanticAnalyzer {
                         // Parser may put a lone `: Proto` in `superclass`; protocols are
                         // also in `class_names` for binding — do not treat them as bases.
                         if self.protocol_names.contains(base) {
-                            // Conformance is recorded via `conformances` / later analyze.
+                            // `class T: P` is parsed as a superclass when P is a local protocol.
+                            self.type_conformances
+                                .entry(name.clone())
+                                .or_default()
+                                .push(base.clone());
                         } else if !self.class_names.contains(base) {
                             self.errors.push(self.error_at(
                                 format!("Unknown superclass '{base}' for class '{name}'"),

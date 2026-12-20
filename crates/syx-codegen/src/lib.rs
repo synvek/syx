@@ -1737,6 +1737,12 @@ impl CodeGenerator {
                             ..
                         } = member
                         {
+                            if method.as_str() == "__subscript_get"
+                                || method.as_str() == "__subscript_set"
+                            {
+                                self.extension_methods
+                                    .insert((name.clone(), method.clone()));
+                            }
                             if attrs.iter().any(|a| a.name.as_str() == "static") {
                                 self.static_class_methods
                                     .insert((name.clone(), method.clone()));

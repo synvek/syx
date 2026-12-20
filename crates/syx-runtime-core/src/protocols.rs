@@ -320,9 +320,15 @@ pub fn value_equals(a: &Value, b: &Value) -> bool {
             x.len() == y.len() && x.iter().all(|v| y.iter().any(|u| value_equals(v, u)))
         }
         (Value::Dict(x), Value::Dict(y)) => dict_equals_maps(x, y),
-        // Class instances as Set/Dictionary keys use identity (same ObjectRef Arc),
-        // including MutRefCell wrappers (via class_instance_identity).
+        // Enum cases are ObjectRef bags (`__type` + `case` + `tag`) with a fresh
+        // identity per construction. `@Equatable` `==` is structural.
+        // Class instances keep identity (same ObjectRef Arc), including MutRefCell.
         (Value::ObjectRef { .. }, Value::ObjectRef { .. }) => {
+            if let (Some(ma), Some(mb)) = (object_ref_map(&a), object_ref_map(&b)) {
+                if object_ref_map_is_enum(&ma) && object_ref_map_is_enum(&mb) {
+                    return dict_equals_maps(&ma, &mb);
+                }
+            }
             let ia = Value::class_instance_identity(&a);
             let ib = Value::class_instance_identity(&b);
             ia.is_some() && ia == ib
@@ -419,6 +425,17 @@ pub fn value_compare_int(a: &Value, b: &Value) -> i32 {
     }
 }
 
+fn object_ref_map(v: &Value) -> Option<HashMap<String, Value>> {
+    let Value::ObjectRef { inner, .. } = v else {
+        return None;
+    };
+    inner.0.lock().ok().map(|map| map.clone())
+}
+
+fn object_ref_map_is_enum(map: &HashMap<String, Value>) -> bool {
+    map.contains_key("__type") && map.contains_key("case") && map.contains_key("tag")
+}
+
 fn dict_equals(x: &HashMap<String, Value>, y: &HashMap<String, Value>) -> bool {
     dict_equals_maps(x, y)
 }
@@ -498,5 +515,42 @@ mod tests {
         let s = value_description(&v);
         assert!(s.len() <= DESCRIPTION_MAX_LEN + 3);
         assert!(s.ends_with("..."));
+    }
+
+    fn enum_case(case: &str, tag: i64) -> Value {
+        Value::object_ref_from_map(
+            HashMap::from([
+                ("__type".into(), Value::Str("Status".into())),
+                ("case".into(), Value::Str(case.into())),
+                ("tag".into(), Value::I64(tag)),
+            ]),
+            true,
+        )
+    }
+
+    #[test]
+    fn enum_object_ref_equality_is_structural() {
+        assert!(value_equals(&enum_case("ok", 0), &enum_case("ok", 0)));
+        assert!(!value_equals(&enum_case("ok", 0), &enum_case("err", 1)));
+    }
+
+    #[test]
+    fn class_object_ref_equality_stays_identity() {
+        let left = Value::object_ref_from_map(
+            HashMap::from([
+                ("__type".into(), Value::Str("Point".into())),
+                ("x".into(), Value::I64(1)),
+            ]),
+            true,
+        );
+        let right = Value::object_ref_from_map(
+            HashMap::from([
+                ("__type".into(), Value::Str("Point".into())),
+                ("x".into(), Value::I64(1)),
+            ]),
+            true,
+        );
+        assert!(!value_equals(&left, &right));
+        assert!(value_equals(&left, &left));
     }
 }

@@ -9,7 +9,8 @@ use crate::type_checker::check_assignable;
 use crate::{
     expr_span, expr_span_start, is_compatible, is_retired_collection_methodcall,
     reflect_type_lower, simd_lanes_from_type_name, type_collection_surface, type_expr_to_id,
-    type_expr_to_id_with_aliases, type_id_to_diag_name, type_id_to_name, type_name_to_id, Scope,
+    type_expr_to_id_with_aliases, type_id_to_diag_name, type_id_to_ir_name, type_id_to_name,
+    type_name_to_id, Scope,
     ScopeError, Symbol, TypeId,
 };
 use smol_str::SmolStr;
@@ -918,7 +919,8 @@ impl SemanticAnalyzer {
         recv: &TypeId,
         method: &SmolStr,
     ) {
-        self.note_method_named(span, type_id_to_name(recv).as_str(), method);
+        // Call bindings feed MIR dispatch, which keys nested types as `Outer_Inner`.
+        self.note_method_named(span, type_id_to_ir_name(recv).as_str(), method);
     }
 
     pub(crate) fn note_method_named(

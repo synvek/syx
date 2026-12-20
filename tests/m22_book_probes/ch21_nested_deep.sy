@@ -1,0 +1,11 @@
+class Outer {
+    class Middle {
+        class Deep {
+            func value() -> Int { return 9 }
+        }
+    }
+}
+func main() {
+    var d = Outer.Middle.Deep()
+    print(d.value())
+}

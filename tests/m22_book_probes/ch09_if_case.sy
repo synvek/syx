@@ -1,0 +1,12 @@
+enum NetworkResult {
+    case success(String)
+    case failure(String)
+}
+func main() {
+    let result = NetworkResult.success("ok")
+    if case .success(let data) = result {
+        print(data)
+    } else {
+        print("not success")
+    }
+}

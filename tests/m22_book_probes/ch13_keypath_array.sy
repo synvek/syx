@@ -1,0 +1,4 @@
+func main() {
+    let arr = [1, 2, 3]
+    print((\Array<Int>.[0])(arr))
+}
