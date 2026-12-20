@@ -1,0 +1,6 @@
+func same<T, U>(a: T, b: U) -> Int where T == U {
+    return 1
+}
+func main() {
+    print(same(a: 1, b: 2))
+}

@@ -300,8 +300,13 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
                         out.push_str(", ");
                     }
                     out.push_str(&pred.type_name);
-                    out.push_str(": ");
-                    out.push_str(&pred.constraint);
+                    if let Some(rhs) = pred.constraint.strip_prefix("==") {
+                        out.push_str(" == ");
+                        out.push_str(rhs);
+                    } else {
+                        out.push_str(": ");
+                        out.push_str(&pred.constraint);
+                    }
                 }
             }
             out.push_str(" {\n");
@@ -625,8 +630,13 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
                         out.push_str(", ");
                     }
                     out.push_str(&pred.type_name);
-                    out.push_str(": ");
-                    out.push_str(&pred.constraint);
+                    if let Some(rhs) = pred.constraint.strip_prefix("==") {
+                        out.push_str(" == ");
+                        out.push_str(rhs);
+                    } else {
+                        out.push_str(": ");
+                        out.push_str(&pred.constraint);
+                    }
                 }
             }
             out.push_str(" {\n");
@@ -798,8 +808,13 @@ fn format_decl_at(decl: &Decl, out: &mut String, indent: usize) -> SyxResult<()>
                         out.push_str(", ");
                     }
                     out.push_str(&pred.type_name);
-                    out.push_str(": ");
-                    out.push_str(&pred.constraint);
+                    if let Some(rhs) = pred.constraint.strip_prefix("==") {
+                        out.push_str(" == ");
+                        out.push_str(rhs);
+                    } else {
+                        out.push_str(": ");
+                        out.push_str(&pred.constraint);
+                    }
                 }
             }
             out.push('\n');

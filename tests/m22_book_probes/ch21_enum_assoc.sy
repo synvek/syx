@@ -1,0 +1,13 @@
+class Outer {
+    enum Inner {
+        case one(Int)
+        case two
+    }
+}
+func main() {
+    let x = Outer.Inner.one(2)
+    switch (x) {
+    case .one(let v) { print(v) }
+    case .two { print(0) }
+    }
+}

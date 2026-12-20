@@ -1,0 +1,8 @@
+func main() {
+    var m = ["a": 1, "b": 2]
+    print(m["a"])
+    print(m["z"])
+    let s = "abc"
+    print(s[0])
+    print(s[1])
+}

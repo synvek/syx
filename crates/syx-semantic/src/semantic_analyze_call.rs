@@ -2081,6 +2081,11 @@ impl SemanticAnalyzer {
             },
             _ => return false,
         };
+        // `any P` / `some P` already carry the protocol; a parameter of type `P` accepts them.
+        let found = match found {
+            TypeId::OpaqueAny(inner) | TypeId::OpaqueSome(inner) => inner.as_ref(),
+            other => other,
+        };
         self.type_id_satisfies_protocol(found, proto_name)
     }
 

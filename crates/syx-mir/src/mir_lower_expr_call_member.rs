@@ -23,6 +23,21 @@ use syx_stdlib::{
     lookup_float32_math_host, lookup_float64_math_host, lookup_string_method, HostFnId,
 };
 
+fn nested_enum_type_path(expr: &Expr) -> Option<SmolStr> {
+    match expr {
+        Expr::Member { object, name, .. }
+            if name.chars().next().is_some_and(|c| c.is_uppercase()) =>
+        {
+            let base = nested_enum_type_path(object).or_else(|| match object.as_ref() {
+                Expr::Ident { name, .. } => Some(name.clone()),
+                _ => None,
+            })?;
+            Some(SmolStr::new(format!("{base}_{name}")))
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn lower_expr_call_member(
     object: &Box<Expr>,
     name: &SmolStr,
@@ -654,6 +669,32 @@ pub(crate) fn lower_expr_call_member(
                 );
                 return;
             }
+        }
+    }
+    // `Outer.Inner.one(2)`: the callee object is a nested type path, not a value.
+    if let Some(enum_name) = nested_enum_type_path(object) {
+        if (ctx.module.enum_classes.contains(&enum_name)
+            || ctx.module.final_classes.contains(&enum_name))
+            && ctx
+                .module
+                .enum_case_tags
+                .contains_key(&(enum_name.clone(), name.clone()))
+        {
+            let init_fn = SmolStr::new(format!("{enum_name}_{name}_init"));
+            if member_kind != MemberCallKind::ArgsEarly {
+                for arg in args {
+                    lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                }
+            }
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::Call(init_fn),
+                    span: None,
+                },
+            );
+            return;
         }
     }
     if let Expr::Ident { name: mod_name, .. } = object.as_ref() {

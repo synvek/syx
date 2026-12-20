@@ -1,0 +1,13 @@
+protocol A { func a() -> Int }
+protocol B { func b() -> Int }
+class C: A, B {
+    func a() -> Int { return 1 }
+    func b() -> Int { return 2 }
+}
+func both<T>(x: T) where T: A, T: B {
+    print(x.a())
+    print(x.b())
+}
+func main() {
+    both(x: C())
+}

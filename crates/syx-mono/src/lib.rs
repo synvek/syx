@@ -460,7 +460,19 @@ pub fn substitute_where_clause(
                 .and_then(|idx| type_args.get(idx))
                 .cloned()
                 .unwrap_or_else(|| pred.type_name.clone()),
-            constraint: propagate_witness_where(&pred.constraint, type_args, type_params),
+            constraint: {
+                if let Some(rhs) = pred.constraint.strip_prefix("==") {
+                    let mapped = type_params
+                        .iter()
+                        .position(|p| p.as_str() == rhs)
+                        .and_then(|idx| type_args.get(idx))
+                        .map(|s| s.as_str())
+                        .unwrap_or(rhs);
+                    SmolStr::new(format!("=={mapped}"))
+                } else {
+                    propagate_witness_where(&pred.constraint, type_args, type_params)
+                }
+            },
         })
         .collect()
 }

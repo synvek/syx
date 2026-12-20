@@ -130,7 +130,8 @@ impl SemanticAnalyzer {
                     )?;
                 }
                 for pred in where_clause {
-                    if !self.is_protocol_constraint(pred.constraint.as_str())
+                    if !pred.constraint.starts_with("==")
+                        && !self.is_protocol_constraint(pred.constraint.as_str())
                         && !Self::is_associated_type_constraint(pred.constraint.as_str())
                     {
                         self.current_type_params = prev_type_params;

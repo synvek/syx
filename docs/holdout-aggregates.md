@@ -17,7 +17,7 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-20. Binary: `syx 0.6.2` release, after the public fixes for struct get-only subscript, multi-argument and labeled get-only subscript, generic enum construction, nested struct and nested enum, and an outer method that constructs its nested type. Host: macOS. The earlier published run the same day was the same host, after the first public book-probe fixes and before these uncovered book forms.
+The externally custodied set has been delivered. Measurement date: 2026-12-20. Binary: `syx 0.6.2` release, after the public fixes for nested enum associated values, nested enum methods, `any` arguments, class multi-protocol conformance, and `where T == U`. Host: macOS. The earlier published run the same day was the same host, after the uncovered book-form fixes and before these remaining book forms.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
@@ -39,7 +39,7 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 127/177 (71.8%) | 11 | 12 | 27 |
 | WASM | 126/177 (71.2%) | 12 | 12 | 27 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. This measurement meets none of those three conditions. Promised pass counts are unchanged from the previous same-day run. Silent wrong values fell, and internal errors rose. P1-2 stays open. M22 stays open. Public promised gates stayed green; that does not close the holdout bar.
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. This measurement meets none of those three conditions. Promised pass counts, silent wrong values, internal errors, and rejected counts are unchanged from the previous same-day run. P1-2 stays open. M22 stays open. Public promised gates stayed green; that does not close the holdout bar.
 
 | Field | Published value |
 |-------|-----------------|
@@ -50,6 +50,8 @@ M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. This measuremen
 | M22 holdout bar | not met |
 
 ## Previous same-day measurement
+
+After the uncovered book-form fixes: default 148/201 (73.6%), interpreter 150/201 (74.6%), WASM 149/201 (74.1%). Silent wrong values were 14 / 12 / 13. Internal errors were 12 in every config.
 
 After the first public book-probe fixes: default 148/201 (73.6%), interpreter 150/201 (74.6%), WASM 149/201 (74.1%). Silent wrong values were 19 / 16 / 17. Internal errors were 7 in every config.
 

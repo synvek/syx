@@ -742,8 +742,14 @@ impl SemanticAnalyzer {
                         self.class_methods.insert(name.clone(), methods);
                     }
                     if !conformances.is_empty() {
-                        self.type_conformances
-                            .insert(name.clone(), conformances.clone());
+                        // `class C: A, B` is parsed as superclass A plus conformance B
+                        // when A is a user protocol. Keep the protocol pushed above.
+                        let entry = self.type_conformances.entry(name.clone()).or_default();
+                        for protocol in conformances {
+                            if !entry.iter().any(|p| p == protocol) {
+                                entry.push(protocol.clone());
+                            }
+                        }
                     }
                     self.record_member_typealias_bindings(name, members);
                     self.globals.insert(
@@ -887,8 +893,12 @@ impl SemanticAnalyzer {
                         self.class_methods.insert(name.clone(), methods);
                     }
                     if !conformances.is_empty() {
-                        self.type_conformances
-                            .insert(name.clone(), conformances.clone());
+                        let entry = self.type_conformances.entry(name.clone()).or_default();
+                        for protocol in conformances {
+                            if !entry.iter().any(|p| p == protocol) {
+                                entry.push(protocol.clone());
+                            }
+                        }
                     }
                     self.record_member_typealias_bindings(name, members);
                     self.globals.insert(

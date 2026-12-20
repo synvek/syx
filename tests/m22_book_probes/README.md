@@ -71,3 +71,24 @@ New probes on that prior release, same result on default, interpreter, and WASM 
 | `ch21_struct_nested` | rejected `S002` `Outer_Inner` |
 | `ch21_enum_nested` | internal error `MIR016` `Outer_Inner_init` |
 | `ch21_outer_ref` | rejected `S002` `Inner` |
+
+## Wave 0 baseline for remaining book forms (release, three configs)
+
+Public gates on the prior release stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. Rewrite check and MIR ratchet passed. The existing 26 probes still matched on all three configs.
+
+Surveyed forms that already passed, so they were not added as single-form probes: dictionary and `Object` subscript, string and grapheme subscript, nested type annotation, nested `final class`, nested stored field, enum `case ... where`, one-level recursive `Tree`, a user two-parameter generic enum whose name is not the predeclared `Result`, extension computed get, extension protocol conformance, constrained `unique` / `toSet`, associated types, witness dispatch, `printAll`, `super.greet()`, `final class`, `Set`, and `typealias`. `enum Result` redefines the predeclared type; `Result.ok(4)` then follows the builtin label rule.
+
+New probes, same result on default, interpreter, and WASM unless noted:
+
+| Probe | Result |
+|-------|--------|
+| `ch07_combo`, `ch08_combo`, `ch13_combo` | pass |
+| `ch21_enum_assoc` | internal error `MIR001` unknown variable `Outer` |
+| `ch21_enum_method` | internal error `MIR016` unknown callee `Outer_Inner_value` |
+| `ch23_any_arg` | rejected `S004`: `any Named` was not accepted where `Named` was expected |
+| `ch23_class_multi` | rejected `S010`: class `C: A, B` did not satisfy `T: A` |
+| `ch24_same_type` | rejected `P001`: `where T == U` was not parsed |
+
+## After the remaining-form fixes (release, three configs)
+
+All 34 probes matched their `.expected` files on default, interpreter, and WASM on the release binary, including the rebuild after the parser error-path cleanup. These probes are public book forms. They are not the independent holdout.

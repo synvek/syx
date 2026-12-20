@@ -1,0 +1,7 @@
+func apply(xs: Array<Int>) -> Int {
+    let doubled = xs.map { x in x * 2 }
+    return doubled.reduce(0, { acc, x in acc + x })
+}
+func main() {
+    print(apply(xs: [1, 2, 3]))
+}

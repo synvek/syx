@@ -117,6 +117,8 @@ pub struct Parser {
     pending_decls: Vec<Decl>,
     /// Nested `func` names in enclosing blocks (inner last). Values are hoisted decl names.
     local_fn_scopes: Vec<HashMap<SmolStr, SmolStr>>,
+    /// Mangled outer type path while parsing a nested type body (`Outer`, then `Outer_Middle`).
+    nest_prefix: Vec<SmolStr>,
     /// S1-I7: disable trailing `{ … }` after Call so `for x in Counter() { … }` keeps the brace as body.
     allow_trailing_closure: bool,
 }
@@ -152,12 +154,20 @@ impl Parser {
             errors: Vec::new(),
             pending_decls: Vec::new(),
             local_fn_scopes: Vec::new(),
+            nest_prefix: Vec::new(),
             allow_trailing_closure: true,
         }
     }
 
     fn take_pending_decls(&mut self) -> Vec<Decl> {
         std::mem::take(&mut self.pending_decls)
+    }
+
+    fn nested_type_name(&self, name: &SmolStr) -> SmolStr {
+        match self.nest_prefix.last() {
+            Some(prefix) => SmolStr::new(format!("{prefix}_{name}")),
+            None => name.clone(),
+        }
     }
 
     pub fn parse(source: SourceFile) -> SyxResult<Module> {
@@ -202,6 +212,7 @@ impl Parser {
             if self.is_at_end() {
                 break;
             }
+            self.nest_prefix.clear();
             if self.is_decl_start() {
                 decls.push(self.parse_decl()?);
                 decls.append(&mut self.take_pending_decls());
@@ -231,6 +242,7 @@ impl Parser {
                 break;
             }
             let before = self.current;
+            self.nest_prefix.clear();
             let parsed = if self.is_decl_start() {
                 self.parse_decl()
             } else {
@@ -857,6 +869,18 @@ impl Parser {
         if self.match_kind(TokenKind::Where) {
             loop {
                 let type_name = self.consume_identifier("Expected type name in where clause")?;
+                // ch24: `where T == U` is a same-type constraint, stored as `==U`.
+                if self.match_kind(TokenKind::EqualEqual) {
+                    let rhs = self.consume_identifier("Expected type name after '=='")?;
+                    preds.push(WherePred {
+                        type_name,
+                        constraint: SmolStr::new(format!("=={rhs}")),
+                    });
+                    if !self.match_kind(TokenKind::Comma) {
+                        break;
+                    }
+                    continue;
+                }
                 self.consume(TokenKind::Colon, "Expected ':' in where clause")?;
                 // S1-I7: `where T: A & B`
                 loop {
@@ -995,9 +1019,11 @@ impl Parser {
         self.consume(TokenKind::RBrace, "Expected '}' after enum cases")?;
         let end = self.previous().span;
         if !methods.is_empty() {
+            // Nested enum methods are synthesized as an extension. The enum itself is
+            // mangled `Outer_Inner`, so the extension must use that name or calls miss.
             self.pending_decls.push(Decl::Extension {
                 span: Span::merge(start, end),
-                type_name: name.clone(),
+                type_name: self.nested_type_name(&name),
                 conformances: Vec::new(),
                 where_clause: Vec::new(),
                 methods,
@@ -1491,6 +1517,7 @@ impl Parser {
         self.skip_newlines();
         if self.looks_like_oop_final_class_member() {
             let mut members = Vec::new();
+            self.nest_prefix.push(self.nested_type_name(&name));
             while !self.check(TokenKind::RBrace) && !self.is_at_end() {
                 self.skip_newlines();
                 if self.check(TokenKind::RBrace) {
@@ -1500,8 +1527,15 @@ impl Parser {
                 if self.check(TokenKind::RBrace) {
                     break;
                 }
-                members.push(self.parse_class_member()?);
+                match self.parse_class_member() {
+                    Ok(member) => members.push(member),
+                    Err(err) => {
+                        self.nest_prefix.pop();
+                        return Err(err);
+                    }
+                }
             }
+            self.nest_prefix.pop();
             self.consume(TokenKind::RBrace, "Expected '}' after final class")?;
             return Ok(Decl::Class {
                 span: Span::merge(start, self.previous().span),
@@ -1634,6 +1668,7 @@ impl Parser {
         let conformances = self.parse_conformances()?;
         self.consume(TokenKind::LBrace, "Expected '{' after actor name")?;
         let mut members = Vec::new();
+        self.nest_prefix.push(self.nested_type_name(&name));
         while !self.check(TokenKind::RBrace) && !self.is_at_end() {
             self.skip_newlines();
             if self.check(TokenKind::RBrace) {
@@ -1643,8 +1678,15 @@ impl Parser {
             if self.check(TokenKind::RBrace) {
                 break;
             }
-            members.push(self.parse_class_member()?);
+            match self.parse_class_member() {
+                Ok(member) => members.push(member),
+                Err(err) => {
+                    self.nest_prefix.pop();
+                    return Err(err);
+                }
+            }
         }
+        self.nest_prefix.pop();
         self.consume(TokenKind::RBrace, "Expected '}' after actor body")?;
         Ok(Decl::Actor {
             span: Span::merge(start, self.previous().span),
@@ -1696,6 +1738,7 @@ impl Parser {
         let (superclass, conformances) = self.parse_class_super_and_conformances()?;
         self.consume(TokenKind::LBrace, "Expected '{' after class name")?;
         let mut members = Vec::new();
+        self.nest_prefix.push(self.nested_type_name(&name));
         while !self.check(TokenKind::RBrace) && !self.is_at_end() {
             self.skip_newlines();
             if self.check(TokenKind::RBrace) {
@@ -1705,8 +1748,15 @@ impl Parser {
             if self.check(TokenKind::RBrace) {
                 break;
             }
-            members.push(self.parse_class_member()?);
+            match self.parse_class_member() {
+                Ok(member) => members.push(member),
+                Err(err) => {
+                    self.nest_prefix.pop();
+                    return Err(err);
+                }
+            }
         }
+        self.nest_prefix.pop();
         self.consume(TokenKind::RBrace, "Expected '}' after class body")?;
         let span = Span::merge(start, self.previous().span);
         Ok(Decl::Class {
@@ -1743,6 +1793,7 @@ impl Parser {
         self.consume(TokenKind::LBrace, "Expected '{' after struct name")?;
         let mut fields = Vec::new();
         let mut members = Vec::new();
+        self.nest_prefix.push(self.nested_type_name(&name));
         while !self.check(TokenKind::RBrace) && !self.is_at_end() {
             self.skip_newlines();
             if self.check(TokenKind::RBrace) {
@@ -1769,7 +1820,13 @@ impl Parser {
                 continue;
             }
             // Book-style: `var`/`let` fields, `mutating func`, `init`, nested decls.
-            let member = self.parse_class_member()?;
+            let member = match self.parse_class_member() {
+                Ok(member) => member,
+                Err(err) => {
+                    self.nest_prefix.pop();
+                    return Err(err);
+                }
+            };
             match &member {
                 // E12: computed properties are not stored fields / memberwise args.
                 Decl::VarGlobal {
@@ -1788,6 +1845,7 @@ impl Parser {
             }
             self.skip_newlines();
         }
+        self.nest_prefix.pop();
         self.consume(TokenKind::RBrace, "Expected '}' after struct body")?;
         let span = Span::merge(start, self.previous().span);
         Ok(Decl::Struct {

@@ -757,7 +757,12 @@ impl SemanticAnalyzer {
                 .get(&pred.type_name)
                 .map(|s| s.as_str())
                 .unwrap_or("Unknown");
-            if Self::is_associated_type_constraint(pred.constraint.as_str()) {
+            if let Some(rhs) = pred.constraint.strip_prefix("==") {
+                let rhs_ty = type_args.get(&SmolStr::new(rhs)).map(|s| s.as_str()).unwrap_or(rhs);
+                if arg_ty != rhs_ty {
+                    return false;
+                }
+            } else if Self::is_associated_type_constraint(pred.constraint.as_str()) {
                 if arg_ty != pred.constraint.as_str() {
                     return false;
                 }
@@ -1070,6 +1075,25 @@ impl SemanticAnalyzer {
                 continue;
             };
             let arg_ty = type_args.get(idx).map(|s| s.as_str()).unwrap_or("Unknown");
+            if let Some(rhs) = pred.constraint.strip_prefix("==") {
+                let rhs_ty = type_params
+                    .iter()
+                    .position(|p| p.as_str() == rhs)
+                    .and_then(|i| type_args.get(i))
+                    .map(|s| s.as_str())
+                    .unwrap_or(rhs);
+                if arg_ty != "Unknown" && rhs_ty != "Unknown" && arg_ty != rhs_ty {
+                    self.errors.push(self.error_at(
+                        format!(
+                            "Type '{arg_ty}' does not satisfy where constraint '{} == {rhs}' for generic '{generic_name}'",
+                            pred.type_name
+                        ),
+                        span,
+                        "S010",
+                    ));
+                }
+                continue;
+            }
             if Self::is_associated_type_constraint(pred.constraint.as_str()) {
                 if arg_ty != pred.constraint.as_str() {
                     self.errors.push(self.error_at(

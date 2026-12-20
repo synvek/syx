@@ -2,7 +2,7 @@
 
 Workspace **0.6.2** · correctness-recovery era · **≠ language GA** · JIT **default on** (kill-switch `--no-jit` / `SYX_JIT_TIER2=0`).
 
-Gate scripts use the product default unless `SYX_JIT_TIER2` is set. Numbers below are the 2026-12-20 snapshot on `syx 0.6.2` (release), after the public fixes for uncovered book forms. M22 is **not** closed: public promised cases are green, and the independent holdout is delivered but below the M22 bar. This is **not** language GA, **not** a claim that JIT equals the VM on every program, and **not** an independent holdout pass.
+Gate scripts use the product default unless `SYX_JIT_TIER2` is set. Numbers below are the 2026-12-20 snapshot on `syx 0.6.2` (release), after the public fixes for remaining book forms. M22 is **not** closed: public promised cases are green, and the independent holdout is delivered but below the M22 bar. This is **not** language GA, **not** a claim that JIT equals the VM on every program, and **not** an independent holdout pass.
 
 | Gate | Number |
 |------|--------|

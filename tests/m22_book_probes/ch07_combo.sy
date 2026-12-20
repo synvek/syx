@@ -1,0 +1,7 @@
+func divmod(a: Int, b: Int) -> (Int, Int) {
+    return (a / b, a % b)
+}
+func main() {
+    let (q, r) = divmod(a: 17, b: 5)
+    print("\(q) rem \(r)")
+}
