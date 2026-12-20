@@ -129,7 +129,12 @@ fn eval_const_expr(expr: &Expr) -> Option<Expr> {
                 _ => None,
             }
         }
-        Expr::Call { span, callee, args } => {
+        Expr::Call {
+            span,
+            callee,
+            args,
+            type_args,
+        } => {
             if matches!(callee.as_ref(), Expr::Ident { name, .. } if name.as_str() == "print") {
                 let folded_args: Option<Vec<syx_ast::CallArg>> = args
                     .iter()
@@ -144,6 +149,7 @@ fn eval_const_expr(expr: &Expr) -> Option<Expr> {
                     span: *span,
                     callee: callee.clone(),
                     args,
+                    type_args: type_args.clone(),
                 })
             } else {
                 None

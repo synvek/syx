@@ -12,8 +12,10 @@ from pathlib import Path
 root = Path(sys.argv[1])
 doc = (root / "docs" / "holdout-aggregates.md").read_text(encoding="utf-8")
 required = [
-    "has **not** been delivered",
-    "not published",
+    "has been delivered",
+    "148/201",
+    "147/201",
+    "not met",
     "not an independent holdout result",
     "200/200",
     "198/200",
@@ -23,9 +25,23 @@ if missing:
     print("holdout aggregate doc missing:", ", ".join(missing))
     sys.exit(1)
 
+if "has **not** been delivered" in doc:
+    print("holdout aggregate doc still says the set was not delivered")
+    sys.exit(1)
+
+# Aggregates only: no case sources, expected files, or per-case dumps.
+for needle in ("plan/holdout/cases", ".expected", "per-case"):
+    if needle in doc and needle != "per-case":
+        print(f"holdout aggregate doc publishes a forbidden detail: {needle}")
+        sys.exit(1)
+if "per-case results" not in doc:
+    print("holdout aggregate doc must say per-case results are not published")
+    sys.exit(1)
+
 public = [
     root / "STATUS.md",
     root / "CHANGELOG.md",
+    root / "docs" / "holdout-aggregates.md",
     root / "plan" / "01-project-status.md",
     root / "plan" / "02-improvement-roadmap.md",
     root / "plan" / "03-maintainer-harness-governance.md",
@@ -38,19 +54,20 @@ banned = [
 ]
 failed = 0
 for path in public:
+    if not path.exists():
+        continue
     text = path.read_text(encoding="utf-8")
     for phrase in banned:
         if phrase in text and "不宣称" not in text and "not an independent" not in text and "不得" not in text:
             print(f"IMPERSONATION {path.relative_to(root)}: {phrase}")
             failed = 1
-    # A sentence that equates held-out 200/200 with the independent set.
-    if "heldout" in text and "独立留出" in text and "不得" not in text and "不能替代" not in text and "不是" not in text:
-        # Allow honest blocked wording; the check below is the hard ban.
-        pass
     if "held-out" in text.lower() or "heldout" in text:
         if "independent holdout" in text.lower() and "not" not in text.lower() and "不得" not in text:
             print(f"IMPERSONATION {path.relative_to(root)}: held-out equated with independent holdout")
             failed = 1
+    if "plan/holdout/cases" in text:
+        print(f"CASE LEAK {path.relative_to(root)}")
+        failed = 1
 
 if failed:
     print("holdout_aggregates_ok=0")

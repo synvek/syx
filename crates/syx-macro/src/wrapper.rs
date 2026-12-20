@@ -82,6 +82,7 @@ pub(crate) fn expand_property_wrappers(module: &mut syx_ast::Module) -> SyxResul
                             label: Some(SmolStr::new("wrappedValue")),
                             value: *value.clone(),
                         }],
+                        type_args: Vec::new(),
                     };
                     *expr = Expr::MemberAssign {
                         span,

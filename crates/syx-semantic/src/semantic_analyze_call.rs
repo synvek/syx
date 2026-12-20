@@ -97,6 +97,56 @@ impl SemanticAnalyzer {
         }
     }
 
+    fn span_key(span: syx_diagnostics::Span) -> (u32, u32) {
+        (span.start, span.start.saturating_add(span.len))
+    }
+
+    pub(crate) fn record_expr_generic_args(
+        &mut self,
+        span: syx_diagnostics::Span,
+        args: Vec<SmolStr>,
+    ) {
+        if !args.is_empty() {
+            self.expr_generic_args.insert(Self::span_key(span), args);
+        }
+    }
+
+    pub(crate) fn generic_args_of_expr(&self, expr: &Expr) -> Option<Vec<SmolStr>> {
+        if let Expr::Ident { name, .. } = expr {
+            if let Some(args) = self.binding_generic_args.get(name) {
+                return Some(args.clone());
+            }
+        }
+        self.expr_generic_args
+            .get(&Self::span_key(expr_span(expr)))
+            .cloned()
+    }
+
+    fn explicit_type_arg_names(&self, type_args: &[syx_ast::TypeExpr]) -> Vec<SmolStr> {
+        type_args
+            .iter()
+            .map(|ty| type_id_to_name(&self.resolve_type_expr(ty)))
+            .collect()
+    }
+
+    pub(crate) fn substitute_receiver_type(
+        &self,
+        object: &Expr,
+        obj_ty: &TypeId,
+        ty: &TypeId,
+    ) -> TypeId {
+        let TypeId::Named(type_name) = obj_ty else {
+            return ty.clone();
+        };
+        let Some(formals) = self.generic_type_ctors.get(type_name) else {
+            return ty.clone();
+        };
+        let Some(args) = self.generic_args_of_expr(object) else {
+            return ty.clone();
+        };
+        Self::subst_type_id(ty, formals, &args)
+    }
+
     pub(crate) fn check_import_member_access(
         &self,
         module: &str,
@@ -905,7 +955,13 @@ impl SemanticAnalyzer {
         }
     }
 
-    pub(crate) fn analyze_call(&mut self, callee: &Expr, args: &[CallArg]) -> SyxResult<TypeId> {
+    pub(crate) fn analyze_call(
+        &mut self,
+        callee: &Expr,
+        args: &[CallArg],
+        call_span: syx_diagnostics::Span,
+        explicit_type_args: &[syx_ast::TypeExpr],
+    ) -> SyxResult<TypeId> {
         match callee {
             Expr::Ident { name, span, .. } => {
                 self.note_free_call(*span, name);
@@ -1253,6 +1309,16 @@ impl SemanticAnalyzer {
                     return Ok(named);
                 }
                 if self.dataclass_names.contains(name) {
+                    if let Some(formals) = self.generic_type_ctors.get(name).cloned() {
+                        let recorded = if !explicit_type_args.is_empty() {
+                            self.explicit_type_arg_names(explicit_type_args)
+                        } else if let Some(param_tys) = params.as_ref() {
+                            self.infer_type_ctor_args(&formals, param_tys, &found_tys)
+                        } else {
+                            formals.iter().map(|_| SmolStr::new("Unknown")).collect()
+                        };
+                        self.record_expr_generic_args(call_span, recorded);
+                    }
                     return Ok(TypeId::Named(name.clone()));
                 }
                 // `Color(rawValue: "R")` is a failable enum initializer.
@@ -1561,8 +1627,10 @@ impl SemanticAnalyzer {
                         .and_then(|m| self.function_params.get(m).cloned());
                     if let Some(params) = params {
                         for (i, arg) in args.iter().enumerate() {
-                            let raw = params.get(i);
-                            let expected = raw.filter(|t| !t.is_inference_hole());
+                            let raw = params
+                                .get(i)
+                                .map(|t| self.substitute_receiver_type(object, &obj_ty, t));
+                            let expected = raw.as_ref().filter(|t| !t.is_inference_hole());
                             let found = self.analyze_expr_with_expected(&arg.value, expected)?;
                             if let Some(param_ty) = expected {
                                 if matches!(param_ty, TypeId::MutReference(_))
@@ -1811,7 +1879,8 @@ impl SemanticAnalyzer {
                         return Ok(TypeId::Array(Box::new(pair_elem)));
                     }
                 }
-                Ok(self.infer_member_type(&obj_ty, name))
+                let ret = self.infer_member_type(&obj_ty, name);
+                Ok(self.substitute_receiver_type(object, &obj_ty, &ret))
             }
             _ => {
                 self.analyze_expr(callee)?;

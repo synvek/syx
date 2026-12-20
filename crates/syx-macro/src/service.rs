@@ -584,6 +584,7 @@ fn codegen_bean_factory_stmts(
                     span,
                     callee: Box::new(ident_expr(span, b.config_type.as_str())),
                     args: vec![],
+                    type_args: Vec::new(),
                 }),
             });
         }
@@ -615,6 +616,7 @@ fn codegen_bean_factory_stmts(
                         name: b.method.clone(),
                     }),
                     args: call_args,
+                    type_args: Vec::new(),
                 }),
                 target: TypeExpr::Named {
                     name: b.return_type.clone(),
@@ -1052,6 +1054,7 @@ fn advice_print_stmt(span: syx_diagnostics::Span, prefix: &str, method: &str) ->
                     }),
                 },
             }],
+            type_args: Vec::new(),
         },
     }
 }
@@ -1494,6 +1497,7 @@ fn call_host(span: syx_diagnostics::Span, name: &str, args: Vec<Expr>) -> Stmt {
                 .into_iter()
                 .map(|value| syx_ast::CallArg { label: None, value })
                 .collect(),
+            type_args: Vec::new(),
         },
     }
 }
@@ -1821,6 +1825,7 @@ fn inject_resolve_sugar(module: &mut syx_ast::Module) {
                         name: SmolStr::new("typeName"),
                     },
                 }],
+                type_args: Vec::new(),
             }),
         }],
         is_async: false,
@@ -1942,6 +1947,7 @@ fn codegen_real_construction_stmts(
                         label: None,
                         value: string_lit(span, inj.dep_type.as_str()),
                     }],
+                    type_args: Vec::new(),
                 }
             } else {
                 ident_expr(span, di_temp_name(inj.dep_type.as_str()).as_str())
@@ -1963,6 +1969,7 @@ fn codegen_real_construction_stmts(
                 span,
                 callee: Box::new(ident_expr(span, s.type_name.as_str())),
                 args: ctor_args,
+                type_args: Vec::new(),
             }),
         });
         for field in &s.field_autowires {
@@ -1977,6 +1984,7 @@ fn codegen_real_construction_stmts(
                         label: None,
                         value: string_lit(span, field.type_name.as_str()),
                     }],
+                    type_args: Vec::new(),
                 }
             } else {
                 ident_expr(span, di_temp_name(field.type_name.as_str()).as_str())
@@ -2002,6 +2010,7 @@ fn codegen_real_construction_stmts(
                         name: method.clone(),
                     }),
                     args: vec![],
+                    type_args: Vec::new(),
                 },
             });
         }
@@ -2035,6 +2044,7 @@ fn inject_boot_call_into_main(module: &mut syx_ast::Module) {
                 name: boot_impl.clone(),
             }),
             args: vec![],
+            type_args: Vec::new(),
         },
     };
     for decl in &mut module.decls {

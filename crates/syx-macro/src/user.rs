@@ -166,7 +166,12 @@ fn subst_param(expr: &Expr, param: &str, arg: &Expr) -> Expr {
             op: *op,
             expr: Box::new(subst_param(expr, param, arg)),
         },
-        Expr::Call { span, callee, args } => Expr::Call {
+        Expr::Call {
+            span,
+            callee,
+            args,
+            type_args,
+        } => Expr::Call {
             span: *span,
             callee: Box::new(subst_param(callee, param, arg)),
             args: args
@@ -176,6 +181,7 @@ fn subst_param(expr: &Expr, param: &str, arg: &Expr) -> Expr {
                     value: subst_param(&a.value, param, arg),
                 })
                 .collect(),
+            type_args: type_args.clone(),
         },
         Expr::Member { span, object, name } => Expr::Member {
             span: *span,
@@ -690,6 +696,7 @@ pub fn expand_decl_param_tokens(tokens: &[MacroTokenKind], mode: DeclExpandMode)
                         value: Literal::String(marker.to_string()),
                     },
                 }],
+                type_args: Vec::new(),
             },
         }],
         is_async: false,

@@ -155,6 +155,27 @@ impl SemanticAnalyzer {
                     *span,
                 )?;
                 self.track_binding(name.clone(), final_ty.clone(), span.start);
+                let mut recorded_args = None;
+                if let Some(syx_ast::TypeExpr::Named { generics, .. }) = ty.as_ref() {
+                    if !generics.is_empty() {
+                        recorded_args = Some(
+                            generics
+                                .iter()
+                                .map(|g| crate::type_id_to_name(&self.resolve_type_expr(g)))
+                                .collect::<Vec<_>>(),
+                        );
+                    }
+                }
+                if recorded_args.is_none() {
+                    if let Some(init_expr) = init.as_ref() {
+                        recorded_args = self.generic_args_of_expr(init_expr);
+                    }
+                }
+                if let Some(args) = recorded_args {
+                    self.binding_generic_args.insert(name.clone(), args);
+                } else {
+                    self.binding_generic_args.shift_remove(name);
+                }
                 if self.current_function_is_async
                     && matches!(final_ty, TypeId::Reference(_) | TypeId::MutReference(_))
                 {

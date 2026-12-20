@@ -73,6 +73,10 @@ pub struct SemanticAnalyzer {
     /// P0b2 D5: `data class` / `struct` / thin class type ctors with type params
     /// (`Box<T>` → init params use `GenericParam`, call-site subst).
     pub(crate) generic_type_ctors: IndexMap<SmolStr, Vec<SmolStr>>,
+    /// Instantiated type arguments for a binding whose `TypeId` is a generic ctor.
+    pub(crate) binding_generic_args: IndexMap<SmolStr, Vec<SmolStr>>,
+    /// Instantiated type arguments recorded on an expression span.
+    pub(crate) expr_generic_args: IndexMap<(u32, u32), Vec<SmolStr>>,
     pub(crate) enum_cases: IndexMap<SmolStr, Vec<SmolStr>>,
     pub(crate) enum_case_field_types: IndexMap<(SmolStr, SmolStr), Vec<(SmolStr, TypeExpr)>>,
     pub(crate) type_conformances: IndexMap<SmolStr, Vec<SmolStr>>,

@@ -150,6 +150,9 @@ pub enum Expr {
         span: Span,
         callee: Box<Expr>,
         args: Vec<CallArg>,
+        /// Explicit type arguments on `Holder<Int>(…)` / `Stack<Int>()`.
+        /// Empty when the call site wrote no `<…>`.
+        type_args: Vec<TypeExpr>,
     },
     Member {
         span: Span,

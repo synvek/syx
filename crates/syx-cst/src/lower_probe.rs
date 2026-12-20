@@ -83,6 +83,7 @@ fn take_call_simple_probe(sig: &[&GreenToken], i: usize) -> Option<(Expr, usize)
                     name: name.clone(),
                 }),
                 args: vec![],
+                type_args: Vec::new(),
             },
             i + 3,
         ));
@@ -113,6 +114,7 @@ fn take_call_simple_probe(sig: &[&GreenToken], i: usize) -> Option<(Expr, usize)
                 label: None,
                 value: arg,
             }],
+            type_args: Vec::new(),
         },
         i + 4,
     ))

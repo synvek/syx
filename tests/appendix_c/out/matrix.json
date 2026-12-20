@@ -1,9 +1,9 @@
 {
-  "promised_total": 70,
-  "promised_pass": 70,
+  "promised_total": 105,
+  "promised_pass": 105,
   "wrong_value": 0,
   "compile_diag": 0,
-  "gap_skip": 1,
+  "gap_skip": 5,
   "disputed_skip": 0,
   "pass_rate": 1.0,
   "results": [
@@ -13,7 +13,17 @@
       "status": "pass"
     },
     {
+      "name": "poly_arr_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "struct_in_dict",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "struct_in_dict_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -23,7 +33,17 @@
       "status": "pass"
     },
     {
+      "name": "tuple_ret_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "labeled_break",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "labeled_break_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -33,7 +53,17 @@
       "status": "pass"
     },
     {
+      "name": "try_bang_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "map_dict",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "map_dict_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -43,7 +73,17 @@
       "status": "pass"
     },
     {
+      "name": "bool_print_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "filter_map_struct",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "filter_map_struct_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -53,7 +93,17 @@
       "status": "pass"
     },
     {
+      "name": "mutating_array_in_struct_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "recursion_tree",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "recursion_tree_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -63,7 +113,17 @@
       "status": "pass"
     },
     {
+      "name": "reduce_strings_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "while_cond",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "while_cond_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -73,7 +133,17 @@
       "status": "pass"
     },
     {
+      "name": "float_math_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "int_conv",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "int_conv_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -83,7 +153,17 @@
       "status": "pass"
     },
     {
+      "name": "optional_binding_multi_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "ternary_nested",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "ternary_nested_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -93,7 +173,17 @@
       "status": "pass"
     },
     {
+      "name": "closure_store_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "hof_return",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "hof_return_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -103,7 +193,17 @@
       "status": "pass"
     },
     {
+      "name": "struct_eq_hash_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "generic_class",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "generic_class_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -113,7 +213,17 @@
       "status": "pass"
     },
     {
+      "name": "enum_assoc_switch_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "generic_constraint",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "generic_constraint_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -123,7 +233,17 @@
       "status": "pass"
     },
     {
+      "name": "protocol_ext_call_req_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "protocol_property",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "protocol_property_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -133,7 +253,17 @@
       "status": "pass"
     },
     {
+      "name": "class_counter_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "string_build",
+      "category": "gap",
+      "status": "skip"
+    },
+    {
+      "name": "string_build_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -143,7 +273,17 @@
       "status": "pass"
     },
     {
+      "name": "inherit_init_super_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "opt_chain_deep",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "opt_chain_deep_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -153,7 +293,17 @@
       "status": "pass"
     },
     {
+      "name": "computed_setter_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "enum_iter_switch_str",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "enum_iter_switch_str_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -163,12 +313,27 @@
       "status": "pass"
     },
     {
+      "name": "static_counter_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "array_ops",
+      "category": "gap",
+      "status": "skip"
+    },
+    {
+      "name": "array_ops_variant",
       "category": "promised",
       "status": "pass"
     },
     {
       "name": "dict_ops",
+      "category": "gap",
+      "status": "skip"
+    },
+    {
+      "name": "dict_ops_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -178,12 +343,27 @@
       "status": "pass"
     },
     {
+      "name": "early_return_guard_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "generic_struct_method",
       "category": "promised",
       "status": "pass"
     },
     {
+      "name": "generic_struct_method_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "string_compare",
+      "category": "gap",
+      "status": "skip"
+    },
+    {
+      "name": "string_compare_variant",
       "category": "promised",
       "status": "pass"
     },
@@ -193,12 +373,27 @@
       "status": "pass"
     },
     {
+      "name": "sort_structs_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "nested_closure_capture",
       "category": "promised",
       "status": "pass"
     },
     {
+      "name": "nested_closure_capture_variant",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
       "name": "error_enum_payload",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "error_enum_payload_variant",
       "category": "promised",
       "status": "pass"
     },

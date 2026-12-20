@@ -344,6 +344,7 @@ fn desugar_async_let_run(run: &[Stmt], counter: &mut u32) -> Vec<Stmt> {
                 name: "__syx_task_group_create".into(),
             }),
             args: Vec::new(),
+            type_args: Vec::new(),
         }),
     }];
     for stmt in run {
@@ -373,6 +374,7 @@ fn desugar_async_let_run(run: &[Stmt], counter: &mut u32) -> Vec<Stmt> {
                             },
                         },
                     ],
+                    type_args: Vec::new(),
                 },
             });
         }
@@ -392,6 +394,7 @@ fn desugar_async_let_run(run: &[Stmt], counter: &mut u32) -> Vec<Stmt> {
                     name: group_name,
                 },
             }],
+            type_args: Vec::new(),
         },
     });
     out
@@ -694,6 +697,7 @@ fn desugar_for_await_stmt(span: Span, name: &SmolStr, iterable: &Expr, body: &[S
                             name: iter_name.clone(),
                         },
                     }],
+                    type_args: Vec::new(),
                 }),
             }),
         },
@@ -737,6 +741,7 @@ fn desugar_for_await_stmt(span: Span, name: &SmolStr, iterable: &Expr, body: &[S
                     label: None,
                     value: iterable.clone(),
                 }],
+                type_args: Vec::new(),
             }),
         },
         Stmt::VarDecl {
@@ -812,6 +817,7 @@ fn async_sleep_worker_decl() -> Decl {
                         name: "ms".into(),
                     },
                 }],
+                type_args: Vec::new(),
             },
         }],
         is_async: false,
@@ -1065,6 +1071,7 @@ fn make_cooperative_sleep_await(ms: Expr, span: Span) -> Expr {
                 },
             },
         ],
+        type_args: Vec::new(),
     };
     let await_task = Expr::Call {
         span,
@@ -1076,6 +1083,7 @@ fn make_cooperative_sleep_await(ms: Expr, span: Span) -> Expr {
             label: None,
             value: detach,
         }],
+        type_args: Vec::new(),
     };
     Expr::Await {
         span,

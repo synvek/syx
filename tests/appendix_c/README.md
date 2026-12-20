@@ -20,4 +20,4 @@ Originals and variants:
 - `<name>_variant.sy` is the earlier in-repo rewrite of the same name, kept for coverage. A variant never replaces its original.
 - Originals parked as `gap` carry a `# name: reason` line in `manifest.txt` citing the book table they fall outside of.
 
-Private generalization measurement uses `plan/harness/heldout/` (gitignored under `plan/`).
+Independent holdout measurement lives in `plan/holdout/` and is published only as aggregates in [`docs/holdout-aggregates.md`](../../docs/holdout-aggregates.md). `plan/harness/heldout/` is a maintainer regression set and is not that independent holdout.

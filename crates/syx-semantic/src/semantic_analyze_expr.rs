@@ -361,6 +361,9 @@ impl SemanticAnalyzer {
                 self.check_main_actor_after_await(name, *span);
                 // Locals, then enclosing field (before globals — Core `count` etc.).
                 if let Some(ty) = self.scope.lookup(name).map(|s| s.ty.clone()) {
+                    if let Some(args) = self.binding_generic_args.get(name).cloned() {
+                        self.record_expr_generic_args(*span, args);
+                    }
                     return Ok(self.deref_type(&ty));
                 }
                 // S1-I2: bare stored property in struct/class method (`value = value + 1`).
@@ -654,9 +657,12 @@ impl SemanticAnalyzer {
                 }
             }
             Expr::Call {
-                callee, args, span, ..
+                callee,
+                args,
+                span,
+                type_args,
             } => {
-                let ret = self.analyze_call(callee, args)?;
+                let ret = self.analyze_call(callee, args, *span, type_args)?;
                 self.alias_call_resolution(callee, *span);
                 for arg in args {
                     if let Expr::Borrow {
@@ -704,7 +710,8 @@ impl SemanticAnalyzer {
                 self.check_actor_field_access(object, name, &obj_ty, *span);
                 self.check_extension_member_where(&obj_ty, name, *span);
                 self.check_known_collection_member(&obj_ty, name.as_str(), *span);
-                Ok(self.infer_member_type(&obj_ty, name))
+                let member_ty = self.infer_member_type(&obj_ty, name);
+                Ok(self.substitute_receiver_type(object, &obj_ty, &member_ty))
             }
             Expr::Index {
                 object,

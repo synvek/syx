@@ -1,31 +1,53 @@
 # Independent holdout aggregates
 
-The independent holdout is kept outside the maintainer tree. It is not `plan/harness/heldout`.
+The independent holdout lives in `plan/holdout`. It is not `plan/harness/heldout`.
 
 ## Publication rule
 
-Before a release, publish only:
+Publish only:
 
 - pass rate
 - silent wrong-value count
 - internal-error count
+- rejected count
+- diag counts
 - distribution by language-book chapter
 
-Do not publish probe sources. Do not treat a maintainer held-out score as this result.
+Do not publish probe sources, expected outputs, case names, or per-case results. Do not treat a maintainer held-out score as this result.
 
 ## Current delivery
 
-The externally custodied set has **not** been delivered.
+The externally custodied set has been delivered. Measurement date: 2026-12-20. Binary: `syx 0.6.2` release, after the restored public originals and the M22 public fixes. Host: macOS. The earlier published run was Linux against `0a245f89`, before those public fixes.
+
+Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
+
+| Config | Promised pass | Silent wrong | Internal error | Rejected | Diag clean | Diag accepted | Diag internal error |
+|--------|---------------|--------------|----------------|----------|------------|---------------|---------------------|
+| default (JIT on) | 146/201 (72.6%) | 19 | 7 | 29 | 11/15 | 3 | 1 |
+| interpreter | 148/201 (73.6%) | 17 | 7 | 29 | 11/15 | 3 | 1 |
+| WASM | 147/201 (73.1%) | 18 | 7 | 29 | 11/15 | 3 | 1 |
+
+doc_gap: 0/4 in every config.
+
+Per-chapter promised pass (interpreter): ch02=9/11 ch03=12/13 ch04=12/13 ch05=18/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=3/14 ch10=11/13 ch11=7/7 ch12=5/6 ch13=0/4 ch14=6/8 ch15=4/6 ch16=1/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=3/5 ch23=4/9 ch24=5/8
+
+A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names excluded, still without publishing the names:
+
+| Config | Promised pass | Silent wrong | Internal error | Rejected |
+|--------|---------------|--------------|----------------|----------|
+| default (JIT on) | 123/177 (69.5%) | 18 | 7 | 29 |
+| interpreter | 125/177 (70.6%) | 16 | 7 | 29 |
+| WASM | 124/177 (70.1%) | 17 | 7 | 29 |
+
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. This measurement meets none of those three conditions. P1-2 stays open. M22 stays open.
 
 | Field | Published value |
 |-------|-----------------|
-| Independent set delivered | no |
-| Pass rate | not published |
-| Silent wrong values | not published |
-| Internal errors | not published |
-| Chapter distribution | not published |
-
-P1-2 stays open until that set is delivered and the thresholds are measured on it: interpreter ≥80%, WASM ≥75%, silent wrong values 0.
+| Independent set delivered | yes |
+| Interpreter promised pass | 148/201 (73.6%) |
+| WASM promised pass | 147/201 (73.1%) |
+| Silent wrong values | not 0 |
+| M22 holdout bar | not met |
 
 ## Maintainer held-out (not independent)
 

@@ -128,7 +128,9 @@ pub fn desugar_qualified_ctor_calls(module: &mut syx_ast::Module) {
 
     fn walk_expr(expr: &mut Expr) {
         match expr {
-            Expr::Call { callee, args, span } => {
+            Expr::Call {
+                callee, args, span, ..
+            } => {
                 for arg in args {
                     walk_expr(&mut arg.value);
                 }
@@ -592,6 +594,7 @@ pub fn desugar_property_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
                                     value: syx_ast::Literal::String(format!("published:{name}")),
                                 },
                             }],
+                            type_args: Vec::new(),
                         },
                     };
                     match will_set {
@@ -841,6 +844,7 @@ pub fn desugar_top_level_stmts(module: &mut syx_ast::Module) -> SyxResult<()> {
             name: SmolStr::new("__syx_main_top_level"),
         }),
         args: vec![],
+        type_args: Vec::new(),
     };
     let call = Stmt::Expr {
         span: syx_diagnostics::Span::DUMMY,

@@ -58,6 +58,7 @@ fn lower_dict_entry_for(
             name: SmolStr::new("keys"),
         }),
         args: Vec::new(),
+        type_args: Vec::new(),
     };
     let value_init = Expr::Index {
         span,

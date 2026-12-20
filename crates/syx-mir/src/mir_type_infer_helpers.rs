@@ -1397,6 +1397,7 @@ mod table_first_tests {
                     name: SmolStr::new("Foo"),
                 }),
                 args: Vec::new(),
+                type_args: Vec::new(),
             }],
         };
         assert_eq!(
@@ -1418,6 +1419,7 @@ mod table_first_tests {
                     name: SmolStr::new("Foo"),
                 }),
                 args: Vec::new(),
+                type_args: Vec::new(),
             }],
         };
         assert_eq!(
@@ -1456,6 +1458,7 @@ mod table_first_tests {
                     name: SmolStr::new("Shape"),
                 }),
                 args: Vec::new(),
+                type_args: Vec::new(),
             }],
         };
         assert_eq!(

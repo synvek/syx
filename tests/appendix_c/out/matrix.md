@@ -1,52 +1,91 @@
 # appendix-C matrix
 
-- promised: 70/70
+- promised: 105/105
 - wrong_value: 0
 - compile_diag: 0
-- gap_skip: 1
+- gap_skip: 5
 - disputed_skip: 0
 
 | name | status |
 |------|--------|
 | poly_arr | pass |
+| poly_arr_variant | pass |
 | struct_in_dict | pass |
+| struct_in_dict_variant | pass |
 | tuple_ret | pass |
+| tuple_ret_variant | pass |
 | labeled_break | pass |
+| labeled_break_variant | pass |
 | try_bang | pass |
+| try_bang_variant | pass |
 | map_dict | pass |
+| map_dict_variant | pass |
 | bool_print | pass |
+| bool_print_variant | pass |
 | filter_map_struct | pass |
+| filter_map_struct_variant | pass |
 | mutating_array_in_struct | pass |
+| mutating_array_in_struct_variant | pass |
 | recursion_tree | pass |
+| recursion_tree_variant | pass |
 | reduce_strings | pass |
+| reduce_strings_variant | pass |
 | while_cond | pass |
+| while_cond_variant | pass |
 | float_math | pass |
+| float_math_variant | pass |
 | int_conv | pass |
+| int_conv_variant | pass |
 | optional_binding_multi | pass |
+| optional_binding_multi_variant | pass |
 | ternary_nested | pass |
+| ternary_nested_variant | pass |
 | closure_store | pass |
+| closure_store_variant | pass |
 | hof_return | pass |
+| hof_return_variant | pass |
 | struct_eq_hash | pass |
+| struct_eq_hash_variant | pass |
 | generic_class | pass |
+| generic_class_variant | pass |
 | enum_assoc_switch | pass |
+| enum_assoc_switch_variant | pass |
 | generic_constraint | pass |
+| generic_constraint_variant | pass |
 | protocol_ext_call_req | pass |
+| protocol_ext_call_req_variant | pass |
 | protocol_property | pass |
+| protocol_property_variant | pass |
 | class_counter | pass |
-| string_build | pass |
+| class_counter_variant | pass |
+| string_build | skip |
+| string_build_variant | pass |
 | inherit_init_super | pass |
+| inherit_init_super_variant | pass |
 | opt_chain_deep | pass |
+| opt_chain_deep_variant | pass |
 | computed_setter | pass |
+| computed_setter_variant | pass |
 | enum_iter_switch_str | pass |
+| enum_iter_switch_str_variant | pass |
 | static_counter | pass |
-| array_ops | pass |
-| dict_ops | pass |
+| static_counter_variant | pass |
+| array_ops | skip |
+| array_ops_variant | pass |
+| dict_ops | skip |
+| dict_ops_variant | pass |
 | early_return_guard | pass |
+| early_return_guard_variant | pass |
 | generic_struct_method | pass |
-| string_compare | pass |
+| generic_struct_method_variant | pass |
+| string_compare | skip |
+| string_compare_variant | pass |
 | sort_structs | pass |
+| sort_structs_variant | pass |
 | nested_closure_capture | pass |
+| nested_closure_capture_variant | pass |
 | error_enum_payload | pass |
+| error_enum_payload_variant | pass |
 | g1_bag | pass |
 | g1_virt | pass |
 | g2_super | pass |

@@ -26,6 +26,7 @@ pub fn desugar_result_builders(module: &mut Module) -> SyxResult<()> {
                 .into_iter()
                 .map(|value| CallArg { label: None, value })
                 .collect(),
+            type_args: Vec::new(),
         }
     }
 

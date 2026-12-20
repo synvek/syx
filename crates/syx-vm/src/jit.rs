@@ -767,8 +767,10 @@ impl JitCompiler {
         self.native_meta.remove(func);
         #[cfg(feature = "jit-tier2")]
         {
+            // A nested callee can deopt while the caller is still running native
+            // code and holding live VAL_TAG handles. Clearing the heap here
+            // dangles those handles (array locals print as raw tags).
             syx_cranelift_jit::invalidate_jit_cache();
-            crate::jit_heap::clear_jit_value_heap();
         }
     }
 

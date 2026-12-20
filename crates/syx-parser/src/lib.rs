@@ -788,22 +788,28 @@ impl Parser {
         Ok((params, inline))
     }
 
-    /// S1-I6: try to consume `<Type, …>` for `Holder<Int>(…)`. Returns false on failure
+    /// S1-I6: try to consume `<Type, …>` for `Holder<Int>(…)`. Returns `None` on failure
     /// without reporting (caller restores `current`).
-    fn try_skip_generic_type_args(&mut self) -> bool {
+    fn try_parse_generic_type_args(&mut self) -> Option<Vec<TypeExpr>> {
         if !self.match_kind(TokenKind::Less) {
-            return false;
+            return None;
         }
+        let mut args = Vec::new();
         loop {
-            if self.parse_type().is_err() {
-                return false;
+            match self.parse_type() {
+                Ok(ty) => args.push(ty),
+                Err(_) => return None,
             }
             if self.match_kind(TokenKind::Comma) {
                 continue;
             }
             break;
         }
-        self.consume_rangle("").is_ok()
+        if self.consume_rangle("").is_ok() {
+            Some(args)
+        } else {
+            None
+        }
     }
 
     /// S1-I6: `T` / `T: P` / `T = Int` / `T: P = Int` type-parameter lists.
@@ -2320,14 +2326,27 @@ impl Parser {
     }
 
     fn desugar_async_let_init(init: Expr) -> Expr {
-        let Expr::Call { span, callee, args } = init else {
+        let Expr::Call {
+            span, callee, args, ..
+        } = init
+        else {
             return init;
         };
         let Expr::Ident { name, .. } = callee.as_ref() else {
-            return Expr::Call { span, callee, args };
+            return Expr::Call {
+                span,
+                callee,
+                args,
+                type_args: Vec::new(),
+            };
         };
         if name.as_str().starts_with("__syx_") {
-            return Expr::Call { span, callee, args };
+            return Expr::Call {
+                span,
+                callee,
+                args,
+                type_args: Vec::new(),
+            };
         }
         let fn_name = name.clone();
         let arg_values: Vec<Expr> = args.into_iter().map(|a| a.value).collect();
@@ -2353,6 +2372,7 @@ impl Parser {
                     },
                 },
             ],
+            type_args: Vec::new(),
         }
     }
 
@@ -2487,6 +2507,7 @@ impl Parser {
                         label: None,
                         value: expr,
                     }],
+                    type_args: Vec::new(),
                 }),
             };
         }
@@ -3060,6 +3081,7 @@ impl Parser {
                     name: SmolStr::new(select_callee),
                 }),
                 args: select_args,
+                type_args: Vec::new(),
             }),
         });
 
@@ -3188,6 +3210,7 @@ impl Parser {
                             label: None,
                             value: channel.clone(),
                         }],
+                        type_args: Vec::new(),
                     }),
                 }];
                 stmts.extend(case.body.clone());
@@ -3212,6 +3235,7 @@ impl Parser {
                                 value: value.clone(),
                             },
                         ],
+                        type_args: Vec::new(),
                     },
                 }];
                 stmts.extend(case.body.clone());
@@ -3254,6 +3278,7 @@ impl Parser {
                                 value: miss.clone(),
                             },
                         ],
+                        type_args: Vec::new(),
                     }),
                 }];
                 let mut then_branch = vec![Stmt::VarDecl {
@@ -3306,6 +3331,7 @@ impl Parser {
                                 value: value.clone(),
                             },
                         ],
+                        type_args: Vec::new(),
                     }),
                 }];
                 let then_branch = case.body.clone();
@@ -4344,15 +4370,18 @@ impl Parser {
                 });
             }
         }
+        let mut pending_type_args: Vec<TypeExpr> = Vec::new();
         loop {
             match &self.peek().kind {
                 // S1-I6: `Holder<Int>(…)` / `Holder<Int>()` — type args before call;
                 // only commit when `<…>` is followed by `(`, else leave `<` for binary.
                 TokenKind::Less if matches!(&expr, Expr::Ident { .. }) => {
                     let save = self.current;
-                    if self.try_skip_generic_type_args() && self.check(TokenKind::LParen) {
-                        // Type args consumed; next iteration builds Call on bare Ident.
-                        continue;
+                    if let Some(args) = self.try_parse_generic_type_args() {
+                        if self.check(TokenKind::LParen) {
+                            pending_type_args = args;
+                            continue;
+                        }
                     }
                     self.current = save;
                     break;
@@ -4385,6 +4414,7 @@ impl Parser {
                         span,
                         callee: Box::new(expr),
                         args,
+                        type_args: std::mem::take(&mut pending_type_args),
                     };
                 }
                 TokenKind::Dot => {
@@ -4539,14 +4569,21 @@ impl Parser {
                             span: _,
                             callee,
                             mut args,
+                            type_args,
                         } => {
                             args.push(arg);
-                            Expr::Call { span, callee, args }
+                            Expr::Call {
+                                span,
+                                callee,
+                                args,
+                                type_args,
+                            }
                         }
                         other => Expr::Call {
                             span,
                             callee: Box::new(other),
                             args: vec![arg],
+                            type_args: Vec::new(),
                         },
                     };
                 }
@@ -6403,6 +6440,7 @@ fn select_tagged_arm_expr(span: Span, case: &SelectCase) -> Expr {
                 value: payload,
             },
         ],
+        type_args: Vec::new(),
     }
 }
 

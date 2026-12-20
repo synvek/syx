@@ -1628,6 +1628,13 @@ fn compute_block_entry_stack_heights(
                     MirOp::ArrSorted if closure_on_top => {
                         h = (h - 2).max(0) + 1;
                     }
+                    // Emit pops the whole operand stack (closure + args) and
+                    // pushes one result, so the height after the call is 1.
+                    // The generic effect `(1, 1)` leaves a padded 0 on joins,
+                    // and `Optional.map` then stores or prints that 0.
+                    MirOp::CallClosure => {
+                        h = 1;
+                    }
                     other => {
                         // Best-effort height track for join params; unknown → leave h.
                         if let Some((pops, pushes)) =
