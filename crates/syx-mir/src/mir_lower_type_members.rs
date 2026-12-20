@@ -385,11 +385,7 @@ pub(crate) fn append_protocol_stub_functions(mir: &mut MirModule, module_idx: &M
             }
             // Legitimate: protocol requirement with no default body returns nil.
             let stub = vec![
-                MirInstr {
-                    dest: None,
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
+                crate::mir_nil::nil_instr(None),
                 MirInstr {
                     dest: None,
                     op: MirOp::Return,

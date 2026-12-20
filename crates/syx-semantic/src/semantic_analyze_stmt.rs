@@ -80,7 +80,10 @@ impl SemanticAnalyzer {
             }
             if matches!(
                 stmt,
-                Stmt::Return { .. } | Stmt::Throw { .. } | Stmt::Break { .. } | Stmt::Continue { .. }
+                Stmt::Return { .. }
+                    | Stmt::Throw { .. }
+                    | Stmt::Break { .. }
+                    | Stmt::Continue { .. }
             ) {
                 seen_exit = true;
             }
@@ -233,9 +236,9 @@ impl SemanticAnalyzer {
                     // Closure expr analyze returns body result (HOF); return sites need
                     // the callable surface type (P0b D6 — mirror let/global remap).
                     let expected_ret = self.current_return_type.clone().or_else(|| {
-                        self.current_function.as_ref().and_then(|fn_name| {
-                            self.function_return_types.get(fn_name).cloned()
-                        })
+                        self.current_function
+                            .as_ref()
+                            .and_then(|fn_name| self.function_return_types.get(fn_name).cloned())
                     });
                     let found = if matches!(v, Expr::Closure { .. }) {
                         let _ = self.analyze_expr(v)?;
@@ -257,9 +260,10 @@ impl SemanticAnalyzer {
                         }
                     }
                     if let Some(fn_name) = self.current_function.clone() {
-                        if let Some(mut expected) = self.current_return_type.clone().or_else(|| {
-                            self.function_return_types.get(&fn_name).cloned()
-                        })
+                        if let Some(mut expected) = self
+                            .current_return_type
+                            .clone()
+                            .or_else(|| self.function_return_types.get(&fn_name).cloned())
                         {
                             // `static let k = 1` desugars to `__get_k` with no return
                             // annotation, which collect records as Void.
@@ -289,9 +293,11 @@ impl SemanticAnalyzer {
                         }
                     }
                 } else if let Some(fn_name) = self.current_function.clone() {
-                    if let Some(expected) = self.current_return_type.clone().or_else(|| {
-                        self.function_return_types.get(&fn_name).cloned()
-                    }) {
+                    if let Some(expected) = self
+                        .current_return_type
+                        .clone()
+                        .or_else(|| self.function_return_types.get(&fn_name).cloned())
+                    {
                         if !matches!(expected, TypeId::Void) {
                             self.check_assignable_with_literal(
                                 expected,

@@ -1674,6 +1674,12 @@ pub fn cache_invalidation_tip_digest() -> String {
     hasher.update(b"m21-jit-set-v1:values-equal-for-set");
     // WASM ArrayBuild pops n RT values for any n; package main.sy uses the project unit.
     hasher.update(b"m21-wasm-pkg-v1:array-build-any-n+package-main");
+    // Unannotated struct fields enter memberwise init / implicit-self lookup.
+    hasher.update(b"m22-implicit-self-v1:inferred-struct-fields");
+    hasher.update(b"m22-p1-4-v1:dict-join-rawvalue-exist-get");
+    hasher.update(b"m22-p1-6-v1:field-get+tuple-label-table");
+    // Cranelift trampolines use the host call convention (Apple aarch64 stack packing).
+    hasher.update(b"m22-jit-abi-v1:host-callconv");
     format!("{:x}", hasher.finalize())
 }
 

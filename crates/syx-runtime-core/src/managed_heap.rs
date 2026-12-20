@@ -571,10 +571,7 @@ mod c1a_default_degrade_tests {
         let mut heap = ManagedHeap::default();
         let mut roots = Vec::new();
         for i in 0..128 {
-            let v = Value::object_ref_from_map(
-                HashMap::from([("i".into(), Value::I64(i))]),
-                true,
-            );
+            let v = Value::object_ref_from_map(HashMap::from([("i".into(), Value::I64(i))]), true);
             let _ = heap.alloc(v.clone());
             if i % 8 == 0 {
                 roots.push(v);
@@ -600,8 +597,7 @@ mod c1e_managed_heap_thick_residual_park_prep_tests {
     }
 
     fn read_rel(rel: &str) -> String {
-        std::fs::read_to_string(repo_root().join(rel))
-            .unwrap_or_else(|e| panic!("read {rel}: {e}"))
+        std::fs::read_to_string(repo_root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
     }
 
     #[test]
@@ -636,10 +632,7 @@ mod c1e_managed_heap_thick_residual_park_prep_tests {
             "46/46",
             "Unlock",
         ] {
-            assert!(
-                census.contains(needle),
-                "census must contain: {needle}"
-            );
+            assert!(census.contains(needle), "census must contain: {needle}");
         }
     }
 
@@ -694,10 +687,7 @@ mod c1e_managed_heap_thick_residual_park_prep_tests {
             concat!("### C-", "1e"),
             "c-1e-managed-heap-thick-residual-park-prep",
         ] {
-            assert!(
-                matrix.contains(needle),
-                "matrix must contain: {needle}"
-            );
+            assert!(matrix.contains(needle), "matrix must contain: {needle}");
         }
     }
 }

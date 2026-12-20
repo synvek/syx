@@ -243,9 +243,7 @@ fn wait_child_output_deadline(
     loop {
         match child.try_wait() {
             Ok(Some(status)) => {
-                let stdout = out_h
-                    .join()
-                    .map_err(|_| "stdout join failed".to_string())?;
+                let stdout = out_h.join().map_err(|_| "stdout join failed".to_string())?;
                 return Ok(std::process::Output {
                     status,
                     stdout,

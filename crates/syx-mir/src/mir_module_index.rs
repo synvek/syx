@@ -179,6 +179,10 @@ pub(crate) struct ModuleIndex {
     /// Free / mangled function → named tuple labels (`st` → `[sum, count]`).
     pub(crate) function_tuple_labels: IndexMap<SmolStr, Vec<Option<SmolStr>>>,
     pub(crate) enum_classes: IndexSet<SmolStr>,
+    /// Declared string raw values (`enum Color: String { case r = "R" }`).
+    pub(crate) enum_case_raw_str: IndexMap<(SmolStr, SmolStr), String>,
+    /// Declared or implicit integer raw values.
+    pub(crate) enum_case_raw_int: IndexMap<(SmolStr, SmolStr), i64>,
     pub(crate) final_classes: IndexSet<SmolStr>,
     pub(crate) enum_case_tags: IndexMap<(SmolStr, SmolStr), i64>,
     pub(crate) enum_associated_fields: IndexMap<(SmolStr, SmolStr), Vec<SmolStr>>,
@@ -261,11 +265,7 @@ impl ModuleIndex {
     }
 
     /// Non-literal stored default (`var b: B? = B()`) on `ty` or an ancestor.
-    pub(crate) fn lookup_field_default_expr(
-        &self,
-        ty: &SmolStr,
-        field: &SmolStr,
-    ) -> Option<Expr> {
+    pub(crate) fn lookup_field_default_expr(&self, ty: &SmolStr, field: &SmolStr) -> Option<Expr> {
         let mut cur = Some(ty.clone());
         while let Some(t) = cur {
             if let Some(expr) = self.field_default_exprs.get(&(t.clone(), field.clone())) {
@@ -573,6 +573,26 @@ impl ModuleIndex {
                     idx.protocol_names.insert(name.clone());
                     let mut method_names: Vec<SmolStr> = Vec::new();
                     for m in methods {
+                        if let Decl::VarGlobal {
+                            name: field,
+                            computed_getter,
+                            computed_setter,
+                            ..
+                        } = m
+                        {
+                            if computed_getter.is_some() {
+                                let getter = SmolStr::new(format!("__get_{field}"));
+                                if !method_names.iter().any(|n| n == &getter) {
+                                    method_names.push(getter);
+                                }
+                            }
+                            if computed_setter.is_some() {
+                                let setter = SmolStr::new(format!("__set_{field}"));
+                                if !method_names.iter().any(|n| n == &setter) {
+                                    method_names.push(setter);
+                                }
+                            }
+                        }
                         if let Decl::Function {
                             name: method,
                             params,
@@ -745,6 +765,19 @@ impl ModuleIndex {
                         next_tag = tag_val + 1;
                         idx.enum_case_tags
                             .insert((name.clone(), case.clone()), tag_val);
+                        match value {
+                            Some(Expr::Literal {
+                                value: Literal::String(s),
+                                ..
+                            }) => {
+                                idx.enum_case_raw_str
+                                    .insert((name.clone(), case.clone()), s.clone());
+                            }
+                            _ => {
+                                idx.enum_case_raw_int
+                                    .insert((name.clone(), case.clone()), tag_val);
+                            }
+                        }
                         if !fields.is_empty() {
                             idx.enum_associated_fields.insert(
                                 (name.clone(), case.clone()),

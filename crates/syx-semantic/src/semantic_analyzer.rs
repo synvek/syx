@@ -4,8 +4,7 @@
 use crate::{
     attached_conformance_protocols, default_assoc_type_for, global_actor_v4_cross_module_enabled,
     has_attr, normalize_type_arg_name, type_expr_to_id, type_expr_uses_param, type_id_to_name,
-    type_name_to_id,
-    Scope, Symbol, TypeId, MAX_COLLECTED_DIAGNOSTICS,
+    type_name_to_id, Scope, Symbol, TypeId, MAX_COLLECTED_DIAGNOSTICS,
 };
 use indexmap::IndexMap;
 use smol_str::SmolStr;
@@ -873,6 +872,12 @@ impl SemanticAnalyzer {
     pub(crate) fn infer_member_type(&self, object_ty: &TypeId, method: &str) -> TypeId {
         if let Some(ty) = self.protocol_constraint_member_type(object_ty, method) {
             return ty;
+        }
+        if let TypeId::Named(type_name) = object_ty {
+            let global = syx_ast::static_var_global_name(type_name, &SmolStr::new(method));
+            if let Some(sym) = self.globals.get(&global) {
+                return self.deref_type(&sym.ty);
+            }
         }
         if method == "copy" {
             if let TypeId::Named(n) = object_ty {

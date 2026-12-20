@@ -136,6 +136,23 @@ pub(crate) fn lower_expr_member_assign(
                                     span: None,
                                 },
                             );
+                            let v_slot = ctx.alloc_local(&SmolStr::new("v"));
+                            ctx.emit(
+                                block,
+                                MirInstr {
+                                    dest: None,
+                                    op: MirOp::LoadLocal(new_slot),
+                                    span: None,
+                                },
+                            );
+                            ctx.emit(
+                                block,
+                                MirInstr {
+                                    dest: None,
+                                    op: MirOp::StoreLocal(v_slot),
+                                    span: None,
+                                },
+                            );
                             for stmt in stmts {
                                 lower_stmt(&stmt, ctx, block);
                             }
@@ -216,7 +233,7 @@ pub(crate) fn lower_expr_member_assign(
                 block,
                 MirInstr {
                     dest: None,
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -305,7 +322,7 @@ pub(crate) fn lower_expr_member_assign(
                 block,
                 MirInstr {
                     dest: None,
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -314,6 +331,23 @@ pub(crate) fn lower_expr_member_assign(
                 MirInstr {
                     dest: None,
                     op: MirOp::StoreLocal(new_slot),
+                    span: None,
+                },
+            );
+            let v_slot = ctx.alloc_local(&SmolStr::new("v"));
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(new_slot),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::StoreLocal(v_slot),
                     span: None,
                 },
             );

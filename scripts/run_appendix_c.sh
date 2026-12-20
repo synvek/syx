@@ -50,7 +50,7 @@ def normalize_stdout(s: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-promised_total = promised_pass = wrong_value = compile_diag = gap_skip = 0
+promised_total = promised_pass = wrong_value = compile_diag = gap_skip = disputed_skip = 0
 results = []
 
 for name, cat in rows:
@@ -61,6 +61,10 @@ for name, cat in rows:
         continue
     if cat == "gap":
         gap_skip += 1
+        results.append({"name": name, "category": cat, "status": "skip"})
+        continue
+    if cat == "disputed":
+        disputed_skip += 1
         results.append({"name": name, "category": cat, "status": "skip"})
         continue
     if cat == "diag":
@@ -129,6 +133,7 @@ summary = {
     "wrong_value": wrong_value,
     "compile_diag": compile_diag,
     "gap_skip": gap_skip,
+    "disputed_skip": disputed_skip,
     "pass_rate": (promised_pass / promised_total) if promised_total else 1.0,
     "results": results,
 }
@@ -140,6 +145,7 @@ lines = [
     f"- wrong_value: {wrong_value}",
     f"- compile_diag: {compile_diag}",
     f"- gap_skip: {gap_skip}",
+    f"- disputed_skip: {disputed_skip}",
     f"",
     "| name | status |",
     "|------|--------|",
@@ -148,6 +154,6 @@ for r in results:
     lines.append(f"| {r['name']} | {r['status']} |")
 (out_dir / "matrix.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 print(f"appendix_c_ok={1 if wrong_value == 0 and compile_diag == 0 else 0}")
-print(f"promised={promised_pass}/{promised_total} wrong_value={wrong_value} compile_diag={compile_diag} gap_skip={gap_skip}")
+print(f"promised={promised_pass}/{promised_total} wrong_value={wrong_value} compile_diag={compile_diag} gap_skip={gap_skip} disputed_skip={disputed_skip}")
 sys.exit(0 if wrong_value == 0 and compile_diag == 0 else 1)
 PY

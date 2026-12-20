@@ -58,7 +58,9 @@ fn install_macos_seatbelt_netdeny() -> Result<(), String> {
             unsafe { sandbox_free_error(err) };
             s
         };
-        return Err(format!("sandbox_init(SANDBOX_NAMED, no-network) failed: {msg}"));
+        return Err(format!(
+            "sandbox_init(SANDBOX_NAMED, no-network) failed: {msg}"
+        ));
     }
     Ok(())
 }

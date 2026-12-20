@@ -10,6 +10,8 @@ The 39 probes from `plan/ProjectAnalysisAndImprovementPlan-2026-12-18` appendix 
 Categories:
 
 - `promised` — exact stdout; counts toward pass rate
-- `gap` — documented residual / parked syntax; not in denominator
+- `diag` — nonzero exit, empty stdout, and the `.expected` token in stderr
+- `gap` / `disputed` — documented skip; not in denominator
+- `manifest.lock` — SHA-256 of each `promised` / `diag` source; see `scripts/check_test_rewrites.sh`
 
 Private generalization measurement uses `plan/harness/heldout/` (gitignored under `plan/`).

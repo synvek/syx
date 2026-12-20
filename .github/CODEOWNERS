@@ -1,0 +1,5 @@
+# P1-1: promised conformance and appendix C sources cannot be rewritten silently.
+tests/conformance/ @synvek
+tests/appendix_c/ @synvek
+tests/conformance/manifest.lock @synvek
+tests/appendix_c/manifest.lock @synvek

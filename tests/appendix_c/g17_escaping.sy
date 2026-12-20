@@ -1,0 +1,2 @@
+func take(_ f: @escaping () -> Void) { f() }
+func main() { take { print(1) } }

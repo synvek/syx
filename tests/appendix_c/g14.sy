@@ -1,0 +1,8 @@
+struct Id {
+    static var next = 0
+}
+func bump() -> Int {
+    Id.next += 1
+    return Id.next
+}
+func main() { print(bump()) }

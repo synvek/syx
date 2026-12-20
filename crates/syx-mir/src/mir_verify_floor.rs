@@ -170,11 +170,7 @@ mod tests {
                 "branch",
                 0,
                 vec![
-                    block(
-                        0,
-                        vec![MirOp::JumpIfFalse(1), MirOp::Jump(2)],
-                        vec![1, 2],
-                    ),
+                    block(0, vec![MirOp::JumpIfFalse(1), MirOp::Jump(2)], vec![1, 2]),
                     block(1, vec![MirOp::Return], vec![]),
                     block(2, vec![MirOp::Return], vec![]),
                 ],
@@ -235,7 +231,11 @@ mod tests {
             functions: vec![func(
                 "mid_term",
                 0,
-                vec![block(0, vec![MirOp::Return, MirOp::ConstNil, MirOp::Return], vec![])],
+                vec![block(
+                    0,
+                    vec![MirOp::Return, MirOp::ConstNil, MirOp::Return],
+                    vec![],
+                )],
             )],
             ..Default::default()
         };

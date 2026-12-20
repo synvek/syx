@@ -46,6 +46,7 @@ pub(crate) fn lower_expr_compound_assign(
                 let rhs = ctx.fresh_reg();
                 ctx.lower_load_binding(lhs, name, block);
                 lower_expr(value, rhs, ctx, block);
+                let block = ctx.continuation_block(block);
                 ctx.emit(
                     block,
                     MirInstr {
@@ -68,6 +69,7 @@ pub(crate) fn lower_expr_compound_assign(
                 let kind = resolve_alias(k).to_byte();
                 ctx.lower_load_binding(dest, name, block);
                 lower_expr(value, ctx.fresh_reg(), ctx, block);
+                let block = ctx.continuation_block(block);
                 let mir_op = match bin_op {
                     BinOp::Add => MirOp::Add { kind },
                     BinOp::Sub => MirOp::Sub { kind },

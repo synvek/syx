@@ -990,7 +990,8 @@ pub fn cranelift_jit_tier2_smoke_seasons() -> u32 {
 
 pub fn cranelift_jit_deopt_version() -> u32 {
     // J45: CallHost trampoline gained argc (random 0|1-arg).
-    let mut v: u32 = 145;
+    // M22: host default call conv so Apple aarch64 stack args match extern "C".
+    let mut v: u32 = 146;
     if syx_mir::mir_opt_v25_aot_barrier_enabled() {
         v += 1;
     }
@@ -1113,7 +1114,11 @@ fn new_jit_state() -> SyxResult<JitState> {
 const JIT_MAX_ARITY: u32 = 8;
 
 fn signature_for(param_count: u32) -> cranelift_codegen::ir::Signature {
-    let mut sig = cranelift_codegen::ir::Signature::new(CallConv::SystemV);
+    // Host default, not a hardcoded SystemV. Apple aarch64 packs i32 stack
+    // arguments at 4 bytes; SystemV gives each stack argument an 8-byte slot.
+    // Trampolines wider than 8 args (DictBuild / ArrayBuild / SetBuild) then
+    // disagree with `extern "C"` and the second stack argument onward is wrong.
+    let mut sig = cranelift_codegen::ir::Signature::new(CallConv::triple_default(&Triple::host()));
     for _ in 0..param_count {
         sig.params.push(AbiParam::new(types::I32));
     }
@@ -1195,7 +1200,7 @@ pub fn unsupported_mir_op_reason(op: &MirOp) -> Option<String> {
         | MirOp::ArrayGet
         | MirOp::ArraySet => None,
         // J9: ObjectGet/Set allowed only with VM heap bridge (live Value handles).
-        MirOp::ObjectGet | MirOp::ObjectSet => {
+        MirOp::ObjectGet | MirOp::FieldGet | MirOp::ObjectSet => {
             if heap_bridge_installed() {
                 None
             } else {
@@ -2800,7 +2805,7 @@ fn emit_insn(
                 .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
             stack.push(ret);
         }
-        MirOp::ObjectGet => {
+        MirOp::ObjectGet | MirOp::FieldGet => {
             let key = pop(builder, stack);
             let obj = pop(builder, stack);
             let id = state

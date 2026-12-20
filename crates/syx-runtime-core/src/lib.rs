@@ -40,9 +40,8 @@ pub use numeric::{
 };
 pub use protocols::{
     ensure_object_id, is_hasher, make_object_identifier, text_value_ordering, value_compare,
-    value_compare_int,
-    value_debug_description, value_description, value_equals, value_identical, value_object_id,
-    OBJECT_ID_KEY,
+    value_compare_int, value_debug_description, value_description, value_equals, value_identical,
+    value_object_id, OBJECT_ID_KEY,
 };
 pub use runtime_bridge::{RuntimeBridge, VmRuntime};
 pub use shakeable_hosts::{
@@ -54,10 +53,10 @@ pub use shakeable_hosts::{
 };
 pub use simd::{
     simd_abs, simd_add_sat, simd_all_true, simd_and, simd_any_true, simd_avgr_u, simd_binop,
-    simd_bitmask, simd_broadcast, simd_div, simd_eq, simd_equals, simd_extract_lane, simd_rem,
+    simd_bitmask, simd_broadcast, simd_div, simd_eq, simd_equals, simd_extract_lane,
     simd_from_array, simd_ge, simd_gt, simd_le, simd_load_from_array, simd_lt, simd_max, simd_min,
-    simd_ne, simd_neg, simd_not, simd_or, simd_popcnt, simd_reduce_add, simd_replace_lane,
-    simd_shl, simd_shr, simd_shuffle_i8, simd_store_to_array, simd_sub_sat, simd_umax, simd_umin,
-    simd_xor, SimdBinOp,
+    simd_ne, simd_neg, simd_not, simd_or, simd_popcnt, simd_reduce_add, simd_rem,
+    simd_replace_lane, simd_shl, simd_shr, simd_shuffle_i8, simd_store_to_array, simd_sub_sat,
+    simd_umax, simd_umin, simd_xor, SimdBinOp,
 };
 pub use value::{cooperative_yield, HeapSlotKind, IteratorState, Value};

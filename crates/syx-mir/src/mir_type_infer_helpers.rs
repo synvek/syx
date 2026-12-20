@@ -777,7 +777,9 @@ pub(crate) fn expr_is_dict_like(expr: &Expr, ctx: &LowerCtx) -> bool {
     }
     infer_expr_init_type(expr, ctx)
         .or_else(|| infer_object_type_name(expr, ctx))
-        .is_some_and(|t| type_name_is_dict(t.as_str()) || type_name_is_dict(type_name_dispatch_base(&t).as_str()))
+        .is_some_and(|t| {
+            type_name_is_dict(t.as_str()) || type_name_is_dict(type_name_dispatch_base(&t).as_str())
+        })
 }
 
 /// Named tuple labels for `st().sum` / `r.sum`.
@@ -802,9 +804,49 @@ pub(crate) fn tuple_labels_for_expr(expr: &Expr, ctx: &LowerCtx) -> Option<Vec<O
                     }
                 }
             }
-            None
+            labels_from_type_table(expr, ctx)
         }
-        _ => None,
+        _ => labels_from_type_table(expr, ctx),
+    }
+}
+
+/// Tuple labels recorded on the call/result type, e.g. `(sum: Int, n: Int)`.
+fn labels_from_type_table(expr: &Expr, ctx: &LowerCtx) -> Option<Vec<Option<SmolStr>>> {
+    let name = prefer_table_type(expr, ctx)?;
+    parse_tuple_labels(name.as_str())
+}
+
+fn parse_tuple_labels(name: &str) -> Option<Vec<Option<SmolStr>>> {
+    let inner = name.strip_prefix('(')?.strip_suffix(')')?;
+    if inner.is_empty() {
+        return Some(Vec::new());
+    }
+    let mut labels = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    for (i, b) in inner.as_bytes().iter().enumerate() {
+        match b {
+            b'(' | b'<' | b'[' => depth += 1,
+            b')' | b'>' | b']' => depth -= 1,
+            b',' if depth == 0 => {
+                labels.push(tuple_label_of(&inner[start..i]));
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    labels.push(tuple_label_of(&inner[start..]));
+    Some(labels)
+}
+
+fn tuple_label_of(part: &str) -> Option<SmolStr> {
+    let part = part.trim();
+    let (label, _) = part.split_once(':')?;
+    let label = label.trim();
+    if label.is_empty() || label.contains(' ') {
+        None
+    } else {
+        Some(SmolStr::new(label))
     }
 }
 

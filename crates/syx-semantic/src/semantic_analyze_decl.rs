@@ -392,8 +392,16 @@ impl SemanticAnalyzer {
                 for (_, ty) in fields {
                     let _ = type_expr_to_id(ty);
                 }
+                // Stored properties first so `var n = 0` is Int before methods see `n`.
                 for member in members {
-                    self.analyze_type_member(name, member, false)?;
+                    if matches!(member, Decl::VarGlobal { .. }) {
+                        self.analyze_type_member(name, member, false)?;
+                    }
+                }
+                for member in members {
+                    if !matches!(member, Decl::VarGlobal { .. }) {
+                        self.analyze_type_member(name, member, false)?;
+                    }
                 }
                 Ok(())
             }

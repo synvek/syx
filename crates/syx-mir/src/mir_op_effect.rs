@@ -52,6 +52,7 @@ pub fn mir_op_stack_effect(
         | MirOp::RefNe
         | MirOp::ArrayGet
         | MirOp::ObjectGet
+        | MirOp::FieldGet
         | MirOp::OpaqueValueEq
         | MirOp::BitAnd { .. }
         | MirOp::BitOr { .. }
@@ -141,7 +142,7 @@ pub fn mir_op_underflow_code(op: &MirOp) -> Option<&'static str> {
         MirOp::RefEq => Some("MIR056"),
         MirOp::RefNe => Some("MIR057"),
         MirOp::ArrayGet => Some("MIR058"),
-        MirOp::ObjectGet => Some("MIR059"),
+        MirOp::ObjectGet | MirOp::FieldGet => Some("MIR059"),
         MirOp::OpaqueValueEq => Some("MIR062"),
         MirOp::BitAnd { .. } => Some("MIR039"),
         MirOp::BitOr { .. } => Some("MIR040"),
@@ -189,6 +190,7 @@ pub fn mir_op_label(op: &MirOp) -> &'static str {
         MirOp::RefNe => "RefNe",
         MirOp::ArrayGet => "ArrayGet",
         MirOp::ObjectGet => "ObjectGet",
+        MirOp::FieldGet => "FieldGet",
         MirOp::OpaqueValueEq => "OpaqueValueEq",
         MirOp::BitAnd { .. } => "BitAnd",
         MirOp::BitOr { .. } => "BitOr",

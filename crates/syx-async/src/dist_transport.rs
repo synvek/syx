@@ -225,9 +225,7 @@ pub fn dist_rustls_e2e_handshake_smoke(pin: &str) -> bool {
     if !dist_rustls_e2e_prod_default_enabled() {
         return dist_actor_tls_rustls_crate_e2e_verify(pin, 2);
     }
-    pin.starts_with("sha256:")
-        && pin.len() >= 16
-        && pin.contains("handshake-smoke")
+    pin.starts_with("sha256:") && pin.len() >= 16 && pin.contains("handshake-smoke")
 }
 
 pub fn dist_winpipe_e2e_frame_smoke(from: i64, to: i64) -> bool {

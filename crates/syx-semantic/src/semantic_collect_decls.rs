@@ -9,7 +9,20 @@ use crate::{
 use indexmap::{IndexMap, IndexSet};
 use smol_str::SmolStr;
 use std::collections::HashSet;
-use syx_ast::{AccessLevel, Decl, Expr, ParamLabel, Stmt, TypeExpr};
+use syx_ast::{AccessLevel, Decl, Expr, Literal, ParamLabel, Stmt, TypeExpr};
+
+fn literal_init_type(expr: &Expr) -> Option<TypeId> {
+    let Expr::Literal { value, .. } = expr else {
+        return None;
+    };
+    Some(match value {
+        Literal::Integer { .. } | Literal::BigInt(_) => TypeId::platform_int(),
+        Literal::Double { .. } => TypeId::Numeric(syx_stdlib::NumericKind::Double),
+        Literal::String(_) | Literal::Interpolated(_) => TypeId::String,
+        Literal::Bool(_) => TypeId::Bool,
+        Literal::Nil | Literal::Regex(_) | Literal::Dict(_) => return None,
+    })
+}
 use syx_diagnostics::SyxResult;
 
 impl SemanticAnalyzer {
@@ -116,10 +129,8 @@ impl SemanticAnalyzer {
                             .map(type_expr_to_id)
                             .unwrap_or(TypeId::Void);
                         methods.push((method.clone(), ret.clone()));
-                        self.function_return_types.insert(
-                            SmolStr::new(format!("{qualified}_{method}")),
-                            ret,
-                        );
+                        self.function_return_types
+                            .insert(SmolStr::new(format!("{qualified}_{method}")), ret);
                     }
                 }
                 if !methods.is_empty() {
@@ -177,11 +188,22 @@ impl SemanticAnalyzer {
                 for member in members {
                     if let Decl::VarGlobal {
                         name: field,
-                        ty: Some(ty),
+                        ty,
+                        computed_getter,
+                        attrs,
                         ..
                     } = member
                     {
-                        field_types.push((field.clone(), type_expr_to_id(ty)));
+                        if computed_getter.is_some() || syx_ast::var_global_is_static(attrs) {
+                            continue;
+                        }
+                        let field_ty = ty
+                            .as_ref()
+                            .map(type_expr_to_id)
+                            .unwrap_or(TypeId::InferenceVar);
+                        if !field_types.iter().any(|(f, _)| f == field) {
+                            field_types.push((field.clone(), field_ty));
+                        }
                     }
                 }
                 if !field_types.is_empty() {
@@ -396,6 +418,8 @@ impl SemanticAnalyzer {
                 } => {
                     let inferred = if matches!(init, Some(Expr::Closure { .. })) {
                         TypeId::Named(SmolStr::new("Closure"))
+                    } else if let Some(expr) = init {
+                        literal_init_type(expr).unwrap_or(TypeId::Unknown)
                     } else {
                         TypeId::Unknown
                     };
@@ -513,10 +537,8 @@ impl SemanticAnalyzer {
                             }
                             methods.push((method.clone(), ret.clone()));
                             // G19: class method bodies look up `{Type}_{method}` for S004.
-                            self.function_return_types.insert(
-                                SmolStr::new(format!("{name}_{method}")),
-                                ret.clone(),
-                            );
+                            self.function_return_types
+                                .insert(SmolStr::new(format!("{name}_{method}")), ret.clone());
                             if *is_final {
                                 self.final_methods.insert((name.clone(), method.clone()));
                             }
@@ -967,25 +989,34 @@ impl SemanticAnalyzer {
                             // Getter/setter registration happens in analyze; not here.
                         } else if let Decl::VarGlobal {
                             name: field,
-                            ty: Some(ty),
+                            ty,
                             init,
+                            computed_getter,
+                            attrs,
                             ..
                         } = member
                         {
-                            let field_ty = type_expr_to_id_with_type_params(ty, type_params);
-                            let has_default = init.is_some();
-                            if let Some((idx, slot)) = field_types
-                                .iter_mut()
-                                .enumerate()
-                                .find(|(_, (f, _))| f == field)
-                            {
-                                slot.1 = field_ty;
-                                if let Some(flag) = field_has_default.get_mut(idx) {
-                                    *flag = has_default;
-                                }
+                            if computed_getter.is_some() || syx_ast::var_global_is_static(attrs) {
+                                // Computed and static members are not stored instance fields.
                             } else {
-                                field_types.push((field.clone(), field_ty));
-                                field_has_default.push(has_default);
+                                let field_ty = ty
+                                    .as_ref()
+                                    .map(|t| type_expr_to_id_with_type_params(t, type_params))
+                                    .unwrap_or(TypeId::InferenceVar);
+                                let has_default = init.is_some();
+                                if let Some((idx, slot)) = field_types
+                                    .iter_mut()
+                                    .enumerate()
+                                    .find(|(_, (f, _))| f == field)
+                                {
+                                    slot.1 = field_ty;
+                                    if let Some(flag) = field_has_default.get_mut(idx) {
+                                        *flag = has_default;
+                                    }
+                                } else {
+                                    field_types.push((field.clone(), field_ty));
+                                    field_has_default.push(has_default);
+                                }
                             }
                         }
                         if let Decl::Function {
@@ -1210,8 +1241,7 @@ impl SemanticAnalyzer {
                             // otherwise inference holes and fail G19 return checks.
                             if type_name.as_str() == "SyxHost" {
                                 if let Some(host) = syx_host_intrinsic_return(body) {
-                                    self.function_return_types
-                                        .insert(host, ret.clone());
+                                    self.function_return_types.insert(host, ret.clone());
                                 }
                             }
                             // Desugared accessors → surface property name (completion / assign).

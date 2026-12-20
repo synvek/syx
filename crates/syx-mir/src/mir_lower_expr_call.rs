@@ -172,14 +172,7 @@ pub(crate) fn lower_expr_call(
             ctx.link(cur, end);
             ctx.link(after, end);
             // Legitimate: `a?.f()` on nil yields nil. Not an unresolved callee.
-            ctx.emit(
-                nil_block,
-                MirInstr {
-                    dest: Some(dest),
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            crate::mir_nil::emit_nil(ctx, nil_block, Some(dest));
             ctx.emit(
                 nil_block,
                 MirInstr {

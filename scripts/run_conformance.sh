@@ -97,7 +97,7 @@ for name, cat in rows:
                 except OSError:
                     pass
 
-        if cat in ("unsupported", "gap"):
+        if cat in ("unsupported", "gap", "disputed"):
             status = "skip"
             detail = cat
         else:

@@ -60,28 +60,49 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
             ..
         } = decl
         {
-            let methods: Vec<SmolStr> = proto_methods
-                .iter()
-                .filter_map(|m| match m {
-                    Decl::Function { name, .. } => Some(name.clone()),
-                    _ => None,
-                })
-                .collect();
+            let mut methods: Vec<SmolStr> = Vec::new();
+            for m in proto_methods {
+                match m {
+                    Decl::Function { name, .. } => methods.push(name.clone()),
+                    Decl::VarGlobal {
+                        name: field,
+                        computed_getter,
+                        computed_setter,
+                        ..
+                    } => {
+                        if computed_getter.is_some() {
+                            methods.push(SmolStr::new(format!("__get_{field}")));
+                        }
+                        if computed_setter.is_some() {
+                            methods.push(SmolStr::new(format!("__set_{field}")));
+                        }
+                    }
+                    _ => {}
+                }
+            }
             protocol_methods.insert(name.clone(), methods);
         }
     }
     let mut out = Vec::new();
     for decl in &module.decls {
-        let (name, fields, conformances): (&SmolStr, &[(SmolStr, _)], &[SmolStr]) = match decl {
-            Decl::DataClass { name, fields, .. } => (name, fields, &[]),
-            Decl::Struct {
-                name,
-                fields,
-                conformances,
-                ..
-            } => (name, fields, conformances.as_slice()),
-            _ => continue,
-        };
+        let owned_fields: Vec<(SmolStr, syx_ast::TypeExpr)>;
+        let (name, fields, conformances): (&SmolStr, &[(SmolStr, syx_ast::TypeExpr)], &[SmolStr]) =
+            match decl {
+                Decl::DataClass { name, fields, .. } => (name, fields.as_slice(), &[]),
+                Decl::Struct {
+                    name,
+                    fields,
+                    members,
+                    conformances,
+                    ..
+                } => {
+                    // Parser keeps unannotated `var n = 0` on `members`, not `fields`.
+                    // Memberwise shells must still store that slot (F16 / G13).
+                    owned_fields = struct_shell_fields(fields, members);
+                    (name, owned_fields.as_slice(), conformances.as_slice())
+                }
+                _ => continue,
+            };
         out.push(lower_dataclass_init_shell(
             name,
             fields,
@@ -95,6 +116,31 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
         // struct / data class operand, so these shells are mandatory, not optional.
         out.push(lower_dataclass_eq_shell(name, fields));
         out.push(lower_dataclass_ne_shell(name, fields));
+    }
+    out
+}
+
+/// Annotated struct fields plus stored `VarGlobal` members the parser left off `fields`.
+fn struct_shell_fields(
+    fields: &[(SmolStr, syx_ast::TypeExpr)],
+    members: &[Decl],
+) -> Vec<(SmolStr, syx_ast::TypeExpr)> {
+    let mut out = fields.to_vec();
+    for member in members {
+        let Some(fname) = syx_ast::var_global_stored_field_name(member) else {
+            continue;
+        };
+        if out.iter().any(|(f, _)| f == &fname) {
+            continue;
+        }
+        let ty = match member {
+            Decl::VarGlobal { ty: Some(t), .. } => t.clone(),
+            _ => syx_ast::TypeExpr::Named {
+                name: SmolStr::new("_"),
+                generics: vec![],
+            },
+        };
+        out.push((fname, ty));
     }
     out
 }
@@ -257,17 +303,20 @@ pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
             let tag_val = tag.unwrap_or(next_tag);
             next_tag = tag_val + 1;
             let init_name = SmolStr::new(format!("{name}_{case}_init"));
+            let raw_instrs = enum_raw_value_instrs(value.as_ref(), tag_val);
             if fields.is_empty() {
-                let ins = vec![
+                let mut ins = vec![
                     mir_op(MirOp::ConstI32(tag_val as i32)),
                     mir_op(MirOp::ConstStr("tag".into())),
                     mir_op(MirOp::ConstStr(case.to_string())),
                     mir_op(MirOp::ConstStr("case".into())),
-                    mir_op(MirOp::ConstStr(name.to_string())),
-                    mir_op(MirOp::ConstStr("__type".into())),
-                    mir_op(MirOp::DictBuild(3)),
-                    mir_op(MirOp::Return),
                 ];
+                ins.extend(raw_instrs);
+                ins.push(mir_op(MirOp::ConstStr("rawValue".into())));
+                ins.push(mir_op(MirOp::ConstStr(name.to_string())));
+                ins.push(mir_op(MirOp::ConstStr("__type".into())));
+                ins.push(mir_op(MirOp::DictBuild(4)));
+                ins.push(mir_op(MirOp::Return));
                 out.push(mir_shell_fn(init_name, 0, 0, ins));
             } else {
                 let mut ins = Vec::new();
@@ -275,13 +324,15 @@ pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
                 ins.push(mir_op(MirOp::ConstStr("tag".into())));
                 ins.push(mir_op(MirOp::ConstStr(case.to_string())));
                 ins.push(mir_op(MirOp::ConstStr("case".into())));
+                ins.extend(raw_instrs);
+                ins.push(mir_op(MirOp::ConstStr("rawValue".into())));
                 for (slot, (field, _)) in fields.iter().enumerate() {
                     ins.push(mir_op(MirOp::LoadLocal(slot as u32)));
                     ins.push(mir_op(MirOp::ConstStr(field.to_string())));
                 }
                 ins.push(mir_op(MirOp::ConstStr(name.to_string())));
                 ins.push(mir_op(MirOp::ConstStr("__type".into())));
-                ins.push(mir_op(MirOp::DictBuild((fields.len() + 3) as u32)));
+                ins.push(mir_op(MirOp::DictBuild((fields.len() + 4) as u32)));
                 ins.push(mir_op(MirOp::Return));
                 out.push(mir_shell_fn(
                     init_name,
@@ -293,6 +344,20 @@ pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
         }
     }
     out
+}
+
+fn enum_raw_value_instrs(value: Option<&Expr>, tag_val: i64) -> Vec<MirInstr> {
+    match value {
+        Some(Expr::Literal {
+            value: Literal::String(s),
+            ..
+        }) => vec![mir_op(MirOp::ConstStr(s.clone()))],
+        Some(Expr::Literal {
+            value: Literal::Integer { value, .. },
+            ..
+        }) => vec![mir_op(MirOp::ConstI32(*value as i32))],
+        _ => vec![mir_op(MirOp::ConstI32(tag_val as i32))],
+    }
 }
 
 pub(crate) fn lower_dataclass_init_shell(
@@ -350,7 +415,7 @@ pub(crate) fn lower_dataclass_copy_shell(
     for (field, _) in fields {
         ins.push(mir_op(MirOp::LoadLocal(0)));
         ins.push(mir_op(MirOp::ConstStr(field.to_string())));
-        ins.push(mir_op(MirOp::ObjectGet));
+        ins.push(mir_op(MirOp::FieldGet));
         ins.push(mir_op(MirOp::ConstStr(field.to_string())));
     }
     ins.push(mir_op(MirOp::ConstStr(name.to_string())));
@@ -387,10 +452,10 @@ pub(crate) fn lower_dataclass_eq_shell(
         ins.push(mir_op(MirOp::LoadLocal(2)));
         ins.push(mir_op(MirOp::LoadLocal(0)));
         ins.push(mir_op(MirOp::ConstStr(field.to_string())));
-        ins.push(mir_op(MirOp::ObjectGet));
+        ins.push(mir_op(MirOp::FieldGet));
         ins.push(mir_op(MirOp::LoadLocal(1)));
         ins.push(mir_op(MirOp::ConstStr(field.to_string())));
-        ins.push(mir_op(MirOp::ObjectGet));
+        ins.push(mir_op(MirOp::FieldGet));
         ins.push(mir_op(MirOp::ValueEq));
         ins.push(mir_op(MirOp::And));
         ins.push(mir_op(MirOp::StoreLocal(2)));
@@ -432,7 +497,7 @@ pub(crate) fn lower_dataclass_describe_shell(
         ins.push(mir_op(MirOp::ConcatStr));
         ins.push(mir_op(MirOp::LoadLocal(0)));
         ins.push(mir_op(MirOp::ConstStr(field.to_string())));
-        ins.push(mir_op(MirOp::ObjectGet));
+        ins.push(mir_op(MirOp::FieldGet));
         ins.push(mir_op(MirOp::ToStr));
         ins.push(mir_op(MirOp::ConcatStr));
     }
@@ -451,7 +516,7 @@ pub(crate) fn lower_dataclass_hash_into_shell(
         ins.push(mir_op(MirOp::LoadLocal(1)));
         ins.push(mir_op(MirOp::LoadLocal(0)));
         ins.push(mir_op(MirOp::ConstStr(field.to_string())));
-        ins.push(mir_op(MirOp::ObjectGet));
+        ins.push(mir_op(MirOp::FieldGet));
         ins.push(mir_op(MirOp::CallHost(host_fn_index(
             HostFnId::HasherCombine,
         ))));

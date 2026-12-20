@@ -372,11 +372,24 @@ pub fn desugar_property_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
         _type_name: &smol_str::SmolStr,
         method: &smol_str::SmolStr,
         return_type: Option<TypeExpr>,
-        body: Vec<Stmt>,
+        mut body: Vec<Stmt>,
         is_override: bool,
         is_static: bool,
         access: AccessLevel,
     ) -> Decl {
+        // `{ side * side }` is a getter body whose single expression is the value.
+        if body.len() == 1 {
+            if let Stmt::Expr {
+                span: expr_span,
+                expr,
+            } = &body[0]
+            {
+                body = vec![Stmt::Return {
+                    span: *expr_span,
+                    value: Some(expr.clone()),
+                }];
+            }
+        }
         // Class methods do not list `self` in AST params — lowering injects it
         // for instance accessors; `@static` getters stay nullary.
         let attrs = if is_static {

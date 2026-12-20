@@ -879,10 +879,7 @@ mod c1c_immutable_write_tests {
 
     #[test]
     fn c1c_immutable_object_ref_set_field_refused() {
-        let o = Value::object_ref_from_map(
-            HashMap::from([("n".into(), Value::I64(1))]),
-            false,
-        );
+        let o = Value::object_ref_from_map(HashMap::from([("n".into(), Value::I64(1))]), false);
         let returned = Value::mut_ref_cell_set_field(o.clone(), "n", Value::I64(99));
         assert_eq!(
             object_ref_mutable(&returned),
@@ -903,10 +900,7 @@ mod c1c_immutable_write_tests {
 
     #[test]
     fn c1c_weak_load_result_set_field_refused() {
-        let o = Value::object_ref_from_map(
-            HashMap::from([("n".into(), Value::I64(7))]),
-            true,
-        );
+        let o = Value::object_ref_from_map(HashMap::from([("n".into(), Value::I64(7))]), true);
         let w = Value::weak_from_object_ref(&o);
         let loaded = Value::weak_load(&w);
         assert_eq!(object_ref_mutable(&loaded), Some(false));
@@ -920,10 +914,7 @@ mod c1c_immutable_write_tests {
 
     #[test]
     fn c1c_mutable_object_ref_set_field_still_writes() {
-        let o = Value::object_ref_from_map(
-            HashMap::from([("n".into(), Value::I64(1))]),
-            true,
-        );
+        let o = Value::object_ref_from_map(HashMap::from([("n".into(), Value::I64(1))]), true);
         let returned = Value::mut_ref_cell_set_field(o.clone(), "n", Value::I64(42));
         assert_eq!(object_ref_mutable(&returned), Some(true));
         assert_eq!(o.mut_ref_cell_get_field("n"), Value::I64(42));

@@ -86,6 +86,7 @@ fn stack_effect(
         | MirOp::RefNe
         | MirOp::ArrayGet
         | MirOp::ObjectGet
+        | MirOp::FieldGet
         | MirOp::OpaqueValueEq
         | MirOp::BitAnd { .. }
         | MirOp::BitOr { .. }
@@ -158,6 +159,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::RefNe => "RefNe",
         MirOp::ArrayGet => "ArrayGet",
         MirOp::ObjectGet => "ObjectGet",
+        MirOp::FieldGet => "FieldGet",
         MirOp::OpaqueValueEq => "OpaqueValueEq",
         MirOp::BitAnd { .. } => "BitAnd",
         MirOp::BitOr { .. } => "BitOr",

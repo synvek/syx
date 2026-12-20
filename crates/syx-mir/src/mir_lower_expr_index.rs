@@ -38,6 +38,7 @@ pub(crate) fn lower_expr_index(
             block,
             MirInstr {
                 dest: Some(dest),
+                // Legal: dictionary index uses a runtime key, not a known field name.
                 op: MirOp::ObjectGet,
                 span: None,
             },

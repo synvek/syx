@@ -35,14 +35,7 @@ pub(crate) fn emit_omitted_field_default(
         lower_expr(&expr, r, ctx, block);
         return;
     }
-    ctx.emit(
-        block,
-        MirInstr {
-            dest: None,
-            op: MirOp::ConstNil,
-            span: None,
-        },
-    );
+    crate::mir_nil::emit_nil(ctx, block, None);
 }
 
 /// Push a field-default literal onto the MIR stack (memberwise / empty-init pads).
@@ -171,14 +164,7 @@ pub(crate) fn lower_expr_call_ident(
         // Print consumes each argument and pushes nothing. The call is still an
         // expression, so yield Nil — otherwise `Stmt::Expr` Pop underflows (MIR024)
         // when `@Around` advice is a `print(...)` expression rather than `Stmt::Print`.
-        ctx.emit(
-            block,
-            MirInstr {
-                dest: Some(dest),
-                op: MirOp::ConstNil,
-                span: None,
-            },
-        );
+        crate::mir_nil::emit_nil(ctx, block, Some(dest));
         ctx.active_block = block;
         return;
     }
@@ -675,11 +661,7 @@ pub(crate) fn lower_expr_call_ident(
         return;
     }
     // M19: `String(format: fmt, …)` → CallHost(StringFormat) with args Array.
-    if name.as_str() == "String"
-        && args
-            .first()
-            .and_then(|a| a.label.as_deref())
-            == Some("format")
+    if name.as_str() == "String" && args.first().and_then(|a| a.label.as_deref()) == Some("format")
     {
         let rest = args.len().saturating_sub(1);
         if !lower_args_early {
@@ -728,9 +710,12 @@ pub(crate) fn lower_expr_call_ident(
     if emit_numeric_ctor_cast(name, args, dest, ctx, block, lower_args_early) {
         return;
     }
-    if ctx.module.dataclass_names.contains(name)
-        || ctx.module.actor_types.contains(name)
-        || ctx.module.class_types.contains_key(name)
+    // A local closure named like a prelude type (`add`) is a value call, not `{Type}_init`.
+    let local_value_call = ctx.locals.contains_key(name);
+    if !local_value_call
+        && (ctx.module.dataclass_names.contains(name)
+            || ctx.module.actor_types.contains(name)
+            || ctx.module.class_types.contains_key(name))
     {
         // R-35: Ident `Type(...)` is classified ArgsEarly (non-Member), which
         // skips the empty-args pre-pass — still pad memberwise defaults here.
@@ -924,6 +909,13 @@ pub(crate) fn lower_expr_call_ident(
             return;
         }
     }
+    if !local_value_call && ctx.module.enum_classes.contains(name) && args.len() == 1 {
+        let raw_ok = args[0].label.as_deref() == Some("rawValue") || args[0].label.is_none();
+        if raw_ok {
+            lower_enum_raw_value_init(name, &args[0].value, dest, ctx, block);
+            return;
+        }
+    }
     let call_name = if ctx.module.generic_templates.contains(name) {
         // Prefer local binding types (ADR-324: Ident ≠ type name).
         let mut type_args: Vec<SmolStr> = args
@@ -982,7 +974,7 @@ pub(crate) fn lower_expr_call_ident(
             block,
             MirInstr {
                 dest: None,
-                op: MirOp::ObjectGet,
+                op: MirOp::FieldGet,
                 span: None,
             },
         );
@@ -1217,7 +1209,7 @@ fn try_lower_implicit_self_call(
                     block,
                     MirInstr {
                         dest: Some(dest),
-                        op: MirOp::ObjectGet,
+                        op: MirOp::FieldGet,
                         span: None,
                     },
                 );
@@ -1302,7 +1294,7 @@ fn try_lower_implicit_self_call(
                 block,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -1317,4 +1309,121 @@ fn try_lower_implicit_self_call(
         }
     }
     true
+}
+
+/// `Color(rawValue: "R")` → matching case, otherwise nil.
+fn lower_enum_raw_value_init(
+    enum_name: &SmolStr,
+    raw: &Expr,
+    dest: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+) {
+    let raw_slot = ctx.alloc_local(&SmolStr::new(format!("__raw_{}", ctx.next_reg)));
+    lower_expr(raw, ctx.fresh_reg(), ctx, block);
+    let mut block = ctx.continuation_block(block);
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::StoreLocal(raw_slot),
+            span: None,
+        },
+    );
+    let end = ctx.fresh_block();
+    let cases: Vec<SmolStr> = ctx
+        .module
+        .enum_case_tags
+        .keys()
+        .filter(|(e, _)| e == enum_name)
+        .map(|(_, case)| case.clone())
+        .collect();
+    for case in cases {
+        let next = ctx.fresh_block();
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::LoadLocal(raw_slot),
+                span: None,
+            },
+        );
+        if let Some(s) = ctx
+            .module
+            .enum_case_raw_str
+            .get(&(enum_name.clone(), case.clone()))
+        {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(s.clone()),
+                    span: None,
+                },
+            );
+        } else {
+            let raw_int = ctx
+                .module
+                .enum_case_raw_int
+                .get(&(enum_name.clone(), case.clone()))
+                .copied()
+                .unwrap_or(0);
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstI32(raw_int as i32),
+                    span: None,
+                },
+            );
+        }
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::ValueEq,
+                span: None,
+            },
+        );
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::JumpIfFalse(next),
+                span: None,
+            },
+        );
+        let init_fn = SmolStr::new(format!("{enum_name}_{case}_init"));
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: Some(dest),
+                op: MirOp::Call(init_fn),
+                span: None,
+            },
+        );
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::Jump(end),
+                span: None,
+            },
+        );
+        ctx.link(block, next);
+        ctx.link(block, end);
+        block = next;
+        ctx.active_block = block;
+    }
+    crate::mir_nil::emit_nil(ctx, block, Some(dest));
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::Jump(end),
+            span: None,
+        },
+    );
+    ctx.link(block, end);
+    ctx.active_block = end;
 }

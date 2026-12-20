@@ -1,0 +1,10 @@
+struct P { var x = 0 }
+class C {
+    var pos = P()
+    func bump() { pos.x += 2 }
+}
+func main() {
+    let c = C()
+    c.bump()
+    print(c.pos.x)
+}

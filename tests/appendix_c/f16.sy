@@ -1,0 +1,6 @@
+struct C { var n = 0 }
+func main() {
+    var c = C()
+    c.n += 1
+    print(c.n)
+}

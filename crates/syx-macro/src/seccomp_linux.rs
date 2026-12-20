@@ -64,8 +64,8 @@ pub const SECCOMP_ALLOWLIST_SYSCALL_NAMES: &[&str] = &[
 #[cfg(target_os = "linux")]
 fn install_linux_netdeny() -> Result<(), String> {
     use libc::{
-        c_ulong, c_void, prctl, sock_filter, sock_fprog, PR_SET_NO_NEW_PRIVS, PR_SET_SECCOMP,
-        SECCOMP_MODE_FILTER, SYS_bind, SYS_connect, SYS_listen, SYS_socket,
+        c_ulong, c_void, prctl, sock_filter, sock_fprog, SYS_bind, SYS_connect, SYS_listen,
+        SYS_socket, PR_SET_NO_NEW_PRIVS, PR_SET_SECCOMP, SECCOMP_MODE_FILTER,
     };
 
     const BPF_LD: u16 = 0x00;
@@ -111,8 +111,8 @@ fn install_linux_netdeny() -> Result<(), String> {
 #[cfg(target_os = "linux")]
 fn install_linux_allowlist() -> Result<(), String> {
     use libc::{
-        SYS_brk, SYS_close, SYS_exit, SYS_exit_group, SYS_futex, SYS_getrusage, SYS_mmap, SYS_mprotect,
-        SYS_munmap, SYS_openat, SYS_read, SYS_rt_sigreturn, SYS_write,
+        SYS_brk, SYS_close, SYS_exit, SYS_exit_group, SYS_futex, SYS_getrusage, SYS_mmap,
+        SYS_mprotect, SYS_munmap, SYS_openat, SYS_read, SYS_rt_sigreturn, SYS_write,
     };
 
     // Keep census tokens: SECCOMP_RET_ALLOW · default-deny.
@@ -177,7 +177,8 @@ fn install_linux_allowlist() -> Result<(), String> {
 #[cfg(target_os = "linux")]
 fn install_filter(mut prog: Vec<libc::sock_filter>) -> Result<(), String> {
     use libc::{
-        c_ulong, c_void, prctl, sock_fprog, PR_SET_NO_NEW_PRIVS, PR_SET_SECCOMP, SECCOMP_MODE_FILTER,
+        c_ulong, c_void, prctl, sock_fprog, PR_SET_NO_NEW_PRIVS, PR_SET_SECCOMP,
+        SECCOMP_MODE_FILTER,
     };
 
     let rc = unsafe { prctl(PR_SET_NO_NEW_PRIVS, 1i64 as c_ulong, 0, 0, 0) };

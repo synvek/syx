@@ -16,9 +16,9 @@ pub use macos_sandbox::{
 };
 mod jobobject_windows;
 pub use jobobject_windows::{
-    try_apply_rss_hard_wall_bytes, try_apply_rss_hard_wall_for_pid,
-    try_assign_pid_to_job, try_create_job_with_process_memory_limit, JobHandle,
-    MODE_JOB_OBJECT_MEMORY_WIRED, MODE_JOB_OBJECT_UNSUPPORTED,
+    try_apply_rss_hard_wall_bytes, try_apply_rss_hard_wall_for_pid, try_assign_pid_to_job,
+    try_create_job_with_process_memory_limit, JobHandle, MODE_JOB_OBJECT_MEMORY_WIRED,
+    MODE_JOB_OBJECT_UNSUPPORTED,
 };
 mod rlimit_linux;
 pub use rlimit_linux::{

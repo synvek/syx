@@ -1,0 +1,7 @@
+func main() {
+    var total = 0
+    let add = { (x: Int) in total += x }
+    add(3)
+    add(4)
+    print(total)
+}

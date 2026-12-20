@@ -250,14 +250,7 @@ pub(crate) fn lower_class_init(
             let r = ctx.fresh_reg();
             lower_expr(&expr, r, &mut ctx, entry);
         } else {
-            ctx.emit(
-                entry,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            crate::mir_nil::emit_nil(&mut ctx, entry, None);
         }
         ctx.emit(
             entry,

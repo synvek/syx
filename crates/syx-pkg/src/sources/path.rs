@@ -4,10 +4,10 @@ use semver::Version;
 use sha2::{Digest, Sha256};
 use syx_diagnostics::{Span, SyxResult};
 
+use crate::install_locked;
 use crate::lockfile::{try_load_lockfile, LockPackage, PackageSource};
 use crate::manifest::{check_version_req, load_manifest, DependencySpec};
 use crate::pkg_error_at;
-use crate::install_locked;
 
 /// Fixed exclude names for path-tree content hashing. No ignore engine.
 const PATH_HASH_EXCLUDE: &[&str] = &[".git", "target", ".DS_Store"];
@@ -44,14 +44,17 @@ fn resolve_path_dependency_locked(
     let (canonical, _version, rel) =
         resolve_path_location(project_root, resolve_base, dep_name, spec)?;
 
-    let lock = try_load_lockfile(project_root).ok().flatten().ok_or_else(|| {
-        pkg_error_at(
-            "SYX_INSTALL_LOCKED requires an existing syx.lock",
-            None,
-            Span::DUMMY,
-            "P014",
-        )
-    })?;
+    let lock = try_load_lockfile(project_root)
+        .ok()
+        .flatten()
+        .ok_or_else(|| {
+            pkg_error_at(
+                "SYX_INSTALL_LOCKED requires an existing syx.lock",
+                None,
+                Span::DUMMY,
+                "P014",
+            )
+        })?;
     let locked = lock.packages.get(dep_name).ok_or_else(|| {
         pkg_error_at(
             format!("SYX_INSTALL_LOCKED: package '{dep_name}' missing from syx.lock"),
@@ -79,9 +82,7 @@ fn resolve_path_dependency_locked(
 
     if lock_checksum.is_empty() {
         return Err(pkg_error_at(
-            format!(
-                "SYX_INSTALL_LOCKED: path package '{dep_name}' missing checksum in syx.lock"
-            ),
+            format!("SYX_INSTALL_LOCKED: path package '{dep_name}' missing checksum in syx.lock"),
             None,
             Span::DUMMY,
             "P014",

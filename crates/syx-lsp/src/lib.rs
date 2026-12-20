@@ -844,21 +844,21 @@ fn source_doc_hint_promotion_lts(word: &str, source: &str) -> Option<&'static st
         || source.contains("global-actor-v15")
         || source.contains("registry-crdt");
     match word {
-        "main" | "gc" | "promotion" if gc_promotion => Some(
-            "Unified GC promotion LTS (AOT): tri-backend promotion + collect codegen prod",
-        ),
-        "main" | "inkwell" | "object" if inkwell_object => Some(
-            "inkwell Object Direct GA: ELF/object bytes skip clang (prod gate)",
-        ),
+        "main" | "gc" | "promotion" if gc_promotion => {
+            Some("Unified GC promotion LTS (AOT): tri-backend promotion + collect codegen prod")
+        }
+        "main" | "inkwell" | "object" if inkwell_object => {
+            Some("inkwell Object Direct GA: ELF/object bytes skip clang (prod gate)")
+        }
         "main" | "borrow" | "proof" if formal_borrow => Some(
             "Formal Borrow CI gate: Coq/Lean obligation export → verify → replay subprocess hook",
         ),
-        "typealias" | "alias" if typealias => Some(
-            "typealias prod default: parser + semantic + mono full chain prod on",
-        ),
-        "MainQueue" | "global" | "main" if ga_v15 => Some(
-            "GlobalActor v15 CRDT-aware CDN routing + Registry multi-active write",
-        ),
+        "typealias" | "alias" if typealias => {
+            Some("typealias prod default: parser + semantic + mono full chain prod on")
+        }
+        "MainQueue" | "global" | "main" if ga_v15 => {
+            Some("GlobalActor v15 CRDT-aware CDN routing + Registry multi-active write")
+        }
         _ => None,
     }
 }
@@ -6561,9 +6561,7 @@ func main() {
             5,
             &DriverOptions::default(),
         );
-        assert!(
-            hover.to_string().contains("inkwell") || text.contains("inkwell-default")
-        );
+        assert!(hover.to_string().contains("inkwell") || text.contains("inkwell-default"));
     }
 
     #[test]
@@ -6658,8 +6656,11 @@ func main() {
     #[test]
     fn federated_routing_v4_session_persistence() {
         let text = "actor Counter { func take() { } }\nactor Worker { func run() { } }\nfunc main() { dist_send(Counter(), Worker(), UDS) }";
-        let graph =
-            actor_routes_federated_for_source(text, "fed_v4_persist.sy", &["/org/a/ws", "/org/b/ws"]);
+        let graph = actor_routes_federated_for_source(
+            text,
+            "fed_v4_persist.sy",
+            &["/org/a/ws", "/org/b/ws"],
+        );
         assert_eq!(graph["sessionPersistence"].as_str(), Some("v5"));
         assert_eq!(graph["multiOrg"].as_bool(), Some(true));
         assert_eq!(graph["persistentMapping"].as_bool(), Some(true));
@@ -6764,9 +6765,7 @@ func main() {
             5,
             &DriverOptions::default(),
         );
-        assert!(
-            hover.to_string().contains("inkwell") || text.contains("inkwell-prod")
-        );
+        assert!(hover.to_string().contains("inkwell") || text.contains("inkwell-prod"));
     }
 
     #[test]

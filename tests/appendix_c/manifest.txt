@@ -2,6 +2,8 @@
 # appendix C public regression; appendix B originals land here (M21).
 # diag: nonzero exit, empty stdout, `.expected` token in stderr.
 # gap: recorded but not executed (g9 needs the permission sandbox; see security tests).
+# disputed: expected output is contested; skipped and counted, not in the promised denominator.
+# Source hashes: manifest.lock. Old 39 names still awaiting originals: awaiting-original.txt
 poly_arr|promised
 struct_in_dict|promised
 tuple_ret|promised
@@ -55,3 +57,21 @@ g8_refeq|promised
 g18_default|promised
 g19_return|diag
 g9_deny|gap
+g13_mut|promised
+g13_self|promised
+g13_pos|promised
+g13_did|promised
+g14|promised
+f16|promised
+g11|promised
+g11_keys|promised
+g12|promised
+g15|promised
+g16_raw|promised
+g16_opt|promised
+f14|promised
+f15|promised
+g17_tuple_pat|diag
+g17_tuple_assign|diag
+g17_op|diag
+g17_escaping|diag

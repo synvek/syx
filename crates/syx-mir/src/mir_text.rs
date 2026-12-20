@@ -153,6 +153,7 @@ fn format_mir_op(op: &MirOp) -> String {
         MirOp::ArrayBuild(n) => format!("ArrayBuild {n}"),
         MirOp::SetBuild(n) => format!("SetBuild {n}"),
         MirOp::ObjectGet => "ObjectGet".to_string(),
+        MirOp::FieldGet => "FieldGet".to_string(),
         MirOp::ObjectSet => "ObjectSet".to_string(),
         MirOp::HeapCompact => "HeapCompact".to_string(),
         MirOp::ArrayGet => "ArrayGet".to_string(),

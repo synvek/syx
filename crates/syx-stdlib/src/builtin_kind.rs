@@ -52,8 +52,20 @@ const COMPARABLE_KIND_GROUPS: &[&str] = &["numeric", "text"];
 const HOST_MIN_MAX: &[&str] = &["min", "max"];
 const HOST_MIN_MAX_ABS: &[&str] = &["min", "max", "abs"];
 const HOST_ARRAY_OPS: &[&str] = &[
-    "map", "filter", "reduce", "reverse", "reversed", "contains", "joined", "count", "popLast",
-    "first", "last", "isEmpty", "remove", "allSatisfy",
+    "map",
+    "filter",
+    "reduce",
+    "reverse",
+    "reversed",
+    "contains",
+    "joined",
+    "count",
+    "popLast",
+    "first",
+    "last",
+    "isEmpty",
+    "remove",
+    "allSatisfy",
 ];
 const HOST_SET_OPS: &[&str] = &[
     "count",

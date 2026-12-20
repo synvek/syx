@@ -19,11 +19,11 @@ use syx_driver::{
     default_emit_stem, default_native_executable, default_native_executable_for_source,
     default_native_object, default_native_object_for_source, doc_project, emit_with_options,
     format_check_path_with_policy, format_project_with, install_project_with_mode, lint_project,
-    parse_module_dirs,
-    project_root_for, publish_package_with_token, repl_eval, resolve_native_backend,
-    run_file_with_options, run_project_with_options, run_wasm_file, run_wasm_project_with_options,
-    run_wasm_source_with_options, update_dependencies, write_emit_all, BuildProfile,
-    DependencyAddSpec, DriverOptions, EmitFormat, InstallMode, NativeBackend,
+    parse_module_dirs, project_root_for, publish_package_with_token, repl_eval,
+    resolve_native_backend, run_file_with_options, run_project_with_options, run_wasm_file,
+    run_wasm_project_with_options, run_wasm_source_with_options, update_dependencies,
+    write_emit_all, BuildProfile, DependencyAddSpec, DriverOptions, EmitFormat, InstallMode,
+    NativeBackend,
 };
 
 #[derive(Parser)]

@@ -230,8 +230,11 @@ mod win {
             cbJobObjectInformationLength: DWORD,
         ) -> BOOL;
         pub fn AssignProcessToJobObject(hJob: HANDLE, hProcess: HANDLE) -> BOOL;
-        pub fn OpenProcess(dwDesiredAccess: DWORD, bInheritHandle: BOOL, dwProcessId: DWORD)
-            -> HANDLE;
+        pub fn OpenProcess(
+            dwDesiredAccess: DWORD,
+            bInheritHandle: BOOL,
+            dwProcessId: DWORD,
+        ) -> HANDLE;
         pub fn CloseHandle(hObject: HANDLE) -> BOOL;
         pub fn GetCurrentProcess() -> HANDLE;
     }
@@ -256,8 +259,8 @@ mod tests {
     fn c5e_non_windows_create_fails_closed() {
         #[cfg(not(target_os = "windows"))]
         {
-            let err =
-                try_create_job_with_process_memory_limit(64 * 1024 * 1024).expect_err("fail-closed");
+            let err = try_create_job_with_process_memory_limit(64 * 1024 * 1024)
+                .expect_err("fail-closed");
             assert!(
                 err.contains("unsupported") || err.contains("fail-closed"),
                 "{err}"

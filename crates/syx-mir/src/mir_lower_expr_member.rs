@@ -110,7 +110,7 @@ pub(crate) fn lower_expr_member(
                 block,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -400,18 +400,75 @@ pub(crate) fn lower_expr_member(
     if let Some(type_name) = infer_object_type_name(object, ctx) {
         let base = type_name_dispatch_base(&type_name);
         if ctx.module.protocol_names.contains(&base) {
-            if ctx
+            let getter = SmolStr::new(format!("__get_{name}"));
+            let method = if ctx
                 .module
                 .protocol_methods
                 .get(&base)
                 .is_some_and(|ms| ms.iter().any(|m| m == name))
             {
+                Some(name.clone())
+            } else if ctx
+                .module
+                .protocol_methods
+                .get(&base)
+                .is_some_and(|ms| ms.iter().any(|m| m == &getter))
+            {
+                Some(getter)
+            } else {
+                None
+            };
+            if let Some(method) = method {
+                // Existential property/method: load `__witness_P_m` and call it.
+                // The `{P}_{m}` stub returns nil and drops the requirement.
+                let recv_slot =
+                    ctx.alloc_local(&SmolStr::new(format!("__witness_recv_{}", ctx.next_reg)));
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
                 ctx.emit(
                     block,
                     MirInstr {
+                        dest: None,
+                        op: MirOp::StoreLocal(recv_slot),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::LoadLocal(recv_slot),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::LoadLocal(recv_slot),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::ConstStr(format!("__witness_{base}_{method}")),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::FieldGet,
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
                         dest: Some(dest),
-                        op: MirOp::Call(SmolStr::new(format!("{base}_{name}"))),
+                        op: MirOp::CallIndirect(1),
                         span: None,
                     },
                 );
@@ -450,7 +507,7 @@ pub(crate) fn lower_expr_member(
             return;
         }
     }
-    // E9: enum `.rawValue` reads the discriminant stored as field `tag`.
+    // Enum `.rawValue` is the declared raw literal (`"R"` / `1`), stored beside `tag`.
     if name == "rawValue" {
         if let Some(type_name) = infer_object_type_name(object, ctx) {
             if ctx.module.enum_classes.contains(&type_name) {
@@ -459,7 +516,7 @@ pub(crate) fn lower_expr_member(
                     block,
                     MirInstr {
                         dest: None,
-                        op: MirOp::ConstStr("tag".into()),
+                        op: MirOp::ConstStr("rawValue".into()),
                         span: None,
                     },
                 );
@@ -467,7 +524,7 @@ pub(crate) fn lower_expr_member(
                     block,
                     MirInstr {
                         dest: Some(dest),
-                        op: MirOp::ObjectGet,
+                        op: MirOp::FieldGet,
                         span: None,
                     },
                 );
@@ -488,7 +545,7 @@ pub(crate) fn lower_expr_member(
         block,
         MirInstr {
             dest: Some(dest),
-            op: MirOp::ObjectGet,
+            op: MirOp::FieldGet,
             span: None,
         },
     );

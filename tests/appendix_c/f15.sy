@@ -1,0 +1,5 @@
+import System
+func main() {
+    print(Process.exec(command: "false", args: []))
+    print(Process.exec(command: "echo", args: ["hi"]))
+}

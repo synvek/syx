@@ -165,10 +165,7 @@ fn emit_ident_receiver_store_after_mutate(
         ..
     } = object
     {
-        let tmp = ctx.alloc_local(&SmolStr::new(format!(
-            "__syx_cow_{}",
-            ctx.next_local_slot
-        )));
+        let tmp = ctx.alloc_local(&SmolStr::new(format!("__syx_cow_{}", ctx.next_local_slot)));
         ctx.emit(
             block,
             MirInstr {

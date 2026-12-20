@@ -1,0 +1,9 @@
+class C {
+    var n = 0 {
+        didSet { print(v) }
+    }
+}
+func main() {
+    let c = C()
+    c.n = 3
+}

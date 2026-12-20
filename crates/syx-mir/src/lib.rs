@@ -190,6 +190,7 @@ mod mir_lower_function;
 mod mir_lower_module;
 mod mir_lower_support;
 mod mir_member_call_dispatch;
+mod mir_nil;
 mod mir_simd_helpers;
 mod mir_type_infer_helpers;
 
@@ -204,10 +205,9 @@ pub(crate) use mir_type_infer_helpers::{
     expr_is_dict_like, expr_is_float32_like, expr_is_float64_like, expr_is_set_like,
     expr_is_string_like, extension_or_hosted_return_type, infer_expr_init_type,
     infer_for_in_elem_type, infer_object_type_name, instance_self_mut_ref_method,
-    tuple_labels_for_expr,
     is_platform_value_type, is_static_type_member_call, literal_expr_type_name,
     service_resolve_type_name, span_type_key, static_method_type_args, syx_host_method_return_type,
-    type_arg_from_expr, type_name_dispatch_base, type_name_is_set,
+    tuple_labels_for_expr, type_arg_from_expr, type_name_dispatch_base, type_name_is_set,
 };
 
 pub(crate) use mir_lower_function::{lower_function_with_params, register_param_local_type};
@@ -593,7 +593,7 @@ func main() {
             .any(|i| matches!(&i.op, MirOp::CallHost(_)));
         let has_object_get_append = main.instructions.windows(2).any(|w| {
             matches!(&w[0].op, MirOp::ConstStr(s) if s == "append")
-                && matches!(w[1].op, MirOp::ObjectGet)
+                && matches!(w[1].op, MirOp::ObjectGet | MirOp::FieldGet)
         });
         assert!(
             has_append_host && !has_object_get_append,

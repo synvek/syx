@@ -37,7 +37,7 @@ pub(crate) fn lower_switch_pattern_match(
                 block,
                 MirInstr {
                     dest: None,
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -96,7 +96,7 @@ pub(crate) fn lower_switch_pattern_match(
                 block,
                 MirInstr {
                     dest: None,
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -318,7 +318,7 @@ pub(crate) fn bind_tuple_pattern(pattern: &Expr, case_slot: u32, ctx: &mut Lower
                 block,
                 MirInstr {
                     dest: None,
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -416,7 +416,7 @@ pub(crate) fn bind_variant_pattern(pattern: &Expr, case_slot: u32, ctx: &mut Low
                 block,
                 MirInstr {
                     dest: None,
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );

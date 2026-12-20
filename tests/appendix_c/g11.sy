@@ -1,0 +1,7 @@
+func main() {
+    var freq: [String: Int] = [:]
+    for w in ["a", "b", "a", "a"] {
+        freq[w] = (freq[w] ?? 0) + 1
+    }
+    print(freq["a"]!)
+}

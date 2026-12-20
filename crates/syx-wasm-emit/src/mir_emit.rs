@@ -180,7 +180,7 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                     MirOp::ArraySet => {
                         used.insert(aot::Import::ArraySet);
                     }
-                    MirOp::ObjectGet => {
+                    MirOp::ObjectGet | MirOp::FieldGet => {
                         used.insert(aot::Import::ObjectGet);
                     }
                     MirOp::ObjectSet => {
@@ -3773,7 +3773,7 @@ fn emit_mir_instr(
             emit_wasm_instr(body, &WasmInstr::Drop);
             return;
         }
-        if matches!(instr.op, MirOp::ObjectGet) {
+        if matches!(instr.op, MirOp::ObjectGet | MirOp::FieldGet) {
             emit_wasm_instr(
                 body,
                 &WasmInstr::Call(plan.aot_import(aot::Import::ObjectGet)),

@@ -2,9 +2,7 @@
 
 mod permission;
 
-pub use permission::{
-    check_permission_grants, permission_domain_for_host_name, PermissionDomain,
-};
+pub use permission::{check_permission_grants, permission_domain_for_host_name, PermissionDomain};
 
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
@@ -617,10 +615,7 @@ mod tests {
         std::env::remove_var("SYX_PERMISSION_SANDBOX");
         std::env::remove_var("SYX_ALLOW_NET");
         let merged = PermissionGrants::merge_aot_baked_with_env(baked.clone());
-        assert!(
-            !merged.sandbox,
-            "baked opt-out must win when env unset"
-        );
+        assert!(!merged.sandbox, "baked opt-out must win when env unset");
         assert!(merged.allow_fs && merged.allow_process);
         assert!(!merged.allow_net);
 

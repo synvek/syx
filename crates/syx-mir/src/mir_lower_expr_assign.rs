@@ -17,6 +17,7 @@ pub(crate) fn lower_expr_assign(
     block: u32,
 ) {
     lower_expr(value, dest, ctx, block);
+    let block = ctx.continuation_block(block);
     // Discard assignment: pop the value. Never `StoreLocal`/`StoreGlobal` a `_` slot.
     if is_pattern_wildcard(name) {
         let cur = ctx.active_block;

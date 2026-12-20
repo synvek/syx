@@ -340,13 +340,13 @@ impl SemanticAnalyzer {
         field: &SmolStr,
         ty: TypeId,
     ) {
-        let Some(fields) = self.dataclass_fields.get_mut(type_name) else {
-            return;
-        };
+        let fields = self.dataclass_fields.entry(type_name.clone()).or_default();
         if let Some(slot) = fields.iter_mut().find(|(f, _)| f == field) {
             if slot.1.is_inference_hole() {
                 slot.1 = ty;
             }
+        } else {
+            fields.push((field.clone(), ty));
         }
     }
 
@@ -730,6 +730,9 @@ impl SemanticAnalyzer {
             || self.dataclass_names.contains(name)
             || self.actor_types.contains(name)
         {
+            return true;
+        }
+        if self.enum_cases.contains_key(name) {
             return true;
         }
         if self
@@ -1229,10 +1232,7 @@ impl SemanticAnalyzer {
                 }
                 // M19: `String(format: …)` → String (narrow printf subset via CallHost).
                 if name.as_str() == "String"
-                    && args
-                        .first()
-                        .and_then(|a| a.label.as_deref())
-                        == Some("format")
+                    && args.first().and_then(|a| a.label.as_deref()) == Some("format")
                 {
                     for arg in args {
                         self.analyze_expr(&arg.value)?;
@@ -1254,6 +1254,13 @@ impl SemanticAnalyzer {
                 }
                 if self.dataclass_names.contains(name) {
                     return Ok(TypeId::Named(name.clone()));
+                }
+                // `Color(rawValue: "R")` is a failable enum initializer.
+                if self.enum_cases.contains_key(name) {
+                    for arg in args {
+                        self.analyze_expr(&arg.value)?;
+                    }
+                    return Ok(TypeId::Optional(Box::new(TypeId::Named(name.clone()))));
                 }
                 let global_ty = self.globals.get(name).map(|sym| sym.ty.clone());
                 if let Some(ty) = global_ty {

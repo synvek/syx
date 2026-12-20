@@ -854,7 +854,12 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(doubles.len(), 3, "tokens: {:?}", tokens.iter().map(|t| &t.kind).collect::<Vec<_>>());
+        assert_eq!(
+            doubles.len(),
+            3,
+            "tokens: {:?}",
+            tokens.iter().map(|t| &t.kind).collect::<Vec<_>>()
+        );
         assert!((doubles[0] - 250.0).abs() < 1e-9);
         assert!((doubles[1] - 1e10).abs() < 1.0);
         assert!((doubles[2] - 0.314).abs() < 1e-9);

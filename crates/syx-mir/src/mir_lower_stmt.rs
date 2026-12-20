@@ -8,7 +8,6 @@ use crate::extension_or_hosted_return_type;
 use crate::infer_expr_init_type;
 use crate::infer_for_in_elem_type;
 use crate::infer_object_type_name;
-use crate::tuple_labels_for_expr;
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_lower_switch_pattern::{bind_pattern, lower_switch_pattern_match};
@@ -17,6 +16,7 @@ use crate::mir_types::{MirInstr, MirOp};
 use crate::service_resolve_type_name;
 use crate::span_type_key;
 use crate::syx_host_method_return_type;
+use crate::tuple_labels_for_expr;
 use crate::type_name_is_set;
 use smol_str::SmolStr;
 use syx_ast::{Expr, Literal, Stmt};
@@ -157,7 +157,7 @@ fn emit_enum_case_guard(
         block,
         MirInstr {
             dest: None,
-            op: MirOp::ObjectGet,
+            op: MirOp::FieldGet,
             span: None,
         },
     );
@@ -269,14 +269,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
         Stmt::Return { value: None, .. } => {
             let nil_reg = ctx.fresh_reg();
             // Legitimate: bare `return` yields nil.
-            ctx.emit(
-                block,
-                MirInstr {
-                    dest: Some(nil_reg),
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            crate::mir_nil::emit_nil(ctx, block, Some(nil_reg));
             ctx.emit_scope_exit_deinits(block);
             ctx.emit(
                 block,
@@ -496,14 +489,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             } else {
                 let nil_reg = ctx.fresh_reg();
                 // Legitimate: `var x` with no initializer is nil.
-                ctx.emit(
-                    block,
-                    MirInstr {
-                        dest: Some(nil_reg),
-                        op: MirOp::ConstNil,
-                        span: None,
-                    },
-                );
+                crate::mir_nil::emit_nil(ctx, block, Some(nil_reg));
             }
             ctx.prefer_set_build = false;
             // `??` / other block-splitting inits leave the value in `active_block`.
@@ -576,14 +562,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 },
             );
             // Legitimate: nil sentinel for `if let` / `guard let` (ValueNe), not a missing value.
-            ctx.emit(
-                cur,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            crate::mir_nil::emit_nil(ctx, cur, None);
             ctx.emit(
                 cur,
                 MirInstr {
@@ -676,14 +655,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 },
             );
             // Legitimate: nil sentinel for `if let` / `guard let` (ValueNe), not a missing value.
-            ctx.emit(
-                cur,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            crate::mir_nil::emit_nil(ctx, cur, None);
             ctx.emit(
                 cur,
                 MirInstr {

@@ -12,8 +12,8 @@ fn run_lines(src: &str) -> Vec<String> {
     let path = write_temp(src);
     let mut opts = syx_driver::DriverOptions::default();
     // Exercise product default JIT; companion test forces interpreter.
-    let (code, printed) = syx_driver::run_file_printed(&path, &opts)
-        .unwrap_or_else(|e| panic!("run failed: {e}"));
+    let (code, printed) =
+        syx_driver::run_file_printed(&path, &opts).unwrap_or_else(|e| panic!("run failed: {e}"));
     assert_eq!(code, 0, "exit {code}, printed={printed:?}");
     let _ = std::fs::remove_file(&path);
     let _ = &mut opts;
@@ -48,18 +48,12 @@ func main() {
 
 #[test]
 fn string_format_narrow_default_path() {
-    assert_eq!(
-        run_lines(SRC),
-        ["n=42", "a-b", "7%", "plain", "-3"]
-    );
+    assert_eq!(run_lines(SRC), ["n=42", "a-b", "7%", "plain", "-3"]);
 }
 
 #[test]
 fn string_format_narrow_interpreter() {
-    assert_eq!(
-        run_lines_no_jit(SRC),
-        ["n=42", "a-b", "7%", "plain", "-3"]
-    );
+    assert_eq!(run_lines_no_jit(SRC), ["n=42", "a-b", "7%", "plain", "-3"]);
 }
 
 #[test]

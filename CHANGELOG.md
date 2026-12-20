@@ -1,5 +1,15 @@
 ### SYX 0.6.2
 
+#### Highlights (0.6.2 · M22 partial)
+
+- feat(gates/P1-1): `tests/conformance/manifest.lock` and `tests/appendix_c/manifest.lock` pin promised and diag sources; `scripts/check_test_rewrites.sh` fails a hash change without `Test-Rewrite:`; CODEOWNERS covers both suites. Original analysis probes were not recovered, so those names stay in `awaiting-original.txt`. Restore is not complete
+- fix(semantic+MIR/P1-3): implicit `self` resolves local, then member, then global, including mutating methods, observers, and inferred struct / `static var` fields (G13, G14, F16)
+- fix(P1-4): dictionary join stores, capturing closures, fallback `catch`, enum `rawValue` / `Color(rawValue:)`, optional integer comparison, and protocol existential getters. F15 `Process.exec` retested on the current binary. G17 stays unsupported with S072–S075
+- fix(MIR/P1-6): known-key loads are `FieldGet`; `ConstNil` / `ObjectGet` sites in `mir_lower*.rs` are 0 / 1, enforced by `scripts/check_mir_fallback_ratchet.sh`
+- fix(JIT): Cranelift trampolines use the host calling convention. On Apple aarch64, stack arguments past the first slot previously disagreed with `extern "C"`, so dictionaries and arrays with more than a few entries, and enum payloads stored after `rawValue`, could read back the wrong value
+- docs(P1-2): independent holdout aggregates are specified in `docs/holdout-aggregates.md`. The externally custodied set has not been delivered. Maintainer held-out interpreter 200/200 and WASM 198/200 are not an independent holdout result
+- Known: version remains 0.6.2. M22 is not closed. This snapshot is not language GA, not JIT≡VM, and not an independent holdout result. Default next stays M22 / P1-1 restore originals
+
 #### Highlights (0.6.2 · M21 / P0 correctness)
 
 - fix(gates/P0-7): conformance and appendix C run the product default (JIT on) when `SYX_JIT_TIER2` is unset; CI adds interpreter and WASM legs, and appendix C is required

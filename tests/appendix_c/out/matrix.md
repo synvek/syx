@@ -1,9 +1,10 @@
 # appendix-C matrix
 
-- promised: 39/39
+- promised: 70/70
 - wrong_value: 0
 - compile_diag: 0
-- gap_skip: 0
+- gap_skip: 1
+- disputed_skip: 0
 
 | name | status |
 |------|--------|
@@ -46,3 +47,35 @@
 | sort_structs | pass |
 | nested_closure_capture | pass |
 | error_enum_payload | pass |
+| g1_bag | pass |
+| g1_virt | pass |
+| g2_super | pass |
+| g2_light | pass |
+| g3_cow | pass |
+| g4_tuple | pass |
+| g5_describe | pass |
+| g6_contains | pass |
+| g7_cache | pass |
+| g8_repeat | pass |
+| g8_refeq | pass |
+| g18_default | pass |
+| g19_return | pass |
+| g9_deny | skip |
+| g13_mut | pass |
+| g13_self | pass |
+| g13_pos | pass |
+| g13_did | pass |
+| g14 | pass |
+| f16 | pass |
+| g11 | pass |
+| g11_keys | pass |
+| g12 | pass |
+| g15 | pass |
+| g16_raw | pass |
+| g16_opt | pass |
+| f14 | pass |
+| f15 | pass |
+| g17_tuple_pat | pass |
+| g17_tuple_assign | pass |
+| g17_op | pass |
+| g17_escaping | pass |

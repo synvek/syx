@@ -3376,7 +3376,7 @@ pub fn mir_op_immediates(op: &MirOp, memory: &mut [u8], rt: &mut MirRuntime) -> 
         MirOp::SetBuild(n) => (op::SET_BUILD, *n as i32, 0),
         MirOp::ArrayGet => (op::ARRAY_GET, 0, 0),
         MirOp::ArraySet => (op::ARRAY_SET, 0, 0),
-        MirOp::ObjectGet => (op::OBJECT_GET, 0, 0),
+        MirOp::ObjectGet | MirOp::FieldGet => (op::OBJECT_GET, 0, 0),
         MirOp::ObjectSet => (op::OBJECT_SET, 0, 0),
         MirOp::HeapCompact => (op::HEAP_COMPACT, 0, 0),
         MirOp::DictBuild(n) => (op::DICT_BUILD, *n as i32, 0),

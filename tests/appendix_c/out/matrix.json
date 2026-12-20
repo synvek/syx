@@ -1,9 +1,10 @@
 {
-  "promised_total": 39,
-  "promised_pass": 39,
+  "promised_total": 70,
+  "promised_pass": 70,
   "wrong_value": 0,
   "compile_diag": 0,
-  "gap_skip": 0,
+  "gap_skip": 1,
+  "disputed_skip": 0,
   "pass_rate": 1.0,
   "results": [
     {
@@ -199,6 +200,166 @@
     {
       "name": "error_enum_payload",
       "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g1_bag",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g1_virt",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g2_super",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g2_light",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g3_cow",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g4_tuple",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g5_describe",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g6_contains",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g7_cache",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g8_repeat",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g8_refeq",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g18_default",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g19_return",
+      "category": "diag",
+      "status": "pass"
+    },
+    {
+      "name": "g9_deny",
+      "category": "gap",
+      "status": "skip"
+    },
+    {
+      "name": "g13_mut",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g13_self",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g13_pos",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g13_did",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g14",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "f16",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g11",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g11_keys",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g12",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g15",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g16_raw",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g16_opt",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "f14",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "f15",
+      "category": "promised",
+      "status": "pass"
+    },
+    {
+      "name": "g17_tuple_pat",
+      "category": "diag",
+      "status": "pass"
+    },
+    {
+      "name": "g17_tuple_assign",
+      "category": "diag",
+      "status": "pass"
+    },
+    {
+      "name": "g17_op",
+      "category": "diag",
+      "status": "pass"
+    },
+    {
+      "name": "g17_escaping",
+      "category": "diag",
       "status": "pass"
     }
   ]

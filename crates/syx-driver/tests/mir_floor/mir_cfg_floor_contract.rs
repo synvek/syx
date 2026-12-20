@@ -110,10 +110,7 @@ fn compile_from_mir_rejects_terminator_before_end() {
     let err = CodeGenerator::compile_from_mir(&mir, &empty_module(), &mut program)
         .expect_err("mid-block terminator must fail closed");
     assert_eq!(err.code.as_deref(), Some("MIR002"), "{err}");
-    assert!(
-        format!("{err}").contains("terminator before end"),
-        "{err}"
-    );
+    assert!(format!("{err}").contains("terminator before end"), "{err}");
 }
 
 #[test]

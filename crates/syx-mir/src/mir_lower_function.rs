@@ -98,14 +98,8 @@ pub(crate) fn lower_function_with_params(
                 );
             }
         } else if name.as_str() == "main" && !has_explicit_return {
-            ctx.emit(
-                ctx.active_block,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            let block = ctx.active_block;
+            crate::mir_nil::emit_nil(&mut ctx, block, None);
         }
         ctx.emit(
             ctx.active_block,

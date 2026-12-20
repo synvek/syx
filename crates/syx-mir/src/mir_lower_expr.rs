@@ -217,7 +217,7 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
                 cur,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -231,14 +231,7 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
             );
             ctx.link(cur, nil_block);
             ctx.link(cur, end);
-            ctx.emit(
-                nil_block,
-                MirInstr {
-                    dest: Some(dest),
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            crate::mir_nil::emit_nil(ctx, nil_block, Some(dest));
             ctx.emit(
                 nil_block,
                 MirInstr {

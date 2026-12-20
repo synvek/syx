@@ -1,0 +1,5 @@
+struct V { var n: Int }
+func + (a: V, b: V) -> V { V(n: a.n + b.n) }
+func main() {
+    print((V(n: 1) + V(n: 2)).n)
+}

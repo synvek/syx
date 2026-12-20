@@ -1454,7 +1454,7 @@ impl CodeGenerator {
             MirOp::DictBuild(n) => Instruction::DictBuild(*n),
             MirOp::ArrayBuild(n) => Instruction::ArrayBuild(*n),
             MirOp::SetBuild(n) => Instruction::SetBuild(*n),
-            MirOp::ObjectGet => Instruction::ObjectGet,
+            MirOp::ObjectGet | MirOp::FieldGet => Instruction::ObjectGet,
             MirOp::ObjectSet => Instruction::ObjectSet,
             MirOp::HeapCompact => Instruction::HeapCompact,
             MirOp::ArrayGet => Instruction::ArrayGet,
@@ -1585,10 +1585,16 @@ impl CodeGenerator {
                     ..
                 } => {
                     self.dataclass_names.insert(name.clone());
-                    self.dataclass_fields.insert(
-                        name.clone(),
-                        fields.iter().map(|(f, _)| f.clone()).collect(),
-                    );
+                    let mut field_names: Vec<SmolStr> =
+                        fields.iter().map(|(f, _)| f.clone()).collect();
+                    for member in members {
+                        if let Some(fname) = syx_ast::var_global_stored_field_name(member) {
+                            if !field_names.iter().any(|f| f == &fname) {
+                                field_names.push(fname);
+                            }
+                        }
+                    }
+                    self.dataclass_fields.insert(name.clone(), field_names);
                     for member in members {
                         if let Decl::VarGlobal {
                             name: field,

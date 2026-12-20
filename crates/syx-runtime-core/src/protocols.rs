@@ -158,7 +158,8 @@ fn enum_case_description(
         .iter()
         .filter(|(k, _)| {
             let k = k.as_str();
-            k != "case" && k != "tag" && !k.starts_with("__")
+            // `rawValue` is a stored property, not a payload label in `E.case(...)`.
+            k != "case" && k != "tag" && k != "rawValue" && !k.starts_with("__")
         })
         .map(|(k, v)| format!("{}: {}", k, value_description(v)))
         .collect();

@@ -102,14 +102,17 @@ fn resolve_git_dependency_locked(
         )
     })?;
 
-    let lock = try_load_lockfile(project_root).ok().flatten().ok_or_else(|| {
-        pkg_error_at(
-            "SYX_INSTALL_LOCKED requires an existing syx.lock",
-            None,
-            Span::DUMMY,
-            "P014",
-        )
-    })?;
+    let lock = try_load_lockfile(project_root)
+        .ok()
+        .flatten()
+        .ok_or_else(|| {
+            pkg_error_at(
+                "SYX_INSTALL_LOCKED requires an existing syx.lock",
+                None,
+                Span::DUMMY,
+                "P014",
+            )
+        })?;
     let locked = lock.packages.get(dep_name).ok_or_else(|| {
         pkg_error_at(
             format!("SYX_INSTALL_LOCKED: package '{dep_name}' missing from syx.lock"),
@@ -223,14 +226,7 @@ fn is_hex_oid(s: &str) -> bool {
 
 fn clone_repo(url: &str, dest: &Path, rev: &str) -> SyxResult<String> {
     let status = Command::new("git")
-        .args([
-            "clone",
-            "-q",
-            "--depth",
-            "1",
-            url,
-            &dest.to_string_lossy(),
-        ])
+        .args(["clone", "-q", "--depth", "1", url, &dest.to_string_lossy()])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()
@@ -278,13 +274,7 @@ fn checkout_rev(dest: &Path, rev: &str) -> SyxResult<String> {
         .status();
 
     let status = Command::new("git")
-        .args([
-            "-C",
-            &dest.to_string_lossy(),
-            "checkout",
-            "-q",
-            rev,
-        ])
+        .args(["-C", &dest.to_string_lossy(), "checkout", "-q", rev])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()

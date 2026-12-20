@@ -130,14 +130,7 @@ pub(crate) fn lower_expr_call_member(
                     }
                 }
                 // Legitimate: `hash(into:)` is void; the call expression yields nil.
-                ctx.emit(
-                    block,
-                    MirInstr {
-                        dest: Some(dest),
-                        op: MirOp::ConstNil,
-                        span: None,
-                    },
-                );
+                crate::mir_nil::emit_nil(ctx, block, Some(dest));
                 return;
             }
             let base = type_name_dispatch_base(&type_name);
@@ -175,14 +168,7 @@ pub(crate) fn lower_expr_call_member(
                 ),
             );
             // Legitimate: diagnostic sink after C020; the call has no value.
-            ctx.emit(
-                block,
-                MirInstr {
-                    dest: Some(dest),
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            crate::mir_nil::emit_nil(ctx, block, Some(dest));
             return;
         }
     }
@@ -939,14 +925,7 @@ pub(crate) fn lower_expr_call_member(
             ctx.link(cur, nil_block);
             ctx.link(cur, end);
             // Legitimate: `opt.map` on nil yields nil.
-            ctx.emit(
-                nil_block,
-                MirInstr {
-                    dest: Some(dest),
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            crate::mir_nil::emit_nil(ctx, nil_block, Some(dest));
             ctx.emit(
                 nil_block,
                 MirInstr {
@@ -1068,7 +1047,7 @@ pub(crate) fn lower_expr_call_member(
                 block,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -1127,7 +1106,7 @@ pub(crate) fn lower_expr_call_member(
                     block,
                     MirInstr {
                         dest: Some(dest),
-                        op: MirOp::ObjectGet,
+                        op: MirOp::FieldGet,
                         span: None,
                     },
                 );
@@ -1224,7 +1203,7 @@ pub(crate) fn lower_expr_call_member(
                 block,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -1267,7 +1246,7 @@ pub(crate) fn lower_expr_call_member(
                 block,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::ObjectGet,
+                    op: MirOp::FieldGet,
                     span: None,
                 },
             );
@@ -1411,7 +1390,7 @@ pub(crate) fn lower_expr_call_member(
         block,
         MirInstr {
             dest: Some(dest),
-            op: MirOp::ObjectGet,
+            op: MirOp::FieldGet,
             span: None,
         },
     );

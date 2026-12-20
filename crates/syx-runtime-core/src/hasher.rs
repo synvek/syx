@@ -81,7 +81,8 @@ pub fn hasher_write_state(hasher: &Value, state: &HasherState) -> bool {
     match &v {
         Value::ObjectRef { inner, .. } => {
             if let Ok(mut map) = inner.0.lock() {
-                if map.contains_key("__hasher_state") || map.get("__hasher") == Some(&Value::Bool(true))
+                if map.contains_key("__hasher_state")
+                    || map.get("__hasher") == Some(&Value::Bool(true))
                 {
                     map.insert("__hasher_state".into(), Value::I64(state.hash as i64));
                     return true;

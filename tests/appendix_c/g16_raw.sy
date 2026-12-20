@@ -1,0 +1,8 @@
+enum Color: String {
+    case r = "R"
+}
+func main() {
+    print(Color.r.rawValue)
+    let c = Color(rawValue: "R")
+    print(c == nil)
+}

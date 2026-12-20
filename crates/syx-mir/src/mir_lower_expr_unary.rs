@@ -69,14 +69,7 @@ pub(crate) fn lower_expr_unary(
                 },
             );
         } else {
-            ctx.emit(
-                err_block,
-                MirInstr {
-                    dest: Some(dest),
-                    op: MirOp::ConstNil,
-                    span: None,
-                },
-            );
+            crate::mir_nil::emit_nil(ctx, err_block, Some(dest));
             ctx.emit(
                 err_block,
                 MirInstr {

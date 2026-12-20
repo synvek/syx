@@ -1,0 +1,8 @@
+func main() {
+    var d: [String: Int] = ["b": 2, "a": 1]
+    var s = 0
+    for k in d.keys.sorted() {
+        s += d[k]!
+    }
+    print(s)
+}

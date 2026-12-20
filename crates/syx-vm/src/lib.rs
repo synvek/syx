@@ -2841,9 +2841,8 @@ impl VmInstance {
             Instruction::ArraySet => {
                 let val = self.stack.pop().unwrap_or(Value::Nil);
                 let idx = self.stack.pop().unwrap_or(Value::I32(0));
-                let arr_outer = Value::uniquify_for_write(
-                    self.stack.pop().unwrap_or(Value::Array(vec![])),
-                );
+                let arr_outer =
+                    Value::uniquify_for_write(self.stack.pop().unwrap_or(Value::Array(vec![])));
                 let arr = Value::resolve_heap_slot(&arr_outer);
                 if let Value::Array(mut items) = arr {
                     let i = idx.as_i32();

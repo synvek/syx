@@ -20,10 +20,12 @@ fn type_is_dict(ty: &SmolStr) -> bool {
         || base.as_str() == "Object"
 }
 
-fn emit_dict_index_set(index: &Expr, value: &Expr, ctx: &mut LowerCtx, block: u32) {
+fn emit_dict_index_set(index: &Expr, value: &Expr, ctx: &mut LowerCtx, block: u32) -> u32 {
     // ObjectSet stack: obj, val, key.
     lower_expr(value, ctx.fresh_reg(), ctx, block);
+    let block = ctx.continuation_block(block);
     lower_expr(index, ctx.fresh_reg(), ctx, block);
+    let block = ctx.continuation_block(block);
     ctx.emit(
         block,
         MirInstr {
@@ -32,6 +34,7 @@ fn emit_dict_index_set(index: &Expr, value: &Expr, ctx: &mut LowerCtx, block: u3
             span: None,
         },
     );
+    block
 }
 
 pub(crate) fn lower_expr_index_assign(
@@ -67,15 +70,17 @@ pub(crate) fn lower_expr_index_assign(
                     block,
                     MirInstr {
                         dest: None,
-                        op: MirOp::ObjectGet,
+                        op: MirOp::FieldGet,
                         span: None,
                     },
                 );
-                if field_is_dict {
-                    emit_dict_index_set(index, value, ctx, block);
+                let block = if field_is_dict {
+                    emit_dict_index_set(index, value, ctx, block)
                 } else {
                     lower_expr(index, ctx.fresh_reg(), ctx, block);
+                    let block = ctx.continuation_block(block);
                     lower_expr(value, ctx.fresh_reg(), ctx, block);
+                    let block = ctx.continuation_block(block);
                     ctx.emit(
                         block,
                         MirInstr {
@@ -84,7 +89,8 @@ pub(crate) fn lower_expr_index_assign(
                             span: None,
                         },
                     );
-                }
+                    block
+                };
                 let updated = ctx.alloc_local(&SmolStr::new(format!("__syx_idx_{field}")));
                 ctx.emit(
                     block,
@@ -119,6 +125,7 @@ pub(crate) fn lower_expr_index_assign(
                         span: None,
                     },
                 );
+                let block = ctx.continuation_block(block);
                 if let Some(&slot) = ctx.locals.get(recv) {
                     ctx.emit(
                         block,
@@ -174,13 +181,16 @@ pub(crate) fn lower_expr_index_assign(
         }
     }
     let use_object_set = expr_is_dict_like(object, ctx);
-    if use_object_set {
+    let block = if use_object_set {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
-        emit_dict_index_set(index, value, ctx, block);
+        emit_dict_index_set(index, value, ctx, block)
     } else {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
         lower_expr(index, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
         lower_expr(value, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
         ctx.emit(
             block,
             MirInstr {
@@ -189,7 +199,8 @@ pub(crate) fn lower_expr_index_assign(
                 span: None,
             },
         );
-    }
+        block
+    };
     if let Expr::Ident { name: recv, .. } = object.as_ref() {
         if let Some(&slot) = ctx.locals.get(recv) {
             ctx.emit(

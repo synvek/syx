@@ -688,6 +688,18 @@ impl SemanticAnalyzer {
                         return Ok(TypeId::Named(enum_name.clone()));
                     }
                 }
+                if let (
+                    Expr::Ident {
+                        name: type_name, ..
+                    },
+                    TypeId::Named(_),
+                ) = (object.as_ref(), &obj_ty)
+                {
+                    let global = syx_ast::static_var_global_name(type_name, name);
+                    if let Some(sym) = self.globals.get(&global) {
+                        return Ok(self.deref_type(&sym.ty));
+                    }
+                }
                 self.check_retired_size_alias(&obj_ty, name.as_str(), *span)?;
                 self.check_actor_field_access(object, name, &obj_ty, *span);
                 self.check_extension_member_where(&obj_ty, name, *span);

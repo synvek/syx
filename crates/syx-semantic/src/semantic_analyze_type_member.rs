@@ -332,6 +332,17 @@ impl SemanticAnalyzer {
                         },
                         *span,
                     )?;
+                    // Appendix B `didSet { print(v) }` observes the value just stored.
+                    self.define_in_scope(
+                        &mut obs_scope,
+                        Symbol {
+                            name: SmolStr::new("v"),
+                            ty: field_ty.clone(),
+                            mutable: false,
+                            access: AccessLevel::Internal,
+                        },
+                        *span,
+                    )?;
                     std::mem::swap(&mut self.scope, &mut obs_scope);
                     self.analyze_block(stmts)?;
                     self.scope = *self.scope.parent.take().unwrap_or_default();
@@ -841,6 +852,14 @@ impl SemanticAnalyzer {
         if lt == rt && matches!(lt, TypeId::Unknown) {
             return;
         }
+        // `Int? == 3` compares the optional with its wrapped Equatable value.
+        let optional_peer = |opt: &TypeId, other: &TypeId| match opt {
+            TypeId::Optional(inner) => inner.as_ref() == other || other.is_inference_hole(),
+            _ => false,
+        };
+        if optional_peer(lt, rt) || optional_peer(rt, lt) {
+            return;
+        }
         // InferenceVar holes are soft — do not S016 against a concrete Equatable
         // peer (enum associated bindings / import class methods still widen to holes).
         if lt.is_inference_hole() || rt.is_inference_hole() {
@@ -1130,8 +1149,7 @@ impl SemanticAnalyzer {
                     let prev_fn = self.current_function.clone();
                     self.current_class_context = Some(type_name.clone());
                     // G19: analyze_decl would otherwise key returns by the bare method name.
-                    self.current_function =
-                        Some(SmolStr::new(format!("{type_name}_{method}")));
+                    self.current_function = Some(SmolStr::new(format!("{type_name}_{method}")));
                     let r = self.analyze_decl(member);
                     self.current_function = prev_fn;
                     self.current_class_context = prev_class;

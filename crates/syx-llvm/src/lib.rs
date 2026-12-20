@@ -2073,9 +2073,7 @@ fn emit_function(func: &MirFunction, out: &mut String, fn_name_to_index: &HashMa
     // register PHIs no longer match LLVM predecessors. Skip SSA phis whenever the
     // function can split blocks — try/throw already did; branches do too now.
     let has_branch = {
-        let is_br = |op: &MirOp| {
-            matches!(op, MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_))
-        };
+        let is_br = |op: &MirOp| matches!(op, MirOp::JumpIfFalse(_) | MirOp::JumpIfNil(_));
         func.blocks
             .iter()
             .any(|b| b.instructions.iter().any(|i| is_br(&i.op)))
@@ -2109,8 +2107,8 @@ fn emit_function(func: &MirFunction, out: &mut String, fn_name_to_index: &HashMa
     // Class/actor init keeps both `blocks` and flattened `instructions`; prefer flat
     // when `init_body_pc` marks DictBuild birth so CallSuper can adopt subclass self.
     let birth_end = func.init_body_pc as usize;
-    let use_flat_init = func.blocks.is_empty()
-        || (birth_end > 0 && birth_end <= func.instructions.len());
+    let use_flat_init =
+        func.blocks.is_empty() || (birth_end > 0 && birth_end <= func.instructions.len());
     if use_flat_init {
         out.push_str("entry:\n");
         emit_locals_alloca(out, &mut next_tmp);
@@ -3067,7 +3065,7 @@ fn emit_mir_instr(
                 (hi >> 32) as i32,
             ));
         }
-        MirOp::ObjectGet => {
+        MirOp::ObjectGet | MirOp::FieldGet => {
             out.push_str("  call i32 @syx_rt_object_get()\n");
         }
         MirOp::ObjectSet => {

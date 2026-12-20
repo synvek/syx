@@ -1,0 +1,9 @@
+func main() {
+    let p = (0, 1)
+    switch p {
+    case (0, _):
+        print("z")
+    default:
+        print("n")
+    }
+}

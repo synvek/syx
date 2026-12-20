@@ -1,7 +1,9 @@
 # name|category
-# categories: promised | unsupported | gap
+# categories: promised | unsupported | gap | disputed
 # promised: exact stdout vs name.expected (P0-5); wrong_value must be 0 for gate.
+# disputed: expected output is contested; skipped and counted, not in the promised denominator.
 # Syntax-gap SSOT: docs/adr/syntax-gap-decisions.md (gap = deferred; unsupported = era-rejected)
+# Source hashes: manifest.lock. Original probes still awaiting recovery: awaiting-original.txt
 struct_mut|promised
 value_sem|promised
 ref_sem|promised

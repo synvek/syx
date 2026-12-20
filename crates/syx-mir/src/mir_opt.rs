@@ -1076,7 +1076,10 @@ mod truncate_tests {
         );
         let print_at = ops.iter().position(|op| op == "Print").expect("Print");
         let pop_at = ops.iter().position(|op| op == "Pop").expect("Pop");
-        let nil_at = ops.iter().position(|op| op == "ConstNil").expect("ConstNil");
+        let nil_at = ops
+            .iter()
+            .position(|op| op == "ConstNil")
+            .expect("ConstNil");
         assert!(print_at < nil_at && nil_at < pop_at, "ops={ops:?}");
     }
 }

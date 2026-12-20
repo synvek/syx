@@ -287,9 +287,7 @@ fn stmt_has_valued_return(stmt: &Stmt) -> bool {
         } => block_has_valued_return(body) || block_has_valued_return(catch_body),
         Stmt::Switch { cases, default, .. } => {
             cases.iter().any(|c| block_has_valued_return(&c.body))
-                || default
-                    .as_ref()
-                    .is_some_and(|s| block_has_valued_return(s))
+                || default.as_ref().is_some_and(|s| block_has_valued_return(s))
         }
         _ => false,
     }

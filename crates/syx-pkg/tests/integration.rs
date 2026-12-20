@@ -119,7 +119,10 @@ fn http_publish_requires_registry_token() {
     std::fs::write(pkg.join("main.sy"), "func main() { return 0 }").unwrap();
     ensure_publish_lock(&pkg);
     // Satisfy signature policy so the token gate (P010) is reachable.
-    let seed_hex: String = TEST_SIGNING_SEED.iter().map(|b| format!("{b:02x}")).collect();
+    let seed_hex: String = TEST_SIGNING_SEED
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
     std::env::set_var("SYX_PUBLISHER_SIGNING_KEY", &seed_hex);
     std::env::remove_var("SYX_REGISTRY_TOKEN");
     let err =
@@ -1864,7 +1867,11 @@ fn c4b_first_install_without_lock_writes_lock() {
         "name = \"newpkg\"\nversion = \"1.0.0\"\nmain = \"lib.sy\"\n",
     )
     .unwrap();
-    std::fs::write(pkg.join("lib.sy"), "public func ping() -> Int { return 10 }").unwrap();
+    std::fs::write(
+        pkg.join("lib.sy"),
+        "public func ping() -> Int { return 10 }",
+    )
+    .unwrap();
     publish_signed(&pkg, &registry_url);
 
     let app = root.path().join("app");
@@ -1909,7 +1916,11 @@ fn c4b_update_rewrites_lock() {
         "name = \"updpkg\"\nversion = \"1.0.0\"\nmain = \"lib.sy\"\n",
     )
     .unwrap();
-    std::fs::write(pkg.join("lib.sy"), "public func ping() -> Int { return 11 }").unwrap();
+    std::fs::write(
+        pkg.join("lib.sy"),
+        "public func ping() -> Int { return 11 }",
+    )
+    .unwrap();
     publish_signed(&pkg, &registry_url);
 
     let app = root.path().join("app");
@@ -2263,10 +2274,9 @@ fn c4f_manifest_lock_thick_residual_park_prep_ok() {
         .join("../..")
         .canonicalize()
         .expect("repo root");
-    let adr = std::fs::read_to_string(
-        repo.join("docs/adr/manifest-lock-thick-residual-park-prep.md"),
-    )
-    .expect("read C-4f ADR");
+    let adr =
+        std::fs::read_to_string(repo.join("docs/adr/manifest-lock-thick-residual-park-prep.md"))
+            .expect("read C-4f ADR");
     for needle in [
         "Full manifest↔lock reconcile GA",
         "Delete SyxLockfile infra fields GA",
@@ -2304,8 +2314,8 @@ fn c4f_manifest_lock_thick_residual_park_prep_ok() {
     }
 
     // Matrix ≠ keywords + cross-link must remain.
-    let matrix = std::fs::read_to_string(repo.join("docs/gates/backend-ci-matrix.md"))
-        .expect("read matrix");
+    let matrix =
+        std::fs::read_to_string(repo.join("docs/gates/backend-ci-matrix.md")).expect("read matrix");
     for needle in [
         "manifest↔lock full reconcile",
         "delete SyxLockfile infra fields",

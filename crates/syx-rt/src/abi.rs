@@ -284,9 +284,7 @@ static GLOBAL_NATIVE_FNS: std::sync::Mutex<Vec<(Option<String>, Option<NativeFn>
     std::sync::Mutex::new(Vec::new());
 
 fn global_native_ensure(i: usize) {
-    let mut table = GLOBAL_NATIVE_FNS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let mut table = GLOBAL_NATIVE_FNS.lock().unwrap_or_else(|e| e.into_inner());
     if table.len() <= i {
         table.resize(i + 1, (None, None));
     }
@@ -294,24 +292,18 @@ fn global_native_ensure(i: usize) {
 
 fn global_native_set_fn(i: usize, f: NativeFn) {
     global_native_ensure(i);
-    let mut table = GLOBAL_NATIVE_FNS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let mut table = GLOBAL_NATIVE_FNS.lock().unwrap_or_else(|e| e.into_inner());
     table[i].1 = Some(f);
 }
 
 fn global_native_set_name(i: usize, name: String) {
     global_native_ensure(i);
-    let mut table = GLOBAL_NATIVE_FNS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let mut table = GLOBAL_NATIVE_FNS.lock().unwrap_or_else(|e| e.into_inner());
     table[i].0 = Some(name);
 }
 
 fn global_native_lookup(name: &str) -> Option<NativeFn> {
-    let table = GLOBAL_NATIVE_FNS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let table = GLOBAL_NATIVE_FNS.lock().unwrap_or_else(|e| e.into_inner());
     table
         .iter()
         .find(|(n, _)| n.as_deref() == Some(name))
@@ -684,8 +676,7 @@ pub(crate) fn aot_http_serve_handler(handler: &str, req: &Value) -> SyxResult<Va
                     rt.mir
                         .set_runtime(crate::bridge::native_vm_runtime_for(Arc::clone(ctx)));
                 } else {
-                    let ctx =
-                        crate::bridge::install_native_module(&syx_mir::MirModule::default());
+                    let ctx = crate::bridge::install_native_module(&syx_mir::MirModule::default());
                     rt.run_ctx = Some(Arc::clone(&ctx));
                     rt.mir
                         .set_runtime(crate::bridge::native_vm_runtime_for(Arc::clone(&ctx)));
@@ -1287,9 +1278,11 @@ pub fn with_native_rt_for_task(
 pub fn rt_task_spawn_native(idx: i32) -> i32 {
     NativeRt::with(|rt| {
         let i = idx as usize;
-        let native = rt.native_fns.get(i).copied().filter(|f| {
-            !std::ptr::fn_addr_eq(*f, stub_native_fn_c as extern "C" fn() -> i32)
-        });
+        let native = rt
+            .native_fns
+            .get(i)
+            .copied()
+            .filter(|f| !std::ptr::fn_addr_eq(*f, stub_native_fn_c as extern "C" fn() -> i32));
         let Some(native) = native else {
             panic!("syx_rt_task_spawn: no-native / no MIR (W418 Task wire)");
         };
@@ -1311,7 +1304,9 @@ pub fn rt_task_spawn_native(idx: i32) -> i32 {
             .as_ref()
             .cloned()
             .or_else(|| LOADED_NATIVE_CTX.get().cloned())
-            .unwrap_or_else(|| crate::bridge::install_native_module(&syx_mir::MirModule::default()));
+            .unwrap_or_else(
+                || crate::bridge::install_native_module(&syx_mir::MirModule::default()),
+            );
         #[cfg(feature = "async-runtime")]
         {
             match crate::bridge::spawn_native_fn_task(ctx, native, args) {
@@ -1409,7 +1404,6 @@ pub extern "C" fn syx_rt_call_fn(idx: u32) {
     call_fn_or_fail_closed(idx);
 }
 
-
 /// CallIndirect: pop fn index from MIR stack, then dispatch via registered native table.
 /// Args remain on the stack for the callee (`begin_function` pops them). Matches VM
 /// `Instruction::CallIndirect` (≠ MIR interpret fallback).
@@ -1423,9 +1417,7 @@ pub extern "C" fn syx_rt_call_indirect() -> i32 {
             rt.mir.locals = saved_locals;
             ret
         } else {
-            panic!(
-                "syx_rt_call_indirect: no-native fn idx={idx} (MIR interpret fallback removed)"
-            );
+            panic!("syx_rt_call_indirect: no-native fn idx={idx} (MIR interpret fallback removed)");
         }
     })
 }

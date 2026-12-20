@@ -430,9 +430,7 @@ fn subst_stmt(stmt: &Stmt, param: &str, arg: &Expr) -> Stmt {
                 .iter()
                 .map(|s| subst_stmt(s, param, arg))
                 .collect(),
-            catch_pattern: catch_pattern
-                .as_ref()
-                .map(|p| subst_param(p, param, arg)),
+            catch_pattern: catch_pattern.as_ref().map(|p| subst_param(p, param, arg)),
         },
         Stmt::Switch {
             span,

@@ -234,6 +234,8 @@ pub enum MirOp {
     ArrayBuild(u32),
     SetBuild(u32),
     ObjectGet,
+    /// Known field or slot load. Same stack effect as `ObjectGet`; the key is a compile-time name.
+    FieldGet,
     ObjectSet,
     /// mark-sweep + compact unified heap (mir-run / WASM / Native tier-2E).
     HeapCompact,
@@ -362,6 +364,7 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             // ObjectGet Δ=(2,1) like Add/Mod/…/ArrayGet (VM ObjectGet; track-through).
             // Empty-stack underflow reuses MIR059 (stack special-case; ≠ MIR004).
             | MirOp::ObjectGet
+            | MirOp::FieldGet
             // OpaqueValueEq Δ=(2,1) like Add/Mod/…/ObjectGet (MIR OpaqueValueEq; track-through).
             // Empty-stack underflow reuses MIR062 (stack special-case; ≠ MIR004).
             | MirOp::OpaqueValueEq

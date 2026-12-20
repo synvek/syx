@@ -622,6 +622,14 @@ impl Parser {
         } else {
             self.advance().span
         };
+        if self.try_parse_operator_as_name().is_some() {
+            return Err(parser_error_at(
+                "SYX does not support operator declarations; use a named function",
+                Some(&self.source),
+                self.previous().span,
+                "S075",
+            ));
+        }
         let name = self.consume_identifier("Expected function name")?;
         self.parse_function_with_name(access, is_async, attrs, start, name, false, false)
     }
@@ -3326,6 +3334,17 @@ impl Parser {
             let mut bindings = Vec::new();
             if !self.check(TokenKind::RParen) {
                 loop {
+                    if !self.check_identifier_name()
+                        && Self::soft_keyword_ident(&self.peek().kind).is_none()
+                        && !self.check(TokenKind::Let)
+                    {
+                        return Err(parser_error_at(
+                            "SYX does not support tuple patterns in 'switch'; bind the tuple and compare fields",
+                            Some(&self.source),
+                            self.peek().span,
+                            "S073",
+                        ));
+                    }
                     if self.match_kind(TokenKind::Let) {
                         bindings.push(
                             self.consume_identifier("Expected binding name in tuple pattern")?,
@@ -3619,14 +3638,88 @@ impl Parser {
         };
         self.consume(TokenKind::LBrace, "Expected '{' after catch")?;
         let catch_body = self.parse_block_stmts()?;
-        Ok(Stmt::Try {
+        let mut stmt = Stmt::Try {
             span: Span::merge(start, self.previous().span),
             body,
             catch_name,
             catch_type,
             catch_body,
             catch_pattern,
-        })
+        };
+        // `catch E.bad { } catch { }` — a later clause wraps the earlier try.
+        // A patterned mismatch rethrows, and the outer clause handles the rest.
+        loop {
+            self.skip_newlines();
+            if !self.match_kind(TokenKind::Catch) {
+                break;
+            }
+            let _ = self.match_kind(TokenKind::Let);
+            let (catch_name, catch_type, catch_pattern) = self.parse_catch_clause_head()?;
+            self.consume(TokenKind::LBrace, "Expected '{' after catch")?;
+            let catch_body = self.parse_block_stmts()?;
+            stmt = Stmt::Try {
+                span: Span::merge(start, self.previous().span),
+                body: vec![stmt],
+                catch_name,
+                catch_type,
+                catch_body,
+                catch_pattern,
+            };
+        }
+        Ok(stmt)
+    }
+
+    fn parse_catch_clause_head(&mut self) -> SyxResult<(SmolStr, Option<TypeExpr>, Option<Expr>)> {
+        if self.match_kind(TokenKind::LParen) {
+            let catch_name = self.consume_identifier("Expected catch variable name")?;
+            let catch_type = if self.match_kind(TokenKind::Colon) {
+                Some(self.parse_type()?)
+            } else {
+                None
+            };
+            self.consume(TokenKind::RParen, "Expected ')' after catch variable")?;
+            Ok((catch_name, catch_type, None))
+        } else if self.looks_like_typed_catch_pattern() {
+            let pat_start = self.peek().span;
+            let enum_name = self.consume_identifier("Expected error type in catch pattern")?;
+            self.consume(TokenKind::Dot, "Expected '.' in catch pattern")?;
+            let case_name = self.consume_identifier("Expected case name in catch pattern")?;
+            let bindings = self.parse_variant_payload_bindings()?;
+            if bindings.is_empty() {
+                let pattern = Expr::Member {
+                    span: Span::merge(pat_start, self.previous().span),
+                    object: Box::new(Expr::Ident {
+                        span: pat_start,
+                        name: enum_name,
+                    }),
+                    name: case_name,
+                };
+                Ok((SmolStr::new("__catch"), None, Some(pattern)))
+            } else {
+                let pattern = Expr::VariantPattern {
+                    span: Span::merge(pat_start, self.previous().span),
+                    variant: case_name,
+                    bindings,
+                };
+                let catch_type = Some(TypeExpr::Named {
+                    name: enum_name,
+                    generics: vec![],
+                });
+                Ok((SmolStr::new("__catch"), catch_type, Some(pattern)))
+            }
+        } else if self.check_identifier_name()
+            || Self::soft_keyword_ident(&self.peek().kind).is_some()
+        {
+            let catch_name = self.consume_identifier("Expected catch variable name")?;
+            let catch_type = if self.match_kind(TokenKind::Colon) {
+                Some(self.parse_type()?)
+            } else {
+                None
+            };
+            Ok((catch_name, catch_type, None))
+        } else {
+            Ok((SmolStr::new("error"), None, None))
+        }
     }
 
     /// `catch E.bad` — identifier immediately followed by `.`.
@@ -3750,6 +3843,30 @@ impl Parser {
     }
 
     fn parse_type(&mut self) -> SyxResult<TypeExpr> {
+        if matches!(self.peek().kind, TokenKind::At) {
+            let attr = self.peek_ahead(1).and_then(|t| match &t.kind {
+                TokenKind::Identifier(name) => Some(name.as_str()),
+                _ => None,
+            });
+            if matches!(attr, Some("escaping" | "autoclosure")) {
+                let which = if attr == Some("autoclosure") {
+                    "autoclosure"
+                } else {
+                    "escaping"
+                };
+                let span = self.peek().span;
+                self.advance(); // `@`
+                self.advance(); // attribute name
+                return Err(parser_error_at(
+                    format!(
+                        "SYX does not support '@{which}'; closures escape by default and the attribute is not used"
+                    ),
+                    Some(&self.source),
+                    span,
+                    "S072",
+                ));
+            }
+        }
         // `x: inout Int` → S071 (not bare P001).
         if matches!(self.peek().kind, TokenKind::Inout) {
             return Err(parser_error_at(
@@ -4241,6 +4358,10 @@ impl Parser {
                     break;
                 }
                 TokenKind::LParen => {
+                    // A newline ends the statement: `print(a)` then `(a, b)` is not a call.
+                    if self.newline_before_peek() {
+                        break;
+                    }
                     self.advance();
                     let args = self.parse_args()?;
                     self.consume(TokenKind::RParen, "Expected ')' after arguments")?;
@@ -4467,6 +4588,14 @@ impl Parser {
                     index,
                     value: Box::new(value),
                 }),
+                Expr::Tuple { span, .. } => {
+                    return Err(parser_error_at(
+                        "SYX does not support tuple assignment; assign each field separately",
+                        Some(&self.source),
+                        span,
+                        "S074",
+                    ));
+                }
                 _ => self.error("Invalid assignment target"),
             };
         }
@@ -5873,6 +6002,18 @@ impl Parser {
         &self.tokens[self.peek_index()]
     }
 
+    /// True when trivia between the cursor and the next token includes a newline.
+    fn newline_before_peek(&self) -> bool {
+        let mut idx = self.current;
+        while idx < self.tokens.len() && Self::is_trivia_kind(&self.tokens[idx].kind) {
+            if matches!(self.tokens[idx].kind, TokenKind::Newline) {
+                return true;
+            }
+            idx += 1;
+        }
+        false
+    }
+
     /// Peek the n-th non-trivia token ahead (0 == [`Self::peek`]).
     fn peek_nth(&self, n: usize) -> &Token {
         let mut idx = self.peek_index();
@@ -6678,7 +6819,11 @@ func main() {}
             Stmt::Return { value: Some(_), .. } => {}
             other => panic!("return super.f() must keep the expression, got {other:?}"),
         }
-        assert_eq!(body.len(), 1, "must not leave a leftover expression statement");
+        assert_eq!(
+            body.len(),
+            1,
+            "must not leave a leftover expression statement"
+        );
     }
 
     #[test]

@@ -44,14 +44,7 @@ pub(crate) fn lower_expr_literal(expr: &Expr, dest: u32, ctx: &mut LowerCtx, blo
                     },
                 );
             } else {
-                ctx.emit(
-                    block,
-                    MirInstr {
-                        dest: Some(dest),
-                        op: MirOp::ConstNil,
-                        span: None,
-                    },
-                );
+                crate::mir_nil::emit_nil(ctx, block, Some(dest));
             }
         }
         Literal::Integer { value, suffix } => {
@@ -80,14 +73,7 @@ pub(crate) fn lower_expr_literal(expr: &Expr, dest: u32, ctx: &mut LowerCtx, blo
                         },
                     );
                 } else {
-                    ctx.emit(
-                        block,
-                        MirInstr {
-                            dest: Some(dest),
-                            op: MirOp::ConstNil,
-                            span: None,
-                        },
-                    );
+                    crate::mir_nil::emit_nil(ctx, block, Some(dest));
                 }
                 return;
             }
@@ -164,14 +150,7 @@ pub(crate) fn lower_expr_literal(expr: &Expr, dest: u32, ctx: &mut LowerCtx, blo
                 span: None,
             },
         ),
-        Literal::Nil => ctx.emit(
-            block,
-            MirInstr {
-                dest: Some(dest),
-                op: MirOp::ConstNil,
-                span: None,
-            },
-        ),
+        Literal::Nil => crate::mir_nil::emit_nil(ctx, block, Some(dest)),
         Literal::Interpolated(parts) => {
             let mut first = true;
             for part in parts {

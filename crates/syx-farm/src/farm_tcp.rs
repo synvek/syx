@@ -56,10 +56,7 @@ fn farm_tcp_url_parts(rest: &str) -> (&str, &str) {
     (host_port, path.trim_start_matches('/'))
 }
 
-fn farm_tcp_write_frame(
-    stream: &mut impl std::io::Write,
-    payload: &[u8],
-) -> Result<(), String> {
+fn farm_tcp_write_frame(stream: &mut impl std::io::Write, payload: &[u8]) -> Result<(), String> {
     let len = u32::try_from(payload.len()).map_err(|_| "farm tcp frame too large".to_string())?;
     std::io::Write::write_all(stream, &len.to_be_bytes())
         .map_err(|e| format!("farm tcp frame write len: {e}"))?;

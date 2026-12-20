@@ -293,7 +293,7 @@ impl LowerCtx {
             block,
             MirInstr {
                 dest: None,
-                op: MirOp::ObjectGet,
+                op: MirOp::FieldGet,
                 span: None,
             },
         );
@@ -310,6 +310,8 @@ impl LowerCtx {
                     span: None,
                 },
             );
+        } else if self.lower_enclosing_field_load(None, name, block) {
+            // Bare `pos.x += 2` loads the enclosing field onto the operand stack.
         } else if let Some(slot) = self.global_slot(&resolved) {
             self.emit(
                 block,
@@ -358,7 +360,7 @@ impl LowerCtx {
                     block,
                     MirInstr {
                         dest: None,
-                        op: MirOp::ObjectGet,
+                        op: MirOp::FieldGet,
                         span: None,
                     },
                 );
@@ -374,7 +376,7 @@ impl LowerCtx {
                     span: None,
                 },
             );
-        } else if self.lower_enclosing_field_load(dest, name, block) {
+        } else if self.lower_enclosing_field_load(Some(dest), name, block) {
             // R-35 / S1-I2: prefer enclosing field over Core globals (`count`, …).
         } else if let Some(slot) = self.global_slot(&resolved) {
             self.emit(
@@ -409,7 +411,7 @@ impl LowerCtx {
     /// `Counter_increment`: bare `value` → `self.value` ObjectGet.
     pub(crate) fn lower_enclosing_field_load(
         &mut self,
-        dest: u32,
+        dest: Option<u32>,
         name: &SmolStr,
         block: u32,
     ) -> bool {
@@ -445,8 +447,8 @@ impl LowerCtx {
         self.emit(
             block,
             MirInstr {
-                dest: Some(dest),
-                op: MirOp::ObjectGet,
+                dest,
+                op: MirOp::FieldGet,
                 span: None,
             },
         );
@@ -925,6 +927,15 @@ impl LowerCtx {
     }
 
     /// True when the block already ends in Return/Jump/Throw (no fallthrough).
+    /// After `??` / `!` / `&&` split the CFG, later ops belong on the join block.
+    pub(crate) fn continuation_block(&self, block: u32) -> u32 {
+        if self.block_hard_terminated(block) {
+            self.active_block
+        } else {
+            block
+        }
+    }
+
     pub(crate) fn block_hard_terminated(&self, block_id: u32) -> bool {
         self.blocks
             .iter()
