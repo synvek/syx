@@ -1,0 +1,7 @@
+struct S { var x: Int }
+func main() {
+  var a = S(x: 1)
+  var b = a
+  b.x = 9
+  print(a.x)
+}

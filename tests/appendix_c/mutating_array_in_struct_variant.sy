@@ -1,0 +1,10 @@
+struct Bag {
+    var xs: [Int]
+    mutating func push(_ v: Int) { xs.append(v) }
+}
+func main() {
+    var b = Bag(xs: [])
+    b.push(9)
+    print(b.xs.count)
+    print(b.xs[0])
+}

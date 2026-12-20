@@ -1,0 +1,5 @@
+func main() {
+  let x: Int? = 3
+  guard let y = x else { print("no"); return }
+  print(y)
+}

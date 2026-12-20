@@ -1,10 +1,17 @@
 class Base {
-    var n: Int
-    init(n: Int) { self.n = n }
+    var name: String
+    init(name: String) { self.name = name }
+    func describe() -> String { return "Base " + name }
 }
-class Child: Base {
-    init() { super.init(n: 42) }
+class Sub: Base {
+    var level: Int
+    init(name: String, level: Int) {
+        self.level = level
+        super.init(name: name)
+    }
+    override func describe() -> String { return super.describe() + " L" + String(level) }
 }
 func main() {
-    print(Child().n)
+    let items: [Base] = [Sub(name: "x", level: 2), Base(name: "y")]
+    for i in items { print(i.describe()) }
 }

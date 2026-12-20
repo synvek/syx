@@ -1,5 +1,6 @@
 func main() {
-    let xs = ["a", "b", "c"]
-    let s = xs.reduce("", { $0 + $1 })
-    print(s)
+    let w = ["a", "bb", "ccc"]
+    let total = w.reduce(0) { $0 + $1.count }
+    print(total)
+    print(w.map { $0.count })
 }

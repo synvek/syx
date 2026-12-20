@@ -4,7 +4,6 @@ class Counter {
 }
 func main() {
     let c = Counter()
-    c.inc()
-    c.inc()
+    for _ in 0..<5 { c.inc() }
     print(c.n)
 }

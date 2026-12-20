@@ -1,0 +1,18 @@
+enum Color { case red, green, blue }
+func next(_ c: Color) -> Color {
+    switch (c) {
+    case .red { return Color.green }
+    case .green { return Color.blue }
+    case .blue { return Color.red }
+    }
+}
+func name(_ c: Color) -> String {
+    switch (c) {
+    case .red { return "red" }
+    case .green { return "green" }
+    case .blue { return "blue" }
+    }
+}
+func main() {
+    print(name(next(Color.red)) == "green")
+}

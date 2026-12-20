@@ -1,0 +1,5 @@
+enum E {
+  case a
+  func tag() -> Int { return 1 }
+}
+func main() { print(E.a.tag()) }

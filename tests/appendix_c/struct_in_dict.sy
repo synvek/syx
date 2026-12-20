@@ -1,11 +1,10 @@
-struct Point {
-    var x: Int
-    var y: Int
+struct U {
+    var name: String
+    var age: Int
 }
 func main() {
-    var d: [String: Point] = [:]
-    d["o"] = Point(x: 1, y: 2)
-    let p = d["o"]!
-    print(p.x)
-    print(p.y)
+    var m: [String: U] = [:]
+    m["a"] = U(name: "Ann", age: 30)
+    if let u = m["a"] { print(u.name) }
+    print(m["b"] == nil)
 }

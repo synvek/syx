@@ -1,0 +1,5 @@
+enum E: Error { case bad }
+func a() throws { throw E.bad }
+func main() {
+  do { try a() } catch E.bad { print("c") }
+}

@@ -1,5 +1,5 @@
-enum E: Int {
-  case a = 1
-  case b = 2
+enum C: Int {
+    case a = 1
+    case b = 2
 }
-func main() { print(E.a.rawValue) }
+func main() { print(C.b.rawValue) }

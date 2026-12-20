@@ -1,0 +1,11 @@
+struct Point {
+    var x: Int
+    var y: Int
+}
+func main() {
+    var d: [String: Point] = [:]
+    d["o"] = Point(x: 1, y: 2)
+    let p = d["o"]!
+    print(p.x)
+    print(p.y)
+}

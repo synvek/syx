@@ -1,7 +1,16 @@
-func fib(_ n: Int) -> Int {
-    if n <= 1 { return n }
-    return fib(n - 1) + fib(n - 2)
+class Node {
+    var v: Int
+    var kids: [Node] = []
+    init(v: Int) { self.v = v }
+    func sum() -> Int {
+        var t = v
+        for k in kids { t += k.sum() }
+        return t
+    }
 }
 func main() {
-    print(fib(6))
+    let r = Node(v: 1)
+    r.kids.append(Node(v: 2))
+    r.kids.append(Node(v: 3))
+    print(r.sum())
 }

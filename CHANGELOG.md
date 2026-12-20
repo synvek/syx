@@ -3,6 +3,7 @@
 #### Highlights (0.6.2 · M22 partial)
 
 - feat(gates/P1-1): `tests/conformance/manifest.lock` and `tests/appendix_c/manifest.lock` pin promised and diag sources; `scripts/check_test_rewrites.sh` fails a hash change without `Test-Rewrite:`; CODEOWNERS covers both suites. Original analysis probes were not recovered, so those names stay in `awaiting-original.txt`. Restore is not complete
+- test(P1-1): analysis-party originals restored for all 39 appendix C names and 40 conformance names (`if_case_wild` is team-authored and has no original). Earlier rewrites stay as `<name>_variant`. Originals outside the book surface are `gap`/`unsupported` with a `# name: reason` line; `check_test_rewrites.sh` now also locks skipped rows that have a source. `awaiting-original.txt` removed. Product-default (JIT) leg is red: `optional_map` and `inherit_init_super` print wrong values under JIT only; `generic_stack` is rejected (S004) on every leg
 - fix(semantic+MIR/P1-3): implicit `self` resolves local, then member, then global, including mutating methods, observers, and inferred struct / `static var` fields (G13, G14, F16)
 - fix(P1-4): dictionary join stores, capturing closures, fallback `catch`, enum `rawValue` / `Color(rawValue:)`, optional integer comparison, and protocol existential getters. F15 `Process.exec` retested on the current binary. G17 stays unsupported with S072–S075
 - fix(MIR/P1-6): known-key loads are `FieldGet`; `ConstNil` / `ObjectGet` sites in `mir_lower*.rs` are 0 / 1, enforced by `scripts/check_mir_fallback_ratchet.sh`

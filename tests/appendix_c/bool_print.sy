@@ -1,4 +1,10 @@
 func main() {
-    print(3 > 2)
-    print(1 > 2)
+    let a = 3 > 2
+    let b = !a
+    print(a)
+    print(b)
+    print(a && !b)
+    print(-5)
+    let n = 7
+    print(-n)
 }

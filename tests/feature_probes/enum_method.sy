@@ -1,5 +1,14 @@
-enum E {
-  case a
-  func tag() -> Int { return 1 }
+enum Dir {
+    case n
+    case s
+    func flip() -> Dir {
+        switch self {
+        case .n: return .s
+        case .s: return .n
+        }
+    }
 }
-func main() { print(E.a.tag()) }
+func main() {
+    let d = Dir.n.flip()
+    print(d == Dir.s)
+}

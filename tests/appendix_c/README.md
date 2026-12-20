@@ -12,6 +12,12 @@ Categories:
 - `promised` — exact stdout; counts toward pass rate
 - `diag` — nonzero exit, empty stdout, and the `.expected` token in stderr
 - `gap` / `disputed` — documented skip; not in denominator
-- `manifest.lock` — SHA-256 of each `promised` / `diag` source; see `scripts/check_test_rewrites.sh`
+- `manifest.lock` — SHA-256 of each `promised` / `diag` source, plus any skipped row that has a source; see `scripts/check_test_rewrites.sh`
+
+Originals and variants:
+
+- `<name>.sy` is the analysis-party original from appendix C (restored 2026-12-20). Expected output follows the Double print ADR (`computed_setter` → `100`, `protocol_property` → `13`, `enum_assoc_switch` → `3`/`6`) and the corrected `while_cond` (`8`/`6`).
+- `<name>_variant.sy` is the earlier in-repo rewrite of the same name, kept for coverage. A variant never replaces its original.
+- Originals parked as `gap` carry a `# name: reason` line in `manifest.txt` citing the book table they fall outside of.
 
 Private generalization measurement uses `plan/harness/heldout/` (gitignored under `plan/`).

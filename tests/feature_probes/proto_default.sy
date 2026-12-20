@@ -1,8 +1,10 @@
-protocol P {
-    func f() -> Int
+protocol G {
+    func name() -> String
 }
-extension P {
-    func f() -> Int { return 1 }
+extension G {
+    func hi() -> String { return "hi " + name() }
 }
-struct S: P {}
-func main() { print(S().f()) }
+struct A: G {
+    func name() -> String { return "a" }
+}
+func main() { print(A().hi()) }

@@ -1,0 +1,6 @@
+func pair() -> (Int, Int) { return (3, 4) }
+func main() {
+    let t = pair()
+    print(t.0)
+    print(t.1)
+}

@@ -1,9 +1,13 @@
-protocol Named {
-    var name: String { get }
+protocol HasArea {
+    var area: Double { get }
 }
-struct Person: Named {
-    var name: String
+struct Sq: HasArea {
+    var s: Double
+    var area: Double { return s * s }
 }
 func main() {
-    print(Person(name: "Ada").name)
+    let xs: [HasArea] = [Sq(s: 2.0), Sq(s: 3.0)]
+    var t = 0.0
+    for x in xs { t += x.area }
+    print(t)
 }

@@ -1,2 +1,10 @@
-struct Box<T> { var v: T; func get() -> T { v } }
-func main() { print(Box(v: 3).get()) }
+struct Wrapper<T> {
+    var items: [T]
+    func count() -> Int { return items.count }
+    func first() -> T? { return items.first }
+}
+func main() {
+    let w = Wrapper(items: [5, 6])
+    print(w.count())
+    print(w.first()!)
+}

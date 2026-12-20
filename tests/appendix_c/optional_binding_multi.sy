@@ -4,4 +4,10 @@ func main() {
     if let x = a, let y = b {
         print(x + y)
     }
+    let c: Int? = nil
+    if let x = a, let z = c {
+        print(x + z)
+    } else {
+        print("none")
+    }
 }

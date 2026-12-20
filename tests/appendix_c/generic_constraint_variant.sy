@@ -1,0 +1,6 @@
+protocol Named { func name() -> String }
+func greet<T: Named>(_ x: T) -> String { return "hi " + x.name() }
+struct P: Named { func name() -> String { "Ada" } }
+func main() {
+    print(greet(P()))
+}

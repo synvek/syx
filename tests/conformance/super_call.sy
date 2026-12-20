@@ -1,3 +1,7 @@
-class B { func f() { print("b") } }
-class D: B { override func f() { super.f(); print("d") } }
-func main() { D().f() }
+class A {
+    func f() -> String { return "A" }
+}
+class B: A {
+    override func f() -> String { return "B" + super.f() }
+}
+func main() { print(B().f()) }

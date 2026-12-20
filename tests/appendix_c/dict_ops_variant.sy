@@ -1,0 +1,1 @@
+func main() { print(["a":1].keys.count) }

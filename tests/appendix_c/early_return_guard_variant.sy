@@ -1,0 +1,5 @@
+func f(_ x: Int?) -> Int {
+    guard let v = x else { return -1 }
+    return v
+}
+func main() { print(f(nil)) }

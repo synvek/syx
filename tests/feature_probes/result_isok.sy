@@ -1,5 +1,4 @@
 func main() {
-  let r = Result.ok(value: "x")
-  print(Result.isOk(result: r))
-  print(Result.isErr(result: r))
+    let r = Result.ok(value: "x")
+    print(Result.isOk(result: r))
 }

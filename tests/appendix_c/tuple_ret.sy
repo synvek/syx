@@ -1,6 +1,8 @@
-func pair() -> (Int, Int) { return (3, 4) }
+func divmod(_ a: Int, _ b: Int) -> (Int, Int) {
+    return (a / b, a % b)
+}
 func main() {
-    let t = pair()
-    print(t.0)
-    print(t.1)
+    let r = divmod(7, 2)
+    print(r.0)
+    print(r.1)
 }

@@ -1,5 +1,9 @@
-struct Item { var n: Int }
+struct U {
+    var name: String
+    var age: Int
+}
 func main() {
-    let xs = [Item(n: 3), Item(n: 1)].sorted(by: { $0.n < $1.n })
-    print(xs[0].n)
+    let us = [U(name: "b", age: 3), U(name: "a", age: 1), U(name: "c", age: 2)]
+    let s = us.sorted(by: { $0.age < $1.age })
+    for u in s { print(u.name) }
 }

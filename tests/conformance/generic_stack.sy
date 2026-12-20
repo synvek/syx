@@ -1,4 +1,12 @@
+struct Stack<T> {
+    var items: [T] = []
+    mutating func push(_ x: T) { items.append(x) }
+    mutating func pop() -> T? { return items.popLast() }
+}
 func main() {
-  var a = [1, 2, 3]
-  print(a.popLast()!)
+    var s = Stack<Int>()
+    s.push(1)
+    s.push(2)
+    print(s.pop()!)
+    print(s.items.count)
 }

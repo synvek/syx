@@ -1,1 +1,10 @@
-func main() { print([1,2,3].first!) }
+func main() {
+    var a = [3, 1, 2]
+    a.append(5)
+    a.insert(0, at: 0)
+    a.remove(at: 1)
+    print(a)
+    print(a.contains(5))
+    print(a.firstIndex(of: 2)!)
+    print(a.isEmpty)
+}

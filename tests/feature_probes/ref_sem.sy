@@ -1,7 +1,9 @@
-class C { var x: Int; init(_ x: Int) { self.x = x } }
+class P {
+    var x: Int = 1
+}
 func main() {
-  let a = C(1)
-  let b = a
-  b.x = 9
-  print(a.x)
+    let a = P()
+    let b = a
+    b.x = 9
+    print(a.x)
 }

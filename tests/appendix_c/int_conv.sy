@@ -1,4 +1,7 @@
 func main() {
-    print(Int(3.7))
-    print(Double(2))
+    let x: Int = 300
+    let d = Double(x) / 7.0
+    print(d > 42.0)
+    print(String(x).count)
+    print(Int("x12") == nil)
 }

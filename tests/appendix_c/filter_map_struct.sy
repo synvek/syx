@@ -1,6 +1,9 @@
-struct Item { var n: Int }
+struct P {
+    var x: Int
+    func sq() -> Int { return x * x }
+}
 func main() {
-    let xs = [Item(n: 1), Item(n: 2), Item(n: 3)]
-    let ys = xs.filter({ $0.n > 1 }).map({ $0.n })
-    print(ys)
+    let ps = [P(x: 1), P(x: 2), P(x: 3)]
+    let r = ps.filter { $0.x > 1 }.map { $0.sq() }
+    print(r)
 }

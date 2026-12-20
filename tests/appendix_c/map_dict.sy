@@ -1,5 +1,6 @@
 func main() {
-    let d: [String: Int] = ["a": 1, "b": 2]
-    print(d["a"]!)
-    print(d.count)
+    let d = ["a": 1, "b": 2]
+    var t = 0
+    for (_, v) in d { t += v }
+    print(t)
 }

@@ -1,4 +1,4 @@
 func main() {
-  let d = ["a": 1]
-  for (k, v) in d { print(v) }
+    let d = ["a": 1]
+    for (k, v) in d { print(k); print(v) }
 }

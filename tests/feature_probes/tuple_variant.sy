@@ -1,0 +1,3 @@
+func main() {
+  print(min(1, 2))
+}

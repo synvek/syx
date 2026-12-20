@@ -3,46 +3,89 @@
 # diag: nonzero exit, empty stdout, `.expected` token in stderr.
 # gap: recorded but not executed (g9 needs the permission sandbox; see security tests).
 # disputed: expected output is contested; skipped and counted, not in the promised denominator.
-# Source hashes: manifest.lock. Old 39 names still awaiting originals: awaiting-original.txt
+# Source hashes: manifest.lock. <name> = appendix C original (restored 2026-12-20); <name>_variant = earlier in-repo rewrite.
 poly_arr|promised
+poly_arr_variant|promised
 struct_in_dict|promised
+struct_in_dict_variant|promised
 tuple_ret|promised
+tuple_ret_variant|promised
 labeled_break|promised
+labeled_break_variant|promised
 try_bang|promised
+try_bang_variant|promised
 map_dict|promised
+map_dict_variant|promised
 bool_print|promised
+bool_print_variant|promised
 filter_map_struct|promised
+filter_map_struct_variant|promised
 mutating_array_in_struct|promised
+mutating_array_in_struct_variant|promised
 recursion_tree|promised
+recursion_tree_variant|promised
 reduce_strings|promised
+reduce_strings_variant|promised
 while_cond|promised
+while_cond_variant|promised
 float_math|promised
+float_math_variant|promised
 int_conv|promised
+int_conv_variant|promised
 optional_binding_multi|promised
+optional_binding_multi_variant|promised
 ternary_nested|promised
+ternary_nested_variant|promised
 closure_store|promised
+closure_store_variant|promised
 hof_return|promised
+hof_return_variant|promised
 struct_eq_hash|promised
+struct_eq_hash_variant|promised
 generic_class|promised
+generic_class_variant|promised
 enum_assoc_switch|promised
+enum_assoc_switch_variant|promised
 generic_constraint|promised
+generic_constraint_variant|promised
 protocol_ext_call_req|promised
+protocol_ext_call_req_variant|promised
 protocol_property|promised
+protocol_property_variant|promised
 class_counter|promised
-string_build|promised
+class_counter_variant|promised
+# string_build: String.reversed() is not in the book ch04 String method table
+string_build|gap
+string_build_variant|promised
 inherit_init_super|promised
+inherit_init_super_variant|promised
 opt_chain_deep|promised
+opt_chain_deep_variant|promised
 computed_setter|promised
+computed_setter_variant|promised
 enum_iter_switch_str|promised
+enum_iter_switch_str_variant|promised
 static_counter|promised
-array_ops|promised
-dict_ops|promised
+static_counter_variant|promised
+# array_ops: Array.insert(_:at:) is not in the book ch05 Array method table
+array_ops|gap
+array_ops_variant|promised
+# dict_ops: Dictionary.removeValue(forKey:) is not in the book ch05 Dictionary method table
+dict_ops|gap
+dict_ops_variant|promised
 early_return_guard|promised
+early_return_guard_variant|promised
 generic_struct_method|promised
-string_compare|promised
+generic_struct_method_variant|promised
+# string_compare: String.contains(_:) is not in the book ch04 String method table
+string_compare|gap
+string_compare_variant|promised
 sort_structs|promised
+sort_structs_variant|promised
 nested_closure_capture|promised
+nested_closure_capture_variant|promised
 error_enum_payload|promised
+error_enum_payload_variant|promised
 g1_bag|promised
 g1_virt|promised
 g2_super|promised

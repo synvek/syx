@@ -1,8 +1,11 @@
-struct C {
-    static func two() -> Int { 2 }
-    static let k = 1
+class IdGen {
+    static var next = 0
+    static func make() -> Int {
+        IdGen.next += 1
+        return IdGen.next
+    }
 }
 func main() {
-    print(C.two())
-    print(C.k)
+    _ = IdGen.make()
+    print(IdGen.make())
 }

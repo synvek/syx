@@ -1,4 +1,8 @@
 func main() {
-    print(1.5 + 2.5)
-    print(3.0 > 2.0)
+    let a = 7.0 / 2.0
+    print(a)
+    print(Int(a))
+    print(Double(3) * 1.5)
+    print(10 % 3)
+    print(-7 / 2)
 }

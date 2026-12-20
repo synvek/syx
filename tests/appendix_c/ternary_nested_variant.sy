@@ -1,0 +1,5 @@
+func main() {
+    let n = 2
+    let s = n > 1 ? (n > 2 ? "big" : "mid") : "small"
+    print(s)
+}

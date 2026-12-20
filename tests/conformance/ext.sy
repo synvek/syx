@@ -1,4 +1,4 @@
 extension Int {
-  func doubled() -> Int { return self * 2 }
+    func doubled() -> Int { return self * 2 }
 }
-func main() { print(3.doubled()) }
+func main() { print(5.doubled()) }

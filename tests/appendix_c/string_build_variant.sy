@@ -1,0 +1,6 @@
+func main() {
+    var s = ""
+    let i = 1
+    s += String(i)
+    print(s)
+}

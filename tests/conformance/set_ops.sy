@@ -1,5 +1,7 @@
 func main() {
-  var s: Set<Int> = [1, 2]
-  s.insert(3)
-  print(s.contains(2))
+    var s: Set<Int> = [1, 2]
+    s.insert(2)
+    s.insert(3)
+    print(s.count)
+    print(s.contains(3))
 }

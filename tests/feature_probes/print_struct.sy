@@ -1,2 +1,4 @@
-struct P { var x: Int }
+struct P {
+    var x: Int
+}
 func main() { print(P(x: 1)) }

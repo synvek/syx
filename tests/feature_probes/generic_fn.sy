@@ -1,2 +1,5 @@
-func id<T>(_ x: T) -> T { return x }
-func main() { print(id(7)) }
+func mx<T: Comparable>(_ a: T, _ b: T) -> T { return a > b ? a : b }
+func main() {
+    print(mx(3, 7))
+    print(mx("a", "b"))
+}

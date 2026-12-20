@@ -1,5 +1,17 @@
-enum E: Error { case bad(Int) }
-func boom() throws { throw E.bad(9) }
+enum NetErr: Error {
+    case code(Int)
+}
+func fetch(_ ok: Bool) throws -> String {
+    if !ok { throw NetErr.code(404) }
+    return "data"
+}
 func main() {
-    do { try boom() } catch E.bad(let n) { print(n) }
+    do {
+        print(try fetch(true))
+        print(try fetch(false))
+    } catch NetErr.code(let c) {
+        print("err \(c)")
+    } catch {
+        print("other")
+    }
 }

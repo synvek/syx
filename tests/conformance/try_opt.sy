@@ -1,3 +1,9 @@
 enum E: Error { case bad }
-func a(_ x: Int) throws -> Int { if x < 0 { throw E.bad }; return x }
-func main() { print(try? a(-1)) }
+func a(_ x: Int) throws -> Int {
+    if x < 0 { throw E.bad }
+    return x
+}
+func main() {
+    print(try? a(1))
+    print(try? a(-1))
+}

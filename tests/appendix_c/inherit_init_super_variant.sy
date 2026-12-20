@@ -1,0 +1,10 @@
+class Base {
+    var n: Int
+    init(n: Int) { self.n = n }
+}
+class Child: Base {
+    init() { super.init(n: 42) }
+}
+func main() {
+    print(Child().n)
+}

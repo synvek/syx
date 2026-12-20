@@ -1,9 +1,9 @@
-protocol P { func a() -> Int }
-struct X: P { func a() -> Int { return 1 } }
-struct Y: P { func a() -> Int { return 2 } }
+protocol S { func a() -> Int }
+struct X: S { func a() -> Int { return 1 } }
+struct Y: S { func a() -> Int { return 2 } }
 func main() {
-  let xs: [P] = [X(), Y()]
-  var t = 0
-  for s in xs { t += s.a() }
-  print(t)
+    let xs: [S] = [X(), Y()]
+    var t = 0
+    for s in xs { t += s.a() }
+    print(t)
 }

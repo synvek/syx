@@ -1,6 +1,8 @@
 func main() {
     var s = ""
-    let i = 1
-    s += String(i)
+    for i in 0..<3 { s += String(i) }
     print(s)
+    let parts = ["a", "b", "c"]
+    print(parts.joined(separator: "-"))
+    print("abc".reversed())
 }

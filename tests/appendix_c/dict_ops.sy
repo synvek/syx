@@ -1,1 +1,8 @@
-func main() { print(["a":1].keys.count) }
+func main() {
+    var d = ["x": 1, "y": 2]
+    d["x"] = 10
+    d.removeValue(forKey: "y")
+    print(d.count)
+    print(d["x"]!)
+    print(d.keys.count)
+}

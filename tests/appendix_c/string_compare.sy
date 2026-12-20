@@ -1,1 +1,7 @@
-func main() { print("a" < "b") }
+func main() {
+    print("apple" < "banana")
+    print("a" == "a")
+    let s = "Hello, World"
+    print(s.contains("World"))
+    print(s.lowercased())
+}

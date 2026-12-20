@@ -1,10 +1,9 @@
 func main() {
-    var n = 0
-    outer: while true {
-        while true {
-            n += 1
-            break outer
+    var found = -1
+    outer: for i in 0..<3 {
+        for j in 0..<3 {
+            if i * j == 2 { found = i * 10 + j; break outer }
         }
     }
-    print(n)
+    print(found)
 }

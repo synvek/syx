@@ -1,0 +1,13 @@
+class Box {
+    var backing: Double
+    init(backing: Double) { self.backing = backing }
+    var value: Double {
+        get { return self.backing }
+        set { self.backing = newValue }
+    }
+}
+func main() {
+    let b = Box(backing: 0.0)
+    b.value = 100.0
+    print(b.value)
+}

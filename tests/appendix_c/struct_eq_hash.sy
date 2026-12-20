@@ -1,9 +1,10 @@
 struct P: Hashable {
     var x: Int
+    var y: Int
 }
 func main() {
     var s: Set<P> = []
-    s.insert(P(x: 1))
-    s.insert(P(x: 1))
+    s.insert(P(x: 1, y: 2))
+    s.insert(P(x: 1, y: 2))
     print(s.count)
 }

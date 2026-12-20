@@ -1,7 +1,11 @@
 class Box<T> {
     var v: T
     init(v: T) { self.v = v }
+    func get() -> T { return v }
 }
 func main() {
-    print(Box(v: 1).v)
+    let b = Box(v: "s")
+    print(b.get())
+    let i = Box<Int>(v: 3)
+    print(i.get() + 1)
 }

@@ -1,7 +1,9 @@
-func maker() -> (Int) -> Int {
-    return { (x: Int) -> Int in x * 2 }
+func adder(_ n: Int) -> (Int) -> Int {
+    return { x in x + n }
 }
 func main() {
-    let f = maker()
-    print(f(5))
+    let add5 = adder(5)
+    let fs = [adder(1), adder(2)]
+    print(add5(1))
+    print(fs[1](10))
 }

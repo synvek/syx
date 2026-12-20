@@ -1,0 +1,11 @@
+// Two awaits: the actor value keeps its nominal type across the segment split.
+actor Counter {
+    var n: Int = 0
+    func inc() { self.n += 1 }
+    func get() -> Int { return self.n }
+}
+func main() async {
+    let c = Counter()
+    await c.inc()
+    print(await c.get())
+}

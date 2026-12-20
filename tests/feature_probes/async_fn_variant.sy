@@ -1,0 +1,2 @@
+func f() async -> Int { return 5 }
+func main() async { print(await f()) }

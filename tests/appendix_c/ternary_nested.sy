@@ -1,5 +1,8 @@
+func g(_ n: Int) -> String {
+    return n < 0 ? "neg" : (n == 0 ? "zero" : "pos")
+}
 func main() {
-    let n = 2
-    let s = n > 1 ? (n > 2 ? "big" : "mid") : "small"
-    print(s)
+    print(g(-1))
+    print(g(0))
+    print(g(5))
 }

@@ -1,8 +1,8 @@
-class M {
-  static let k: Int = 5
-  static func z() -> Int { return M.k }
+struct M {
+    static func two() -> Int { return 2 }
+    static let k = 5
 }
 func main() {
-  print(M.k)
-  print(M.z())
+    print(M.two())
+    print(M.k)
 }

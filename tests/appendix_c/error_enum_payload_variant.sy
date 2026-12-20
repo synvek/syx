@@ -1,0 +1,5 @@
+enum E: Error { case bad(Int) }
+func boom() throws { throw E.bad(9) }
+func main() {
+    do { try boom() } catch E.bad(let n) { print(n) }
+}

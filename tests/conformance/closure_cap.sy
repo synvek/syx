@@ -1,10 +1,9 @@
-func makeCounter() -> () -> Int {
-  var n = 0
-  return { n = n + 1; n }
+func counter() -> () -> Int {
+    var n = 0
+    return { n += 1; return n }
 }
 func main() {
-  let c = makeCounter()
-  print(c())
-  print(c())
-  print(c())
+    let c = counter()
+    _ = c()
+    print(c())
 }

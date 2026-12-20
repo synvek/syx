@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# P1-1: promised/diag test sources are locked by SHA-256.
+# P1-1: promised/diag test sources (and any other manifest row with a source) are locked by SHA-256.
 # A hash mismatch fails. Updating a lock requires Test-Rewrite: in the commit
 # message (or SYX_TEST_REWRITE=1 for a local lock refresh that is not a commit).
 # Prints each locked source relative to its first landing commit when history exists.
@@ -103,10 +103,12 @@ for directory in suites:
     lock = read_lock(directory)
     expected_names = []
     for name, cat in rows:
-        if cat not in locked_cats:
+        src = directory / f"{name}.sy"
+        # Skipped categories stay locked when a source exists, so a restored
+        # original cannot be silently swapped while parked as gap/unsupported.
+        if cat not in locked_cats and not src.is_file():
             continue
         expected_names.append(name)
-        src = directory / f"{name}.sy"
         if not src.is_file():
             print(f"MISSING {src.relative_to(root)}")
             failed = 1

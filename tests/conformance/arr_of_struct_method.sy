@@ -1,8 +1,9 @@
 struct S {
     var v: Int
-    func d() -> Int { return self.v * 2 }
+    func d() -> Int { return v * 2 }
 }
 func main() {
     let xs = [S(v: 1), S(v: 2)]
     print(xs[1].d())
+    print(xs.map { $0.d() })
 }

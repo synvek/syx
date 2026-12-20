@@ -1,12 +1,9 @@
-class Counter {
-    var value: Int
-        willSet { print("willSet") }
-        didSet { print("didSet") }
-    init(value: Int) {
-        self.value = value
+class T {
+    var v: Int = 0 {
+        didSet { print("set") }
     }
 }
 func main() {
-    let c = Counter(value: 0)
-    c.value = 2
+    let t = T()
+    t.v = 1
 }

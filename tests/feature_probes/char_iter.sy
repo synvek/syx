@@ -1,5 +1,5 @@
 func main() {
-  var n = 0
-  for c in "ab" { n += 1 }
-  print(n)
+    var n = 0
+    for ch in "abc" { if ch == "b" { n += 1 } }
+    print(n)
 }

@@ -1,9 +1,14 @@
-enum S { case c(Double) }
-func a(_ s: S) -> Double {
+enum Shape {
+    case circle(Double)
+    case rect(Double, Double)
+}
+func area(_ s: Shape) -> Double {
     switch s {
-    case .c(let r): return r * 2.0
+    case .circle(let r): return 3.0 * r * r
+    case .rect(let w, let h): return w * h
     }
 }
 func main() {
-    print(a(S.c(1.5)))
+    print(area(Shape.circle(1.0)))
+    print(area(Shape.rect(2.0, 3.0)))
 }

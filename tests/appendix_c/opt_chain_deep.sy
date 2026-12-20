@@ -1,12 +1,15 @@
-class Node {
-    var next: Node?
-    var value: Int
-    init(value: Int) { self.value = value }
+class C {
+    var v: Int = 9
+}
+class B {
+    var c: C? = C()
+}
+class A {
+    var b: B? = B()
 }
 func main() {
-    let a = Node(value: 9)
-    let b = Node(value: 1)
-    a.next = b
-    print(a.next?.value ?? -1)
-    print(b.next?.value ?? -1)
+    let a: A? = A()
+    print(a?.b?.c?.v ?? -1)
+    let n: A? = nil
+    print(n?.b?.c?.v ?? -1)
 }

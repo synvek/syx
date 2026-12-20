@@ -1,0 +1,5 @@
+enum E: Error { case bad }
+func ok() throws -> Int { return 7 }
+func main() {
+    print(try! ok())
+}

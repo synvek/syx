@@ -1,6 +1,8 @@
-protocol Named { func name() -> String }
-func greet<T: Named>(_ x: T) -> String { return "hi " + x.name() }
-struct P: Named { func name() -> String { "Ada" } }
-func main() {
-    print(greet(P()))
+protocol Named {
+    func name() -> String
 }
+struct A: Named {
+    func name() -> String { return "A" }
+}
+func greet<T: Named>(_ x: T) -> String { return "hi " + x.name() }
+func main() { print(greet(A())) }

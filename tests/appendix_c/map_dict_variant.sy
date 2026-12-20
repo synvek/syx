@@ -1,0 +1,5 @@
+func main() {
+    let d: [String: Int] = ["a": 1, "b": 2]
+    print(d["a"]!)
+    print(d.count)
+}

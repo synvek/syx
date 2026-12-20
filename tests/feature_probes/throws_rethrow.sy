@@ -1,5 +1,6 @@
 enum E: Error { case bad }
 func a() throws { throw E.bad }
+func b() throws { try a() }
 func main() {
-  do { try a() } catch E.bad { print("c") }
+    do { try b() } catch E.bad { print("bad") } catch { print("other") }
 }

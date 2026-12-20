@@ -1,5 +1,10 @@
-func f(_ x: Int?) -> Int {
-    guard let v = x else { return -1 }
-    return v
+func check(_ xs: [Int]) -> String {
+    guard !xs.isEmpty else { return "empty" }
+    guard xs.count < 3 else { return "big" }
+    return "ok"
 }
-func main() { print(f(nil)) }
+func main() {
+    print(check([]))
+    print(check([1]))
+    print(check([1, 2, 3]))
+}

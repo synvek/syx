@@ -1,8 +1,13 @@
-protocol Named { func name() -> String }
-struct A: Named { func name() -> String { "a" } }
-struct B: Named { func name() -> String { "b" } }
+class Animal {
+    func sound() -> String { return "..." }
+}
+class Dog: Animal {
+    override func sound() -> String { return "woof" }
+}
+class Cat: Animal {
+    override func sound() -> String { return "meow" }
+}
 func main() {
-    let xs: [Named] = [A(), B()]
-    print(xs[0].name())
-    print(xs[1].name())
+    let zoo: [Animal] = [Dog(), Cat(), Animal()]
+    for a in zoo { print(a.sound()) }
 }

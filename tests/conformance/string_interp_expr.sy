@@ -1,4 +1,4 @@
 func main() {
-  let n = 3
-  print("n=\(n)")
+    let a = [1, 2]
+    print("n=\(a.count) s=\(a[0] + a[1])")
 }

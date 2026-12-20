@@ -1,5 +1,6 @@
 struct R {
-  var w: Int
-  var area: Int { get { return w * 2 } }
+    var w: Int
+    var h: Int
+    var area: Int { return w * h }
 }
-func main() { print(R(w: 3).area) }
+func main() { print(R(w: 2, h: 3).area) }

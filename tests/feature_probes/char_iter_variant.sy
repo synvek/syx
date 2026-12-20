@@ -1,0 +1,5 @@
+func main() {
+  var n = 0
+  for c in "ab" { n += 1 }
+  print(n)
+}
