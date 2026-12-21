@@ -2157,6 +2157,8 @@ impl SemanticAnalyzer {
                     Ok(TypeId::Unknown)
                 }
             }
+            // `if let d = a as? Dog` binds `Dog`, not `Dog?`.
+            Expr::OptionalCast { target, .. } => Ok(self.resolve_type_expr(target)),
             _ => Ok(TypeId::Unknown),
         }
     }

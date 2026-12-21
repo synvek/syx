@@ -1655,6 +1655,9 @@ pub fn cache_invalidation_tip_digest() -> String {
     hasher.update(b"mir-inline-void-v1:nil-after-void-helper");
     // P0-1: optional-chain joins keep one value; JumpIfNil restores the receiver.
     hasher.update(b"mir-opt-chain-v1:jumpifnil-restore-join");
+    // M22: optional-chain / force-unwrap members host-dispatch; if-let as? binds
+    // the target type; __init_global StoreGlobal follows active_block.
+    hasher.update(b"mir-m22-opt-member-v1:chain-host+asq-bind+init-active");
     // P0-3: runtime CoW on array/dict writes; mutating calls store the uniquified slot.
     hasher.update(b"mir-cow-v1:uniquify-write-store-receiver");
     // P0-4: call-result Set/tuple members, user describe, Equatable contains,

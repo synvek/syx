@@ -189,7 +189,10 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
             );
             ctx.active_block = end;
         }
-        // P0a/D2: optional chain `obj?.name` — nil object → nil; else ObjectGet.
+        // P0a/D2: optional chain `obj?.name` — nil object → nil; else member
+        // on the restored receiver (hosted `.count`, else FieldGet). Always
+        // FieldGet broke `String?.count` into a silent wrong nil. Do not
+        // Pop+re-lower (breaks deep `a?.b?.c` CFG / MIR023).
         // JumpIfNil restores the receiver on the non-nil path (same as `??`).
         // Both joins leave one value so JIT spill/reload does not pad a 0.
         Expr::OptionalChain { object, name, .. } => {
@@ -205,22 +208,49 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
                     span: None,
                 },
             );
-            ctx.emit(
-                cur,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::ConstStr(name.to_string()),
-                    span: None,
-                },
-            );
-            ctx.emit(
-                cur,
-                MirInstr {
-                    dest: Some(dest),
-                    op: MirOp::FieldGet,
-                    span: None,
-                },
-            );
+            // Non-nil: receiver is on the stack. Hosted members consume it;
+            // otherwise FieldGet.
+            let peeled = crate::infer_object_type_name(object, ctx)
+                .map(|t| crate::type_name_dispatch_base(&t));
+            let hosted = if peeled.as_ref().is_some_and(|t| t.as_str() == "String")
+                || (peeled.is_none() && crate::expr_is_string_like(object, ctx))
+            {
+                syx_stdlib::lookup_string_method(name).map(|m| ("String", m))
+            } else if peeled.as_ref().is_some_and(|t| {
+                t.as_str() == "Array" || t.as_str().starts_with("Array<")
+            }) || (peeled.is_none() && crate::expr_is_array_like(object, ctx))
+            {
+                syx_stdlib::lookup_array_method(name).map(|m| ("Array", m))
+            } else {
+                None
+            };
+            if let Some((surface, method)) = hosted {
+                ctx.emit(
+                    cur,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: crate::method_id_mir_op(method, surface, name.as_str(), ctx),
+                        span: None,
+                    },
+                );
+            } else {
+                ctx.emit(
+                    cur,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::ConstStr(name.to_string()),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    cur,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::FieldGet,
+                        span: None,
+                    },
+                );
+            }
             ctx.emit(
                 cur,
                 MirInstr {

@@ -4576,6 +4576,8 @@ impl Parser {
                         span,
                         expr: Box::new(expr),
                     };
+                    // Keep scanning postfix (`.member` / `()` after `!`).
+                    continue;
                 }
                 TokenKind::LBracket => {
                     self.advance();
@@ -6553,6 +6555,31 @@ mod tests {
             }
             _ => false,
         }
+    }
+
+
+    #[test]
+    fn force_unwrap_then_member_parses() {
+        let source = SourceFile::new(
+            "test.sy",
+            "func main() { let s: String? = \"hello\"; let x = s!.count; print(x) }",
+        );
+        let module = Parser::parse(source).unwrap();
+        let Decl::Function { body, .. } = &module.decls[0] else {
+            panic!("expected function");
+        };
+        let Stmt::VarDecl { name, init, .. } = &body[1] else {
+            panic!("expected second stmt var decl, got {:?}", body.get(1));
+        };
+        assert_eq!(name.as_str(), "x");
+        let Some(Expr::Member { object, name: mem, .. }) = init.as_ref() else {
+            panic!("expected Member init, got {init:?}");
+        };
+        assert_eq!(mem.as_str(), "count");
+        assert!(
+            matches!(object.as_ref(), Expr::ForceUnwrap { .. }),
+            "expected ForceUnwrap object, got {object:?}"
+        );
     }
 
     #[test]

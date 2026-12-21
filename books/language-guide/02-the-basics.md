@@ -180,14 +180,12 @@ See [Chapter 21, Nested Types](21-nested-types.md).
 
 ## `nil` and a Preview of Optionals
 
-> **Does not check** (MIR026): lowering leaves an empty block (ICE).
-
-```syx,error=MIR026
+```syx
 let empty: String? = nil
 let present: String? = "hi"
-let length: Int? = present?.count    // 4
+let length: Int? = present?.count    // 2 ("hi".count; language stdout)
 let safe: Int = empty?.count ?? 0   // 0 (nil coalescing)
-let crash: Int = present!.count     // 4 (force unwrap)
+let crash: Int = present!.count     // 2 (force unwrap)
 ```
 
 Three ways to unwrap:

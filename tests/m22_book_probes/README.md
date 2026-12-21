@@ -58,6 +58,9 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch15_self_init.sy` | 15 | Designated `init` delegates with `self.init` |
 | `ch03_int8_shl.sy` | 03 | `Int8` left shift wraps to `-128` |
 | `ch20_int_from_string.sy` | 20 | `Int.fromString("42")` parses to `Int?` |
+| `ch02_optional_member.sy` | 02 | `String?` `?.count` / `!.count` / `??` (language stdout; `"hi".count` is `2`) |
+| `ch03_optional_count.sy` | 03 | `s?.count` / `??` / `s!.count` on `"hello"` |
+| `ch20_as_q_bark.sy` | 20 | `as?` success then instance method `bark()` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -246,3 +249,19 @@ Public gates on the current release stayed green before the compiler fixes. Book
 ## After the ICE fence reopen fix (release, three configs)
 
 All 60 probes matched their `.expected` files on default, interpreter, and WASM. Default-parameter omission prints `Hello, SYX` / `Hi, SYX`. Captured interpolation prints `Hello, SYX`. `makeShape().area()` prints `4` (language stdout; the book comment writes `4.0`). The corresponding EN book `error=MIR###` / Does not check fences for those samples were removed. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 optional-chain / as? method (release, three configs)
+
+Public gates stayed green after the compiler fixes: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. Rewrite check, MIR ratchet, and prelude embed passed. The existing 60 probes still matched.
+
+New probes, same result on default, interpreter, and WASM:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch02_optional_member` | silent wrong / ICE on `?.count` / `!.count` / `??` |
+| `ch03_optional_count` | silent wrong: `s?.count` printed `nil`, `!.count` printed the string |
+| `ch20_as_q_bark` | internal error `MIR090` under strict; empty stdout with `SYX_MIR_STRICT=0` |
+
+## After the optional-chain / as? method fix (release, three configs)
+
+All 63 probes matched their `.expected` files on default, interpreter, and WASM. `present?.count` / `!.count` / `??` follow language stdout (`"hi".count` is `2`; `"hello"` yields `5`). `as?` success then `bark()` prints `woof`. Touched EN book MIR026 / MIR090 fences for those samples were removed; ch20 complete-example notes remaining `Array<Shape>` subclass identity. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

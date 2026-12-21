@@ -1,0 +1,10 @@
+let empty: String? = nil
+let present: String? = "hi"
+let length: Int? = present?.count
+let safe: Int = empty?.count ?? 0
+let crash: Int = present!.count
+func main() {
+    print(length)
+    print(safe)
+    print(crash)
+}

@@ -84,11 +84,9 @@ let forced = maybeString!            // Force unwrap → "hi"
 | `?.` | Optional chaining | Any `nil` link makes the whole thing `nil` |
 | `!` | Force unwrap | `nil` → runtime error **R007** |
 
-> **Does not check** (MIR026): lowering leaves an empty block (ICE).
-
-```syx,error=MIR026
+```syx
 let s: String? = "hello"
-print(s?.count)        // Optional(5)  ← Note: still an Optional
+print(s?.count)        // 5 (language stdout; non-nil chain yields the member value)
 let n: Int = s?.count ?? 0   // 5
 let bad: Int = s!.count      // 5 (force unwrap succeeds)
 ```

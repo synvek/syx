@@ -478,6 +478,7 @@ fn trivial_receiver_type(object: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
             .local_types
             .get(name)
             .cloned()
+            .or_else(|| ctx.module.global_types.get(name).cloned())
             .or_else(|| ctx.receiver_class_type(name))
             .or_else(|| enclosing_field_type(name, ctx))
             .or_else(|| {
@@ -1078,6 +1079,7 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
             .local_types
             .get(name)
             .cloned()
+            .or_else(|| ctx.module.global_types.get(name).cloned())
             .or_else(|| ctx.receiver_class_type(name))
             .or_else(|| enclosing_field_type(name, ctx))
             .or_else(|| {
@@ -1106,6 +1108,11 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
         Expr::OptionalChain { object, name, .. } => {
             // `a?.f` field access; method calls go through call_member.
             member_field_type(object, name, ctx).or_else(|| infer_object_type_name(object, ctx))
+        }
+        // `s!.count` — peel one Optional layer so hosted String/Array members
+        // dispatch (and do not fall through to untyped Array.count).
+        Expr::ForceUnwrap { expr, .. } => {
+            infer_object_type_name(expr, ctx).map(|t| type_name_dispatch_base(&t))
         }
         Expr::Literal { value: _, .. } => Some(literal_expr_type_name(object)),
         Expr::Call { callee, args, .. } => {

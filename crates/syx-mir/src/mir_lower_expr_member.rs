@@ -36,6 +36,8 @@ pub(crate) fn lower_expr_member(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
+    // ForceUnwrap / optional joins move `active_block`; emits must follow.
+    let mut block = block;
     if let Some(enum_name) = expr_type_path(object) {
         if (ctx.module.enum_classes.contains(&enum_name)
             || ctx.module.final_classes.contains(&enum_name))
@@ -131,6 +133,7 @@ pub(crate) fn lower_expr_member(
     if let Some(labels) = tuple_labels_for_expr(object, ctx) {
         if let Some(idx) = labels.iter().position(|label| label.as_ref() == Some(name)) {
             lower_expr(object, dest, ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -174,6 +177,7 @@ pub(crate) fn lower_expr_member(
                     // Keep the receiver on the stack. A StoreLocal here is inlined
                     // into `main` without raising `local_count` (MIR011).
                     lower_expr(object, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                     if !matches!(object.as_ref(), Expr::Ident { .. }) {
                         ctx.emit_unwrap_syx_ref(block);
                     }
@@ -212,6 +216,7 @@ pub(crate) fn lower_expr_member(
                     return;
                 }
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -279,6 +284,7 @@ pub(crate) fn lower_expr_member(
         if let Some(type_name) = infer_object_type_name(object, ctx) {
             if ctx.module.dataclass_names.contains(&type_name) {
                 lower_expr(object, dest, ctx, block);
+                block = ctx.active_block;
                 let desc_fn = SmolStr::new(format!("{type_name}_describe"));
                 ctx.emit(
                     block,
@@ -297,6 +303,7 @@ pub(crate) fn lower_expr_member(
                 .contains(&(base.clone(), SmolStr::new("description")))
             {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -312,6 +319,7 @@ pub(crate) fn lower_expr_member(
     }
     if name == "description" && expr_is_array_like(object, ctx) {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
+        block = ctx.active_block;
         ctx.emit(
             block,
             MirInstr {
@@ -324,6 +332,7 @@ pub(crate) fn lower_expr_member(
     }
     if name == "debugDescription" && expr_is_array_like(object, ctx) {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
+        block = ctx.active_block;
         ctx.emit(
             block,
             MirInstr {
@@ -343,6 +352,7 @@ pub(crate) fn lower_expr_member(
                 .contains(&(base.clone(), SmolStr::new("debugDescription")))
             {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -359,6 +369,7 @@ pub(crate) fn lower_expr_member(
         if let Some(type_name) = infer_object_type_name(object, ctx) {
             if ctx.module.dataclass_names.contains(&type_name) {
                 lower_expr(object, dest, ctx, block);
+                block = ctx.active_block;
                 let copy_fn = SmolStr::new(format!("{type_name}_copy"));
                 ctx.emit(
                     block,
@@ -375,6 +386,7 @@ pub(crate) fn lower_expr_member(
     if expr_is_string_like(object, ctx) {
         if let Some(method) = lookup_string_method(name) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -389,6 +401,7 @@ pub(crate) fn lower_expr_member(
     if expr_is_array_like(object, ctx) {
         if is_hosted_collection_method("Array", name.as_str()) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -401,6 +414,7 @@ pub(crate) fn lower_expr_member(
         }
         if let Some(method) = lookup_array_method(name) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -415,6 +429,7 @@ pub(crate) fn lower_expr_member(
     if expr_is_set_like(object, ctx) {
         if is_hosted_collection_method("Set", name.as_str()) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -427,6 +442,7 @@ pub(crate) fn lower_expr_member(
         }
         if let Some(method) = lookup_set_method(name) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -447,6 +463,7 @@ pub(crate) fn lower_expr_member(
         if !is_object || shared_bag_op {
             if name == "description" || name == "debugDescription" {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -459,6 +476,7 @@ pub(crate) fn lower_expr_member(
             }
             if is_hosted_collection_method("Dictionary", name.as_str()) {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -471,6 +489,7 @@ pub(crate) fn lower_expr_member(
             }
             if let Some(method) = lookup_dict_method(name) {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -510,6 +529,7 @@ pub(crate) fn lower_expr_member(
                 let recv_slot =
                     ctx.alloc_local(&SmolStr::new(format!("__witness_recv_{}", ctx.next_reg)));
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -576,6 +596,7 @@ pub(crate) fn lower_expr_member(
         if !typed_non_array {
             if let Some(method) = lookup_array_method(name) {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -589,6 +610,7 @@ pub(crate) fn lower_expr_member(
         }
         if let Some(method) = lookup_string_method(name) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -605,6 +627,7 @@ pub(crate) fn lower_expr_member(
         if let Some(type_name) = infer_object_type_name(object, ctx) {
             if ctx.module.enum_classes.contains(&type_name) {
                 lower_expr(object, dest, ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -626,6 +649,7 @@ pub(crate) fn lower_expr_member(
         }
     }
     lower_expr(object, dest, ctx, block);
+    block = ctx.active_block;
     ctx.emit(
         block,
         MirInstr {

@@ -314,10 +314,13 @@ pub fn lower_varglobal_inits(module: &Module) -> SyxResult<Vec<MirFunction>> {
                 .as_ref()
                 .and_then(mir_type_expr_name)
                 .is_some_and(|name| type_name_is_set(name.as_str()));
-            lower_expr(expr, dest, &mut ctx, entry);
+            // `?.` / `!` / `??` split blocks; continue from active_block (≠ entry).
+            let block = ctx.active_block;
+            lower_expr(expr, dest, &mut ctx, block);
             ctx.prefer_set_build = prev_set;
+            let cur = ctx.active_block;
             ctx.emit(
-                entry,
+                cur,
                 MirInstr {
                     dest: None,
                     op: MirOp::StoreGlobal(slot),
@@ -327,8 +330,9 @@ pub fn lower_varglobal_inits(module: &Module) -> SyxResult<Vec<MirFunction>> {
         }
         slot += 1;
     }
+    let cur = ctx.active_block;
     ctx.emit(
-        entry,
+        cur,
         MirInstr {
             dest: None,
             op: MirOp::Return,

@@ -22,6 +22,45 @@ use smol_str::SmolStr;
 use syx_ast::{Expr, Literal, Stmt};
 use syx_diagnostics::Span;
 
+/// Binding type for `if let` / `guard let` so method dispatch sees `Dog`, not unknown.
+fn if_let_binding_type(pattern: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    match pattern {
+        Expr::OptionalCast { target, .. } | Expr::Cast { target, .. } => {
+            mir_type_expr_name(target)
+        }
+        Expr::Ident { name, .. } => {
+            let ty = ctx
+                .local_types
+                .get(name)
+                .or_else(|| ctx.module.global_types.get(name))?;
+            let s = ty.as_str();
+            if let Some(inner) = s
+                .strip_prefix("Optional<")
+                .and_then(|r| r.strip_suffix('>'))
+            {
+                Some(SmolStr::new(inner))
+            } else if let Some(inner) = s.strip_suffix('?') {
+                Some(SmolStr::new(inner))
+            } else {
+                Some(ty.clone())
+            }
+        }
+        _ => infer_expr_init_type(pattern, ctx).map(|ty| {
+            let s = ty.as_str();
+            if let Some(inner) = s
+                .strip_prefix("Optional<")
+                .and_then(|r| r.strip_suffix('>'))
+            {
+                SmolStr::new(inner)
+            } else if let Some(inner) = s.strip_suffix('?') {
+                SmolStr::new(inner)
+            } else {
+                ty
+            }
+        }),
+    }
+}
+
 /// `for (k, v) in dict` → one temp, then `for k in temp.keys() { let v = temp[k]; … }`.
 fn lower_dict_entry_for(
     name: &SmolStr,
@@ -546,6 +585,9 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 end_block
             };
             let slot = ctx.alloc_local(name);
+            if let Some(ty) = if_let_binding_type(pattern, ctx) {
+                ctx.local_types.insert(name.clone(), ty);
+            }
             ctx.emit(
                 cur,
                 MirInstr {
@@ -639,6 +681,9 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             let then_block = ctx.fresh_block();
             let else_block = ctx.fresh_block();
             let slot = ctx.alloc_local(name);
+            if let Some(ty) = if_let_binding_type(pattern, ctx) {
+                ctx.local_types.insert(name.clone(), ty);
+            }
             ctx.emit(
                 cur,
                 MirInstr {

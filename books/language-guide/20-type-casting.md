@@ -67,9 +67,7 @@ print(v is String)                        // true
 
 ### as? — Failure Becomes nil
 
-> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
-
-```syx,error=MIR090
+```syx
 class Animal { init() {} }
 class Dog: Animal {
     override init() { super.init() }
@@ -216,9 +214,9 @@ if let d = a as? Dog {
 
 ## Complete Example
 
-> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
+> **Does not check** (array subclass identity): `Array<Shape>` currently collapses heterogeneous subclass values; `as?` method dispatch itself is fixed. Not pinned in this wave.
 
-```syx,error=MIR090
+```syx
 class Shape { init() {} func area() -> Double { return 0 } }
 class Circle: Shape {
     var r: Double

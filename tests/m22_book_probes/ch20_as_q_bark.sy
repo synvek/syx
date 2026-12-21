@@ -1,0 +1,14 @@
+class Animal {
+    init() {}
+}
+class Dog: Animal {
+    override init() { super.init() }
+    func bark() { print("woof") }
+}
+
+func main() {
+    let a: Animal = Dog()
+    if let d = a as? Dog {
+        d.bark()
+    }
+}
