@@ -2808,7 +2808,11 @@ impl CodeGenerator {
                                 for arg in args {
                                     self.compile_expr(&arg.value, out)?;
                                 }
-                                let fn_name = SmolStr::new(format!("{super_class}_{method}"));
+                                let fn_name = if method.as_str() == "init" {
+                                    self.resolve_type_init_name(&super_class, args.len())
+                                } else {
+                                    SmolStr::new(format!("{super_class}_{method}"))
+                                };
                                 out.push(Instruction::CallSuper(self.function_index(&fn_name)));
                                 // A0: `super.init` may return an updated ObjectRef
                                 // MutRefCell; write it back so subclass field readback sees parent stores.
@@ -3322,7 +3326,7 @@ impl CodeGenerator {
                             return Ok(());
                         }
                         self.compile_call_args(args, out)?;
-                        let init_name = SmolStr::new(format!("{callee_name}_init"));
+                        let init_name = self.resolve_type_init_name(callee_name, args.len());
                         out.push(Instruction::Call(self.function_index(&init_name)));
                         return Ok(());
                     }
@@ -3332,7 +3336,7 @@ impl CodeGenerator {
                         } else {
                             self.compile_call_args(args, out)?;
                         }
-                        let init_name = SmolStr::new(format!("{callee_name}_init"));
+                        let init_name = self.resolve_type_init_name(callee_name, args.len());
                         out.push(Instruction::Call(self.function_index(&init_name)));
                         return Ok(());
                     }
@@ -4923,9 +4927,21 @@ impl CodeGenerator {
     }
 
     fn fn_enclosing_class(fn_name: &SmolStr) -> Option<SmolStr> {
+        if let Some(type_name) = syx_ast::type_name_from_init_fn(fn_name.as_str()) {
+            return Some(SmolStr::new(type_name));
+        }
         let s = fn_name.as_str();
         let (type_name, _) = s.rsplit_once('_')?;
         Some(SmolStr::new(type_name))
+    }
+
+    fn resolve_type_init_name(&self, type_name: &SmolStr, argc: usize) -> SmolStr {
+        let overloaded = syx_ast::type_init_fn_name(type_name.as_str(), argc, true);
+        if self.has_function(&overloaded) {
+            overloaded
+        } else {
+            SmolStr::new(format!("{type_name}_init"))
+        }
     }
 
     fn instance_self_mut_ref_method(&self, name: &SmolStr) -> bool {

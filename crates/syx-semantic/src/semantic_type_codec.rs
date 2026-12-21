@@ -259,7 +259,7 @@ pub fn user_facing_type_name(ty: &TypeId) -> SmolStr {
 /// - monomorphized free fn `Foo_Int` → `Foo<Int>`（not `Foo.Int`）
 /// - otherwise → [`demangle_mono_name`]
 pub fn user_facing_mir_fn_name(raw: &str) -> SmolStr {
-    if let Some(base) = raw.strip_suffix("_init") {
+    if let Some(base) = syx_ast::type_name_from_init_fn(raw) {
         return SmolStr::new(format!("{}.init", demangle_mono_name(base)));
     }
     if let Some((class, method)) = syx_ast::parse_mangled_instance_method(raw) {

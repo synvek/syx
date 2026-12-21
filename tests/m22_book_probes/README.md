@@ -50,6 +50,7 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch04_identical.sy` | 04 | String `==`, `<`, and `===` |
 | `ch04_unicode.sy` | 04 | `\u{1F600}` and `\u{200C}` |
 | `ch22_string_ext.sy` | 22 | `extension String` method `swaCount` |
+| `ch15_self_init.sy` | 15 | Designated `init` delegates with `self.init` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -145,3 +146,23 @@ New probes, same result on default, interpreter, and WASM:
 ## After the observable-census fixes (release, three configs)
 
 All 52 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. A release re-census of the observable programs leaves the documented extra observations: actor field reads stay `S008`, and `allEqual([])` stays `S010`. The book declaration fences compile. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 method-table census (prior release, three configs)
+
+Public gates on the prior release stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. Rewrite check, MIR ratchet, and prelude embed passed. The existing 52 probes still matched.
+
+Method-table and same-section prose results that never had a fence were taken from the chapters whose interpreter holdout pass count was still short. Passing observed results were not added as probes. A declaration with no book-stated result stayed compile-only.
+
+The first dictionary `forEach` observation used a multiline two-parameter closure and rejected `P001`. A one-line `{ k, v in print(k) }` printed the keys and values. `async throws func` rejected `P001`; `async func load() throws -> String` then `try await load()` printed `ok`. Those observation-form issues were not stored as probes.
+
+Chapter 10 marks construction in field order as Implemented. `Point(1, 2)` rejects `S042` because the call is missing the label `x:`. Labeled `Point(x: 1, y: 2)` prints `1` and `2`. Chapter 7 marks enforced labels as Implemented and says a fully positional call works only when every formal parameter is `_`. The expected result follows the language label rule. The locked book text was not rewritten.
+
+New probe, same result on default, interpreter, and WASM:
+
+| Probe | Result |
+|-------|--------|
+| `ch15_self_init` | rejected `S061`: `User(name: "Ada")` was checked against the last initializer only |
+
+## After the method-table census fix (release, three configs)
+
+All 53 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. `User(name: "Ada")` prints `Ada` and `0`, and `User(name: "Bob", age: 3)` prints `Bob` and `3`. Chapter 13 had no new public failure in this census. The existing ch13 probes still pass. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

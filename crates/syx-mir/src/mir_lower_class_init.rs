@@ -210,7 +210,8 @@ pub(crate) fn lower_class_init(
     globals: &[SmolStr],
     closure_ids: Rc<Cell<u32>>,
 ) -> SyxResult<()> {
-    let init_name = SmolStr::new(format!("{type_name}_init"));
+    let overloaded = module_idx.init_overload_types.contains(type_name);
+    let init_name = syx_ast::type_init_fn_name(type_name.as_str(), params.len(), overloaded);
     let mut ctx = LowerCtx::new(
         init_name.clone(),
         module_idx.clone(),

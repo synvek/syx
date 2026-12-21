@@ -89,7 +89,7 @@ fn finalize_unified_mir(mir: &mut syx_mir::MirModule) {
 fn renumber_protocol_witnesses(mir: &mut syx_mir::MirModule) {
     let order: Vec<smol_str::SmolStr> = mir.functions.iter().map(|f| f.name.clone()).collect();
     for func in &mut mir.functions {
-        let Some(type_name) = func.name.as_str().strip_suffix("_init") else {
+        let Some(type_name) = syx_ast::type_name_from_init_fn(func.name.as_str()) else {
             continue;
         };
         for block in &mut func.blocks {

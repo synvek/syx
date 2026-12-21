@@ -822,9 +822,19 @@ impl SemanticAnalyzer {
         args: &[CallArg],
         span: syx_diagnostics::Span,
     ) {
-        let Some(param_labels) = self.function_param_labels.get(callee_name) else {
+        let Some(param_labels) = self.function_param_labels.get(callee_name).cloned() else {
             return;
         };
+        self.check_call_argument_labels_owned(&param_labels, callee_name, args, span);
+    }
+
+    fn check_call_argument_labels_owned(
+        &mut self,
+        param_labels: &[(ParamLabel, SmolStr)],
+        callee_name: &SmolStr,
+        args: &[CallArg],
+        span: syx_diagnostics::Span,
+    ) {
         if param_labels.is_empty() {
             return;
         }
@@ -891,6 +901,38 @@ impl SemanticAnalyzer {
                 }
             }
         }
+    }
+
+    /// Pick the initializer whose argument count fits. `None` when the type has
+    /// at most one recorded init, so the existing `{Type}_init` tables stay in charge.
+    fn select_init_overload(
+        &self,
+        type_name: &SmolStr,
+        argc: usize,
+    ) -> Option<crate::semantic_analyzer::InitOverload> {
+        let overloads = self.init_overloads.get(type_name)?;
+        if overloads.len() < 2 {
+            return None;
+        }
+        let mut ranged = None;
+        for overload in overloads {
+            let max = overload.params.len();
+            let required = if overload.has_default.len() == max {
+                overload.has_default.iter().filter(|flag| !**flag).count()
+            } else {
+                max
+            };
+            if argc < required || argc > max {
+                continue;
+            }
+            if argc == max {
+                return Some(overload.clone());
+            }
+            if ranged.is_none() {
+                ranged = Some(overload.clone());
+            }
+        }
+        ranged
     }
 
     fn call_span_key(span: syx_diagnostics::Span) -> (u32, u32) {
@@ -1069,10 +1111,25 @@ impl SemanticAnalyzer {
                 // Untyped params are stored as Unknown — do not assign-check
                 // against Unknown (breaks `func id(x) -> Int { … }` / parity).
                 // Ctor params keyed as {Type}_init (class / dataclass·struct / actor).
-                let params = if self.class_names.contains(name)
+                // A type with several inits selects the signature whose arity matches.
+                let is_type_ctor = self.class_names.contains(name)
                     || self.dataclass_names.contains(name)
-                    || self.actor_types.contains(name)
-                {
+                    || self.actor_types.contains(name);
+                let init_overloaded = is_type_ctor
+                    && self
+                        .init_overloads
+                        .get(name)
+                        .is_some_and(|overloads| overloads.len() > 1);
+                let selected_init = if init_overloaded {
+                    self.select_init_overload(name, args.len())
+                } else {
+                    None
+                };
+                let params = if let Some(sig) = &selected_init {
+                    Some(sig.params.clone())
+                } else if init_overloaded {
+                    None
+                } else if is_type_ctor {
                     self.function_params
                         .get(&SmolStr::new(format!("{name}_init")))
                         .cloned()
@@ -1179,20 +1236,29 @@ impl SemanticAnalyzer {
                 // Same-label all-positional still surfaces S042 first. Defaults
                 // may be omitted; trailing closures already sit in `args`.
                 // Type ctors key defaults as `{name}_init` (memberwise).
-                if let Some(ref param_tys) = params {
-                    let defaults_key = if self.class_names.contains(name)
-                        || self.dataclass_names.contains(name)
-                        || self.actor_types.contains(name)
-                    {
-                        SmolStr::new(format!("{name}_init"))
+                if init_overloaded && selected_init.is_none() {
+                    self.errors.push(self.error_at(
+                        format!(
+                            "Call to '{name}' matches no initializer, found {} argument(s)",
+                            args.len()
+                        ),
+                        *span,
+                        "S061",
+                    ));
+                } else if let Some(ref param_tys) = params {
+                    let defaults = if let Some(sig) = &selected_init {
+                        sig.has_default.clone()
                     } else {
-                        name.clone()
+                        let defaults_key = if is_type_ctor {
+                            SmolStr::new(format!("{name}_init"))
+                        } else {
+                            name.clone()
+                        };
+                        self.function_param_has_default
+                            .get(&defaults_key)
+                            .cloned()
+                            .unwrap_or_else(|| vec![false; param_tys.len()])
                     };
-                    let defaults = self
-                        .function_param_has_default
-                        .get(&defaults_key)
-                        .cloned()
-                        .unwrap_or_else(|| vec![false; param_tys.len()]);
                     let max = param_tys.len();
                     let required = defaults.iter().take(max).filter(|d| !**d).count();
                     let argc = args.len();
@@ -1206,17 +1272,24 @@ impl SemanticAnalyzer {
                         ));
                     }
                 }
-                if self.class_names.contains(name) {
+                if let Some(sig) = &selected_init {
+                    if self.class_names.contains(name)
+                        || (self.dataclass_names.contains(name) && !args.is_empty())
+                        || self.actor_types.contains(name)
+                    {
+                        self.check_call_argument_labels_owned(&sig.labels, name, args, *span);
+                    }
+                } else if !init_overloaded && self.class_names.contains(name) {
                     let init_name = SmolStr::new(format!("{name}_init"));
                     self.check_call_argument_labels(&init_name, args, *span);
-                } else if self.dataclass_names.contains(name) {
+                } else if !init_overloaded && self.dataclass_names.contains(name) {
                     // Struct/DataClass: empty call uses memberwise defaults (Counter());
                     // labeled/partial calls still check labels when args present.
                     if !args.is_empty() {
                         let init_name = SmolStr::new(format!("{name}_init"));
                         self.check_call_argument_labels(&init_name, args, *span);
                     }
-                } else if self.actor_types.contains(name) {
+                } else if !init_overloaded && self.actor_types.contains(name) {
                     // Actor ctor labels keyed {Actor}_init.
                     let init_name = SmolStr::new(format!("{name}_init"));
                     self.check_call_argument_labels(&init_name, args, *span);
@@ -1636,9 +1709,21 @@ impl SemanticAnalyzer {
                         TypeId::Named(t) => Some(SmolStr::new(format!("{t}_{name}"))),
                         _ => None,
                     };
-                    let params = mangled
-                        .as_ref()
-                        .and_then(|m| self.function_params.get(m).cloned());
+                    let init_sig = if name.as_str() == "init" {
+                        match &obj_ty {
+                            TypeId::Named(t) => self.select_init_overload(t, args.len()),
+                            _ => None,
+                        }
+                    } else {
+                        None
+                    };
+                    let params = if let Some(sig) = &init_sig {
+                        Some(sig.params.clone())
+                    } else {
+                        mangled
+                            .as_ref()
+                            .and_then(|m| self.function_params.get(m).cloned())
+                    };
                     if let Some(params) = params {
                         for (i, arg) in args.iter().enumerate() {
                             let raw = params.get(i).map(|t| {
@@ -1792,8 +1877,22 @@ impl SemanticAnalyzer {
                 }
                 if let TypeId::Named(type_name) = &obj_ty {
                     if self.class_names.contains(type_name) {
-                        let method_name = SmolStr::new(format!("{type_name}_{name}"));
-                        self.check_call_argument_labels(&method_name, args, *span);
+                        if name.as_str() == "init" {
+                            if let Some(sig) = self.select_init_overload(type_name, args.len()) {
+                                self.check_call_argument_labels_owned(
+                                    &sig.labels,
+                                    type_name,
+                                    args,
+                                    *span,
+                                );
+                            } else {
+                                let method_name = SmolStr::new(format!("{type_name}_{name}"));
+                                self.check_call_argument_labels(&method_name, args, *span);
+                            }
+                        } else {
+                            let method_name = SmolStr::new(format!("{type_name}_{name}"));
+                            self.check_call_argument_labels(&method_name, args, *span);
+                        }
                     }
                 }
                 self.check_extension_member_where(&obj_ty, name, *span);

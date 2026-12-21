@@ -55,6 +55,52 @@ pub(crate) fn lower_expr_call_member(
             return;
         }
     }
+    // `self.init(...)` delegates to another initializer on this type.
+    // The callee builds the instance from its own parameters. Do not pass `self`
+    // as an argument, and write the returned instance back so the delegating
+    // initializer keeps the fields that initializer set.
+    if name.as_str() == "init"
+        && matches!(object.as_ref(), Expr::Ident { name: recv, .. } if recv.as_str() == "self")
+    {
+        if ctx.in_class_init() {
+            if let Some(class) = ctx.enclosing_class() {
+                if !lower_args_early {
+                    for arg in args {
+                        lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    }
+                }
+                let overloaded = ctx.module.init_overload_types.contains(&class);
+                let init_fn = syx_ast::type_init_fn_name(class.as_str(), args.len(), overloaded);
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::Call(init_fn),
+                        span: None,
+                    },
+                );
+                if let Some(&slot) = ctx.locals.get(&SmolStr::new("self")) {
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::Dup,
+                            span: None,
+                        },
+                    );
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::StoreLocal(slot),
+                            span: None,
+                        },
+                    );
+                }
+                return;
+            }
+        }
+    }
     // R-29: any `super.method` → CallSuper (codegen parity); only `init` writes back self.
     if matches!(object.as_ref(), Expr::Super { .. }) {
         if let Some(class) = ctx.enclosing_class() {
@@ -65,7 +111,13 @@ pub(crate) fn lower_expr_call_member(
                         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
                     }
                 }
-                let fn_name = SmolStr::new(format!("{super_class}_{name}"));
+                let fn_name = if name.as_str() == "init"
+                    && ctx.module.init_overload_types.contains(&super_class)
+                {
+                    syx_ast::type_init_fn_name(super_class.as_str(), args.len(), true)
+                } else {
+                    SmolStr::new(format!("{super_class}_{name}"))
+                };
                 ctx.emit(
                     block,
                     MirInstr {
@@ -1345,14 +1397,22 @@ pub(crate) fn lower_expr_call_member(
                 .module
                 .arity_overload_methods
                 .contains(&(base.clone(), name.clone()));
-            let mut call_name = crate::mir_lower_type_members::resolve_type_method_call_name(
-                &base,
-                name,
-                arity,
-                instance_twin,
-                is_overload,
-                &ctx.module.callable_extensions,
-            );
+            let mut call_name = if name.as_str() == "init"
+                && ctx.module.init_overload_types.contains(&base)
+            {
+                // `self.init(...)` calls the matching initializer. Init bodies take
+                // the declared parameters, not an extra `self` argument.
+                syx_ast::type_init_fn_name(base.as_str(), args.len(), true)
+            } else {
+                crate::mir_lower_type_members::resolve_type_method_call_name(
+                    &base,
+                    name,
+                    arity,
+                    instance_twin,
+                    is_overload,
+                    &ctx.module.callable_extensions,
+                )
+            };
             if !ctx.module.callable_extensions.contains(&call_name) {
                 for imp in &ctx.imports {
                     let prefixed_a = SmolStr::new(format!("{imp}_{base}_{name}__a{arity}"));

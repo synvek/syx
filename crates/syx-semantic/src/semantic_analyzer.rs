@@ -34,6 +34,14 @@ use syx_stdlib::{
     register_builtins as stdlib_register_builtins, HostFnId, MethodId,
 };
 
+/// One initializer signature collected from a type declaration.
+#[derive(Clone, Debug)]
+pub(crate) struct InitOverload {
+    pub(crate) params: Vec<TypeId>,
+    pub(crate) labels: Vec<(ParamLabel, SmolStr)>,
+    pub(crate) has_default: Vec<bool>,
+}
+
 /// Resolved callee recorded for one call. Keyed by callee span, not by a bare start offset.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CallBinding {
@@ -131,6 +139,9 @@ pub struct SemanticAnalyzer {
     pub(crate) function_return_types: IndexMap<SmolStr, TypeId>,
     /// Per-param `default` presence for non-generic free functions (arity).
     pub(crate) function_param_has_default: IndexMap<SmolStr, Vec<bool>>,
+    /// Every `init` on a type. A second initializer must not replace the first
+    /// signature: `User(name:)` and `User(name:age:)` are different calls.
+    pub(crate) init_overloads: IndexMap<SmolStr, Vec<InitOverload>>,
     /// Per-function `sending` param flags (top-level functions).
     pub(crate) function_sending_params: IndexMap<SmolStr, Vec<bool>>,
     /// Actor method `sending` param flags keyed by (actor, method).

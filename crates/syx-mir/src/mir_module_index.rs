@@ -166,6 +166,8 @@ pub(crate) struct ModuleIndex {
     pub(crate) class_explicit_init: IndexSet<SmolStr>,
     /// P0c D7: class/actor has `init()` with empty params (call site pushes 0; body pads).
     pub(crate) class_zero_arg_init: IndexSet<SmolStr>,
+    /// Types that declare more than one `init`. Calls select `{Type}__a{arity}_init`.
+    pub(crate) init_overload_types: IndexSet<SmolStr>,
     pub(crate) generic_templates: IndexSet<SmolStr>,
     /// S1-I5: type-parameter arity for mono mangling (`compose<A,B,C>` → 3).
     pub(crate) generic_template_arity: IndexMap<SmolStr, usize>,
@@ -393,13 +395,18 @@ impl ModuleIndex {
     }
 
     fn note_explicit_init(&mut self, type_name: &SmolStr, members: &[Decl]) {
+        let mut init_count = 0usize;
         for member in members {
             if let Decl::Init { params, .. } = member {
+                init_count += 1;
                 self.class_explicit_init.insert(type_name.clone());
                 if params.is_empty() {
                     self.class_zero_arg_init.insert(type_name.clone());
                 }
             }
+        }
+        if init_count > 1 {
+            self.init_overload_types.insert(type_name.clone());
         }
     }
 
@@ -805,13 +812,8 @@ impl ModuleIndex {
                     if members.iter().any(|m| matches!(m, Decl::Deinit { .. })) {
                         idx.types_with_deinit.insert(name.clone());
                     }
+                    idx.note_explicit_init(name, members);
                     for member in members {
-                        if let Decl::Init { params, .. } = member {
-                            idx.class_explicit_init.insert(name.clone());
-                            if params.is_empty() {
-                                idx.class_zero_arg_init.insert(name.clone());
-                            }
-                        }
                         if let Decl::VarGlobal {
                             name: field,
                             will_set,

@@ -51,7 +51,7 @@ pub fn trim_program_to_entry_reachability(program: &mut CompiledProgram) {
         };
         // Hashable set/dict membership calls `{T}_==` / `{T}_hash_into` from the
         // host, not from a MIR Call. Keep those shells when `{T}_init` is live.
-        if let Some(type_name) = func.name.strip_suffix("_init") {
+        if let Some(type_name) = syx_ast::type_name_from_init_fn(func.name.as_str()) {
             for suffix in ["_==", "_hash_into"] {
                 let shell = SmolStr::new(format!("{type_name}{suffix}"));
                 if let Some(&callee) = name_to_index.get(shell.as_str()) {

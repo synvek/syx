@@ -867,7 +867,8 @@ pub(crate) fn lower_expr_call_ident(
                 }
             }
         }
-        let init_fn = SmolStr::new(format!("{name}_init"));
+        let overloaded = ctx.module.init_overload_types.contains(name);
+        let init_fn = syx_ast::type_init_fn_name(name.as_str(), args.len(), overloaded);
         ctx.emit(
             block,
             MirInstr {

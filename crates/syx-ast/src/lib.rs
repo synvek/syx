@@ -900,6 +900,32 @@ pub fn nested_type_ctor_mangled(callee: &Expr) -> Option<SmolStr> {
     }
 }
 
+/// MIR name for a type initializer.
+///
+/// One `init` stays `{Type}_init`. Two or more inits on the same type become
+/// `{Type}__a{arity}_init`, so each overload keeps a distinct body and the name
+/// still ends with `_init` for constructor checks.
+pub fn type_init_fn_name(type_name: &str, arity: usize, overloaded: bool) -> SmolStr {
+    if overloaded {
+        SmolStr::new(format!("{type_name}__a{arity}_init"))
+    } else {
+        SmolStr::new(format!("{type_name}_init"))
+    }
+}
+
+/// Type name encoded in an initializer MIR name.
+///
+/// `{Type}_init` and overloaded `{Type}__a{arity}_init` both return `{Type}`.
+pub fn type_name_from_init_fn(fn_name: &str) -> Option<&str> {
+    let base = fn_name.strip_suffix("_init")?;
+    if let Some((ty, arity)) = base.rsplit_once("__a") {
+        if !ty.is_empty() && !arity.is_empty() && arity.bytes().all(|b| b.is_ascii_digit()) {
+            return Some(ty);
+        }
+    }
+    Some(base)
+}
+
 /// Dotted qualified path for a nested type (`Outer_Middle` + `Inner` → `Outer.Middle.Inner`).
 pub fn nested_type_dotted_path(outer_mangled: &str, inner: &str) -> SmolStr {
     if outer_mangled.is_empty() {

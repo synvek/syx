@@ -1,0 +1,22 @@
+class User {
+    let name: String
+    let age: Int
+
+    init(name: String) {
+        self.init(name: name, age: 0)       // Delegation (convenience is not implemented)
+    }
+
+    init(name: String, age: Int) {
+        self.name = name
+        self.age = age
+    }
+}
+
+func main() {
+    let delegated = User(name: "Ada")
+    print(delegated.name)
+    print(delegated.age)
+    let designated = User(name: "Bob", age: 3)
+    print(designated.name)
+    print(designated.age)
+}

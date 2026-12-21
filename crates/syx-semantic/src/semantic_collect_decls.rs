@@ -73,6 +73,50 @@ impl SemanticAnalyzer {
         }
     }
 
+    /// Record one `init` and keep the last signature on `{Type}_init` for
+    /// single-initializer lookup. Overload selection uses `init_overloads`.
+    fn register_type_init_params(
+        &mut self,
+        type_name: &SmolStr,
+        params: &[syx_ast::Param],
+        type_params: &[SmolStr],
+        failable: bool,
+    ) {
+        let labels: Vec<(ParamLabel, SmolStr)> = params
+            .iter()
+            .map(|p| (p.external_label.clone(), p.name.clone()))
+            .collect();
+        let tys: Vec<TypeId> = params
+            .iter()
+            .map(|p| {
+                p.ty.as_ref()
+                    .map(|ty| {
+                        if type_params.is_empty() {
+                            type_expr_to_id(ty)
+                        } else {
+                            type_expr_to_id_with_type_params(ty, type_params)
+                        }
+                    })
+                    .unwrap_or(TypeId::InferenceVar)
+            })
+            .collect();
+        let has_default: Vec<bool> = params.iter().map(|p| p.default.is_some()).collect();
+        self.init_overloads
+            .entry(type_name.clone())
+            .or_default()
+            .push(crate::semantic_analyzer::InitOverload {
+                params: tys.clone(),
+                labels: labels.clone(),
+                has_default,
+            });
+        let init_name = SmolStr::new(format!("{type_name}_init"));
+        self.function_param_labels.insert(init_name.clone(), labels);
+        self.function_params.insert(init_name, tys);
+        if failable {
+            self.failable_inits.insert(type_name.clone());
+        }
+    }
+
     /// Nested type Init → `{Outer}_{Inner}_init` for Module.Type / Outer.Inner Call sink.
     fn register_nested_type_init_params(&mut self, qualified: &SmolStr, members: &[Decl]) {
         for member in members {
@@ -80,28 +124,7 @@ impl SemanticAnalyzer {
                 params, failable, ..
             } = member
             {
-                let init_name = SmolStr::new(format!("{qualified}_init"));
-                self.function_param_labels.insert(
-                    init_name.clone(),
-                    params
-                        .iter()
-                        .map(|p| (p.external_label.clone(), p.name.clone()))
-                        .collect(),
-                );
-                self.function_params.insert(
-                    init_name,
-                    params
-                        .iter()
-                        .map(|p| {
-                            p.ty.as_ref()
-                                .map(type_expr_to_id)
-                                .unwrap_or(TypeId::InferenceVar)
-                        })
-                        .collect(),
-                );
-                if *failable {
-                    self.failable_inits.insert(qualified.clone());
-                }
+                self.register_type_init_params(qualified, params, &[], *failable);
             }
         }
     }
@@ -669,31 +692,7 @@ impl SemanticAnalyzer {
                             params, failable, ..
                         } = member
                         {
-                            let init_name = SmolStr::new(format!("{name}_init"));
-                            self.function_param_labels.insert(
-                                init_name.clone(),
-                                params
-                                    .iter()
-                                    .map(|p| (p.external_label.clone(), p.name.clone()))
-                                    .collect(),
-                            );
-                            // Ctor params for Unknown→ground sink (keyed {Type}_init).
-                            self.function_params.insert(
-                                init_name,
-                                params
-                                    .iter()
-                                    .map(|p| {
-                                        p.ty.as_ref()
-                                            .map(|t| {
-                                                type_expr_to_id_with_type_params(t, type_params)
-                                            })
-                                            .unwrap_or(TypeId::InferenceVar)
-                                    })
-                                    .collect(),
-                            );
-                            if *failable {
-                                self.failable_inits.insert(name.clone());
-                            }
+                            self.register_type_init_params(name, params, type_params, *failable);
                         }
                         if let Decl::Function {
                             name: method,
@@ -824,29 +823,7 @@ impl SemanticAnalyzer {
                             params, failable, ..
                         } = member
                         {
-                            let init_name = SmolStr::new(format!("{name}_init"));
-                            self.function_param_labels.insert(
-                                init_name.clone(),
-                                params
-                                    .iter()
-                                    .map(|p| (p.external_label.clone(), p.name.clone()))
-                                    .collect(),
-                            );
-                            // Actor ctor params for Unknown→ground sink (keyed {Actor}_init).
-                            self.function_params.insert(
-                                init_name,
-                                params
-                                    .iter()
-                                    .map(|p| {
-                                        p.ty.as_ref()
-                                            .map(type_expr_to_id)
-                                            .unwrap_or(TypeId::InferenceVar)
-                                    })
-                                    .collect(),
-                            );
-                            if *failable {
-                                self.failable_inits.insert(name.clone());
-                            }
+                            self.register_type_init_params(name, params, &[], *failable);
                         }
                         if let Decl::Function {
                             name: method,
@@ -1117,26 +1094,7 @@ impl SemanticAnalyzer {
                             self.function_return_types.insert(method_name, ret);
                         }
                         if let Decl::Init { params, .. } = member {
-                            let init_name = SmolStr::new(format!("{name}_init"));
-                            self.function_param_labels.insert(
-                                init_name.clone(),
-                                params
-                                    .iter()
-                                    .map(|p| (p.external_label.clone(), p.name.clone()))
-                                    .collect(),
-                            );
-                            // Ctor params for Unknown→ground sink (keyed {Type}_init).
-                            self.function_params.insert(
-                                init_name,
-                                params
-                                    .iter()
-                                    .map(|p| {
-                                        p.ty.as_ref()
-                                            .map(type_expr_to_id)
-                                            .unwrap_or(TypeId::InferenceVar)
-                                    })
-                                    .collect(),
-                            );
+                            self.register_type_init_params(name, params, &[], false);
                         }
                     }
                     if !field_types.is_empty() {

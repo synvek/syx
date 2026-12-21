@@ -998,7 +998,7 @@ pub(crate) fn is_static_type_member_call(object: &Expr, ctx: &LowerCtx) -> bool 
 }
 
 pub(crate) fn class_name_from_mangled(func_name: &str) -> Option<SmolStr> {
-    if let Some(base) = func_name.strip_suffix("_init") {
+    if let Some(base) = syx_ast::type_name_from_init_fn(func_name) {
         return Some(SmolStr::new(base));
     }
     syx_ast::parse_mangled_instance_method(func_name).map(|(class, _)| class)
