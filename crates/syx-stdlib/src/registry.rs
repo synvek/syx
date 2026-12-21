@@ -4594,7 +4594,7 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::CodableDecodeL14 => (2, 1),
         HostFnId::GuiOnClick | HostFnId::GuiLayoutConfigure | HostFnId::GuiWidgetSetText => (3, 1),
         // Codable rem + Orm thin + GuiTouch/SynuiSlider + deferred (2,1)/(3,1) (zero-pop / SqlClose / Orm (4,1)+ / Codable dual deferred)
-        HostFnId::StrInstSubstring => (2, 1),
+        HostFnId::StrInstSubstring => (3, 1),
         HostFnId::CodableL14RegisterRename
         | HostFnId::OrmSaveOn
         | HostFnId::OrmFindWhere

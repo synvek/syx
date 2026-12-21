@@ -307,7 +307,13 @@ impl SemanticAnalyzer {
             }
         };
         match ty {
-            TypeId::String => push_map(&STRING_METHODS, &mut out),
+            TypeId::String => {
+                push_map(&STRING_METHODS, &mut out);
+                if let Some(methods) = self.type_extension_methods.get(&SmolStr::new("String")) {
+                    push_extension_methods(methods, &mut out);
+                }
+                push_protocol_members(ty, &mut out);
+            }
             TypeId::Array(_) => {
                 push_map(&ARRAY_METHODS, &mut out);
                 if let Some(methods) = self.type_extension_methods.get(&SmolStr::new("Array")) {

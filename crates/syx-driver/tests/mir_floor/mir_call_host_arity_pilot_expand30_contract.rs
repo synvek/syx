@@ -40,7 +40,7 @@ fn expand30_table_samples_match_vm() {
         (HostFnId::OrmDeleteWhere, 3, 1),
         (HostFnId::GuiTouchEvent, 3, 1),
         (HostFnId::SynuiSlider, 3, 1),
-        (HostFnId::StrInstSubstring, 2, 1),
+        (HostFnId::StrInstSubstring, 3, 1),
         (HostFnId::RegexReplaceAll, 3, 1),
         (HostFnId::ArraySetAt, 3, 1),
         (HostFnId::BytesSlice, 3, 1),
@@ -101,6 +101,7 @@ fn str_inst_substring_single_value_underflow_mir081() {
             "bad",
             vec![
                 MirOp::ConstI32(1),
+                MirOp::ConstI32(2),
                 MirOp::CallHost(idx(HostFnId::StrInstSubstring)),
                 MirOp::Return,
             ],
@@ -155,6 +156,7 @@ fn str_inst_substring_ok_height() {
             vec![
                 MirOp::ConstI32(1),
                 MirOp::ConstI32(2),
+                MirOp::ConstI32(3),
                 MirOp::CallHost(idx(HostFnId::StrInstSubstring)),
                 MirOp::Return,
             ],

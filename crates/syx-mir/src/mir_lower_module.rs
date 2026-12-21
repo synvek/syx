@@ -106,6 +106,20 @@ pub fn lower_module_with_call_bindings(
     module_idx
         .extension_methods
         .extend(extra_extensions.iter().cloned());
+    // Prelude extension getters are not in the entry module. Without this,
+    // `"text".isEmpty` misses `String___get_isEmpty` and falls through to Array.isEmpty.
+    for (ty, method) in extra_extensions {
+        if let Some(field) = method.as_str().strip_prefix("__get_") {
+            module_idx
+                .property_getters
+                .insert((ty.clone(), SmolStr::new(field)));
+        }
+        if let Some(field) = method.as_str().strip_prefix("__set_") {
+            module_idx
+                .property_setters
+                .insert((ty.clone(), SmolStr::new(field)));
+        }
+    }
     module_idx
         .callable_extensions
         .extend(callable_extensions.iter().cloned());

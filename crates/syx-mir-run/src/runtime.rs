@@ -1080,7 +1080,10 @@ impl MirRuntime {
                 } else {
                     String::new()
                 };
-                self.stack.push(Value::Str(s));
+                self.stack.push(Value::maybe_offheap_string(
+                    Value::Str(s),
+                    syx_runtime_core::HeapSlotKind::String,
+                ));
             }
             op::CONST_BOOL => self.stack.push(Value::Bool(a != 0)),
             op::CONST_NIL => self.stack.push(Value::Nil),
@@ -2588,14 +2591,14 @@ impl MirRuntime {
         for (key, value) in pairs {
             syx_runtime_core::dict_insert(&mut map, key, value);
         }
-        if map
-            .get("__type")
-            .and_then(|v| match v {
-                Value::Str(s) if s == "MutRefCell" => Some(()),
-                _ => None,
-            })
-            .is_some()
-        {
+        let type_name = map.get("__type").map(|v| {
+            let resolved = Value::resolve_heap_slot(v);
+            match resolved {
+                Value::Str(s) => s,
+                other => other.as_str(),
+            }
+        });
+        if type_name.as_deref() == Some("MutRefCell") {
             // Wave A W503 / ADR-847: MutRefCell mir-run DictBuild ManagedHeap +
             // heap_slots align (VM W502 parity); ≠ MutRefCell full migrate /
             // ≠ migrate_enabled / ≠ cleanup.
@@ -2965,12 +2968,39 @@ impl MirRuntime {
 fn parse_task_detach_args(stack: &mut Vec<Value>) -> (String, Vec<Value>) {
     let top = stack.pop().unwrap_or(Value::Nil);
     let bottom = stack.pop();
-    match (&top, bottom.as_ref()) {
-        (Value::Str(n), Some(Value::Array(items))) => (n.clone(), items.clone()),
-        (Value::Str(n), Some(Value::Str(n2))) => (n.clone(), vec![Value::Str(n2.clone())]),
-        (Value::Array(items), Some(Value::Str(n))) => (n.clone(), items.clone()),
-        (Value::Str(n), _) => (n.clone(), vec![]),
-        (_, Some(Value::Str(n))) => (n.clone(), vec![]),
+    // ConstStr may be a heap string slot; arrays may also be heap slots.
+    let top_str = {
+        let s = top.as_str();
+        if s.is_empty() {
+            None
+        } else {
+            Some(s)
+        }
+    };
+    let bottom_str = bottom.as_ref().and_then(|v| {
+        let s = v.as_str();
+        if s.is_empty() {
+            None
+        } else {
+            Some(s)
+        }
+    });
+    let array_items = |v: &Value| match v {
+        Value::Array(items) => Some(items.clone()),
+        Value::HeapSlot { .. } => match Value::resolve_heap_slot(v) {
+            Value::Array(items) => Some(items),
+            _ => None,
+        },
+        _ => None,
+    };
+    let top_arr = array_items(&top);
+    let bottom_arr = bottom.as_ref().and_then(array_items);
+    match (top_str, bottom_str, top_arr, bottom_arr) {
+        (Some(n), _, _, Some(items)) => (n, items),
+        (_, Some(n), Some(items), _) => (n, items),
+        (Some(n), Some(n2), _, _) => (n, vec![Value::Str(n2)]),
+        (Some(n), _, _, _) => (n, vec![]),
+        (_, Some(n), _, _) => (n, vec![]),
         _ => (String::new(), vec![]),
     }
 }

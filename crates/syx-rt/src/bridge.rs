@@ -585,12 +585,39 @@ static NATIVE_TASK_HOSTS: Once = Once::new();
 fn parse_task_detach_args(stack: &mut Vec<Value>) -> (String, Vec<Value>) {
     let top = stack.pop().unwrap_or(Value::Nil);
     let bottom = stack.pop();
-    match (&top, bottom.as_ref()) {
-        (Value::Str(n), Some(Value::Array(items))) => (n.clone(), items.clone()),
-        (Value::Str(n), Some(Value::Str(n2))) => (n.clone(), vec![Value::Str(n2.clone())]),
-        (Value::Array(items), Some(Value::Str(n))) => (n.clone(), items.clone()),
-        (Value::Str(n), _) => (n.clone(), vec![]),
-        (_, Some(Value::Str(n))) => (n.clone(), vec![]),
+    // ConstStr may be a heap string slot; arrays may also be heap slots.
+    let top_str = {
+        let s = top.as_str();
+        if s.is_empty() {
+            None
+        } else {
+            Some(s)
+        }
+    };
+    let bottom_str = bottom.as_ref().and_then(|v| {
+        let s = v.as_str();
+        if s.is_empty() {
+            None
+        } else {
+            Some(s)
+        }
+    });
+    let array_items = |v: &Value| match v {
+        Value::Array(items) => Some(items.clone()),
+        Value::HeapSlot { .. } => match Value::resolve_heap_slot(v) {
+            Value::Array(items) => Some(items),
+            _ => None,
+        },
+        _ => None,
+    };
+    let top_arr = array_items(&top);
+    let bottom_arr = bottom.as_ref().and_then(array_items);
+    match (top_str, bottom_str, top_arr, bottom_arr) {
+        (Some(n), _, _, Some(items)) => (n, items),
+        (_, Some(n), Some(items), _) => (n, items),
+        (Some(n), Some(n2), _, _) => (n, vec![Value::Str(n2)]),
+        (Some(n), _, _, _) => (n, vec![]),
+        (_, Some(n), _, _) => (n, vec![]),
         _ => (String::new(), vec![]),
     }
 }

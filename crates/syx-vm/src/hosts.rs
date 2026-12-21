@@ -1192,7 +1192,16 @@ pub fn host_str_inst_length(stack: &mut Vec<Value>) -> SyxResult<()> {
     host_string_instance(MethodId::StrCount, stack, false)
 }
 pub fn host_str_inst_substring(stack: &mut Vec<Value>) -> SyxResult<()> {
-    host_string_instance(MethodId::StrSubstring, stack, true)
+    // Instance `substring(start, end)` pushes receiver, start, and end.
+    let end = stack.pop().unwrap_or(Value::Nil);
+    let start = stack.pop().unwrap_or(Value::Nil);
+    let receiver = stack.pop().unwrap_or(Value::Nil);
+    stack.push(call_string_method_inner(
+        MethodId::StrSubstring,
+        &receiver,
+        &[start, end],
+    ));
+    Ok(())
 }
 
 /// ADR-226 / M2-S2-01: Unicode scalar count (≠ grapheme `.count`).

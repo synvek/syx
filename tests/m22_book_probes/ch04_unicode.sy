@@ -1,0 +1,6 @@
+func main() {
+    let emoji = "\u{1F600}"
+    let zwnj = "\u{200C}"
+    print(emoji)
+    print(zwnj.count)
+}

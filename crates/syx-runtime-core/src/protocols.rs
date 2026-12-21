@@ -449,12 +449,45 @@ pub(crate) fn dict_equals_maps(x: &HashMap<String, Value>, y: &HashMap<String, V
             .all(|(k, v)| x.get(k).is_some_and(|xv| value_equals(v, xv)))
 }
 
+fn string_heap_slot(v: &Value) -> Option<usize> {
+    match v {
+        Value::HeapSlot {
+            idx,
+            kind: HeapSlotKind::String,
+        } => Some(*idx),
+        _ => None,
+    }
+}
+
+fn is_string_value(v: &Value) -> bool {
+    match v {
+        Value::Str(_) => true,
+        Value::HeapSlot {
+            kind: HeapSlotKind::String,
+            ..
+        } => true,
+        _ => false,
+    }
+}
+
 pub fn value_identical(a: &Value, b: &Value) -> bool {
     if let (Some(ia), Some(ib)) = (
         Value::class_instance_identity(a),
         Value::class_instance_identity(b),
     ) {
         return ia == ib;
+    }
+    // Book ch04 / ch30: separate String objects are not identical, even when
+    // their contents match. Assignment copies the heap slot, so `let c = a`
+    // stays identical. Content equality stays on `==`.
+    if let (Some(ia), Some(ib)) = (string_heap_slot(a), string_heap_slot(b)) {
+        return ia == ib;
+    }
+    // A heap string and a separately materialized string are different objects.
+    if (string_heap_slot(a).is_some() && is_string_value(b))
+        || (string_heap_slot(b).is_some() && is_string_value(a))
+    {
+        return false;
     }
     match (a, b) {
         (Value::Object(_), Value::Object(_)) | (Value::Dict(_), Value::Dict(_)) => {

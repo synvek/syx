@@ -383,12 +383,41 @@ impl Lexer {
                 't' => current.push('\t'),
                 '\\' => current.push('\\'),
                 '"' => current.push('"'),
+                'u' => self.read_unicode_escape(current)?,
                 _ => {
                     current.push('\\');
                     current.push(escaped);
                 }
             }
             Ok(true)
+        }
+    }
+
+    /// Decode `\u{H…}` (1–8 hex digits) into one Unicode scalar.
+    fn read_unicode_escape(&mut self, current: &mut String) -> SyxResult<()> {
+        if self.peek() != '{' {
+            self.error("Invalid unicode escape")?;
+        }
+        self.advance();
+        let mut hex = String::new();
+        while !self.is_at_end() && self.peek() != '}' {
+            let c = self.advance();
+            if !c.is_ascii_hexdigit() || hex.len() >= 8 {
+                self.error("Invalid unicode escape")?;
+            }
+            hex.push(c);
+        }
+        if self.is_at_end() || self.peek() != '}' || hex.is_empty() {
+            self.error("Invalid unicode escape")?;
+        }
+        self.advance();
+        let code = u32::from_str_radix(&hex, 16).unwrap_or(u32::MAX);
+        match char::from_u32(code) {
+            Some(ch) => {
+                current.push(ch);
+                Ok(())
+            }
+            None => self.error("Invalid unicode escape"),
         }
     }
 

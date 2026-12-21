@@ -46,6 +46,10 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch20_result_ok.sy` | 20 | Predeclared `Result.ok` switch |
 | `ch22_where_user.sy` | 22 | Extension `where` and multi-argument `print` |
 | `ch24_zipmap.sy` | 24 | Generic `zipMap` with a two-argument closure |
+| `ch04_string_methods.sy` | 04 | String method fence, including `substring`, `count`, and `isEmpty` |
+| `ch04_identical.sy` | 04 | String `==`, `<`, and `===` |
+| `ch04_unicode.sy` | 04 | `\u{1F600}` and `\u{200C}` |
+| `ch22_string_ext.sy` | 22 | `extension String` method `swaCount` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -118,3 +122,26 @@ On that prior release, still-failing runnable fences became probes. A few omitte
 ## After the census fixes (release, three configs)
 
 All 48 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. A re-census of the wrapped fences on that binary leaves the documented `S060` and `R003` outcomes, plus the `ch02_04` wrapper that splits a nested block comment. The book source for that fence compiles with an empty `main`. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 observable census (prior release, three configs)
+
+Public gates on the prior release stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. Rewrite check, MIR ratchet, and prelude embed passed. The existing 48 probes still matched.
+
+Empty-stdout book samples in the chapters that still miss interpreter holdout passes were given the smallest `main` and `print` needed to observe a book-stated result. Passing observed results were not added as probes. Declaration samples with no book-stated result stayed compile-only.
+
+The first dictionary `forEach` observation used a multiline two-parameter closure and rejected `P001`. A one-line `{ k, v in print(k) }` printed the keys. Actor observations that printed an isolated field rejected `S008`; the book samples call `await` on the method or the initializer and do not print that field. `allEqual([])` rejected `S010` `InferenceVar`; the book fence declares `allEqual` and does not call it. Those extra observations were not stored as probes.
+
+New probes, same result on default, interpreter, and WASM:
+
+| Probe | Result |
+|-------|--------|
+| `ch04_string_methods` | silent wrong: `hasSuffix` was `false`, `substring(0, 3)` was empty, and both `isEmpty` prints were `true` |
+| `ch04_identical` | silent wrong: `"abc" === "abc"` printed `true` |
+| `ch04_unicode` | silent wrong: the emoji stayed the escape text, and `zwnj.count` was `8` |
+| `ch22_string_ext` | rejected `S002`: `String` had no member `swaCount` |
+
+`ch04_string_methods.expected` follows language stdout. `"hello".substring(0, 3)` prints `hel`, which is the quoted book result. The same chapter comment says scalar index, and a later table says grapheme clusters. `"  ".isEmpty` prints `false`, matching the book comment. Chapter 13 had no new observable failure in this census. The existing ch13 probes still pass. That does not close holdout generalization.
+
+## After the observable-census fixes (release, three configs)
+
+All 52 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. A release re-census of the observable programs leaves the documented extra observations: actor field reads stay `S008`, and `allEqual([])` stays `S010`. The book declaration fences compile. These probes are public book forms. They are not the independent holdout.

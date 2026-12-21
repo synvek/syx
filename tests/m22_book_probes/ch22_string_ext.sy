@@ -1,0 +1,7 @@
+extension String {
+    func swaCount() -> Int { return self.count }
+}
+
+func main() {
+    print("abc".swaCount())
+}

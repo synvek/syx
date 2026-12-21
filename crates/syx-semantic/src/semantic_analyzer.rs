@@ -917,6 +917,9 @@ impl SemanticAnalyzer {
             if let Some(m) = lookup_string_method(method) {
                 return type_name_to_id(method_return_type(m));
             }
+            if let Some(ty) = self.lookup_surface_member_type(&SmolStr::new("String"), method) {
+                return ty;
+            }
         }
         if let TypeId::Array(elem) = object_ty {
             if let Some(m) = lookup_array_method(method) {

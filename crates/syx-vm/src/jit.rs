@@ -165,6 +165,13 @@ fn jit_value_eq_bridge(left: i32, right: i32) -> i32 {
 #[cfg(feature = "jit-tier2")]
 fn jit_ref_eq_bridge(left: i32, right: i32) -> i32 {
     use syx_runtime_core::value_identical;
+    // String literals live in the JIT string table. Resolving them to `Value::Str`
+    // drops allocation identity, so compare the live handles first.
+    let left_str = left > 0 && syx_cranelift_jit::resolve_str_handle_pub(left).is_some();
+    let right_str = right > 0 && syx_cranelift_jit::resolve_str_handle_pub(right).is_some();
+    if left_str && right_str {
+        return i32::from(left == right);
+    }
     let a = jit_i32_to_value(left);
     let b = jit_i32_to_value(right);
     i32::from(value_identical(&a, &b))

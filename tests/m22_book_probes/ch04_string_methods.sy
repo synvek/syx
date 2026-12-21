@@ -1,0 +1,14 @@
+func main() {
+    print("a,b,c".split(","))
+    print("  hi  ".trim())
+    print("ABC".lowercased())
+    print("abc".uppercased())
+    print("file.txt".hasPrefix("file"))
+    print("hello.txt".hasSuffix(".txt"))
+    print("hello".substring(0, 3))
+    print("banana".replacingOccurrences("a", "o"))
+    print("abc123".matches("\\d+"))
+    print("text".count)
+    print("text".isEmpty)
+    print("  ".isEmpty)
+}

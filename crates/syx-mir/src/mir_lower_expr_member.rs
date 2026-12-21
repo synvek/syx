@@ -568,17 +568,24 @@ pub(crate) fn lower_expr_member(
         .as_ref()
         .is_some_and(|t| ctx.module.has_own_stored_field(t, name));
     if !stored_field_shadow {
-        if let Some(method) = lookup_array_method(name) {
-            lower_expr(object, ctx.fresh_reg(), ctx, block);
-            ctx.emit(
-                block,
-                MirInstr {
-                    dest: Some(dest),
-                    op: method_id_mir_op(method, "Array", name.as_str(), ctx),
-                    span: None,
-                },
-            );
-            return;
+        let typed_non_array = expr_is_string_like(object, ctx)
+            || member_type_name.as_ref().is_some_and(|t| {
+                let base = type_name_dispatch_base(t);
+                base.as_str() != "Array" && !base.as_str().starts_with("Array<")
+            });
+        if !typed_non_array {
+            if let Some(method) = lookup_array_method(name) {
+                lower_expr(object, ctx.fresh_reg(), ctx, block);
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: method_id_mir_op(method, "Array", name.as_str(), ctx),
+                        span: None,
+                    },
+                );
+                return;
+            }
         }
         if let Some(method) = lookup_string_method(name) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
