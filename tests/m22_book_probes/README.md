@@ -51,6 +51,7 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch04_unicode.sy` | 04 | `\u{1F600}` and `\u{200C}` |
 | `ch22_string_ext.sy` | 22 | `extension String` method `swaCount` |
 | `ch15_self_init.sy` | 15 | Designated `init` delegates with `self.init` |
+| `ch03_int8_shl.sy` | 03 | `Int8` left shift wraps to `-128` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -166,3 +167,23 @@ New probe, same result on default, interpreter, and WASM:
 ## After the method-table census fix (release, three configs)
 
 All 53 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. `User(name: "Ada")` prints `Ada` and `0`, and `User(name: "Bob", age: 3)` prints `Bob` and `3`. Chapter 13 had no new public failure in this census. The existing ch13 probes still pass. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 named-result census (release, three configs)
+
+Public gates on the current release stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. Rewrite check, MIR ratchet, and prelude embed passed. The existing 53 probes still matched.
+
+Book-named results that earlier censuses had not printed were observed in the chapters whose interpreter holdout pass count is still short. Passing observations were not added as probes.
+
+`let r = f(3)` prints `6`, and `apply(g: f, x: 4)` still prints `8`. The ch05 array literal reads print `3` and `1`. A `let` subscript write on that sample stays `S060`. The ch03 `Int8` compound examples print `-126`, `15`, `15`, `14`, and `-64`. Chapter 13 had no new public failure in this census.
+
+The book spelling `-128 as Int8` rejects `S011`, because `as` binds tighter than unary minus and the literal `128` is outside `Int8`. `(-128) as Int8` prints `-128`. The locked book text was not rewritten.
+
+New probe:
+
+| Probe | Result |
+|-------|--------|
+| `ch03_int8_shl` | silent wrong on the default JIT path: `64i8 <<= 1` and `64i8 << 1` printed `128`. Interpreter and WASM printed `-128`. |
+
+## After the named-result census fix (release, three configs)
+
+All 54 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. `64i8 <<= 1` and `64i8 << 1` print `-128` on all three configs. The book spelling `-128 as Int8` still rejects `S011`; `(-128) as Int8` prints `-128`. Chapter 13 had no new public failure in this census. The existing ch13 probes still pass. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

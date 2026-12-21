@@ -21,11 +21,14 @@
 - test(P1-2): a public probe now covers the book `User` initializers, including `self.init` delegation from the one-argument initializer
 - fix(P1-2): a type with two initializers keeps both signatures. `User(name:)` selects the one-argument initializer, and `self.init(name:age:)` runs the two-argument initializer and keeps the fields it sets
 - docs(P1-2): the independent holdout was remeasured after the method-table census fix. Interpreter is 153/201. WASM is 154/201. Silent wrong values are 11 and 10, and internal errors are 11. The M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
+- test(P1-2): a public probe now covers the book `Int8` left shift `64i8 <<= 1`
+- fix(JIT/P1-2): a narrow integer left shift wraps to the operand width. On the default JIT path, `64i8 << 1` previously printed `128`
+- docs(P1-2): the independent holdout was remeasured after the named-result census fix. Interpreter remains 153/201. WASM remains 154/201. Silent wrong values are 11 and 10, and internal errors are 11. The M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - fix(semantic+MIR/P1-3): implicit `self` resolves local, then member, then global, including mutating methods, observers, and inferred struct / `static var` fields (G13, G14, F16)
 - fix(P1-4): dictionary join stores, capturing closures, fallback `catch`, enum `rawValue` / `Color(rawValue:)`, optional integer comparison, and protocol existential getters. F15 `Process.exec` retested on the current binary. G17 stays unsupported with S072–S075
 - fix(MIR/P1-6): known-key loads are `FieldGet`; `ConstNil` / `ObjectGet` sites in `mir_lower*.rs` are 0 / 1, enforced by `scripts/check_mir_fallback_ratchet.sh`
 - fix(JIT): Cranelift trampolines use the host calling convention. On Apple aarch64, stack arguments past the first slot previously disagreed with `extern "C"`, so dictionaries and arrays with more than a few entries, and enum payloads stored after `rawValue`, could read back the wrong value
-- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the method-table census fix. The independent holdout is still below the M22 bar. This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
+- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the named-result census fix. The independent holdout is still below the M22 bar. This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
 
 #### Highlights (0.6.2 · M21 / P0 correctness)
 

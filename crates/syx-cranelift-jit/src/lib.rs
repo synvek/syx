@@ -1980,10 +1980,11 @@ fn emit_insn(
             let a = pop(builder, stack);
             stack.push(builder.ins().bxor(a, b));
         }
-        MirOp::Shl { .. } => {
+        MirOp::Shl { kind } => {
             let b = pop(builder, stack);
             let a = pop(builder, stack);
-            stack.push(builder.ins().ishl(a, b));
+            let r = builder.ins().ishl(a, b);
+            stack.push(emit_numeric_cast_i32(builder, *kind, r)?);
         }
         MirOp::Shr { .. } => {
             let b = pop(builder, stack);

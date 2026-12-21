@@ -1,0 +1,6 @@
+func main() {
+    var e: Int8 = 64i8
+    e <<= 1
+    print(e)
+    print(64i8 << 1)
+}
