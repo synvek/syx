@@ -58,23 +58,11 @@ For complete String character semantics, see [Chapter 4, Strings and Characters]
 
 ## Custom subscript Declarations
 
-A type may declare a `subscript` (MVP, with complete get/set):
+A type may declare a `subscript` (MVP, with complete get/set). Nested collection writes inside `set` write back through the outer container:
 
-> **Does not check** (S060): subscript assignment through this binding is rejected.
-
-```syx,error=S060
+```syx
 class Matrix {
-    var data: Array<Array<Int>>
-    init(rows: Int, cols: Int) {
-        var d: Array<Array<Int>> = []
-        for _ in 0..<rows {
-            var row: Array<Int> = []
-            for _ in 0..<cols { row.append(0) }
-            d.append(row)
-        }
-        self.data = d
-    }
-
+    var data: Array<Array<Int>> = [[0, 0], [0, 0]]
     subscript(row: Int, col: Int) -> Int {
         get { return self.data[row][col] }
         set { self.data[row][col] = newValue }
@@ -82,11 +70,20 @@ class Matrix {
 }
 
 func main() {
-    let m = Matrix(rows: 2, cols: 2)
+    var m = Matrix()
     m[0, 0] = 1
     m[1, 1] = 4
     print(m[0, 0])                         // 1
     print(m[1, 1])                         // 4
+}
+```
+
+> **Does not check** (S060): subscript assignment through a `let` binding is rejected.
+
+```syx,error=S060
+func main() {
+    let m = Matrix()
+    m[0, 0] = 1
 }
 ```
 
@@ -97,7 +94,7 @@ func main() {
 | `set { … }` | Write (**MVP**) |
 | `newValue` | Implicit parameter inside the `set` block |
 
-> **Status:** custom `subscript` declarations are **Implemented** for get/set MVP; the recommended usage is "**get required, set optional**". Multi-parameter indices and arity overloads are supported.
+> **Status:** custom `subscript` declarations are **Implemented** for get/set MVP; the recommended usage is "**get required, set optional**". Multi-parameter indices, arity overloads, and nested collection write-back are supported.
 
 ### Single-Parameter Subscripts
 

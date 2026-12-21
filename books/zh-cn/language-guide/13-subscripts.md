@@ -58,21 +58,11 @@ print(s[1])                                // "b"
 
 ## 自定义 subscript 声明
 
-类型内可声明 `subscript`（MVP，get/set 完整）：
+类型内可声明 `subscript`（MVP，get/set 完整）。`set` 内的嵌套集合写入会写回外层容器：
 
 ```syx
 class Matrix {
-    var data: Array<Array<Int>>
-    init(rows: Int, cols: Int) {
-        var d: Array<Array<Int>> = []
-        for _ in 0..<rows {
-            var row: Array<Int> = []
-            for _ in 0..<cols { row.append(0) }
-            d.append(row)
-        }
-        self.data = d
-    }
-
+    var data: Array<Array<Int>> = [[0, 0], [0, 0]]
     subscript(row: Int, col: Int) -> Int {
         get { return self.data[row][col] }
         set { self.data[row][col] = newValue }
@@ -80,11 +70,20 @@ class Matrix {
 }
 
 func main() {
-    let m = Matrix(rows: 2, cols: 2)
+    var m = Matrix()
     m[0, 0] = 1
     m[1, 1] = 4
     print(m[0, 0])                         // 1
     print(m[1, 1])                         // 4
+}
+```
+
+> **不检查**（S060）：对 `let` 绑定做下标赋值会被拒绝。
+
+```syx,error=S060
+func main() {
+    let m = Matrix()
+    m[0, 0] = 1
 }
 ```
 
@@ -95,7 +94,7 @@ func main() {
 | `set { … }` | 写入（**MVP**） |
 | `newValue` | `set` 块内的隐式参数 |
 
-> **状态：** `subscript` 自定义声明 **已实现**（get/set MVP）；推荐用法是「**get 必填，set 选填**」。多参数下标与按参数个数重载已支持。
+> **状态：** `subscript` 自定义声明 **已实现**（get/set MVP）；推荐用法是「**get 必填，set 选填**」。多参数下标、按参数个数重载与嵌套集合写回已支持。
 
 ### 单参数下标
 

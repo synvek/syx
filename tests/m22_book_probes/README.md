@@ -76,6 +76,9 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch22_point_init.sy` | 22 | Extension zero-arg `init()` / `Point()` |
 | `ch13_multi_set.sy` | 13 | Multi-parameter custom subscript set on `var` |
 | `ch13_sub_overload.sy` | 13 | Dual subscript overload: unary vs labeled |
+| `ch13_nested_arr.sy` | 13 | Nested `Array<Array<T>>` index assign write-back |
+| `ch13_nested_dict.sy` | 13 | Dictionary value then array index assign write-back |
+| `ch13_matrix_nested.sy` | 13 | Matrix set body `self.data[row][col] = newValue` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -343,3 +346,19 @@ Public gates stayed green after the compiler fixes. New probes:
 ## After the multi-param subscript set + dual overload fix (release, three configs)
 
 All 78 probes matched their `.expected` files on default, interpreter, and WASM. Multi-parameter custom subscript set on `var` writes through; unary and labeled subscript overloads resolve by arity. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 nested index-assign write-back (release, three configs)
+
+Public gates stayed green after the compiler fixes. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch13_nested_arr` | silent wrong: `data[0][0] = 1` left the outer array unchanged |
+| `ch13_nested_dict` | silent wrong: `m["a"][0] = 5` left the dictionary value unchanged |
+| `ch13_matrix_nested` | silent wrong: Matrix `set` body `self.data[row][col] = newValue` did not write back |
+
+Flat [`ch13_multi_set`](ch13_multi_set.sy) stayed green (formula path, not nested). `let` nested / outer set stays honest `S060`.
+
+## After the nested index-assign write-back fix (release, three configs)
+
+All 81 probes matched their `.expected` files on default, interpreter, and WASM. Nested `Array` / `Dictionary` index assign and Matrix nested `set` write through. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

@@ -598,6 +598,10 @@ impl SemanticAnalyzer {
                     fields.push(name);
                     cur = object.as_ref();
                 }
+                // Nested `a[i][j] = v` still mutates through the root binding.
+                Expr::Index { object, .. } => {
+                    cur = object.as_ref();
+                }
                 _ => return None,
             }
         };

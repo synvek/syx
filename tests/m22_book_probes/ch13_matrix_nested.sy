@@ -1,0 +1,15 @@
+class Matrix {
+    var data: Array<Array<Int>> = [[0, 0], [0, 0]]
+    subscript(row: Int, col: Int) -> Int {
+        get { return self.data[row][col] }
+        set { self.data[row][col] = newValue }
+    }
+}
+
+func main() {
+    var m = Matrix()
+    m[0, 0] = 1
+    m[1, 1] = 4
+    print(m[0, 0])
+    print(m[1, 1])
+}

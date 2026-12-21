@@ -1,0 +1,5 @@
+func main() {
+    var m = ["a": [0, 0]]
+    m["a"][0] = 5
+    print(m["a"])
+}

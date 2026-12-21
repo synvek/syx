@@ -1,6 +1,8 @@
 # P1-6 ratchet. Counts MirOp::ConstNil and MirOp::ObjectGet in crates/syx-mir/src/mir_lower*.rs.
-# Remaining legal site:
+# Remaining legal sites:
 # - mir_lower_expr_index.rs ObjectGet: dictionary index with a runtime key.
+# - mir_lower_expr_index_assign.rs ObjectGet: nested IndexAssign reading a dictionary
+#   element before writing it back (runtime key, not a known field name).
 # ConstNil emission lives in mir_nil.rs (nil literal, bare return, optional nil, void calls).
 # Known field loads are MirOp::FieldGet.
-max_total=1
+max_total=2

@@ -17,19 +17,19 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public multi-param subscript set / dual subscript overload fix. Host: macOS. The previous published run was 2026-12-21, after the public KeyPath bind / init default-omit fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public nested index-assign write-back fix. Host: macOS. The previous published run was 2026-12-21, after the public multi-param subscript set / dual overload fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
 | Config | Promised pass | Silent wrong | Internal error | Rejected | Diag clean | Diag accepted | Diag internal error |
 |--------|---------------|--------------|----------------|----------|------------|---------------|---------------------|
-| default (JIT on) | 158/201 (78.6%) | 9 | 8 | 26 | 11/15 | 3 | 1 |
-| interpreter | 159/201 (79.1%) | 8 | 8 | 26 | 11/15 | 3 | 1 |
-| WASM | 159/201 (79.1%) | 8 | 8 | 26 | 11/15 | 3 | 1 |
+| default (JIT on) | 159/201 (79.1%) | 8 | 8 | 26 | 11/15 | 3 | 1 |
+| interpreter | 160/201 (79.6%) | 7 | 8 | 26 | 11/15 | 3 | 1 |
+| WASM | 160/201 (79.6%) | 7 | 8 | 26 | 11/15 | 3 | 1 |
 
 doc_gap: 0/4 in every config.
 
-Per-chapter promised pass (interpreter): ch02=10/11 ch03=12/13 ch04=13/13 ch05=20/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=4/14 ch10=11/13 ch11=7/7 ch12=5/6 ch13=0/4 ch14=7/8 ch15=6/6 ch16=1/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=4/5 ch23=6/9 ch24=5/8
+Per-chapter promised pass (interpreter): ch02=10/11 ch03=12/13 ch04=13/13 ch05=21/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=4/14 ch10=11/13 ch11=7/7 ch12=5/6 ch13=0/4 ch14=7/8 ch15=6/6 ch16=1/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=4/5 ch23=6/9 ch24=5/8
 
 A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names excluded, still without publishing the names:
 
@@ -39,17 +39,19 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 136/177 (76.8%) | 7 | 8 | 26 |
 | WASM | 136/177 (76.8%) | 7 | 8 | 26 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised pass is 159/201. Interpreter promised pass is 159/201, and silent wrong values are not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public multi-param subscript set and dual overload probes are green; holdout promised pass / silent wrong / ICE are flat vs the KeyPath measurement. That is public-only progress without holdout movement.
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised pass is 160/201. Interpreter promised pass is 160/201 (still short of 161), and silent wrong values are not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public nested index-assign probes are green; holdout gained +1 promised pass and −1 silent wrong vs the Subscript Sig measurement (ch05 went full). ch13 stay 0/4. Excluded-appendix counts are flat.
 
 | Field | Published value |
 |-------|-----------------|
 | Independent set delivered | yes |
-| Interpreter promised pass | 159/201 (79.1%) |
-| WASM promised pass | 159/201 (79.1%) |
+| Interpreter promised pass | 160/201 (79.6%) |
+| WASM promised pass | 160/201 (79.6%) |
 | Silent wrong values | not 0 |
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the multi-param subscript set / dual overload fix on 2026-12-21: default 158/201 (78.6%), interpreter 159/201 (79.1%), WASM 159/201 (79.1%). Silent wrong values were 9 / 8 / 8. Internal errors were 8 in every config. Excluded appendix counts were 135/177 (76.3%) / 136/177 (76.8%) / 136/177 (76.8%).
 
 After the KeyPath bind / init default-omit fix on 2026-12-21: default 158/201 (78.6%), interpreter 159/201 (79.1%), WASM 159/201 (79.1%). Silent wrong values were 9 / 8 / 8. Internal errors were 8 in every config. Excluded appendix counts were 135/177 (76.3%) / 136/177 (76.8%) / 136/177 (76.8%).
 
