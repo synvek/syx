@@ -1,0 +1,12 @@
+class Outer {
+    enum Kind {
+        case a
+        case b
+    }
+    var kinds: Array<Kind>
+    init() { self.kinds = [Kind.a, Kind.b] }
+}
+func main() {
+    let o = Outer()
+    print(o.kinds.count)
+}

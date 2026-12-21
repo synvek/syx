@@ -1,0 +1,11 @@
+class Outer {
+    class Inner {
+        func read() -> Int { return 7 }
+    }
+    var inner: Outer.Inner
+    init() { self.inner = Inner() }
+}
+func main() {
+    let o = Outer()
+    print(o.inner.read())
+}

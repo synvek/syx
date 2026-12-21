@@ -51,11 +51,14 @@
 - test(P1-2): public probes now cover nested `Array`/`Dictionary` index-assign write-back and Matrix `set` body `self.data[row][col] = newValue`
 - fix(MIR/semantic/P1-2): nested IndexAssign mutates the temporary element then writes it back through Ident/Member/Index; `let` nested chains stay S060; MIR ObjectGet ratchet allows the nested dict read site
 - docs(P1-2): the independent holdout was remeasured after the nested index-assign fix. Interpreter is 160/201. WASM is 160/201. Silent wrong values are 7 and 7, and internal errors are 8. Public probes passed; holdout gained +1 pass / −1 silent wrong (ch05 full). The M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
+- test(P1-2): public probes now cover outer-scope nested type identity (`Kind` ≡ `Outer.Kind`, `Inner` ≡ `Outer.Inner`) for fields, args, `Array<Kind>`, and dual assignment
+- fix(semantic/MIR/P1-2): nested types are collected before outer fields; outer-scope type resolution and compatibility treat unqualified nested names as the mangled outer path; MIR resolves short enum case paths like `Kind.a`
+- docs(P1-2): the independent holdout was remeasured after the nested type identity fix. Interpreter remains 160/201. WASM remains 160/201. Silent wrong values are 7 and 7, and internal errors are 8. Public probes passed; holdout was flat (ch21 still 0/3). The M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - fix(semantic+MIR/P1-3): implicit `self` resolves local, then member, then global, including mutating methods, observers, and inferred struct / `static var` fields (G13, G14, F16)
 - fix(P1-4): dictionary join stores, capturing closures, fallback `catch`, enum `rawValue` / `Color(rawValue:)`, optional integer comparison, and protocol existential getters. F15 `Process.exec` retested on the current binary. G17 stays unsupported with S072–S075
 - fix(MIR/P1-6): known-key loads are `FieldGet`; `ConstNil` / `ObjectGet` sites in `mir_lower*.rs` are 0 / 1, enforced by `scripts/check_mir_fallback_ratchet.sh`
 - fix(JIT): Cranelift trampolines use the host calling convention. On Apple aarch64, stack arguments past the first slot previously disagreed with `extern "C"`, so dictionaries and arrays with more than a few entries, and enum payloads stored after `rawValue`, could read back the wrong value
-- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the nested index-assign write-back fix. The independent holdout is still below the M22 bar (160/201, silent wrong 7). This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
+- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the nested type identity fix. The independent holdout is still below the M22 bar (160/201, silent wrong 7). This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
 
 #### Highlights (0.6.2 · M21 / P0 correctness)
 

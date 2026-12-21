@@ -76,7 +76,7 @@ impl SemanticAnalyzer {
                     let param_ty = param
                         .ty
                         .as_ref()
-                        .map(type_expr_to_id)
+                        .map(|t| self.resolve_type_expr(t))
                         .unwrap_or(TypeId::Unknown);
                     self.define_in_scope(
                         &mut fn_scope,
@@ -135,7 +135,7 @@ impl SemanticAnalyzer {
                     let param_ty = param
                         .ty
                         .as_ref()
-                        .map(type_expr_to_id)
+                        .map(|t| self.resolve_type_expr(t))
                         .unwrap_or(TypeId::Unknown);
                     self.define_in_scope(
                         &mut fn_scope,
@@ -1212,7 +1212,7 @@ impl SemanticAnalyzer {
                     let param_ty = param
                         .ty
                         .as_ref()
-                        .map(type_expr_to_id)
+                        .map(|t| self.resolve_type_expr(t))
                         .unwrap_or(TypeId::Unknown);
                     self.define_in_scope(
                         &mut fn_scope,

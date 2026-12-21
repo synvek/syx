@@ -17,7 +17,7 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public nested index-assign write-back fix. Host: macOS. The previous published run was 2026-12-21, after the public multi-param subscript set / dual overload fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public nested type identity fix. Host: macOS. The previous published run was 2026-12-21, after the public nested index-assign write-back fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
@@ -39,7 +39,7 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 136/177 (76.8%) | 7 | 8 | 26 |
 | WASM | 136/177 (76.8%) | 7 | 8 | 26 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised pass is 160/201. Interpreter promised pass is 160/201 (still short of 161), and silent wrong values are not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public nested index-assign probes are green; holdout gained +1 promised pass and −1 silent wrong vs the Subscript Sig measurement (ch05 went full). ch13 stay 0/4. Excluded-appendix counts are flat.
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised pass is 160/201. Interpreter promised pass is 160/201 (still short of 161), and silent wrong values are not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public nested type identity probes are green; holdout pass counts and silent wrong stayed flat vs the nested index-assign measurement (ch21 still 0/3). ch13 stay 0/4. Excluded-appendix counts are flat.
 
 | Field | Published value |
 |-------|-----------------|
@@ -50,6 +50,8 @@ M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised p
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the nested index-assign write-back fix on 2026-12-21: default 159/201 (79.1%), interpreter 160/201 (79.6%), WASM 160/201 (79.6%). Silent wrong values were 8 / 7 / 7. Internal errors were 8 in every config. Excluded appendix counts were 135/177 (76.3%) / 136/177 (76.8%) / 136/177 (76.8%).
 
 After the multi-param subscript set / dual overload fix on 2026-12-21: default 158/201 (78.6%), interpreter 159/201 (79.1%), WASM 159/201 (79.1%). Silent wrong values were 9 / 8 / 8. Internal errors were 8 in every config. Excluded appendix counts were 135/177 (76.3%) / 136/177 (76.8%) / 136/177 (76.8%).
 

@@ -29,6 +29,21 @@ fn expr_type_path(expr: &Expr) -> Option<SmolStr> {
     }
 }
 
+/// Resolve bare nested enum names inside `Outer` methods (`Kind` → `Outer_Kind`).
+fn resolve_enum_type_name(name: &SmolStr, ctx: &LowerCtx) -> SmolStr {
+    if ctx.module.enum_classes.contains(name) || ctx.module.final_classes.contains(name) {
+        return name.clone();
+    }
+    if let Some(outer) = class_name_from_mangled(ctx.func_name.as_str()) {
+        let nested = SmolStr::new(format!("{outer}_{name}"));
+        if ctx.module.enum_classes.contains(&nested) || ctx.module.final_classes.contains(&nested)
+        {
+            return nested;
+        }
+    }
+    name.clone()
+}
+
 pub(crate) fn lower_expr_member(
     object: &Box<Expr>,
     name: &SmolStr,
@@ -38,7 +53,8 @@ pub(crate) fn lower_expr_member(
 ) {
     // ForceUnwrap / optional joins move `active_block`; emits must follow.
     let mut block = block;
-    if let Some(enum_name) = expr_type_path(object) {
+    if let Some(raw_enum_name) = expr_type_path(object) {
+        let enum_name = resolve_enum_type_name(&raw_enum_name, ctx);
         if (ctx.module.enum_classes.contains(&enum_name)
             || ctx.module.final_classes.contains(&enum_name))
             && ctx

@@ -47,6 +47,30 @@ class Outer {
 var x: Outer.Inner = Outer.Inner()
 ```
 
+在外层类型内部，未限定嵌套名与限定路径是同一类型（字段、实参、数组元素可混用两种写法）：
+
+```syx
+class Outer {
+    enum Kind {
+        case a
+        case b
+        func tag() -> Int {
+            switch self {
+            case .a: return 1
+            case .b: return 2
+            }
+        }
+    }
+    var kind: Kind
+    init(kind: Kind) { self.kind = kind }
+}
+
+func main() {
+    let o = Outer(kind: Outer.Kind.b)
+    print(o.kind.tag())                     // 2
+}
+```
+
 ## 多层嵌套
 
 ```syx

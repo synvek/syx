@@ -3,8 +3,8 @@
 
 use crate::semantic_analyzer::SemanticAnalyzer;
 use crate::{
-    has_attr, is_forbidden_internal_import, type_expr_to_id, type_expr_to_id_with_type_params,
-    Symbol, TypeId,
+    has_attr, is_forbidden_internal_import, mark_generic_params, type_expr_to_id,
+    type_expr_to_id_with_aliases, type_expr_to_id_with_type_params, Symbol, TypeId,
 };
 use indexmap::{IndexMap, IndexSet};
 use smol_str::SmolStr;
@@ -53,6 +53,50 @@ impl SemanticAnalyzer {
         );
     }
 
+    /// Aliases for resolving bare nested names inside `outer` (`Kind` → `Outer_Kind`).
+    pub(crate) fn nested_short_aliases_for(&self, outer: &SmolStr) -> IndexMap<SmolStr, TypeExpr> {
+        let mut aliases = self.type_aliases.clone();
+        let outer_dotted = outer.as_str().replace('_', ".");
+        let prefix = format!("{outer_dotted}.");
+        for (dotted, mangled) in &self.nested_type_dotted {
+            let Some(short) = dotted.strip_prefix(&prefix) else {
+                continue;
+            };
+            if short.contains('.') {
+                continue;
+            }
+            let short = SmolStr::new(short);
+            // Do not clobber a top-level type or existing typealias.
+            if self.class_names.contains(&short)
+                || self.dataclass_names.contains(&short)
+                || self.enum_cases.contains_key(&short)
+                || aliases.contains_key(&short)
+            {
+                continue;
+            }
+            aliases.insert(
+                short,
+                TypeExpr::Named {
+                    name: mangled.clone(),
+                    generics: vec![],
+                },
+            );
+        }
+        aliases
+    }
+
+    /// TypeExpr → TypeId in the lexical scope of `outer` (nested short names expand).
+    pub(crate) fn type_expr_to_id_in_outer(
+        &self,
+        ty: &TypeExpr,
+        outer: &SmolStr,
+        type_params: &[SmolStr],
+    ) -> TypeId {
+        let aliases = self.nested_short_aliases_for(outer);
+        let id = type_expr_to_id_with_aliases(ty, &aliases);
+        mark_generic_params(id, type_params)
+    }
+
     /// Enum/final-class case payload → function_params for Ident/Member Call sink.
     fn register_enum_case_payload_params(
         &mut self,
@@ -99,13 +143,7 @@ impl SemanticAnalyzer {
             .iter()
             .map(|p| {
                 p.ty.as_ref()
-                    .map(|ty| {
-                        if type_params.is_empty() {
-                            type_expr_to_id(ty)
-                        } else {
-                            type_expr_to_id_with_type_params(ty, type_params)
-                        }
-                    })
+                    .map(|ty| self.type_expr_to_id_in_outer(ty, type_name, type_params))
                     .unwrap_or(TypeId::InferenceVar)
             })
             .collect();
@@ -541,6 +579,18 @@ impl SemanticAnalyzer {
                         self.generic_type_ctors
                             .insert(name.clone(), type_params.clone());
                     }
+                    // Nested types first so field/init annotations can resolve `Kind` → `Outer_Kind`.
+                    for member in members {
+                        if matches!(
+                            member,
+                            Decl::Class { .. }
+                                | Decl::Struct { .. }
+                                | Decl::Enum { .. }
+                                | Decl::FinalClass { .. }
+                        ) {
+                            self.collect_nested_type_decl(name, member);
+                        }
+                    }
                     let mut methods = Vec::new();
                     let mut fields: Vec<(SmolStr, TypeId)> = Vec::new();
                     let mut prop_getters: IndexMap<SmolStr, TypeId> = IndexMap::new();
@@ -556,7 +606,7 @@ impl SemanticAnalyzer {
                         {
                             let field_ty = ty
                                 .as_ref()
-                                .map(|t| type_expr_to_id_with_type_params(t, type_params))
+                                .map(|t| self.type_expr_to_id_in_outer(t, name, type_params))
                                 .unwrap_or(TypeId::InferenceVar);
                             fields.push((field.clone(), field_ty));
                             if computed_getter.is_some() && computed_setter.is_none() {
@@ -734,7 +784,7 @@ impl SemanticAnalyzer {
                                         .map(|p| {
                                             p.ty.as_ref()
                                                 .map(|t| {
-                                                    type_expr_to_id_with_type_params(t, type_params)
+                                                    self.type_expr_to_id_in_outer(t, name, type_params)
                                                 })
                                                 .unwrap_or(TypeId::InferenceVar)
                                         })
@@ -774,17 +824,6 @@ impl SemanticAnalyzer {
                             access: *access,
                         },
                     );
-                    for member in members {
-                        if matches!(
-                            member,
-                            Decl::Class { .. }
-                                | Decl::Struct { .. }
-                                | Decl::Enum { .. }
-                                | Decl::FinalClass { .. }
-                        ) {
-                            self.collect_nested_type_decl(name, member);
-                        }
-                    }
                 }
                 Decl::Actor {
                     name,

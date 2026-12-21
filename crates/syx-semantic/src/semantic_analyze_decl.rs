@@ -511,6 +511,9 @@ impl SemanticAnalyzer {
                 params.push(formal.clone());
             }
         }
+        if let Some(outer) = &self.current_class_context {
+            return self.type_expr_to_id_in_outer(ty, outer, &params);
+        }
         type_expr_to_id_with_type_params(ty, &params)
     }
 
@@ -542,6 +545,9 @@ impl SemanticAnalyzer {
     }
 
     pub(crate) fn resolve_type_expr(&self, ty: &TypeExpr) -> TypeId {
+        if let Some(outer) = &self.current_class_context {
+            return self.type_expr_to_id_in_outer(ty, outer, &[]);
+        }
         type_expr_to_id_with_aliases(ty, &self.type_aliases)
     }
 

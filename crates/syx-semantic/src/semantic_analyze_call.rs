@@ -2641,11 +2641,30 @@ impl SemanticAnalyzer {
         }
     }
 
+    /// `Kind` ≡ `Outer_Kind` ≡ `Outer.Kind` for nested types.
+    pub(crate) fn nested_type_names_equivalent(&self, a: &str, b: &str) -> bool {
+        if a == b {
+            return true;
+        }
+        for (dotted, mangled) in &self.nested_type_dotted {
+            let short = dotted.rsplit('.').next().unwrap_or("");
+            if (mangled.as_str() == a && short == b) || (mangled.as_str() == b && short == a) {
+                return true;
+            }
+        }
+        false
+    }
+
     pub(crate) fn is_compatible(&self, expected: &TypeId, found: &TypeId) -> bool {
         let expected = self.expand_type_aliases(expected);
         let found = self.expand_type_aliases(found);
         if is_compatible(&expected, &found) {
             return true;
+        }
+        if let (TypeId::Named(a), TypeId::Named(b)) = (&expected, &found) {
+            if self.nested_type_names_equivalent(a.as_str(), b.as_str()) {
+                return true;
+            }
         }
         if self.extension_formal_satisfies(&expected, &found) {
             return true;

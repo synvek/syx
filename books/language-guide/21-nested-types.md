@@ -47,6 +47,30 @@ class Outer {
 var x: Outer.Inner = Outer.Inner()
 ```
 
+Inside the outer type, the unqualified nested name and the qualified path are the same type (fields, arguments, and array elements may mix either spelling):
+
+```syx
+class Outer {
+    enum Kind {
+        case a
+        case b
+        func tag() -> Int {
+            switch self {
+            case .a: return 1
+            case .b: return 2
+            }
+        }
+    }
+    var kind: Kind
+    init(kind: Kind) { self.kind = kind }
+}
+
+func main() {
+    let o = Outer(kind: Outer.Kind.b)
+    print(o.kind.tag())                     // 2
+}
+```
+
 ## Multiple Levels of Nesting
 
 ```syx

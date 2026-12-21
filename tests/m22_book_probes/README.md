@@ -79,6 +79,10 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch13_nested_arr.sy` | 13 | Nested `Array<Array<T>>` index assign write-back |
 | `ch13_nested_dict.sy` | 13 | Dictionary value then array index assign write-back |
 | `ch13_matrix_nested.sy` | 13 | Matrix set body `self.data[row][col] = newValue` |
+| `ch21_kind_field.sy` | 21 | Outer field `Kind` + arg `Outer.Kind` |
+| `ch21_kind_array.sy` | 21 | `Array<Kind>` literal with `Kind.a` / `Kind.b` |
+| `ch21_inner_field.sy` | 21 | Outer field `Inner` + assign `Outer.Inner()` |
+| `ch21_inner_dual.sy` | 21 | Field `Outer.Inner` + init `Inner()` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -362,3 +366,18 @@ Flat [`ch13_multi_set`](ch13_multi_set.sy) stayed green (formula path, not neste
 ## After the nested index-assign write-back fix (release, three configs)
 
 All 81 probes matched their `.expected` files on default, interpreter, and WASM. Nested `Array` / `Dictionary` index assign and Matrix nested `set` write through. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 nested type identity (release, three configs)
+
+Public gates stayed green after the compiler fixes. New probes (qualified-only controls already green via `ch21_holder` / `ch21_outer_ref` / `ch21_enum_nested`):
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch21_kind_field` | rejected `S004`: field `Kind` vs arg `Outer.Kind` |
+| `ch21_kind_array` | rejected `S004`: `Array<Kind>` vs `Array<Outer.Kind>` / MIR001 on `Kind.a` |
+| `ch21_inner_field` | rejected `S004`: field `Inner` vs `Outer.Inner` |
+| `ch21_inner_dual` | rejected `S004`: field `Outer.Inner` vs init `Inner()` |
+
+## After the nested type identity fix (release, three configs)
+
+All 85 probes matched their `.expected` files on default, interpreter, and WASM. Unqualified nested names inside the outer type are the same as `Outer.Nested` for fields, args, array elements, and dual assignment. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
