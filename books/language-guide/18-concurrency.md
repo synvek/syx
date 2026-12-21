@@ -47,16 +47,16 @@ async func parallelFetch() -> (String, String) {
 
 `Task { }` starts an **unstructured** subtask:
 
-> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
+```syx
+func main() async {
+    let t = Task {
+        print("in task")
+    }
+    await t.join()                             // Wait for completion
 
-```syx,error=MIR090
-let t = Task {
-    print("in task")
-}
-await t.join()                             // Wait for completion
-
-Task.detached {
-    print("detached")
+    Task.detached {
+        print("detached")
+    }
 }
 ```
 

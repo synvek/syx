@@ -55,6 +55,26 @@ pub(crate) fn lower_expr_call_member(
             return;
         }
     }
+    // `t.join()` on a Task handle → TaskJoin (ch18). Avoid MIR090 when the
+    // receiver is a TaskBlock result or a local typed as Task / Task<…>.
+    if name == "join" && args.is_empty() {
+        let is_task = matches!(object.as_ref(), Expr::TaskBlock { .. })
+            || infer_object_type_name(object, ctx).is_some_and(|t| {
+                t == "Task" || t.starts_with("Task<")
+            });
+        if is_task {
+            lower_expr(object, ctx.fresh_reg(), ctx, block);
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::TaskJoin,
+                    span: None,
+                },
+            );
+            return;
+        }
+    }
     // `self.init(...)` delegates to another initializer on this type.
     // The callee builds the instance from its own parameters. Do not pass `self`
     // as an argument, and write the returned instance back so the delegating

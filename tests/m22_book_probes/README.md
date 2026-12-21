@@ -61,6 +61,8 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch02_optional_member.sy` | 02 | `String?` `?.count` / `!.count` / `??` (language stdout; `"hi".count` is `2`) |
 | `ch03_optional_count.sy` | 03 | `s?.count` / `??` / `s!.count` on `"hello"` |
 | `ch20_as_q_bark.sy` | 20 | `as?` success then instance method `bark()` |
+| `ch20_array_subclass.sy` | 20 | Heterogeneous `Array<Shape>` literal + `append` keep subclass identity |
+| `ch18_task_join.sy` | 18 | `Task { … }` then `await t.join()` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -265,3 +267,18 @@ New probes, same result on default, interpreter, and WASM:
 ## After the optional-chain / as? method fix (release, three configs)
 
 All 63 probes matched their `.expected` files on default, interpreter, and WASM. `present?.count` / `!.count` / `??` follow language stdout (`"hi".count` is `2`; `"hello"` yields `5`). `as?` success then `bark()` prints `woof`. Touched EN book MIR026 / MIR090 fences for those samples were removed; ch20 complete-example notes remaining `Array<Shape>` subclass identity. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 Array subclass identity + Task.join (release, three configs)
+
+Public gates stayed green after the compiler fixes. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch20_array_subclass` | silent wrong: inline `[Circle(...), Square(...)]` / `append` collapsed to the last subclass (`CallSuper` empty-body wrap leaked stack values) |
+| `ch18_task_join` | internal error `MIR090` under strict (`t.join()` receiver type unknown) |
+
+Actor + protocol (`any Counter` + actor methods) was already green; the ch23 MIR090 fence was stale and removed with this wave.
+
+## After the Array identity + Task.join fix (release, three configs)
+
+All 65 probes matched their `.expected` files on default, interpreter, and WASM. Heterogeneous class arrays keep subclass identity for `is` / `as?`. `await t.join()` prints `in task`. Empty `super.init()` no longer runs MutRefCell wrap under `CallSuper`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

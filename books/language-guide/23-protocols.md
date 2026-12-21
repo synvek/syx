@@ -218,9 +218,7 @@ greet(B())                                  // "hi B"
 
 An `actor` may implement a protocol; actor methods are isolated automatically:
 
-> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
-
-```syx,error=MIR090
+```syx
 protocol Counter {
     func increment()
     func current() -> Int
@@ -232,9 +230,11 @@ actor MyCounter: Counter {
     func current() -> Int { return self.value }
 }
 
-let c: any Counter = MyCounter()
-await c.increment()                         // Crossing isolation requires await
-print(await c.current())                    // 1
+func main() async {
+    let c: any Counter = MyCounter()
+    await c.increment()                         // Crossing isolation requires await
+    print(await c.current())                    // 1
+}
 ```
 
 ## Self Constraints

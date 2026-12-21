@@ -1,0 +1,6 @@
+func main() async {
+    let t = Task {
+        print("in task")
+    }
+    await t.join()
+}

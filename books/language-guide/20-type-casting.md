@@ -214,8 +214,6 @@ if let d = a as? Dog {
 
 ## Complete Example
 
-> **Does not check** (array subclass identity): `Array<Shape>` currently collapses heterogeneous subclass values; `as?` method dispatch itself is fixed. Not pinned in this wave.
-
 ```syx
 class Shape { init() {} func area() -> Double { return 0 } }
 class Circle: Shape {
@@ -243,6 +241,9 @@ func main() {
     let shapes: Array<Shape> = [Circle(r: 2.0), Square(s: 3.0)]
     for s in shapes { print(describe(s)) }
 }
+// Prints:
+// circle r=2, area=12.56636
+// square s=3, area=9
 ```
 
 ## Diagnostics

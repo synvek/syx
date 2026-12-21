@@ -1094,7 +1094,11 @@ impl VmInstance {
         if let Some(self_slot) = func.local_names.iter().position(|n| n == "self") {
             self.locals[self_slot] = self_val.clone();
         }
-        let body_end = if func.init_wrap_pc > func.init_body_pc {
+        // Empty superclass bodies set init_body_pc == init_wrap_pc. Using `>`
+        // fell through to `instructions.len()`, so CallSuper ran MutRefCell wrap
+        // + Return and left an extra stack value — collapsing
+        // `[Circle(...), Square(...)]` / append identity to the last element.
+        let body_end = if func.init_body_pc > 0 && func.init_wrap_pc >= func.init_body_pc {
             func.init_wrap_pc as usize
         } else {
             func.instructions.len()

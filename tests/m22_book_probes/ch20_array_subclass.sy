@@ -1,0 +1,27 @@
+class Shape { init() {} }
+class Circle: Shape {
+    var r: Double
+    init(r: Double) { self.r = r; super.init() }
+}
+class Square: Shape {
+    var s: Double
+    init(s: Double) { self.s = s; super.init() }
+}
+
+func main() {
+    let shapes: Array<Shape> = [Circle(r: 2.0), Square(s: 3.0)]
+    print(shapes[0] is Circle)
+    print(shapes[1] is Square)
+    if let c = shapes[0] as? Circle {
+        print(c.r)
+    }
+    if let s = shapes[1] as? Square {
+        print(s.s)
+    }
+
+    var arr: Array<Shape> = []
+    arr.append(Circle(r: 4.0))
+    arr.append(Square(s: 5.0))
+    print(arr[0] is Circle)
+    print(arr[1] is Square)
+}

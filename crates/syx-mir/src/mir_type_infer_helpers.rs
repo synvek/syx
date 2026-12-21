@@ -594,6 +594,8 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
             })
         }
         Expr::Await { expr: inner, .. } => infer_object_type_name(inner, ctx),
+        // `let t = Task { … }` / `Task.detached { … }` — typed so `t.join()` → TaskJoin.
+        Expr::TaskBlock { .. } => Some(SmolStr::new("Task")),
         Expr::Literal {
             value: Literal::String(_) | Literal::Interpolated(_),
             ..
@@ -1049,6 +1051,9 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
     }
     if let Expr::Await { expr, .. } = object {
         return infer_object_type_name(expr, ctx);
+    }
+    if let Expr::TaskBlock { .. } = object {
+        return Some(SmolStr::new("Task"));
     }
     if let Expr::Call { callee, args, .. } = object {
         if let Some(name) =

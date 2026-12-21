@@ -1481,7 +1481,9 @@ impl MirRuntime {
         self.locals[self_slot] = self_val;
         self.current_fn = fn_idx;
 
-        let body_end = if func.init_wrap_pc > func.init_body_pc {
+        // Match VM: empty body (init_body_pc == init_wrap_pc > 0) must not run
+        // MutRefCell wrap / Return — that leaked stack values into ArrayBuild.
+        let body_end = if func.init_body_pc > 0 && func.init_wrap_pc >= func.init_body_pc {
             func.init_wrap_pc as usize
         } else {
             func.instructions.len()
