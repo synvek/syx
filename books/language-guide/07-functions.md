@@ -65,9 +65,7 @@ Tuple destructuring `(q, r) = …` is legal in `let` / `var` bindings (MVP GA; `
 
 ## Default Parameters
 
-> **Does not check** (MIR004): stack underflow before Call (ICE).
-
-```syx,error=MIR004
+```syx
 func greet(name: String, greeting: String = "Hello") {
     print("\(greeting), \(name)")
 }

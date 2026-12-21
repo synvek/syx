@@ -97,9 +97,7 @@ print(c())         // 3
 | `var` capture | By reference (the closure may modify it) |
 | Returned across functions | The closure retains the captured object (avoiding premature release) |
 
-> **Does not check** (MIR024): stack underflow (ICE).
-
-```syx,error=MIR024
+```syx
 let name = "SYX"
 let greet = { print("Hello, \(name)") }
 greet()                        // "Hello, SYX"

@@ -11,9 +11,7 @@ SYX offers two ways of "hiding the concrete type":
 
 `some` hides concrete type information while preserving compile-time type inference:
 
-> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
-
-```syx,error=MIR090
+```syx
 protocol Shape {
     func area() -> Double
 }
@@ -128,9 +126,7 @@ Test: `fixtures/parity/protocol_witness.sy`
 | API stability + performance sensitive | `some P` |
 | Polymorphic collections / factories | `any P` |
 
-> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
-
-```syx,error=MIR090
+```syx
 protocol Shape {
     func area() -> Double
 }
@@ -259,9 +255,7 @@ func main() {
 
 ## Complete Example
 
-> **Does not check** (MIR090): unresolved method under `SYX_MIR_STRICT` (default on).
-
-```syx,error=MIR090
+```syx
 protocol Logger {
     func log(_ msg: String)
 }

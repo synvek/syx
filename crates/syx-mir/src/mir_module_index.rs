@@ -189,6 +189,8 @@ pub(crate) struct ModuleIndex {
     pub(crate) enum_case_tags: IndexMap<(SmolStr, SmolStr), i64>,
     pub(crate) enum_associated_fields: IndexMap<(SmolStr, SmolStr), Vec<SmolStr>>,
     pub(crate) function_params: IndexMap<SmolStr, Vec<Option<TypeExpr>>>,
+    /// Free-function call-site labels + default exprs (pad omitted args before Call).
+    pub(crate) function_param_defaults: IndexMap<SmolStr, Vec<(Option<SmolStr>, Option<Expr>)>>,
     /// Top-level / free function return type names (`make` → `Array<Int>`).
     pub(crate) function_returns: IndexMap<SmolStr, SmolStr>,
     pub(crate) opaque_functions: IndexSet<SmolStr>,
@@ -704,6 +706,13 @@ impl ModuleIndex {
                 } if type_params.is_empty() => {
                     idx.function_params
                         .insert(name.clone(), params.iter().map(|p| p.ty.clone()).collect());
+                    idx.function_param_defaults.insert(
+                        name.clone(),
+                        params
+                            .iter()
+                            .map(|p| (p.call_site_label().cloned(), p.default.clone()))
+                            .collect(),
+                    );
                     if let Some(ret) = return_type.as_ref().and_then(mir_type_expr_name) {
                         idx.function_returns.insert(name.clone(), ret);
                     }
@@ -1188,6 +1197,8 @@ pub(crate) fn mir_type_expr_name(ty: &TypeExpr) -> Option<SmolStr> {
         // S1-I7: `(Int) -> Void` stored properties dispatch via CallClosure.
         TypeExpr::Function { .. } => Some(SmolStr::new("Closure")),
         TypeExpr::Tuple { .. } => Some(SmolStr::new("Tuple")),
+        // `some P` / `any P`: callers see protocol `P` for witness method dispatch.
+        TypeExpr::OpaqueSome(inner) | TypeExpr::OpaqueAny(inner) => mir_type_expr_name(inner),
         _ => None,
     }
 }

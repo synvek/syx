@@ -974,7 +974,8 @@ pub(crate) fn instance_self_mut_ref_method(name: &SmolStr, module: &ModuleIndex)
 }
 
 pub(crate) fn type_name_dispatch_base(name: &SmolStr) -> SmolStr {
-    // Peel `Optional<T>` / `T?` and generic args so method dispatch sees the nominal type.
+    // Peel `Optional<T>` / `T?`, `some P` / `any P`, and generic args so method
+    // dispatch sees the nominal / protocol type.
     let mut s = name.as_str();
     if let Some(inner) = s
         .strip_prefix("Optional<")
@@ -983,6 +984,11 @@ pub(crate) fn type_name_dispatch_base(name: &SmolStr) -> SmolStr {
         s = inner;
     }
     s = s.trim_end_matches('?');
+    if let Some(rest) = s.strip_prefix("some ") {
+        s = rest.trim();
+    } else if let Some(rest) = s.strip_prefix("any ") {
+        s = rest.trim();
+    }
     SmolStr::new(s.split('<').next().unwrap_or(s))
 }
 

@@ -6,6 +6,9 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 
 | File | Chapter | Book form |
 |------|---------|-----------|
+| `ch07_default_omit.sy` | 07 | Default parameter omission |
+| `ch08_capture_print.sy` | 08 | Closure capture into `print` / interpolation |
+| `ch25_some_area.sy` | 25 | `some P` method call (`.area()`) |
 | `ch05_sort_by.sy` | 05 | `Array.sortBy` with a Bool comparator |
 | `ch04_char_is_ascii.sy` | 04 | `Character.isASCII()` |
 | `ch13_array_subscript.sy` | 13 | Array subscript read and write |
@@ -229,3 +232,17 @@ New probes, same result on default, interpreter, and WASM:
 All 57 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. `[3, 1, 2].sortBy({ a, b in a < b })` prints `[1, 2, 3]`. `"a"[0].isASCII()` prints `true`, and a non-ASCII Character prints `false`. Character is treated as a platform value type so instance methods keep bare `self` for host calls. The existing ch13 probes still pass. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
 
 Under heavy parallel load, one WASM pass of `ch08_task` printed empty stdout. Five repeats after that load cleared matched the stored order. The locked expected file was not rewritten.
+
+## Wave 0 Implemented-chapter ICE fence reopen (release, three configs)
+
+Public gates on the current release stayed green before the compiler fixes. Book samples that were chapter-level Implemented / MVP GA but fenced only as ICE (`error=MIR###`) were observed:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch07_default_omit` | internal error `MIR004`: stack underflow before Call |
+| `ch08_capture_print` | internal error `MIR001`: unknown variable in interpolated capture (book fence said MIR024) |
+| `ch25_some_area` | internal error `MIR090` under strict; silent `nil` with `SYX_MIR_STRICT=0` |
+
+## After the ICE fence reopen fix (release, three configs)
+
+All 60 probes matched their `.expected` files on default, interpreter, and WASM. Default-parameter omission prints `Hello, SYX` / `Hi, SYX`. Captured interpolation prints `Hello, SYX`. `makeShape().area()` prints `4` (language stdout; the book comment writes `4.0`). The corresponding EN book `error=MIR###` / Does not check fences for those samples were removed. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

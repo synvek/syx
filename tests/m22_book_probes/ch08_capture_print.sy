@@ -1,0 +1,5 @@
+func main() {
+    let name = "SYX"
+    let greet = { print("Hello, \(name)") }
+    greet()
+}

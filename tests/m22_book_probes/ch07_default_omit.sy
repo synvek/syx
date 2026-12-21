@@ -1,0 +1,8 @@
+func greet(name: String, greeting: String = "Hello") {
+    print("\(greeting), \(name)")
+}
+
+func main() {
+    greet(name: "SYX")
+    greet(name: "SYX", greeting: "Hi")
+}

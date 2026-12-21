@@ -3,7 +3,7 @@
 
 use smol_str::SmolStr;
 use std::collections::HashSet;
-use syx_ast::{is_pattern_wildcard, ClosureBody, Expr, Stmt};
+use syx_ast::{is_pattern_wildcard, ClosureBody, Expr, Literal, Stmt, StringPart};
 
 /// Free names from the outer frame, plus those mutated via Assign/CompoundAssign (R-35).
 pub(crate) struct ClosureFreeVars {
@@ -92,6 +92,16 @@ pub(crate) fn collect_closure_free_vars_detailed(
                 visit_expr(value, bound, outer_locals, seen, free, mutated);
             }
             Expr::Group { expr, .. } => visit_expr(expr, bound, outer_locals, seen, free, mutated),
+            Expr::Literal {
+                value: Literal::Interpolated(parts),
+                ..
+            } => {
+                for part in parts {
+                    if let StringPart::Expr(e) = part {
+                        visit_expr(e, bound, outer_locals, seen, free, mutated);
+                    }
+                }
+            }
             Expr::Array { elements, .. } => {
                 for el in elements {
                     visit_expr(el, bound, outer_locals, seen, free, mutated);

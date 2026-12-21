@@ -17,6 +17,42 @@ use syx_ast::{CallArg, Expr, TypeExpr};
 use syx_diagnostics::Span;
 use syx_stdlib::{host_fn_index, HostFnId};
 
+/// Match labeled / positional call args onto declared params; fill omitted defaults.
+fn pad_call_args_with_defaults(
+    args: &[CallArg],
+    params: &[(Option<SmolStr>, Option<Expr>)],
+) -> Vec<Expr> {
+    let mut slots: Vec<Option<Expr>> = vec![None; params.len()];
+    let mut next_pos = 0usize;
+    for arg in args {
+        if let Some(label) = arg.label.as_ref() {
+            if let Some(idx) = params.iter().position(|(l, _)| l.as_ref() == Some(label)) {
+                slots[idx] = Some(arg.value.clone());
+            }
+        } else {
+            while next_pos < slots.len() && slots[next_pos].is_some() {
+                next_pos += 1;
+            }
+            if next_pos < slots.len() {
+                slots[next_pos] = Some(arg.value.clone());
+                next_pos += 1;
+            }
+        }
+    }
+    let mut out = Vec::with_capacity(params.len());
+    for (i, (_, default)) in params.iter().enumerate() {
+        match (&slots[i], default) {
+            (Some(v), _) => out.push(v.clone()),
+            (None, Some(d)) => out.push(d.clone()),
+            (None, None) => {
+                // Required arg missing — keep call-site order so Call still MIR004s.
+                return args.iter().map(|a| a.value.clone()).collect();
+            }
+        }
+    }
+    out
+}
+
 pub(crate) fn lower_expr_call(
     callee: &Box<Expr>,
     args: &[CallArg],
@@ -50,7 +86,20 @@ pub(crate) fn lower_expr_call(
                 .and_then(|n| ctx.module.function_params.get(n))
                 .cloned()
                 .unwrap_or_default();
-            for (i, arg) in args.iter().enumerate() {
+            let param_defaults = callee_ident
+                .as_ref()
+                .and_then(|n| ctx.module.function_param_defaults.get(n))
+                .cloned()
+                .unwrap_or_default();
+            let needs_default_pad = param_defaults.iter().any(|(_, d)| d.is_some())
+                && (args.len() < param_defaults.len()
+                    || param_defaults.iter().any(|(label, _)| label.is_some()));
+            let ordered_args: Vec<Expr> = if needs_default_pad && !param_defaults.is_empty() {
+                pad_call_args_with_defaults(args, &param_defaults)
+            } else {
+                args.iter().map(|a| a.value.clone()).collect()
+            };
+            for (i, arg_value) in ordered_args.iter().enumerate() {
                 let is_mut_param = param_types
                     .get(i)
                     .is_some_and(|t| matches!(t, Some(TypeExpr::Reference(_, true, _))));
@@ -59,7 +108,7 @@ pub(crate) fn lower_expr_call(
                         expr,
                         mutable: true,
                         ..
-                    } = &arg.value
+                    } = arg_value
                     {
                         if let Expr::Ident { name: target, .. } = expr.as_ref() {
                             let cell_slot =
@@ -89,7 +138,7 @@ pub(crate) fn lower_expr_call(
                     }
                 }
                 let r = ctx.fresh_reg();
-                lower_expr(&arg.value, r, ctx, block);
+                lower_expr(arg_value, r, ctx, block);
                 block = ctx.active_block;
             }
         }
