@@ -1,0 +1,13 @@
+class User {
+    let name: String
+    init(name: String) { self.name = name }
+}
+
+extension User {
+    var nameKp: KeyPath<User, String> { return \User.name }
+}
+
+func main() {
+    let u = User(name: "Bob")
+    print(u.nameKp(u))
+}

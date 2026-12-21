@@ -596,6 +596,8 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
         Expr::Await { expr: inner, .. } => infer_object_type_name(inner, ctx),
         // `let t = Task { … }` / `Task.detached { … }` — typed so `t.join()` → TaskJoin.
         Expr::TaskBlock { .. } => Some(SmolStr::new("Task")),
+        // `let kp = \Root.prop` — typed so `kp(recv)` applies KeyPathGet.
+        Expr::KeyPath { .. } => Some(SmolStr::new("KeyPath")),
         Expr::Literal {
             value: Literal::String(_) | Literal::Interpolated(_),
             ..

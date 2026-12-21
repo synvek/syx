@@ -107,11 +107,15 @@ impl SemanticAnalyzer {
             .push(crate::semantic_analyzer::InitOverload {
                 params: tys.clone(),
                 labels: labels.clone(),
-                has_default,
+                has_default: has_default.clone(),
             });
         let init_name = SmolStr::new(format!("{type_name}_init"));
         self.function_param_labels.insert(init_name.clone(), labels);
-        self.function_params.insert(init_name, tys);
+        self.function_params.insert(init_name.clone(), tys);
+        // Single-init types read defaults from this table (select_init_overload
+        // only fires when there are 2+ overloads).
+        self.function_param_has_default
+            .insert(init_name, has_default);
         if failable {
             self.failable_inits.insert(type_name.clone());
         }
@@ -1323,6 +1327,26 @@ impl SemanticAnalyzer {
                                     access: *access,
                                 },
                             );
+                        }
+                        // `extension Point { init() { self.init(x:0,y:0) } }` — allow
+                        // `Point()` by treating memberwise fields as defaulted.
+                        if let Decl::Init { params, .. } = method {
+                            if params.is_empty() {
+                                let init_name = SmolStr::new(format!("{type_name}_init"));
+                                if let Some(flags) =
+                                    self.function_param_has_default.get_mut(&init_name)
+                                {
+                                    for flag in flags.iter_mut() {
+                                        *flag = true;
+                                    }
+                                } else if let Some(params) = self.function_params.get(&init_name) {
+                                    let n = params.len();
+                                    self.function_param_has_default
+                                        .insert(init_name, vec![true; n]);
+                                }
+                            } else {
+                                self.register_type_init_params(type_name, params, &[], false);
+                            }
                         }
                     }
                     if !ext_prop_getters.is_empty() {

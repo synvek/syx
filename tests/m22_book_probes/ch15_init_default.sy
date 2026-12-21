@@ -1,0 +1,20 @@
+class Server {
+    let host: String
+    let port: Int
+    let timeout: Int
+
+    init(host: String, port: Int = 8080, timeout: Int = 30) {
+        self.host = host
+        self.port = port
+        self.timeout = timeout
+    }
+}
+
+func main() {
+    let s1 = Server(host: "localhost")
+    print(s1.host)
+    print(s1.port)
+    print(s1.timeout)
+    let s2 = Server(host: "x.com", port: 9000, timeout: 60)
+    print(s2.port)
+}

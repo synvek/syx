@@ -398,6 +398,7 @@ impl ModuleIndex {
 
     fn note_explicit_init(&mut self, type_name: &SmolStr, members: &[Decl]) {
         let mut init_count = 0usize;
+        let mut inits: Vec<&[syx_ast::Param]> = Vec::new();
         for member in members {
             if let Decl::Init { params, .. } = member {
                 init_count += 1;
@@ -405,10 +406,23 @@ impl ModuleIndex {
                 if params.is_empty() {
                     self.class_zero_arg_init.insert(type_name.clone());
                 }
+                inits.push(params.as_slice());
             }
         }
         if init_count > 1 {
             self.init_overload_types.insert(type_name.clone());
+        }
+        // Call-site default padding keys `{Type}_init` / `{Type}__aN_init`.
+        let overloaded = init_count > 1;
+        for params in inits {
+            let init_name = syx_ast::type_init_fn_name(type_name.as_str(), params.len(), overloaded);
+            self.function_param_defaults.insert(
+                init_name,
+                params
+                    .iter()
+                    .map(|p| (p.call_site_label().cloned(), p.default.clone()))
+                    .collect(),
+            );
         }
     }
 

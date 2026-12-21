@@ -172,9 +172,7 @@ See [Chapter 17, Error Handling](17-error-handling.md).
 
 ## init Parameter Defaults
 
-> **Does not check** (S061): `init` default arguments are parsed, but a call that omits them is rejected.
-
-```syx,error=S061
+```syx
 class Server {
     let host: String
     let port: Int

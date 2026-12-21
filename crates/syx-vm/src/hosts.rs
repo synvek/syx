@@ -1704,6 +1704,10 @@ fn keypath_step(cur: Value, segment: &str) -> Value {
             };
         }
     }
+    // Book optional paths use `.description` on scalars (`Int?.description`).
+    if segment == "description" {
+        return Value::Str(syx_runtime_core::value_description(&cur));
+    }
     match &cur {
         Value::Object(map) | Value::Dict(map) => map.get(segment).cloned().unwrap_or(Value::Nil),
         Value::ObjectRef { .. } => cur.get_by_key(&Value::Str(segment.to_string())),

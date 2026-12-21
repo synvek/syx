@@ -95,7 +95,12 @@ pub(crate) fn lower_expr(expr: &Expr, dest: u32, ctx: &mut LowerCtx, block: u32)
         }
         Expr::Group { expr, .. } => lower_expr_group(expr, dest, ctx, block),
         Expr::Borrow { expr, .. } => lower_expr_borrow(expr, dest, ctx, block),
-        Expr::KeyPath { .. } => lower_expr_keypath(dest, ctx, block),
+        Expr::KeyPath {
+            root_type,
+            property,
+            optional,
+            ..
+        } => lower_expr_keypath(root_type, property, *optional, dest, ctx, block),
         Expr::MacroInvoke { args, .. } => {
             lower_expr_macro_invoke(args, dest, ctx, block);
         }

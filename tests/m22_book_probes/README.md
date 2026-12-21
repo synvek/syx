@@ -68,6 +68,12 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch15_init_for.sy` | 15 | `init` body with `for` then field assign |
 | `ch15_init_if.sy` | 15 | `init` body with `if/else` field assign |
 | `ch13_subscript_set.sy` | 13 | Custom `subscript` set on `var` receiver |
+| `ch13_keypath_bind.sy` | 13 | Bound `\Array<Int>.[0]` then apply |
+| `ch13_keypath_prop.sy` | 13 | Bound `\Person.name` then apply |
+| `ch13_keypath_opt.sy` | 13 | Bound optional `\Box.value?.description` then apply |
+| `ch22_keypath_ext.sy` | 22 | Extension computed KeyPath property apply |
+| `ch15_init_default.sy` | 15 | `init` default args omitted at call site |
+| `ch22_point_init.sy` | 22 | Extension zero-arg `init()` / `Point()` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -303,3 +309,20 @@ Multi-parameter custom subscript **set** remains `S004` (get-only multi-param al
 ## After the init control-flow + subscript set fix (release, three configs)
 
 All 70 probes matched their `.expected` files on default, interpreter, and WASM. `init?` / `throws init` / `for` / `if-else` in init bodies run; custom single-param subscript set on `var` writes through; `let` set stays S060. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 KeyPath bind + init default omit (release, three configs)
+
+Public gates stayed green. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch13_keypath_bind` / `ch13_keypath_prop` / `ch13_keypath_opt` | internal error `MIR004` (`lower_expr_keypath` was a no-op; only inline `(\Type.prop)(recv)` worked) |
+| `ch22_keypath_ext` | internal error `MIR016` unknown callee `User_nameKp` |
+| `ch15_init_default` | rejected `S061` (`function_param_has_default` missing for `{Type}_init`) |
+| `ch22_point_init` | rejected `S061` (extension empty `init` did not mark memberwise defaults) |
+
+Multi-parameter custom subscript **set** remains `S004`.
+
+## After the KeyPath bind + init default omit fix (release, three configs)
+
+All 76 probes matched their `.expected` files on default, interpreter, and WASM. Bound KeyPath apply matches the inline form; extension KeyPath computed properties apply; `Server(host:)` and `Point()` omit defaults. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

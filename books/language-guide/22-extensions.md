@@ -123,9 +123,7 @@ extension Array where Element: Equatable, Element: Hashable {
 
 ## extension Initializers
 
-> **Does not check** (S061): omitted `init` default arguments are not filled in.
-
-```syx,error=S061
+```syx
 struct Point {
     var x: Int
     var y: Int
@@ -181,15 +179,13 @@ public extension Int {
 
 ## extension and KeyPath
 
-> **Does not check** (MIR024): stack underflow (ICE).
-
-```syx,error=MIR024
+```syx
 extension User {
     var nameKp: KeyPath<User, String> { return \User.name }
 }
 ```
 
-> **Status:** KeyPath is usable inside extensions (**Partially implemented**).
+> **Status:** KeyPath is usable inside extensions (**Implemented** for stored `\Type.prop` apply).
 
 ## Complete Example
 

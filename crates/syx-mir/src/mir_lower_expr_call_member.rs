@@ -1222,13 +1222,17 @@ pub(crate) fn lower_expr_call_member(
             return;
         }
         // S1-I7: `obj.callback(x)` when `callback` is a Closure field.
-        if let Some(field_ty) = ctx
+        // KeyPath stored/computed properties apply via KeyPathGet, not Call.
+        let field_ty = ctx
             .module
             .class_field_types
             .get(&base)
             .and_then(|m| m.get(name))
-        {
-            if field_ty.as_str() == "Closure" {
+            .cloned();
+        if let Some(field_ty) = field_ty {
+            if field_ty.as_str() == "Closure"
+                || crate::mir_lower_expr_keypath::is_keypath_type_name(field_ty.as_str())
+            {
                 for arg in args {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
                 }
@@ -1241,7 +1245,7 @@ pub(crate) fn lower_expr_call_member(
                         span: None,
                     },
                 );
-                // Legitimate: load a Closure field, then CallClosure. Not method dispatch.
+                // Legitimate: load a Closure/KeyPath field, then apply.
                 ctx.emit(
                     block,
                     MirInstr {
@@ -1250,14 +1254,55 @@ pub(crate) fn lower_expr_call_member(
                         span: None,
                     },
                 );
+                if crate::mir_lower_expr_keypath::is_keypath_type_name(field_ty.as_str()) {
+                    crate::mir_lower_expr_keypath::emit_keypath_apply(ctx, block, dest);
+                } else {
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: Some(dest),
+                            op: MirOp::CallClosure(args.len() as u32),
+                            span: None,
+                        },
+                    );
+                }
+                return;
+            }
+        }
+        // `u.nameKp(u)` — extension computed KeyPath property: get then apply.
+        if ctx
+            .module
+            .property_getters
+            .contains(&(base.clone(), name.clone()))
+        {
+            let get_method = SmolStr::new(format!("__get_{name}"));
+            let ret_ty = ctx
+                .module
+                .extension_method_returns
+                .get(&(base.clone(), get_method.clone()))
+                .cloned();
+            if ret_ty
+                .as_ref()
+                .is_some_and(|t| crate::mir_lower_expr_keypath::is_keypath_type_name(t.as_str()))
+            {
+                if !lower_args_early {
+                    for arg in args {
+                        lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    }
+                }
+                if !is_type_name_call {
+                    lower_expr(object, ctx.fresh_reg(), ctx, block);
+                }
+                let getter_fn = SmolStr::new(format!("{base}_{get_method}"));
                 ctx.emit(
                     block,
                     MirInstr {
                         dest: Some(dest),
-                        op: MirOp::CallClosure(args.len() as u32),
+                        op: MirOp::Call(getter_fn),
                         span: None,
                     },
                 );
+                crate::mir_lower_expr_keypath::emit_keypath_apply(ctx, block, dest);
                 return;
             }
         }

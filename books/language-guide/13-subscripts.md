@@ -134,9 +134,7 @@ func main() {
 
 A KeyPath is a type-safe object reference path:
 
-> **Does not check** (MIR063): stack underflow before StoreGlobal (ICE).
-
-```syx,error=MIR063
+```syx
 let arr = [1, 2, 3]
 
 // Array subscript KeyPath
@@ -146,9 +144,7 @@ print(kp(arr))                             // 1
 
 ### Property KeyPaths
 
-> **Does not check** (MIR063): stack underflow before StoreGlobal (ICE).
-
-```syx,error=MIR063
+```syx
 class Person {
     let name: String
     init(name: String) { self.name = name }
@@ -161,9 +157,7 @@ print(nameKp(p))                           // "Alice"
 
 ### Optional KeyPaths
 
-> **Does not check** (MIR063): stack underflow before StoreGlobal (ICE).
-
-```syx,error=MIR063
+```syx
 class Box {
     let value: Int?
     init(value: Int?) { self.value = value }

@@ -921,14 +921,22 @@ pub(crate) fn lower_expr_call_ident(
                     span: None,
                 },
             );
-            ctx.emit(
-                block,
-                MirInstr {
-                    dest: Some(dest),
-                    op: MirOp::CallClosure(args.len() as u32),
-                    span: None,
-                },
-            );
+            let is_keypath = ctx
+                .local_types
+                .get(name)
+                .is_some_and(|t| crate::mir_lower_expr_keypath::is_keypath_type_name(t.as_str()));
+            if is_keypath {
+                crate::mir_lower_expr_keypath::emit_keypath_apply(ctx, block, dest);
+            } else {
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: Some(dest),
+                        op: MirOp::CallClosure(args.len() as u32),
+                        span: None,
+                    },
+                );
+            }
             return;
         }
         if let Some(slot) = ctx.global_slot(name) {

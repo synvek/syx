@@ -81,19 +81,47 @@ pub(crate) fn lower_expr_call(
                 Expr::Ident { name, .. } => Some(name.clone()),
                 _ => None,
             };
-            let param_types = callee_ident
+            let defaults_key = callee_ident.as_ref().map(|n| {
+                let is_type_ctor = ctx.module.class_types.contains_key(n)
+                    || ctx.module.dataclass_names.contains(n)
+                    || ctx.module.actor_types.contains(n);
+                if is_type_ctor {
+                    // Prefer the designated `{Type}_init` defaults bag (partial
+                    // calls still pad against the full parameter list).
+                    let full = SmolStr::new(format!("{n}_init"));
+                    if ctx.module.function_param_defaults.contains_key(&full) {
+                        full
+                    } else {
+                        let overloaded = ctx.module.init_overload_types.contains(n);
+                        syx_ast::type_init_fn_name(n.as_str(), args.len().max(1), overloaded)
+                    }
+                } else {
+                    n.clone()
+                }
+            });
+            let param_types = defaults_key
                 .as_ref()
                 .and_then(|n| ctx.module.function_params.get(n))
                 .cloned()
+                .or_else(|| {
+                    callee_ident
+                        .as_ref()
+                        .and_then(|n| ctx.module.function_params.get(n))
+                        .cloned()
+                })
                 .unwrap_or_default();
-            let param_defaults = callee_ident
+            let param_defaults = defaults_key
                 .as_ref()
                 .and_then(|n| ctx.module.function_param_defaults.get(n))
                 .cloned()
                 .unwrap_or_default();
+            let is_type_ctor_defaults = defaults_key
+                .as_ref()
+                .is_some_and(|k| k.as_str().ends_with("_init"));
             let needs_default_pad = param_defaults.iter().any(|(_, d)| d.is_some())
                 && (args.len() < param_defaults.len()
-                    || param_defaults.iter().any(|(label, _)| label.is_some()));
+                    || (!is_type_ctor_defaults
+                        && param_defaults.iter().any(|(label, _)| label.is_some())));
             let ordered_args: Vec<Expr> = if needs_default_pad && !param_defaults.is_empty() {
                 pad_call_args_with_defaults(args, &param_defaults)
             } else {
