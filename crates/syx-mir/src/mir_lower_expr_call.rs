@@ -199,7 +199,7 @@ pub(crate) fn lower_expr_call(
                 cur,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::CallClosure,
+                    op: MirOp::CallClosure(args.len() as u32),
                     span: None,
                 },
             );

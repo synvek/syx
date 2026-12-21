@@ -76,6 +76,18 @@ pub(crate) fn lower_expr_call_member(
                 );
                 if name == "init" {
                     if let Some(&slot) = ctx.locals.get(&SmolStr::new("self")) {
+                        // StoreLocal consumes the super.init result. Statement
+                        // lowering then Pops the expression value, which would
+                        // otherwise take the caller's previous stack value
+                        // (`[Circle(...), Rectangle(...)]` on interp/WASM).
+                        ctx.emit(
+                            block,
+                            MirInstr {
+                                dest: None,
+                                op: MirOp::Dup,
+                                span: None,
+                            },
+                        );
                         ctx.emit(
                             block,
                             MirInstr {
@@ -951,7 +963,7 @@ pub(crate) fn lower_expr_call_member(
                 cur,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::CallClosure,
+                    op: MirOp::CallClosure(1),
                     span: None,
                 },
             );
@@ -1155,7 +1167,7 @@ pub(crate) fn lower_expr_call_member(
                     block,
                     MirInstr {
                         dest: Some(dest),
-                        op: MirOp::CallClosure,
+                        op: MirOp::CallClosure(args.len() as u32),
                         span: None,
                     },
                 );

@@ -70,8 +70,8 @@ pub fn mir_op_stack_effect(
         | MirOp::ActorRegister
         | MirOp::TaskJoin
         | MirOp::AwaitSuspend { .. }
-        | MirOp::IteratorNext
-        | MirOp::CallClosure => Some((1, 1)),
+        | MirOp::IteratorNext => Some((1, 1)),
+        MirOp::CallClosure(argc) => Some((argc.saturating_add(1), 1)),
         MirOp::Jump(_) | MirOp::AwaitPoll => Some((0, 0)),
         MirOp::JumpIfFalse(_) => Some((1, 0)),
         // VM/JIT: pop to test; nil edge jumps; non-nil fallthrough restores the value.
@@ -126,7 +126,7 @@ pub fn mir_op_underflow_code(op: &MirOp) -> Option<&'static str> {
         MirOp::TaskJoin => Some("MIR068"),
         MirOp::AwaitSuspend { .. } => Some("MIR069"),
         MirOp::IteratorNext => Some("MIR076"),
-        MirOp::CallClosure => Some("MIR079"),
+        MirOp::CallClosure(_) => Some("MIR079"),
         MirOp::Mod { .. } => Some("MIR044"),
         MirOp::Eq => Some("MIR045"),
         MirOp::Ne => Some("MIR046"),
@@ -211,7 +211,7 @@ pub fn mir_op_label(op: &MirOp) -> &'static str {
         MirOp::TaskJoin => "TaskJoin",
         MirOp::AwaitSuspend { .. } => "AwaitSuspend",
         MirOp::IteratorNext => "IteratorNext",
-        MirOp::CallClosure => "CallClosure",
+        MirOp::CallClosure(_) => "CallClosure",
         MirOp::Jump(_) => "Jump",
         MirOp::AwaitPoll => "AwaitPoll",
         MirOp::JumpIfFalse(_) => "JumpIfFalse",

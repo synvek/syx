@@ -1,0 +1,3 @@
+let s = "syx"
+let c: Character = s[0]
+print(c)

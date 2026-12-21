@@ -744,6 +744,30 @@ mod tests {
     }
 
     #[test]
+    fn lexes_paren_after_interpolation() {
+        let tokens = Lexer::from_str("test.sy", r#"return "User(\(id): \(name))""#)
+            .scan_all()
+            .unwrap();
+        let interpolated = tokens
+            .iter()
+            .find_map(|t| match &t.kind {
+                TokenKind::InterpolatedString(parts) => Some(parts),
+                _ => None,
+            })
+            .expect("interpolated token");
+        assert_eq!(
+            interpolated,
+            &vec![
+                InterpPart::Text("User(".into()),
+                InterpPart::Expr("id".into()),
+                InterpPart::Text(": ".into()),
+                InterpPart::Expr("name".into()),
+                InterpPart::Text(")".into()),
+            ]
+        );
+    }
+
+    #[test]
     fn lexes_closed_range_tokens() {
         let tokens = Lexer::from_str("test.sy", "1...5").scan_all().unwrap();
         assert_eq!(tokens[0].kind, TokenKind::Integer(1, None));

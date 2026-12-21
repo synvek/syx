@@ -999,7 +999,7 @@ pub fn llvm_parity_runtime_execute_smoke(module: &MirModule) -> SyxResult<()> {
     {
         missing.push("actor:syx_rt_actor_call");
     }
-    if mir_module_uses_op(module, &|op| matches!(op, MirOp::CallClosure))
+    if mir_module_uses_op(module, &|op| matches!(op, MirOp::CallClosure(_)))
         && !ir.contains("@syx_rt_call_closure")
         && !ir.contains("syx_rt_call_closure")
     {
@@ -2725,7 +2725,7 @@ fn emit_mir_instr(
             ));
             set_reg(regs, last_value, instr.dest, tmp.clone());
         }
-        MirOp::CallClosure => {
+        MirOp::CallClosure(_) => {
             let tmp = fresh_tmp(next_tmp);
             if llvm_aot_phase3_enabled() {
                 out.push_str(&format!("  {tmp} = call i32 @syx_rt_call_closure(i32 0)\n"));

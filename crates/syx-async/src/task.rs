@@ -220,6 +220,15 @@ impl TaskRegistry {
             .count()
     }
 
+    pub fn unreaped(&self) -> Vec<Arc<TaskHandle>> {
+        self.tasks
+            .lock()
+            .values()
+            .filter(|h| !h.is_reaped())
+            .cloned()
+            .collect()
+    }
+
     pub fn mark_reaped(&self, id: u64) {
         if let Some(h) = self.tasks.lock().get(&id) {
             h.mark_reaped();

@@ -2289,17 +2289,8 @@ impl Parser {
                 }
                 self.skip_newlines();
                 if is_print_call(&expr) {
-                    if let Expr::Call { args, .. } = expr {
-                        return Ok(Stmt::Print {
-                            span,
-                            expr: args
-                                .first()
-                                .map(|a| a.value.clone())
-                                .unwrap_or(Expr::Literal {
-                                    span,
-                                    value: Literal::String(String::new()),
-                                }),
-                        });
+                    if let Some(stmt) = single_print_stmt(span, &expr) {
+                        return Ok(stmt);
                     }
                 }
                 Ok(Stmt::Expr { span, expr })
@@ -2317,17 +2308,8 @@ impl Parser {
                     }
                 }
                 if is_print_call(&expr) {
-                    if let Expr::Call { args, .. } = expr {
-                        return Ok(Stmt::Print {
-                            span,
-                            expr: args
-                                .first()
-                                .map(|a| a.value.clone())
-                                .unwrap_or(Expr::Literal {
-                                    span,
-                                    value: Literal::String(String::new()),
-                                }),
-                        });
+                    if let Some(stmt) = single_print_stmt(span, &expr) {
+                        return Ok(stmt);
                     }
                 }
                 Ok(Stmt::Expr { span, expr })
@@ -6528,6 +6510,27 @@ fn is_print_call(expr: &Expr) -> bool {
             ..
         } if matches!(callee.as_ref(), Expr::Ident { name, .. } if name == "print")
     )
+}
+
+/// `Stmt::Print` holds one expression. A multi-argument `print(a, b)` stays a
+/// call so lowering can print every argument.
+fn single_print_stmt(span: Span, expr: &Expr) -> Option<Stmt> {
+    let Expr::Call { args, .. } = expr else {
+        return None;
+    };
+    if args.len() > 1 {
+        return None;
+    }
+    Some(Stmt::Print {
+        span,
+        expr: args
+            .first()
+            .map(|a| a.value.clone())
+            .unwrap_or(Expr::Literal {
+                span,
+                value: Literal::String(String::new()),
+            }),
+    })
 }
 
 #[cfg(test)]

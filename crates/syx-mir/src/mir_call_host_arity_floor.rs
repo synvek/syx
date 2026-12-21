@@ -65,7 +65,7 @@ fn stack_effect(
         MirOp::TaskJoin => Some((1, 1)),
         MirOp::AwaitSuspend { .. } => Some((1, 1)),
         MirOp::IteratorNext => Some((1, 1)),
-        MirOp::CallClosure => Some((1, 1)),
+        MirOp::CallClosure(argc) => Some((argc.saturating_add(1), 1)),
         MirOp::Add { .. }
         | MirOp::Sub { .. }
         | MirOp::Mul { .. }
@@ -138,7 +138,7 @@ fn op_label(op: &MirOp) -> &'static str {
         MirOp::TaskJoin => "TaskJoin",
         MirOp::AwaitSuspend { .. } => "AwaitSuspend",
         MirOp::IteratorNext => "IteratorNext",
-        MirOp::CallClosure => "CallClosure",
+        MirOp::CallClosure(_) => "CallClosure",
         MirOp::Add { .. } => "Add",
         MirOp::Sub { .. } => "Sub",
         MirOp::Mul { .. } => "Mul",

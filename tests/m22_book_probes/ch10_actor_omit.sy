@@ -1,0 +1,9 @@
+actor Counter {
+    var value: Int = 0
+    func increment() { self.value = self.value + 1 }
+    func current() -> Int { return self.value }
+}
+
+let c = Counter()
+await c.increment()
+print(await c.current())

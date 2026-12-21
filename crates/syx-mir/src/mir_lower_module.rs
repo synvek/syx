@@ -91,6 +91,8 @@ pub fn lower_module_with_call_bindings(
     call_bindings: &IndexMap<(u32, u32), MirCallBinding>,
 ) -> SyxResult<MirModule> {
     let mut module_idx = ModuleIndex::from_module(module);
+    let declared_deinits = module_idx.types_with_deinit.clone();
+    module_idx.propagate_inherited_deinits();
     module_idx.contextual_numeric_kinds = contextual_numeric_kinds.clone();
     module_idx.expr_type_names = expr_type_names.clone();
     module_idx.call_bindings = call_bindings.clone();
@@ -252,6 +254,7 @@ pub fn lower_module_with_call_bindings(
             _ => {}
         }
     }
+    crate::mir_lower_type_members::chain_class_deinits(&mut mir, &module_idx, &declared_deinits);
     // declare global slot bound from VarGlobal name table length.
     mir.global_count = globals.len() as u32;
     // optional missing Equatable/Comparable shells → ConstI32(-1) before MIR080.

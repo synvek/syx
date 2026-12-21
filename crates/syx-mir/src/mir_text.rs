@@ -138,7 +138,7 @@ fn format_mir_op(op: &MirOp) -> String {
         MirOp::JumpIfNil(t) => format!("JumpIfNil block {t}"),
         MirOp::CallHost(i) => format!("CallHost {i}"),
         MirOp::MakeClosure(name, n) => format!("MakeClosure {name} {n}"),
-        MirOp::CallClosure => "CallClosure".to_string(),
+        MirOp::CallClosure(_) => "CallClosure".to_string(),
         MirOp::ActorCall(name) => format!("ActorCall {name}"),
         MirOp::ActorRegister => "ActorRegister".to_string(),
         MirOp::CallWitness(a, b) => format!("CallWitness {a} {b}"),

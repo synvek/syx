@@ -1,0 +1,37 @@
+protocol Describable {
+    func description() -> String
+}
+
+@Equatable
+data class User(id: Int, name: String)
+
+extension User: Describable {
+    func description() -> String { return "User(\(id): \(name))" }
+}
+
+extension Array where Element: User {
+    func findByName(_ n: String) -> User? {
+        for u in self {
+            if (u.name == n) { return u }
+        }
+        return nil
+    }
+}
+
+extension Int {
+    var isEven: Bool { return self % 2 == 0 }
+    var isOdd: Bool  { return !self.isEven }
+    func clamp(_ lo: Int, _ hi: Int) -> Int {
+        if (self < lo) { return lo }
+        if (self > hi) { return hi }
+        return self
+    }
+}
+
+func main() {
+    let users = [User(id: 1, name: "Alice"), User(id: 2, name: "Bob")]
+    print(users.findByName("Bob")?.description() ?? "n/a")
+
+    let n = 42
+    print(n.isEven, n.clamp(0, 10))
+}

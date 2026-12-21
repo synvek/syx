@@ -1,0 +1,7 @@
+func main() {
+    let r = Result.ok(value: "42")
+    switch (r) {
+    case .ok(let n) { print("got \(n)") }
+    case .err(let e) { print("err: \(e)") }
+    }
+}

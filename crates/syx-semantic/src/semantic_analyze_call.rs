@@ -2055,6 +2055,9 @@ impl SemanticAnalyzer {
         if self.type_satisfies_as_protocol_bound(&expected, &found) {
             return Ok(());
         }
+        if self.extension_formal_satisfies(&expected, &found) {
+            return Ok(());
+        }
         if let (TypeId::Array(exp_e), TypeId::Array(found_e)) = (&expected, &found) {
             if self.type_satisfies_as_protocol_bound(exp_e, found_e) {
                 return Ok(());
@@ -2087,6 +2090,22 @@ impl SemanticAnalyzer {
             other => other,
         };
         self.type_id_satisfies_protocol(found, proto_name)
+    }
+
+    /// `Element` inside `extension Array where Element: User` may be returned as `User`.
+    fn extension_formal_satisfies(&self, expected: &TypeId, found: &TypeId) -> bool {
+        let found_name = match found {
+            TypeId::Named(n) | TypeId::GenericParam(n) => n,
+            _ => return false,
+        };
+        let Some(bound) = self.current_extension_bounds.get(found_name) else {
+            return false;
+        };
+        let bound_ty = crate::type_name_to_id(bound.as_str());
+        if crate::type_checker::is_compatible(expected, &bound_ty) {
+            return true;
+        }
+        matches!(expected, TypeId::Optional(inner) if crate::type_checker::is_compatible(inner, &bound_ty) || inner.as_ref() == &bound_ty)
     }
 
     pub(crate) fn is_subclass_of(&self, sub: &str, base: &str) -> bool {
@@ -2496,6 +2515,9 @@ impl SemanticAnalyzer {
         let expected = self.expand_type_aliases(expected);
         let found = self.expand_type_aliases(found);
         if is_compatible(&expected, &found) {
+            return true;
+        }
+        if self.extension_formal_satisfies(&expected, &found) {
             return true;
         }
         if self.type_satisfies_as_protocol_bound(&expected, &found) {

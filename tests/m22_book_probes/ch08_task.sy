@@ -1,0 +1,9 @@
+func main() {
+    Task {
+        print("in task")
+    }
+
+    Task.detached {
+        print("detached")
+    }
+}

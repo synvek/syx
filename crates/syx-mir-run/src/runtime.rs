@@ -2740,8 +2740,9 @@ impl MirRuntime {
         };
         let arg_count = func.param_count as usize;
         let start = self.stack.len().saturating_sub(arg_count);
-        let mut args: Vec<Value> = self.stack.drain(start..).collect();
-        args.reverse();
+        // `drain` already yields stack order (first argument first). Reversing
+        // swaps multi-argument closures, so `zipMap` printed `a-1` on WASM.
+        let args: Vec<Value> = self.stack.drain(start..).collect();
         let saved_locals = std::mem::take(&mut self.locals);
         let mut combined = args;
         combined.extend(captures);
@@ -3398,7 +3399,7 @@ pub fn mir_op_immediates(op: &MirOp, memory: &mut [u8], rt: &mut MirRuntime) -> 
             let idx = rt.fn_name_to_index.get(name.as_str()).copied().unwrap_or(0) as i32;
             (op::MAKE_CLOSURE, idx, *cap as i32)
         }
-        MirOp::CallClosure => (op::CALL_CLOSURE, 0, 0),
+        MirOp::CallClosure(_) => (op::CALL_CLOSURE, 0, 0),
         MirOp::ValueEq => (op::VALUE_EQ, 0, 0),
         MirOp::OpaqueValueEq => (op::VALUE_EQ, 0, 0),
         MirOp::ValueNe => (op::VALUE_NE, 0, 0),

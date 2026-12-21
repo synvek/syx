@@ -131,8 +131,9 @@ fn emit_ident_receiver_store_after_mutate(
     if !is_collection_mutating_method(method.as_str()) {
         return;
     }
-    // popLast yields the element, not the array — leave the return value alone.
-    if method.as_str() == "popLast" {
+    // popLast / remove yield the element or Bool, not the collection.
+    // Hosts already write the mutated receiver back through the heap slot.
+    if matches!(method.as_str(), "popLast" | "remove") {
         return;
     }
     if let Expr::Ident { name, .. } = object {

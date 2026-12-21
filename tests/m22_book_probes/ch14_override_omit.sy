@@ -1,0 +1,17 @@
+class Base {
+    var label: String {
+        get { return "base" }
+    }
+    init() {}
+}
+
+class Derived: Base {
+    override var label: String {
+        get { return "derived" }
+        set { }
+    }
+    init() {}
+}
+
+let b: Base = Derived()
+print(b.label)

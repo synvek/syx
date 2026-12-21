@@ -1,0 +1,6 @@
+func main() {
+    var xs = [10, 20, 30]
+    let removed = xs.remove(at: 1)
+    print(removed)
+    print(xs)
+}

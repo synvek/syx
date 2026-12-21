@@ -1,0 +1,52 @@
+class Shape {
+    var color: String
+    init(color: String) { self.color = color }
+
+    func area() -> Double { return 0.0 }
+    func describe() -> String {
+        return "\(self.color) shape, area=\(self.area())"
+    }
+}
+
+class Circle: Shape {
+    var radius: Double
+
+    init(color: String, radius: Double) {
+        self.radius = radius
+        super.init(color: color)
+    }
+
+    override func area() -> Double {
+        return 3.14159 * self.radius * self.radius
+    }
+}
+
+class Rectangle: Shape {
+    var width: Double
+    var height: Double
+
+    init(color: String, width: Double, height: Double) {
+        self.width = width
+        self.height = height
+        super.init(color: color)
+    }
+
+    override func area() -> Double {
+        return self.width * self.height
+    }
+}
+
+func totalArea(_ shapes: Array<Shape>) -> Double {
+    var sum = 0.0
+    for s in shapes { sum = sum + s.area() }
+    return sum
+}
+
+func main() {
+    let shapes: Array<Shape> = [
+        Circle(color: "red", radius: 2.0),
+        Rectangle(color: "blue", width: 3.0, height: 4.0)
+    ]
+    for s in shapes { print(s.describe()) }
+    print("total=\(totalArea(shapes))")
+}

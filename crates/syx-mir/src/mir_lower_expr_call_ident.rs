@@ -174,19 +174,41 @@ pub(crate) fn lower_expr_call_ident(
                 let r = ctx.fresh_reg();
                 lower_expr(&arg.value, r, ctx, block);
                 block = ctx.active_block;
+                // Print each argument as it is evaluated so `print(a, b)` keeps
+                // source order. Printing after every argument is lowered would
+                // pop the stack in reverse.
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::Print,
+                        span: None,
+                    },
+                );
             }
         } else {
             block = ctx.active_block;
-        }
-        for _ in args {
-            ctx.emit(
-                block,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::Print,
-                    span: None,
-                },
-            );
+            // ArgsEarly leaves arguments on the stack left-to-right, so the last
+            // argument is on top. Spill, then print in source order.
+            let slots = spill_prelowered_args(ctx, block, args.len());
+            for slot in slots {
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::LoadLocal(slot),
+                        span: None,
+                    },
+                );
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::Print,
+                        span: None,
+                    },
+                );
+            }
         }
         // Print consumes each argument and pushes nothing. The call is still an
         // expression, so yield Nil — otherwise `Stmt::Expr` Pop underflows (MIR024)
@@ -902,7 +924,7 @@ pub(crate) fn lower_expr_call_ident(
                 block,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::CallClosure,
+                    op: MirOp::CallClosure(args.len() as u32),
                     span: None,
                 },
             );
@@ -927,7 +949,7 @@ pub(crate) fn lower_expr_call_ident(
                 block,
                 MirInstr {
                     dest: Some(dest),
-                    op: MirOp::CallClosure,
+                    op: MirOp::CallClosure(args.len() as u32),
                     span: None,
                 },
             );

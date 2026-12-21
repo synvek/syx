@@ -218,7 +218,7 @@ pub enum MirOp {
     JumpIfNil(u32),
     CallHost(u32),
     MakeClosure(SmolStr, u32),
-    CallClosure,
+    CallClosure(u32),
     ActorCall(SmolStr),
     ActorRegister,
     CallWitness(u32, u32),
@@ -409,7 +409,7 @@ pub fn is_suite1_pilot_mir_op(op: &MirOp) -> bool {
             | MirOp::IteratorNext
             // CallClosure Δ=(1,1) like Print/ToStr/…/IteratorNext (nominal; ≠ VM (1+n,1) full arity).
             // Empty-stack underflow reuses MIR079 (stack special-case; ≠ MIR004).
-            | MirOp::CallClosure
+            | MirOp::CallClosure(_)
             | MirOp::Print
             | MirOp::Jump(_)
             // AwaitPoll Δ=(0,0) like Jump (VM cooperative_yield; track-through).

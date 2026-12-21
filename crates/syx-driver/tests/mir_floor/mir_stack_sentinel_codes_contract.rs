@@ -89,7 +89,7 @@ fn cases() -> Vec<(MirOp, &'static str)> {
         (MirOp::ReturnErr, "MIR071"),
         (MirOp::JumpIfNil(0), "MIR074"),
         (MirOp::IteratorNext, "MIR076"),
-        (MirOp::CallClosure, "MIR079"),
+        (MirOp::CallClosure(0), "MIR079"),
         (MirOp::ArrayBuild(1), "MIR017"),
     ]
 }

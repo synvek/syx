@@ -1,0 +1,12 @@
+class Base {
+    deinit { print("base") }
+}
+
+class Derived: Base {
+    deinit { print("derived") }
+}
+
+func main() {
+    let d = Derived()
+    print("use d")
+}

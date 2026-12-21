@@ -641,7 +641,7 @@ fn mir_op_is_stack_barrier(op: &MirOp) -> bool {
             | MirOp::StoreGlobal(_)
             | MirOp::Call(_)
             | MirOp::CallHost(_)
-            | MirOp::CallClosure
+            | MirOp::CallClosure(_)
             | MirOp::TaskSpawn(_)
             | MirOp::ActorSend(_)
             | MirOp::ActorCall(_)
@@ -667,7 +667,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
                 | MirOp::ReturnErr
                 | MirOp::BeginTry(_)
                 | MirOp::EndTry
-                | MirOp::CallClosure
+                | MirOp::CallClosure(_)
                 | MirOp::StoreGlobal(_)
                 | MirOp::StoreLocal(_)
                 | MirOp::Return
@@ -689,7 +689,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
                 | MirOp::ReturnErr
                 | MirOp::BeginTry(_)
                 | MirOp::EndTry
-                | MirOp::CallClosure
+                | MirOp::CallClosure(_)
                 | MirOp::StoreGlobal(_)
                 | MirOp::StoreLocal(_)
                 | MirOp::Return
@@ -712,7 +712,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
                 | MirOp::ReturnErr
                 | MirOp::BeginTry(_)
                 | MirOp::EndTry
-                | MirOp::CallClosure
+                | MirOp::CallClosure(_)
                 | MirOp::StoreGlobal(_)
                 | MirOp::StoreLocal(_)
                 | MirOp::Throw
@@ -735,7 +735,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
                 | MirOp::ReturnErr
                 | MirOp::BeginTry(_)
                 | MirOp::EndTry
-                | MirOp::CallClosure
+                | MirOp::CallClosure(_)
                 | MirOp::StoreGlobal(_)
                 | MirOp::StoreLocal(_)
                 | MirOp::Throw
@@ -758,7 +758,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
                 | MirOp::ReturnErr
                 | MirOp::BeginTry(_)
                 | MirOp::EndTry
-                | MirOp::CallClosure
+                | MirOp::CallClosure(_)
                 | MirOp::StoreGlobal(_)
                 | MirOp::StoreLocal(_)
                 | MirOp::Throw
@@ -780,7 +780,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
                 | MirOp::ReturnErr
                 | MirOp::BeginTry(_)
                 | MirOp::EndTry
-                | MirOp::CallClosure
+                | MirOp::CallClosure(_)
                 | MirOp::StoreGlobal(_)
                 | MirOp::StoreLocal(_)
         );
@@ -801,7 +801,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
                 | MirOp::ReturnErr
                 | MirOp::BeginTry(_)
                 | MirOp::EndTry
-                | MirOp::CallClosure
+                | MirOp::CallClosure(_)
         );
     }
     if mir_opt_v18_aot_barrier_enabled() {
@@ -820,7 +820,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
                 | MirOp::ReturnErr
                 | MirOp::BeginTry(_)
                 | MirOp::EndTry
-                | MirOp::CallClosure
+                | MirOp::CallClosure(_)
         );
     }
     if mir_opt_v17_aot_barrier_enabled() {
@@ -836,7 +836,7 @@ fn mir_op_is_v12_alias_barrier(op: &MirOp) -> bool {
                 | MirOp::ReturnErr
                 | MirOp::BeginTry(_)
                 | MirOp::EndTry
-                | MirOp::CallClosure
+                | MirOp::CallClosure(_)
         );
     }
     if mir_opt_v16_aot_barrier_enabled() {

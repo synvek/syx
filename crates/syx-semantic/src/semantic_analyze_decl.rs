@@ -475,9 +475,15 @@ impl SemanticAnalyzer {
                         ));
                     }
                 }
+                let prev_bounds = std::mem::take(&mut self.current_extension_bounds);
+                for pred in where_clause {
+                    self.current_extension_bounds
+                        .insert(pred.type_name.clone(), pred.constraint.clone());
+                }
                 for method in methods {
                     self.analyze_extension_method(type_name, method)?;
                 }
+                self.current_extension_bounds = prev_bounds;
                 Ok(())
             }
             _ => Ok(()),

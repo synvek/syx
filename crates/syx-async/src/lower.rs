@@ -441,7 +441,11 @@ fn lower_async_segments(decl: &mut Decl, nominals: &HashSet<SmolStr>) -> Option<
             name: seg_name,
             type_params: type_params.clone(),
             params: params.clone(),
-            return_type: return_type.clone(),
+            return_type: if idx + 1 == segments.len() {
+                return_type.clone()
+            } else {
+                None
+            },
             throws_type: throws_type.clone(),
             effect: *effect,
             where_clause: where_clause.clone(),

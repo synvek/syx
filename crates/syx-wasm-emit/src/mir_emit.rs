@@ -207,7 +207,7 @@ fn collect_used_aot_imports(module: &MirModule) -> BTreeSet<aot::Import> {
                     MirOp::MakeClosure(_, _) => {
                         used.insert(aot::Import::MakeClosure);
                     }
-                    MirOp::CallClosure => {
+                    MirOp::CallClosure(_) => {
                         used.insert(aot::Import::CallClosure);
                     }
                     MirOp::AwaitPoll => {
@@ -3833,7 +3833,7 @@ fn emit_mir_instr(
             emit_wasm_instr(body, &WasmInstr::Drop);
             return;
         }
-        if matches!(instr.op, MirOp::CallClosure) {
+        if matches!(instr.op, MirOp::CallClosure(_)) {
             emit_wasm_instr(
                 body,
                 &WasmInstr::Call(plan.aot_import(aot::Import::CallClosure)),
@@ -6512,7 +6512,7 @@ fn emit_mir_instr(
             );
             emit_wasm_instr(body, &WasmInstr::Drop);
         }
-        MirOp::CallClosure => {
+        MirOp::CallClosure(_) => {
             emit_wasm_instr(
                 body,
                 &WasmInstr::Call(plan.aot_import(aot::Import::CallClosure)),

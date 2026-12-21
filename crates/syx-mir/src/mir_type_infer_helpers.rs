@@ -768,10 +768,15 @@ pub(crate) fn expr_is_dict_like(expr: &Expr, ctx: &LowerCtx) -> bool {
         return true;
     }
     if let Expr::Ident { name, .. } = expr {
-        if ctx.local_types.get(name).is_some_and(|t| {
-            let base = type_name_dispatch_base(t);
-            base.as_str() == "Dictionary" || base.as_str() == "Object"
-        }) {
+        if ctx
+            .local_types
+            .get(name)
+            .or_else(|| ctx.module.global_types.get(name))
+            .is_some_and(|t| {
+                let base = type_name_dispatch_base(t);
+                base.as_str() == "Dictionary" || base.as_str() == "Object"
+            })
+        {
             return true;
         }
     }
@@ -864,6 +869,7 @@ pub(crate) fn expr_is_string_like(expr: &Expr, ctx: &LowerCtx) -> bool {
         if ctx
             .local_types
             .get(name)
+            .or_else(|| ctx.module.global_types.get(name))
             .is_some_and(|t| t.as_str() == "String")
         {
             return true;

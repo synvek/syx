@@ -807,7 +807,7 @@ fn jit_call_closure_natives() {
             .any(|i| {
                 matches!(
                     i.op,
-                    syx_mir::MirOp::MakeClosure(_, _) | syx_mir::MirOp::CallClosure
+                    syx_mir::MirOp::MakeClosure(_, _) | syx_mir::MirOp::CallClosure(_)
                 )
             })
     });

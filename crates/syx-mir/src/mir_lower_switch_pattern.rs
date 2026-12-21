@@ -70,12 +70,13 @@ pub(crate) fn lower_switch_pattern_match(
             );
         }
         Expr::VariantPattern { variant, .. } => {
-            let tag = ctx
+            let user_tag = ctx
                 .module
                 .enum_case_tags
                 .iter()
-                .find_map(|((_, case), tag)| if case == variant { Some(*tag) } else { None })
-                .unwrap_or(0);
+                .find_map(|((_, case), tag)| if case == variant { Some(*tag) } else { None });
+            // Builtin Result is a Dict with string tag "ok"/"err", not an integer enum tag.
+            let result_case = user_tag.is_none() && matches!(variant.as_str(), "ok" | "err");
             ctx.emit(
                 block,
                 MirInstr {
@@ -104,7 +105,11 @@ pub(crate) fn lower_switch_pattern_match(
                 block,
                 MirInstr {
                     dest: None,
-                    op: MirOp::ConstI32(tag as i32),
+                    op: if result_case {
+                        MirOp::ConstStr(variant.to_string())
+                    } else {
+                        MirOp::ConstI32(user_tag.unwrap_or(0) as i32)
+                    },
                     span: None,
                 },
             );
@@ -112,7 +117,11 @@ pub(crate) fn lower_switch_pattern_match(
                 block,
                 MirInstr {
                     dest: None,
-                    op: MirOp::Eq,
+                    op: if result_case {
+                        MirOp::ValueEq
+                    } else {
+                        MirOp::Eq
+                    },
                     span: None,
                 },
             );
@@ -391,10 +400,21 @@ pub(crate) fn bind_variant_pattern(pattern: &Expr, case_slot: u32, ctx: &mut Low
             }
             // Unlabeled assoc fields are stored as `_0`, `_1`, … (S1-I2 enum parse).
             // Index `i` stays the payload slot, so a leading `_` does not shift later binds.
+            let user_case = ctx
+                .module
+                .enum_case_tags
+                .iter()
+                .any(|((_, case), _)| case == variant);
             let field = label
                 .clone()
                 .or_else(|| fields.get(i).cloned())
-                .unwrap_or_else(|| SmolStr::new(format!("_{i}")));
+                .unwrap_or_else(|| {
+                    if !user_case && matches!(variant.as_str(), "ok" | "err") {
+                        SmolStr::new("value")
+                    } else {
+                        SmolStr::new(format!("_{i}"))
+                    }
+                });
             let bind_slot = ctx.alloc_local(bind);
             ctx.emit(
                 block,

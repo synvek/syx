@@ -504,6 +504,11 @@ impl SyxRuntime {
             }
             cooperative_yield();
         };
+        // Book `Task { print(...) }` does not join. Wait for those bodies so
+        // their prints land before the process exits.
+        if result.is_ok() {
+            self.drain_unreaped_tasks();
+        }
         let outcomes = if result.is_ok() {
             vm.drain_registered_tests(&self.program)
         } else {
@@ -649,6 +654,13 @@ impl SyxRuntime {
     /// ADR-261 / M3 W2: unreaped TaskRegistry size (silent-orphan diagnostic).
     pub fn task_live_count(&self) -> usize {
         self.tasks.live_count()
+    }
+
+    fn drain_unreaped_tasks(&self) {
+        for handle in self.tasks.unreaped() {
+            let _ = handle.join();
+            handle.mark_reaped();
+        }
     }
 
     pub fn cancel_task(&self, id: u64) -> SyxResult<()> {

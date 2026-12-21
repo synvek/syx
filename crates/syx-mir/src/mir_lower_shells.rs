@@ -6,7 +6,8 @@ use crate::lower_expr;
 use crate::mir_local_names_for_slots;
 use crate::mir_local_types_for_slots;
 use crate::mir_lower_ctx::LowerCtx;
-use crate::mir_module_index::ModuleIndex;
+use crate::mir_module_index::{mir_type_expr_name, ModuleIndex};
+use crate::mir_type_infer_helpers::type_name_is_set;
 use crate::mir_types::{MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 use indexmap::IndexSet;
 use smol_str::SmolStr;
@@ -303,12 +304,18 @@ pub fn lower_varglobal_inits(module: &Module) -> SyxResult<Vec<MirFunction>> {
 
     let mut slot = 0u32;
     for decl in &module.decls {
-        let Decl::VarGlobal { init, .. } = decl else {
+        let Decl::VarGlobal { ty, init, .. } = decl else {
             continue;
         };
         if let Some(expr) = init {
             let dest = ctx.fresh_reg();
+            let prev_set = ctx.prefer_set_build;
+            ctx.prefer_set_build = ty
+                .as_ref()
+                .and_then(mir_type_expr_name)
+                .is_some_and(|name| type_name_is_set(name.as_str()));
             lower_expr(expr, dest, &mut ctx, entry);
+            ctx.prefer_set_build = prev_set;
             ctx.emit(
                 entry,
                 MirInstr {

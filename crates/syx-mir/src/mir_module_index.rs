@@ -339,6 +339,42 @@ impl ModuleIndex {
         self.types_with_deinit.contains(type_name)
     }
 
+    /// A subclass runs an ancestor `deinit` even when it declares none.
+    /// Scope-exit looks up `{StaticType}_deinit`, so inherited deinits count here.
+    pub(crate) fn propagate_inherited_deinits(&mut self) {
+        let declared = self.types_with_deinit.clone();
+        let classes: Vec<SmolStr> = self.class_types.keys().cloned().collect();
+        for ty in classes {
+            if declared.contains(&ty) {
+                continue;
+            }
+            let mut cur = self.class_superclasses.get(&ty).cloned();
+            while let Some(parent) = cur {
+                if declared.contains(&parent) {
+                    self.types_with_deinit.insert(ty);
+                    break;
+                }
+                cur = self.class_superclasses.get(&parent).cloned();
+            }
+        }
+    }
+
+    /// Nearest ancestor that declares `deinit`. Synthesized subclass deinits call this.
+    pub(crate) fn nearest_declared_deinit_ancestor(
+        &self,
+        type_name: &SmolStr,
+        declared: &IndexSet<SmolStr>,
+    ) -> Option<SmolStr> {
+        let mut cur = self.class_superclasses.get(type_name).cloned();
+        while let Some(parent) = cur {
+            if declared.contains(&parent) {
+                return Some(parent);
+            }
+            cur = self.class_superclasses.get(&parent).cloned();
+        }
+        None
+    }
+
     /// mark `(type, method)` pairs that have multiple same-staticness bodies.
     pub(crate) fn register_arity_overloads(&mut self, type_name: &SmolStr, members: &[Decl]) {
         let mut counts: IndexMap<(bool, SmolStr), usize> = IndexMap::new();
@@ -625,6 +661,8 @@ impl ModuleIndex {
                     ..
                 } => {
                     if let Some(type_name) = ty.as_ref().and_then(mir_type_expr_name) {
+                        idx.global_types.insert(name.clone(), type_name);
+                    } else if let Some(type_name) = decl_varglobal_init_type(decl) {
                         idx.global_types.insert(name.clone(), type_name);
                     }
                     if let Some(attr) = attrs.iter().find(|a| a.name.as_str() == "syx_static_var") {
@@ -1095,6 +1133,24 @@ pub(crate) fn remap_platform_int_extension_call(name: &SmolStr) -> SmolStr {
         }
     }
     name.clone()
+}
+
+fn decl_varglobal_init_type(decl: &Decl) -> Option<SmolStr> {
+    let Decl::VarGlobal { init: Some(init), .. } = decl else {
+        return None;
+    };
+    match init {
+        Expr::Literal {
+            value: Literal::String(_),
+            ..
+        } => Some(SmolStr::new("String")),
+        Expr::Literal {
+            value: Literal::Dict(_),
+            ..
+        } => Some(SmolStr::new("Object")),
+        Expr::Array { .. } => Some(SmolStr::new("Array")),
+        _ => None,
+    }
 }
 
 pub(crate) fn mir_type_expr_name(ty: &TypeExpr) -> Option<SmolStr> {

@@ -1435,7 +1435,7 @@ impl CodeGenerator {
             MirOp::MakeClosure(name, cap) => {
                 Instruction::MakeClosure(Self::resolve_fn_index(program, name)?, *cap)
             }
-            MirOp::CallClosure => Instruction::CallClosure,
+            MirOp::CallClosure(_) => Instruction::CallClosure,
             MirOp::ActorCall(name) => {
                 Instruction::ActorCall(Self::resolve_fn_index(program, name)?)
             }
@@ -2755,8 +2755,9 @@ impl CodeGenerator {
                     if name == "print" {
                         for arg in args {
                             self.compile_expr(&arg.value, out)?;
+                            out.push(Instruction::Print);
                         }
-                        out.push(Instruction::Print);
+                        out.push(Instruction::ConstNil);
                         return Ok(());
                     }
                     if name == "readLine" {

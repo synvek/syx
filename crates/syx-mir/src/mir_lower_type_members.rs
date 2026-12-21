@@ -3,6 +3,7 @@
 
 use crate::extension_init_literal_fields;
 use crate::lower_function_with_params;
+use crate::flatten_blocks;
 use crate::mir_lower_class_init::lower_class_init;
 use crate::mir_lower_shells::{mir_op, mir_shell_fn};
 use crate::mir_module_index::{FieldDefaultLit, ModuleIndex};
@@ -14,6 +15,57 @@ use std::rc::Rc;
 use syx_ast::{Decl, Stmt, TypeExpr};
 use syx_diagnostics::SyxResult;
 use syx_stdlib::PLATFORM_INT;
+
+/// Subclass `deinit` runs its body, then the nearest ancestor that declares one.
+/// A subclass with no `deinit` still gets a shell that calls that ancestor.
+pub(crate) fn chain_class_deinits(
+    mir: &mut MirModule,
+    module_idx: &ModuleIndex,
+    declared: &IndexSet<SmolStr>,
+) {
+    let classes: Vec<SmolStr> = module_idx.class_types.keys().cloned().collect();
+    for ty in classes {
+        let Some(parent) = module_idx.nearest_declared_deinit_ancestor(&ty, declared) else {
+            continue;
+        };
+        let deinit_name = SmolStr::new(format!("{ty}_deinit"));
+        let parent_deinit = SmolStr::new(format!("{parent}_deinit"));
+        if let Some(func) = mir.functions.iter_mut().find(|f| f.name == deinit_name) {
+            insert_parent_deinit_call(func, &parent_deinit);
+        } else {
+            mir.functions.push(mir_shell_fn(
+                deinit_name,
+                1,
+                1,
+                vec![
+                    mir_op(MirOp::LoadLocal(0)),
+                    mir_op(MirOp::Call(parent_deinit)),
+                    mir_op(MirOp::Pop),
+                    mir_op(MirOp::Return),
+                ],
+            ));
+        }
+    }
+}
+
+fn insert_parent_deinit_call(func: &mut MirFunction, parent_deinit: &SmolStr) {
+    let call = [
+        mir_op(MirOp::LoadLocal(0)),
+        mir_op(MirOp::Call(parent_deinit.clone())),
+        mir_op(MirOp::Pop),
+    ];
+    for block in &mut func.blocks {
+        let insert_at = block
+            .instructions
+            .iter()
+            .rposition(|ins| matches!(ins.op, MirOp::Return))
+            .unwrap_or(block.instructions.len());
+        for (offset, ins) in call.iter().enumerate() {
+            block.instructions.insert(insert_at + offset, ins.clone());
+        }
+    }
+    func.instructions = flatten_blocks(&func.blocks);
+}
 
 pub(crate) fn merged_class_fields(module_idx: &ModuleIndex, type_name: &SmolStr) -> Vec<SmolStr> {
     let mut chain = Vec::new();

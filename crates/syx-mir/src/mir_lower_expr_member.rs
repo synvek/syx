@@ -161,6 +161,56 @@ pub(crate) fn lower_expr_member(
         if let Some(getter) = ctx.module.property_getter_fn(type_name, name) {
             // Instance computed get needs the receiver; type-level handled above.
             if !is_static_type_member_call(object, ctx) {
+                let method = syx_ast::var_global_getter_method(name);
+                let base = type_name_dispatch_base(type_name);
+                // VM Call re-resolves `Base___get_label`; JIT/WASM need the
+                // instance vtable slot so `let b: Base = Derived()` prints the override.
+                if ctx
+                    .module
+                    .class_vtables
+                    .get(&base)
+                    .is_some_and(|vt| vt.contains_key(&method))
+                {
+                    // Keep the receiver on the stack. A StoreLocal here is inlined
+                    // into `main` without raising `local_count` (MIR011).
+                    lower_expr(object, ctx.fresh_reg(), ctx, block);
+                    if !matches!(object.as_ref(), Expr::Ident { .. }) {
+                        ctx.emit_unwrap_syx_ref(block);
+                    }
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::Dup,
+                            span: None,
+                        },
+                    );
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: None,
+                            op: MirOp::ConstStr(format!("__vtable_{method}")),
+                            span: None,
+                        },
+                    );
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: Some(dest),
+                            op: MirOp::FieldGet,
+                            span: None,
+                        },
+                    );
+                    ctx.emit(
+                        block,
+                        MirInstr {
+                            dest: Some(dest),
+                            op: MirOp::CallIndirect(1),
+                            span: None,
+                        },
+                    );
+                    return;
+                }
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
                 ctx.emit(
                     block,

@@ -698,7 +698,7 @@ func main() {
         let calls = main
             .instructions
             .iter()
-            .filter(|i| matches!(i.op, MirOp::CallClosure))
+            .filter(|i| matches!(i.op, MirOp::CallClosure(_)))
             .count();
         assert!(
             calls >= 2,

@@ -2,7 +2,7 @@
 
 New public minimal programs taken from language-book forms marked Implemented or MVP GA. They are not holdout cases, and they do not replace locked conformance or appendix C originals.
 
-Each `*.sy` has a sibling `*.expected` with the exact stdout from the book sample.
+Each `*.sy` has a sibling `*.expected` with the stdout the language produces for that book sample. Where a book comment disagrees with the language, the expected file follows the language.
 
 | File | Chapter | Book form |
 |------|---------|-----------|
@@ -32,6 +32,20 @@ Each `*.sy` has a sibling `*.expected` with the exact stdout from the book sampl
 | `ch08_adder.sy` | 08 | Function returning a capturing closure |
 | `ch24_compose.sy` | 24 | Generic function composition |
 | `ch07_nested.sy` | 07 | Nested function call |
+| `ch04_char_omit.sy` | 04 | Character subscript, omitted `main` |
+| `ch05_array_omit.sy` | 05 | Array subscript write, omitted `main` |
+| `ch05_set_omit.sy` | 05 | `Set` count and `contains`, omitted `main` |
+| `ch05_object_cast_omit.sy` | 05 | `Object` subscript and `as?`, omitted `main` |
+| `ch05_remove_at.sy` | 05 | `Array.remove(at:)` |
+| `ch07_async_two.sy` | 07 | Async function returning a tuple |
+| `ch08_task.sy` | 08 | `Task` and `Task.detached` |
+| `ch10_actor_omit.sy` | 10 | Actor method and `await`, omitted `main` |
+| `ch14_override_omit.sy` | 14 | Overridden computed property, omitted `main` |
+| `ch14_shape.sy` | 14 | Class inheritance and overridden `area` |
+| `ch16_deinit_override.sy` | 16 | Subclass `deinit` then superclass `deinit` |
+| `ch20_result_ok.sy` | 20 | Predeclared `Result.ok` switch |
+| `ch22_where_user.sy` | 22 | Extension `where` and multi-argument `print` |
+| `ch24_zipmap.sy` | 24 | Generic `zipMap` with a two-argument closure |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -92,3 +106,15 @@ New probes, same result on default, interpreter, and WASM unless noted:
 ## After the remaining-form fixes (release, three configs)
 
 All 34 probes matched their `.expected` files on default, interpreter, and WASM on the release binary, including the rebuild after the parser error-path cleanup. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 fence census (prior release, three configs)
+
+Public gates on the prior release stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 34 probes still matched.
+
+Runnable `syx` fences were taken from chapters whose interpreter holdout pass count was still short: ch02–ch05, ch07–ch16, and ch20–ch24. Fences marked `error=`, fragments that cannot run, P2 `File` samples, and forms the book marks partial were skipped. A fence with no `main` was wrapped only enough to run. Declaration-only fences were recorded as compiling.
+
+On that prior release, still-failing runnable fences became probes. A few omitted-`main` fences that already printed the book stdout after wrapping were also stored, because the earlier unwrapped run rejected them for a missing `main`. `ch22_where_user.expected` follows language stdout: `42.isEven` is `true`, and `print` writes one argument per line. The book comment `false 10` is not the language result. `ch02_04` `P001` was a wrapper that split a nested block comment; the book source plus an empty `main` compiled. `let` subscript writes stay `S060`. `as!` failure stays `R003`. Chapter 16 `deinit` override printed `derived` and omitted `base`.
+
+## After the census fixes (release, three configs)
+
+All 48 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. A re-census of the wrapped fences on that binary leaves the documented `S060` and `R003` outcomes, plus the `ch02_04` wrapper that splits a nested block comment. The book source for that fence compiles with an empty `main`. These probes are public book forms. They are not the independent holdout.

@@ -161,6 +161,8 @@ pub struct SemanticAnalyzer {
     pub(crate) current_equatable_params: HashSet<SmolStr>,
     /// S1-I6: open type params of the function currently under analysis (`T`, `U`, …).
     pub(crate) current_type_params: HashSet<SmolStr>,
+    /// `extension Array where Element: User` binds `Element` to `User` while the body is checked.
+    pub(crate) current_extension_bounds: IndexMap<SmolStr, SmolStr>,
     /// Protocol bounds of those params (`func greet<T: Named>` / `where T: Named`).
     pub(crate) current_type_param_constraints: IndexMap<SmolStr, Vec<SmolStr>>,
     /// Parameter names with no type annotation in the current function body.
@@ -950,6 +952,13 @@ impl SemanticAnalyzer {
                     )))));
                 }
                 _ => {}
+            }
+            if let Some(ty) = self.lookup_surface_member_type(&SmolStr::new("Array"), method) {
+                return Self::subst_type_id(
+                    &ty,
+                    &[SmolStr::new("Element")],
+                    &[type_id_to_name(elem)],
+                );
             }
         }
         if let TypeId::Tuple { elements } = object_ty {

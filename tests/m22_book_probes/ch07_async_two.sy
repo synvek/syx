@@ -1,0 +1,14 @@
+async func fetchA() -> String { return "a" }
+async func fetchB() -> String { return "b" }
+
+async func fetchTwo() -> (String, String) {
+    let a = await fetchA()
+    let b = await fetchB()
+    return (a, b)
+}
+
+async func main() {
+    let pair = await fetchTwo()
+    print(pair.0)
+    print(pair.1)
+}

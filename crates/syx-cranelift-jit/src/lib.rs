@@ -1254,7 +1254,7 @@ pub fn unsupported_mir_op_reason(op: &MirOp) -> Option<String> {
                 Some("UnsupportedMirOp(MakeClosure_needs_vm_bridge)".into())
             }
         }
-        MirOp::CallClosure => {
+        MirOp::CallClosure(_) => {
             if closure_bridges_installed() {
                 None
             } else {
@@ -1632,8 +1632,8 @@ fn compute_block_entry_stack_heights(
                     // pushes one result, so the height after the call is 1.
                     // The generic effect `(1, 1)` leaves a padded 0 on joins,
                     // and `Optional.map` then stores or prints that 0.
-                    MirOp::CallClosure => {
-                        h = 1;
+                    MirOp::CallClosure(argc) => {
+                        h = (h - *argc as i32 - 1).max(0) + 1;
                     }
                     other => {
                         // Best-effort height track for join params; unknown → leave h.
@@ -2502,9 +2502,11 @@ fn emit_insn(
                 .unwrap_or_else(|| builder.ins().iconst(types::I32, 0));
             stack.push(ret);
         }
-        MirOp::CallClosure => {
-            // Stack: [...args, closure]; argc inferred from Cranelift stack height.
-            if stack.is_empty() {
+        MirOp::CallClosure(argc) => {
+            // Stack: [...below, args, closure]. Pop only this call's arguments so
+            // values underneath (for example the array passed to `append`) stay.
+            let argc = *argc;
+            if stack.len() < argc as usize + 1 {
                 return Err(jit_error_at(
                     "UnsupportedMirOp(CallClosure_empty_stack)",
                     None,
@@ -2512,7 +2514,6 @@ fn emit_insn(
                     "J001",
                 ));
             }
-            let argc = (stack.len() as u32).saturating_sub(1);
             if argc > JIT_MAX_ARITY {
                 return Err(jit_error_at(
                     format!("UnsupportedMirOp(CallClosure_arity>{argc})"),

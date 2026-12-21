@@ -211,6 +211,15 @@ pub(crate) fn lower_expr_index_assign(
                     span: None,
                 },
             );
+        } else if let Some(slot) = ctx.global_slot(recv) {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::StoreGlobal(slot),
+                    span: None,
+                },
+            );
         } else if ctx.is_enclosing_stored_field(recv) {
             // G7: implicit `cache[k] = v` writes the updated dict back to `self.cache`.
             let _ = ctx.lower_enclosing_field_store(recv, block);

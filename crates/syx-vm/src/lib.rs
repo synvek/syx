@@ -268,6 +268,22 @@ fn opaque_unwrap<'a>(v: &'a Value) -> &'a Value {
     v
 }
 
+/// True when `await` must suspend instead of treating the value as already complete.
+/// Sync results (tuples, void, arrays, scalars) complete in place.
+fn await_needs_suspend(v: &Value) -> bool {
+    match v {
+        Value::Object(map) | Value::Dict(map) => {
+            map.contains_key("__task_id")
+                || map.contains_key("__file_async_pending")
+                || map.contains_key("__http_async_pending")
+                || map.contains_key("__tcp_async_pending")
+                || map.contains_key("__channel_recv_pending")
+                || map.contains_key("__ws_async_pending")
+        }
+        _ => false,
+    }
+}
+
 fn value_to_display(v: &Value) -> String {
     let v = opaque_unwrap(v);
     value_description(v)
@@ -2643,7 +2659,7 @@ impl VmInstance {
                                 break;
                             }
                         }
-                    } else {
+                    } else if await_needs_suspend(&awaited) {
                         self.suspend_frame = Some(VmSuspendFrame {
                             pc: pc + 1,
                             locals: self.locals.clone(),
@@ -2654,6 +2670,10 @@ impl VmInstance {
                         self.async_state = *state;
                         self.suspended = true;
                         return Ok(pc + 1);
+                    } else {
+                        // Actor replies and finished async calls can yield the
+                        // value directly. Void is Nil; a tuple is a Dict.
+                        self.stack.push(awaited);
                     }
                 } else {
                     if let Some(result) = crate::channel_hosts::try_poll_channel_recv(&awaited) {

@@ -1,0 +1,5 @@
+let obj: Object = { "name": "SYX", "version": 110, "stable": true }
+let v = obj["version"]
+if let n = v as? Int {
+    print("version is \(n)")
+}
