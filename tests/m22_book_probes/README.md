@@ -52,6 +52,7 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch22_string_ext.sy` | 22 | `extension String` method `swaCount` |
 | `ch15_self_init.sy` | 15 | Designated `init` delegates with `self.init` |
 | `ch03_int8_shl.sy` | 03 | `Int8` left shift wraps to `-128` |
+| `ch20_int_from_string.sy` | 20 | `Int.fromString("42")` parses to `Int?` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -187,3 +188,21 @@ New probe:
 ## After the named-result census fix (release, three configs)
 
 All 54 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. `64i8 <<= 1` and `64i8 << 1` print `-128` on all three configs. The book spelling `-128 as Int8` still rejects `S011`; `(-128) as Int8` prints `-128`. Chapter 13 had no new public failure in this census. The existing ch13 probes still pass. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 remaining-book census (release, three configs)
+
+Public gates on the current release stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. Rewrite check, MIR ratchet, and prelude embed passed. The existing 54 probes matched on a repeated three-config run. One earlier pass saw `ch08_task` print `detached` before `in task` on WASM, and a later pass saw the same swap on the interpreter. Ten repeats after the fromString fix matched the stored order except for two WASM swaps. The locked expected file was not rewritten.
+
+Holdout-full chapters were observed with the same book rules used on the still-short chapters. ch06 and ch17 had never been stdout-censused. ch04, ch11, and ch20 were checked for method-table and named results that the earlier empty-stdout census had not printed. Passing observations were not added as probes.
+
+ch06 `while`, `repeat while`, `switch`, `where`, `if case`, and `if let` / `guard let` printed the book results. The `for-in` fragment printed `1` `2` `3`, `a` `b` `c`, and `0` through `9`. The `if` expression printed `pos`. Labeled `break` stayed excluded as partial, and the `File` samples stayed excluded as P2. ch17 `try` / `catch` printed `caught`, the `Result` sample printed `ok`, and `Result.isOk` / `Result.isErr` printed `true`. The ch17 `try?` / `try!` fences call `File` and were not rewritten. ch04 `normalizedNFC` / `normalizedNFD`, `caseFolded("ß")`, and `"ab".repeat(3)` printed `e`, `e`, `ss`, and `ababab`. ch11 `@Published` printed `published:name` before the new field value. Chapter 13 was outside this census.
+
+New probe, same result on default, interpreter, and WASM:
+
+| Probe | Result |
+|-------|--------|
+| `ch20_int_from_string` | internal error `MIR016`: unknown callee `Int_fromString` |
+
+## After the remaining-book census fix (release, three configs)
+
+All 55 probes matched their `.expected` files on default, interpreter, and WASM on a repeated run of the release binary. `Int.fromString("42")` prints `42` on all three configs, the same `Int?` parse as `Int("42")`. The book table writes `ok(42)`; the expected file follows the language. `Int.fromString("abc")` prints `nil`. The existing ch13 probes still pass. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

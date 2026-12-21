@@ -1,0 +1,6 @@
+// Book ch20: Int.fromString("42") parses like Int("42") → Int?.
+func main() {
+    print(Int.fromString("42"))
+    let x: Int? = Int.fromString("abc")
+    print(x)
+}

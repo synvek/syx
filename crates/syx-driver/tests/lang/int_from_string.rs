@@ -33,6 +33,14 @@ fn int_from_string_success_print_and_add() {
 }
 
 #[test]
+fn int_from_string_static_book_form() {
+    let (code, lines) = compile_run("lang/int_from_string_static.sy").expect("compile/run");
+    assert_eq!(code, 0, "exit: {lines:?}");
+    let t: Vec<_> = lines.iter().map(|l| l.trim()).collect();
+    assert_eq!(t, ["42", "nil"], "book Int.fromString form, got {t:?}");
+}
+
+#[test]
 fn int_from_string_failure_add_fail_closed() {
     let err = compile_run("lang/int_from_string_fail_add.sy");
     match err {

@@ -762,6 +762,21 @@ pub(crate) fn lower_expr_call_member(
         }
     }
     if let Expr::Ident { name: mod_name, .. } = object.as_ref() {
+        // Book ch20: `Int.fromString("42")` is the same String → Int? parse as `Int("42")`.
+        if mod_name.as_str() == "Int" && name.as_str() == "fromString" && args.len() == 1 {
+            if member_kind != MemberCallKind::ArgsEarly {
+                lower_expr(&args[0].value, ctx.fresh_reg(), ctx, block);
+            }
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::CallHost(host_fn_index(HostFnId::IntFromString)),
+                    span: None,
+                },
+            );
+            return;
+        }
         // User enum cases (e.g. `enum Result { success(...) }`) must win over
         // the builtin Result/BigInt static-method shortcut below.
         if (ctx.module.enum_classes.contains(mod_name)

@@ -1436,6 +1436,31 @@ impl SemanticAnalyzer {
             Expr::Member {
                 object, name, span, ..
             } => {
+                // Book ch20: `Int.fromString(s)` → `Int?`, same parse as `Int(String)`.
+                if name.as_str() == "fromString"
+                    && args.len() == 1
+                    && matches!(
+                        object.as_ref(),
+                        Expr::Ident { name: module, .. } if module.as_str() == "Int"
+                    )
+                {
+                    let arg_ty = self.analyze_expr(&args[0].value)?;
+                    let is_string = matches!(arg_ty, TypeId::String)
+                        || matches!(&arg_ty, TypeId::Named(n) if n.as_str() == "String");
+                    if !is_string && !arg_ty.is_inference_hole() {
+                        return Err(self.error_at(
+                            format!(
+                                "Int.fromString expects String, found {}",
+                                type_id_to_diag_name(&arg_ty)
+                            ),
+                            *span,
+                            "S004",
+                        ));
+                    }
+                    return Ok(TypeId::Optional(Box::new(TypeId::Numeric(
+                        NumericKind::Int,
+                    ))));
+                }
                 if name.as_str() == "resolve"
                     && matches!(
                         object.as_ref(),

@@ -17,7 +17,7 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public named-result census fix. Host: macOS. The previous published run was 2026-12-21, after the method-table census fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public remaining-book census fix. Host: macOS. The previous published run was 2026-12-21, after the named-result census fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
@@ -50,6 +50,8 @@ M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised p
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the named-result census fix on 2026-12-21: default 153/201 (76.1%), interpreter 153/201 (76.1%), WASM 154/201 (76.6%). Silent wrong values were 11 / 11 / 10. Internal errors were 11 in every config.
 
 After the method-table census fix on 2026-12-21: default 153/201 (76.1%), interpreter 153/201 (76.1%), WASM 154/201 (76.6%). Silent wrong values were 11 / 11 / 10. Internal errors were 11 in every config.
 
