@@ -1,0 +1,14 @@
+protocol Sized {
+    var size: Int { get }
+}
+extension Sized {
+    var doubled: Int { return self.size * 2 }
+}
+struct Box: Sized {
+    var size: Int
+}
+func main() {
+    print(Box(size: 3).doubled)
+    let s: Sized = Box(size: 3)
+    print(s.doubled)
+}

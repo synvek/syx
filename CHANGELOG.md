@@ -60,11 +60,14 @@
 - test(P1-2): public probes now cover protocol stored-property reads via `Named` parameters and `Array<P>` / struct existential elements
 - fix(MIR/P1-2): protocol `{ get }` satisfied by a stored field synthesizes `{Type}___get_{field}` FieldGet shells; witness renumber resolves `___get_` / `___set_` and uses `-1` when missing (not `functions[0]`)
 - docs(P1-2): the independent holdout was remeasured after the protocol stored-prop fix. Interpreter is 161/201. WASM is 161/201. Silent wrong values remain 7 and 7. Public probes passed; holdout +1 promised pass (ch23 7/9). Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
+- test(P1-2): public probes now cover protocol extension default / peer computed `var` on conforming structs (`Foo().label`, `Box.doubled`)
+- fix(MIR/P1-2): conforming types inherit protocol-extension `__get_` / `__set_` into `property_getters` so concrete receivers Call `{Type}___get_{field}` instead of FieldGet → nil
+- docs(P1-2): the independent holdout was remeasured after the protocol extension computed-prop fix. Interpreter remains 161/201. WASM remains 161/201. Silent wrong values remain 7 and 7. Public probes passed; holdout was flat (ch23 still 7/9). Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - fix(semantic+MIR/P1-3): implicit `self` resolves local, then member, then global, including mutating methods, observers, and inferred struct / `static var` fields (G13, G14, F16)
 - fix(P1-4): dictionary join stores, capturing closures, fallback `catch`, enum `rawValue` / `Color(rawValue:)`, optional integer comparison, and protocol existential getters. F15 `Process.exec` retested on the current binary. G17 stays unsupported with S072–S075
 - fix(MIR/P1-6): known-key loads are `FieldGet`; `ConstNil` / `ObjectGet` sites in `mir_lower*.rs` are 0 / 1, enforced by `scripts/check_mir_fallback_ratchet.sh`
 - fix(JIT): Cranelift trampolines use the host calling convention. On Apple aarch64, stack arguments past the first slot previously disagreed with `extern "C"`, so dictionaries and arrays with more than a few entries, and enum payloads stored after `rawValue`, could read back the wrong value
-- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the protocol stored-prop existential fix. The independent holdout reached interpreter/WASM 161/201 (80%) but silent wrong remains 7, so the M22 bar is still unmet. This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
+- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the protocol extension computed-prop fix. The independent holdout remains interpreter/WASM 161/201 (80%) but silent wrong remains 7, so the M22 bar is still unmet. This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
 
 #### Highlights (0.6.2 · M21 / P0 correctness)
 

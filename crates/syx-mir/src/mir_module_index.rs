@@ -346,8 +346,19 @@ impl ModuleIndex {
         let mut cur = Some(ty.clone());
         while let Some(t) = cur {
             if self.property_getters.contains(&(t.clone(), field.clone())) {
+                // Prefer the concrete type mangling when the hit is a protocol
+                // superclass/extension default (`Bar___get_label`, not `Labeled___get_`).
+                // Inherited bodies are emitted as `{Concrete}___get_{field}`.
+                let mangled_ty = if self.protocol_names.contains(&t) && t != *ty {
+                    ty.clone()
+                } else {
+                    t.clone()
+                };
                 // S1-I8: `4.isEven` types as Int64 but getter mangles as `Int___get_isEven`.
-                let raw = SmolStr::new(format!("{t}_{}", syx_ast::var_global_getter_method(field)));
+                let raw = SmolStr::new(format!(
+                    "{mangled_ty}_{}",
+                    syx_ast::var_global_getter_method(field)
+                ));
                 return Some(remap_platform_int_extension_call(&raw));
             }
             cur = self.class_superclasses.get(&t).cloned();
@@ -364,7 +375,15 @@ impl ModuleIndex {
         let mut cur = Some(ty.clone());
         while let Some(t) = cur {
             if self.property_setters.contains(&(t.clone(), field.clone())) {
-                let raw = SmolStr::new(format!("{t}_{}", syx_ast::var_global_setter_method(field)));
+                let mangled_ty = if self.protocol_names.contains(&t) && t != *ty {
+                    ty.clone()
+                } else {
+                    t.clone()
+                };
+                let raw = SmolStr::new(format!(
+                    "{mangled_ty}_{}",
+                    syx_ast::var_global_setter_method(field)
+                ));
                 return Some(remap_platform_int_extension_call(&raw));
             }
             cur = self.class_superclasses.get(&t).cloned();
@@ -1134,7 +1153,107 @@ impl ModuleIndex {
             }
             idx.class_vtables.insert(name.clone(), vtable);
         }
+        // Protocol extension computed `{ get }` / `{ set }` accessors are indexed
+        // under the protocol name. Conforming structs do not walk `class_superclasses`,
+        // so without a second pass `Foo().label` falls through to FieldGet → nil even
+        // though `emit_inherited_protocol_defaults` already emitted `Foo___get_label`.
+        idx.propagate_protocol_extension_property_accessors(module);
         idx
+    }
+
+    /// Register `(ConformingType, field)` for protocol-extension `__get_`/`__set_`
+    /// defaults so concrete receivers Call `{Type}___get_{field}` instead of FieldGet.
+    fn propagate_protocol_extension_property_accessors(&mut self, module: &Module) {
+        let mut type_conformances: IndexMap<SmolStr, Vec<SmolStr>> = IndexMap::new();
+        for decl in &module.decls {
+            match decl {
+                Decl::Struct {
+                    name,
+                    conformances,
+                    ..
+                }
+                | Decl::Actor {
+                    name,
+                    conformances,
+                    ..
+                } => {
+                    if !conformances.is_empty() {
+                        type_conformances.insert(name.clone(), conformances.clone());
+                    }
+                }
+                Decl::Class {
+                    name,
+                    conformances,
+                    superclass,
+                    ..
+                } => {
+                    let mut merged = conformances.clone();
+                    if let Some(base) = superclass {
+                        if self.protocol_names.contains(base) && !merged.iter().any(|c| c == base) {
+                            merged.push(base.clone());
+                        }
+                    }
+                    if !merged.is_empty() {
+                        type_conformances.insert(name.clone(), merged);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut proto_getters: Vec<(SmolStr, SmolStr)> = self
+            .property_getters
+            .iter()
+            .filter(|(ty, _)| self.protocol_names.contains(ty))
+            .cloned()
+            .collect();
+        let mut proto_setters: Vec<(SmolStr, SmolStr)> = self
+            .property_setters
+            .iter()
+            .filter(|(ty, _)| self.protocol_names.contains(ty))
+            .cloned()
+            .collect();
+        for ((protocol, method), _) in &self.protocol_default_methods {
+            if !self.protocol_names.contains(protocol) {
+                continue;
+            }
+            if let Some(field) = method.as_str().strip_prefix("__get_") {
+                let key = (protocol.clone(), SmolStr::new(field));
+                if !proto_getters.iter().any(|e| e == &key) {
+                    proto_getters.push(key);
+                }
+            }
+            if let Some(field) = method.as_str().strip_prefix("__set_") {
+                let key = (protocol.clone(), SmolStr::new(field));
+                if !proto_setters.iter().any(|e| e == &key) {
+                    proto_setters.push(key);
+                }
+            }
+        }
+        for (ty, protocols) in &type_conformances {
+            for protocol in protocols {
+                for (proto, field) in &proto_getters {
+                    if proto != protocol {
+                        continue;
+                    }
+                    // Stored fields keep FieldGet / synthesized FieldGet shells.
+                    if self.has_own_stored_field(ty, field) {
+                        continue;
+                    }
+                    self.property_getters
+                        .insert((ty.clone(), field.clone()));
+                }
+                for (proto, field) in &proto_setters {
+                    if proto != protocol {
+                        continue;
+                    }
+                    if self.has_own_stored_field(ty, field) {
+                        continue;
+                    }
+                    self.property_setters
+                        .insert((ty.clone(), field.clone()));
+                }
+            }
+        }
     }
 }
 

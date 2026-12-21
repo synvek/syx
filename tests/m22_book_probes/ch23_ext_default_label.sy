@@ -1,0 +1,12 @@
+protocol Labeled {
+    var label: String { get }
+}
+extension Labeled {
+    var label: String { return "<none>" }
+}
+struct Foo: Labeled {}
+func main() {
+    print(Foo().label)
+    let x: Labeled = Foo()
+    print(x.label)
+}

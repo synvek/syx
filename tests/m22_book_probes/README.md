@@ -89,6 +89,8 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch23_prop_param.sy` | 23 | Protocol stored prop via `Named` parameter |
 | `ch23_prop_array.sy` | 23 | `Array<Named>` element stored prop |
 | `ch23_prop_struct_arr.sy` | 23 | Struct stored prop via `Array<Labeled>` |
+| `ch23_ext_default_label.sy` | 23 | Protocol extension default computed `var` on conforming struct |
+| `ch23_ext_peer_doubled.sy` | 23 | Protocol extension peer computed `var` reading a requirement |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -415,3 +417,16 @@ Public gates stayed green after the compiler fixes. New probes (local `any Named
 ## After the protocol stored-prop existential fix (release, three configs)
 
 All 91 probes matched their `.expected` files on default, interpreter, and WASM. Stored protocol `{ get }` requirements synthesize `{Type}___get_{field}` FieldGet shells for existential witness CallIndirect. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 protocol extension computed props (release, three configs)
+
+Public gates stayed green before the index fix. New probes (class extension default / extension method already green):
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch23_ext_default_label` | silent wrong: `Foo().label` / `Labeled` binding printed `nil` |
+| `ch23_ext_peer_doubled` | silent wrong: `Box(size:3).doubled` / `Sized` binding printed `nil` |
+
+## After the protocol extension computed-prop witness fix (release, three configs)
+
+All 93 probes matched their `.expected` files on default, interpreter, and WASM. Conforming types inherit protocol-extension `__get_` / `__set_` into `property_getters` so concrete receivers Call `{Type}___get_{field}` instead of FieldGet. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
