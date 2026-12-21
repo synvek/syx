@@ -1,0 +1,10 @@
+protocol Labeled {
+    var label: String { get }
+}
+struct A: Labeled {
+    var label: String
+}
+func main() {
+    let xs: Array<Labeled> = [A(label: "stored")]
+    print(xs[0].label)
+}

@@ -86,6 +86,9 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch15_port_init.sy` | 15 | Enum custom `init` with `self = Case` |
 | `ch09_enum_toggle.sy` | 09 | Mutating enum whole-value `self =` |
 | `ch09_enum_fill.sy` | 09 | Mutating associated-value `self = .full(n)` |
+| `ch23_prop_param.sy` | 23 | Protocol stored prop via `Named` parameter |
+| `ch23_prop_array.sy` | 23 | `Array<Named>` element stored prop |
+| `ch23_prop_struct_arr.sy` | 23 | Struct stored prop via `Array<Labeled>` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -398,3 +401,17 @@ Public gates stayed green after the compiler fixes. New probes (`static from` / 
 ## After the enum whole-value `self =` fix (release, three configs)
 
 All 88 probes matched their `.expected` files on default, interpreter, and WASM. Enum custom `init` calls `{Type}_init`; mutating whole-value `self =` returns and writes back the new case on `var`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 protocol stored-prop existential (release, three configs)
+
+Public gates stayed green after the compiler fixes. New probes (local `any Named` / method via param already green):
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch23_prop_param` | silent wrong: `show(_: Named)` printed `0` |
+| `ch23_prop_array` | silent wrong: `Array<Named>[i].name` printed `0` |
+| `ch23_prop_struct_arr` | silent wrong / R003: struct stored prop via `Array<Labeled>` printed `nil` |
+
+## After the protocol stored-prop existential fix (release, three configs)
+
+All 91 probes matched their `.expected` files on default, interpreter, and WASM. Stored protocol `{ get }` requirements synthesize `{Type}___get_{field}` FieldGet shells for existential witness CallIndirect. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

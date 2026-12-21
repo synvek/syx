@@ -13,12 +13,12 @@ root = Path(sys.argv[1])
 doc = (root / "docs" / "holdout-aggregates.md").read_text(encoding="utf-8")
 required = [
     "has been delivered",
-    "159/201",
+    "161/201",
     "160/201",
-    "159/201 (79.1%) | 8 | 8 | 26",
     "160/201 (79.6%) | 7 | 8 | 26",
-    "135/177 (76.3%)",
+    "161/201 (80.1%) | 7 | 8 | 25",
     "136/177 (76.8%)",
+    "137/177 (77.4%)",
     "not met",
     "not an independent holdout result",
     "200/200",

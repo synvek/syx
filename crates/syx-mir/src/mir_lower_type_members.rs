@@ -411,29 +411,48 @@ pub(crate) fn emit_inherited_protocol_defaults(
             {
                 continue;
             }
-            let Some((params, body)) = module_idx
+            if let Some((params, body)) = module_idx
                 .protocol_default_methods
                 .get(&(protocol.clone(), method.clone()))
-            else {
+            {
+                let typed_self = is_actor || matches!(type_name.as_str(), "Object" | "Dictionary");
+                let mut all_params = vec![self_param_typed(typed_self.then_some(type_name))];
+                all_params.extend_from_slice(params);
+                let (func, closures) = lower_function_with_params(
+                    &method_name,
+                    &all_params,
+                    body,
+                    module_idx,
+                    false,
+                    imports,
+                    globals,
+                    &[],
+                    &[],
+                    Rc::clone(&closure_ids),
+                )?;
+                mir.functions.push(func);
+                mir.functions.extend(closures);
                 continue;
-            };
-            let typed_self = is_actor || matches!(type_name.as_str(), "Object" | "Dictionary");
-            let mut all_params = vec![self_param_typed(typed_self.then_some(type_name))];
-            all_params.extend_from_slice(params);
-            let (func, closures) = lower_function_with_params(
-                &method_name,
-                &all_params,
-                body,
-                module_idx,
-                false,
-                imports,
-                globals,
-                &[],
-                &[],
-                Rc::clone(&closure_ids),
-            )?;
-            mir.functions.push(func);
-            mir.functions.extend(closures);
+            }
+            // Protocol `{ get }` satisfied by a stored field: synthesize
+            // `{Type}___get_{field}` so existential witness CallIndirect works
+            // (param / Array element paths). Local `any` often FieldGets by luck.
+            if let Some(field) = method.as_str().strip_prefix("__get_") {
+                let field = SmolStr::new(field);
+                if module_idx.has_own_stored_field(type_name, &field) {
+                    mir.functions.push(mir_shell_fn(
+                        method_name,
+                        1,
+                        1,
+                        vec![
+                            mir_op(MirOp::LoadLocal(0)),
+                            mir_op(MirOp::ConstStr(field.to_string())),
+                            mir_op(MirOp::FieldGet),
+                            mir_op(MirOp::Return),
+                        ],
+                    ));
+                }
+            }
         }
     }
     Ok(())

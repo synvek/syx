@@ -85,6 +85,17 @@ fn finalize_unified_mir(mir: &mut syx_mir::MirModule) {
     syx_mir::demote_unresolved_const_fn_index(mir);
 }
 
+/// `__witness_{Protocol}_{method}` → method name (`__get_name`, `describe`, …).
+fn witness_method_suffix(rest: &str) -> Option<&str> {
+    if let Some(idx) = rest.find("___get_") {
+        return Some(&rest[idx + 1..]);
+    }
+    if let Some(idx) = rest.find("___set_") {
+        return Some(&rest[idx + 1..]);
+    }
+    rest.rsplit_once('_').map(|(_, method)| method)
+}
+
 /// After function sort, refresh `__witness_*` fn indices stored in class inits.
 fn renumber_protocol_witnesses(mir: &mut syx_mir::MirModule) {
     let order: Vec<smol_str::SmolStr> = mir.functions.iter().map(|f| f.name.clone()).collect();
@@ -101,14 +112,19 @@ fn renumber_protocol_witnesses(mir: &mut syx_mir::MirModule) {
                 let Some(rest) = key.strip_prefix("__witness_") else {
                     continue;
                 };
-                let Some(method) = rest.rsplit('_').next() else {
+                let Some(method) = witness_method_suffix(rest) else {
                     continue;
                 };
                 if !matches!(ins[i + 1].op, MirOp::ConstI32(_)) {
                     continue;
                 }
                 let fn_name = smol_str::SmolStr::new(format!("{type_name}_{method}"));
-                let idx = order.iter().position(|n| *n == fn_name).unwrap_or(0) as i32;
+                // Missing witness target must stay -1 (R003), never functions[0].
+                let idx = order
+                    .iter()
+                    .position(|n| *n == fn_name)
+                    .map(|i| i as i32)
+                    .unwrap_or(-1);
                 ins[i + 1].op = MirOp::ConstI32(idx);
             }
             for i in 0..ins.len().saturating_sub(1) {
@@ -118,14 +134,18 @@ fn renumber_protocol_witnesses(mir: &mut syx_mir::MirModule) {
                 let Some(rest) = key.strip_prefix("__witness_") else {
                     continue;
                 };
-                let Some(method) = rest.rsplit('_').next() else {
+                let Some(method) = witness_method_suffix(rest) else {
                     continue;
                 };
                 if !matches!(ins[i].op, MirOp::ConstI32(_)) {
                     continue;
                 }
                 let fn_name = smol_str::SmolStr::new(format!("{type_name}_{method}"));
-                let idx = order.iter().position(|n| *n == fn_name).unwrap_or(0) as i32;
+                let idx = order
+                    .iter()
+                    .position(|n| *n == fn_name)
+                    .map(|i| i as i32)
+                    .unwrap_or(-1);
                 ins[i].op = MirOp::ConstI32(idx);
             }
         }
@@ -137,14 +157,18 @@ fn renumber_protocol_witnesses(mir: &mut syx_mir::MirModule) {
             let Some(rest) = key.strip_prefix("__witness_") else {
                 continue;
             };
-            let Some(method) = rest.rsplit('_').next() else {
+            let Some(method) = witness_method_suffix(rest) else {
                 continue;
             };
             if !matches!(ins[i + 1].op, MirOp::ConstI32(_)) {
                 continue;
             }
             let fn_name = smol_str::SmolStr::new(format!("{type_name}_{method}"));
-            let idx = order.iter().position(|n| *n == fn_name).unwrap_or(0) as i32;
+            let idx = order
+                .iter()
+                .position(|n| *n == fn_name)
+                .map(|i| i as i32)
+                .unwrap_or(-1);
             ins[i + 1].op = MirOp::ConstI32(idx);
         }
         for i in 0..ins.len().saturating_sub(1) {
@@ -154,14 +178,18 @@ fn renumber_protocol_witnesses(mir: &mut syx_mir::MirModule) {
             let Some(rest) = key.strip_prefix("__witness_") else {
                 continue;
             };
-            let Some(method) = rest.rsplit('_').next() else {
+            let Some(method) = witness_method_suffix(rest) else {
                 continue;
             };
             if !matches!(ins[i].op, MirOp::ConstI32(_)) {
                 continue;
             }
             let fn_name = smol_str::SmolStr::new(format!("{type_name}_{method}"));
-            let idx = order.iter().position(|n| *n == fn_name).unwrap_or(0) as i32;
+            let idx = order
+                .iter()
+                .position(|n| *n == fn_name)
+                .map(|i| i as i32)
+                .unwrap_or(-1);
             ins[i].op = MirOp::ConstI32(idx);
         }
     }

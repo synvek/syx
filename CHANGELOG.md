@@ -57,11 +57,14 @@
 - test(P1-2): public probes now cover enum custom `init` with `self = Case` and mutating whole-value `self =` (plain and associated-value)
 - fix(MIR/semantic/P1-2): enum custom `init` calls `{Type}_init`; Void enum `mutating` returns updated `self` and writes it back to the `var` receiver; `let` stays S060
 - docs(P1-2): the independent holdout was remeasured after the enum `self =` fix. Interpreter remains 160/201. WASM remains 160/201. Silent wrong values are 7 and 7, and internal errors are 8. Public probes passed; holdout was flat (ch09 still 4/14). The M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
+- test(P1-2): public probes now cover protocol stored-property reads via `Named` parameters and `Array<P>` / struct existential elements
+- fix(MIR/P1-2): protocol `{ get }` satisfied by a stored field synthesizes `{Type}___get_{field}` FieldGet shells; witness renumber resolves `___get_` / `___set_` and uses `-1` when missing (not `functions[0]`)
+- docs(P1-2): the independent holdout was remeasured after the protocol stored-prop fix. Interpreter is 161/201. WASM is 161/201. Silent wrong values remain 7 and 7. Public probes passed; holdout +1 promised pass (ch23 7/9). Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - fix(semantic+MIR/P1-3): implicit `self` resolves local, then member, then global, including mutating methods, observers, and inferred struct / `static var` fields (G13, G14, F16)
 - fix(P1-4): dictionary join stores, capturing closures, fallback `catch`, enum `rawValue` / `Color(rawValue:)`, optional integer comparison, and protocol existential getters. F15 `Process.exec` retested on the current binary. G17 stays unsupported with S072–S075
 - fix(MIR/P1-6): known-key loads are `FieldGet`; `ConstNil` / `ObjectGet` sites in `mir_lower*.rs` are 0 / 1, enforced by `scripts/check_mir_fallback_ratchet.sh`
 - fix(JIT): Cranelift trampolines use the host calling convention. On Apple aarch64, stack arguments past the first slot previously disagreed with `extern "C"`, so dictionaries and arrays with more than a few entries, and enum payloads stored after `rawValue`, could read back the wrong value
-- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the enum whole-value `self =` fix. The independent holdout is still below the M22 bar (160/201, silent wrong 7). This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
+- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the protocol stored-prop existential fix. The independent holdout reached interpreter/WASM 161/201 (80%) but silent wrong remains 7, so the M22 bar is still unmet. This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
 
 #### Highlights (0.6.2 · M21 / P0 correctness)
 
