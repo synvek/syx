@@ -856,7 +856,15 @@ impl SemanticAnalyzer {
                         Ok(*value)
                     }
                     TypeId::Named(type_name) if self.has_subscript_get(&type_name) => {
-                        let mangled = SmolStr::new(format!("{type_name}___subscript_get"));
+                        let index_arity = match index.as_ref() {
+                            Expr::Tuple { elements, .. } => elements.len().max(1),
+                            _ => 1,
+                        };
+                        let mangled = self
+                            .subscript_get_mangled(&type_name, index_arity)
+                            .unwrap_or_else(|| {
+                                SmolStr::new(format!("{type_name}___subscript_get"))
+                            });
                         let params = self.function_params.get(&mangled).cloned().unwrap_or_default();
                         let labels = self
                             .function_param_labels
@@ -888,7 +896,10 @@ impl SemanticAnalyzer {
                             self.analyze_expr(index)?;
                         }
                         Ok(self
-                            .subscript_return_type(&type_name)
+                            .function_return_types
+                            .get(&mangled)
+                            .cloned()
+                            .or_else(|| self.subscript_return_type(&type_name))
                             .unwrap_or(TypeId::Unknown))
                     }
                     _ => {
@@ -1030,20 +1041,42 @@ impl SemanticAnalyzer {
                 let obj_ty = self.type_of_expr(object);
                 if let TypeId::Named(ref type_name) = obj_ty {
                     if self.has_subscript_set(type_name) {
-                        let mangled = SmolStr::new(format!("{type_name}___subscript_set"));
-                        if let Some(idx_ty) = self
-                            .function_params
+                        let index_arity = match index.as_ref() {
+                            Expr::Tuple { elements, .. } => elements.len().max(1),
+                            _ => 1,
+                        };
+                        let mangled = self
+                            .subscript_set_mangled(type_name, index_arity)
+                            .unwrap_or_else(|| {
+                                SmolStr::new(format!("{type_name}___subscript_set"))
+                            });
+                        let params = self.function_params.get(&mangled).cloned().unwrap_or_default();
+                        let labels = self
+                            .function_param_labels
                             .get(&mangled)
-                            .and_then(|p| p.first())
-                            .filter(|t| {
-                                !matches!(
-                                    t,
-                                    TypeId::Unknown
-                                        | TypeId::InferenceVar
-                                        | TypeId::GenericParam(_)
-                                )
-                            })
                             .cloned()
+                            .unwrap_or_default();
+                        // Setter formals are index… + newValue.
+                        let index_param_count = params.len().saturating_sub(1);
+                        if index_param_count > 1 {
+                            let index_params = &params[..index_param_count];
+                            let index_labels = if labels.len() >= index_param_count {
+                                &labels[..index_param_count]
+                            } else {
+                                &labels[..]
+                            };
+                            self.check_subscript_index_args(
+                                index,
+                                index_params,
+                                index_labels,
+                                *span,
+                            )?;
+                        } else if let Some(idx_ty) = params.first().filter(|t| {
+                            !matches!(
+                                t,
+                                TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)
+                            )
+                        }).cloned()
                         {
                             let found = self.analyze_expr_with_expected(index, Some(&idx_ty))?;
                             self.check_assignable_with_literal(
@@ -1060,7 +1093,12 @@ impl SemanticAnalyzer {
                         } else {
                             self.analyze_expr(index)?;
                         }
-                        if let Some(expected) = self.subscript_return_type(type_name) {
+                        // Setter's last formal is `newValue`.
+                        let expected_value = params
+                            .last()
+                            .cloned()
+                            .or_else(|| self.subscript_return_type(type_name));
+                        if let Some(expected) = expected_value {
                             if !matches!(
                                 expected,
                                 TypeId::Unknown | TypeId::InferenceVar | TypeId::GenericParam(_)

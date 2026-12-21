@@ -10,6 +10,45 @@ use syx_stdlib::{
     NumericKind,
 };
 
+fn is_subscript_accessor_method(name: &str) -> bool {
+    name == "__subscript_get"
+        || name == "__subscript_set"
+        || name.starts_with("__subscript_get__a")
+        || name.starts_with("__subscript_set__a")
+}
+
+pub(crate) fn resolve_subscript_get_method(
+    module: &ModuleIndex,
+    base: &SmolStr,
+    index_arity: usize,
+) -> Option<SmolStr> {
+    let arity = SmolStr::new(format!("__subscript_get__a{index_arity}"));
+    if module.extension_methods.contains(&(base.clone(), arity.clone())) {
+        return Some(arity);
+    }
+    let plain = SmolStr::new("__subscript_get");
+    if module.extension_methods.contains(&(base.clone(), plain.clone())) {
+        return Some(plain);
+    }
+    None
+}
+
+pub(crate) fn resolve_subscript_set_method(
+    module: &ModuleIndex,
+    base: &SmolStr,
+    index_arity: usize,
+) -> Option<SmolStr> {
+    let arity = SmolStr::new(format!("__subscript_set__a{index_arity}"));
+    if module.extension_methods.contains(&(base.clone(), arity.clone())) {
+        return Some(arity);
+    }
+    let plain = SmolStr::new("__subscript_set");
+    if module.extension_methods.contains(&(base.clone(), plain.clone())) {
+        return Some(plain);
+    }
+    None
+}
+
 /// U-33…U-39 + E20: stored field default literals for memberwise / empty-init pads.
 /// Bare Integer / Bool / String / Double, unary Neg, one-layer Group peel,
 /// Integer→float when the declared field type is Float/Double,
@@ -634,11 +673,10 @@ impl ModuleIndex {
                                 idx.static_class_methods
                                     .insert((name.clone(), method.clone()));
                             }
-                            // Struct `subscript` desugars to `__subscript_get` / `__subscript_set`.
-                            // Index lowering dispatches through `extension_methods`.
-                            if method.as_str() == "__subscript_get"
-                                || method.as_str() == "__subscript_set"
-                            {
+                            // Struct `subscript` desugars to `__subscript_get` / `__subscript_set`
+                            // (or arity-mangled `__subscript_get__aN`). Index lowering dispatches
+                            // through `extension_methods`.
+                            if is_subscript_accessor_method(method.as_str()) {
                                 idx.extension_methods
                                     .insert((name.clone(), method.clone()));
                             }
@@ -873,9 +911,7 @@ impl ModuleIndex {
                             }
                             // Custom `subscript` desugars to a class method. Index
                             // lowering dispatches through `extension_methods`.
-                            if method.as_str() == "__subscript_get"
-                                || method.as_str() == "__subscript_set"
-                            {
+                            if is_subscript_accessor_method(method.as_str()) {
                                 idx.extension_methods
                                     .insert((name.clone(), method.clone()));
                             }

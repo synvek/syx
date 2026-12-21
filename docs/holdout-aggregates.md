@@ -17,7 +17,7 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public KeyPath bind / init default-omit fix. Host: macOS. The previous published run was 2026-12-21, after the public init control-flow / custom subscript set fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public multi-param subscript set / dual subscript overload fix. Host: macOS. The previous published run was 2026-12-21, after the public KeyPath bind / init default-omit fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
@@ -39,7 +39,7 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 136/177 (76.8%) | 7 | 8 | 26 |
 | WASM | 136/177 (76.8%) | 7 | 8 | 26 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised pass is 159/201. Interpreter promised pass is 159/201, and silent wrong values are not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public KeyPath bind and init default-omit probes are green; holdout promised pass / silent wrong / ICE are flat vs the init-control-flow measurement. That is public-only progress without holdout movement.
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised pass is 159/201. Interpreter promised pass is 159/201, and silent wrong values are not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public multi-param subscript set and dual overload probes are green; holdout promised pass / silent wrong / ICE are flat vs the KeyPath measurement. That is public-only progress without holdout movement.
 
 | Field | Published value |
 |-------|-----------------|
@@ -50,6 +50,8 @@ M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised p
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the KeyPath bind / init default-omit fix on 2026-12-21: default 158/201 (78.6%), interpreter 159/201 (79.1%), WASM 159/201 (79.1%). Silent wrong values were 9 / 8 / 8. Internal errors were 8 in every config. Excluded appendix counts were 135/177 (76.3%) / 136/177 (76.8%) / 136/177 (76.8%).
 
 After the init control-flow / custom subscript set fix on 2026-12-21: default 158/201 (78.6%), interpreter 159/201 (79.1%), WASM 159/201 (79.1%). Silent wrong values were 9 / 8 / 8. Internal errors were 8 in every config. Excluded appendix counts were 135/177 (76.3%) / 136/177 (76.8%) / 136/177 (76.8%).
 

@@ -136,9 +136,7 @@ print(3.doubled())                           // 6
 
 `subscript` declares a subscript inside a type (see [Chapter 13, Subscripts](13-subscripts.md)):
 
-> **Does not check** (S004): this sample does not type-check.
-
-```syx,error=S004
+```syx
 class Matrix {
     var data: Array<Array<Int>> = [[1, 2], [3, 4]]
     subscript(row: Int, col: Int) -> Int {
@@ -147,8 +145,10 @@ class Matrix {
     }
 }
 
-let m = Matrix()
-print(m[0, 1])                               // 2
+func main() {
+    let m = Matrix()
+    print(m[0, 1])                           // 2
+}
 ```
 
 ## Static Storage

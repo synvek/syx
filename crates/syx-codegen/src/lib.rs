@@ -31,6 +31,52 @@ pub use syxbc_text::format_compiled_program;
 
 const MUT_REF_KEY: &str = "__syx_ref";
 
+fn is_subscript_accessor_method(name: &str) -> bool {
+    name == "__subscript_get"
+        || name == "__subscript_set"
+        || name.starts_with("__subscript_get__a")
+        || name.starts_with("__subscript_set__a")
+}
+
+fn resolve_subscript_get_method(
+    extension_methods: &indexmap::IndexSet<(SmolStr, SmolStr)>,
+    base: &SmolStr,
+    index_arity: usize,
+) -> Option<SmolStr> {
+    let arity = SmolStr::new(format!("__subscript_get__a{index_arity}"));
+    if extension_methods.contains(&(base.clone(), arity.clone())) {
+        return Some(arity);
+    }
+    let plain = SmolStr::new("__subscript_get");
+    if extension_methods.contains(&(base.clone(), plain.clone())) {
+        return Some(plain);
+    }
+    None
+}
+
+fn resolve_subscript_set_method(
+    extension_methods: &indexmap::IndexSet<(SmolStr, SmolStr)>,
+    base: &SmolStr,
+    index_arity: usize,
+) -> Option<SmolStr> {
+    let arity = SmolStr::new(format!("__subscript_set__a{index_arity}"));
+    if extension_methods.contains(&(base.clone(), arity.clone())) {
+        return Some(arity);
+    }
+    let plain = SmolStr::new("__subscript_set");
+    if extension_methods.contains(&(base.clone(), plain.clone())) {
+        return Some(plain);
+    }
+    None
+}
+
+fn index_expr_arity(index: &Expr) -> usize {
+    match index {
+        Expr::Tuple { elements, .. } => elements.len().max(1),
+        _ => 1,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ValueType {
     I32,
@@ -1610,9 +1656,7 @@ impl CodeGenerator {
                                 .insert((name.clone(), field.clone()), *value as i32);
                         }
                         if let Decl::Function { name: method, .. } = member {
-                            if method.as_str() == "__subscript_get"
-                                || method.as_str() == "__subscript_set"
-                            {
+                            if is_subscript_accessor_method(method.as_str()) {
                                 self.extension_methods
                                     .insert((name.clone(), method.clone()));
                             }
@@ -1745,9 +1789,7 @@ impl CodeGenerator {
                             ..
                         } = member
                         {
-                            if method.as_str() == "__subscript_get"
-                                || method.as_str() == "__subscript_set"
-                            {
+                            if is_subscript_accessor_method(method.as_str()) {
                                 self.extension_methods
                                     .insert((name.clone(), method.clone()));
                             }
@@ -3628,14 +3670,9 @@ impl CodeGenerator {
                 self.compile_expr(object, out)?;
                 let subscript_get = self.infer_expr_type(object).and_then(|type_name| {
                     let base = type_name_dispatch_base(&type_name);
-                    if self
-                        .extension_methods
-                        .contains(&(base.clone(), smol_str::SmolStr::new("__subscript_get")))
-                    {
-                        Some(SmolStr::new(format!("{base}___subscript_get")))
-                    } else {
-                        None
-                    }
+                    let index_arity = index_expr_arity(index);
+                    resolve_subscript_get_method(&self.extension_methods, &base, index_arity)
+                        .map(|method| SmolStr::new(format!("{base}_{method}")))
                 });
                 if let Some(get_fn) = subscript_get {
                     if let Expr::Tuple { elements, .. } = index.as_ref() {
@@ -3956,14 +3993,20 @@ impl CodeGenerator {
                 }
                 if let Some(type_name) = self.infer_expr_type(object) {
                     let base = type_name_dispatch_base(&type_name);
-                    if self
-                        .extension_methods
-                        .contains(&(base.clone(), smol_str::SmolStr::new("__subscript_set")))
+                    let index_arity = index_expr_arity(index);
+                    if let Some(method) =
+                        resolve_subscript_set_method(&self.extension_methods, &base, index_arity)
                     {
                         self.compile_expr(object, out)?;
-                        self.compile_expr(index, out)?;
+                        if let Expr::Tuple { elements, .. } = index.as_ref() {
+                            for (_, el) in elements {
+                                self.compile_expr(el, out)?;
+                            }
+                        } else {
+                            self.compile_expr(index, out)?;
+                        }
                         self.compile_expr(value, out)?;
-                        let set_fn = SmolStr::new(format!("{base}___subscript_set"));
+                        let set_fn = SmolStr::new(format!("{base}_{method}"));
                         out.push(Instruction::Call(self.function_index(&set_fn)));
                         if let Expr::Ident { name: recv, .. } = object.as_ref() {
                             if let Some(&slot) = self.locals.get(recv) {

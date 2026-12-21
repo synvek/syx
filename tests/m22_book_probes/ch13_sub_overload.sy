@@ -1,0 +1,35 @@
+class SafeArray {
+    private var data: Array<Int> = []
+    private var maxIndex: Int = 0
+
+    func append(_ x: Int) {
+        self.data.append(x)
+        self.maxIndex = self.data.count - 1
+    }
+
+    subscript(i: Int) -> Int? {
+        get {
+            if i < 0 { return nil }
+            if i > self.maxIndex { return nil }
+            return self.data[i]
+        }
+    }
+
+    subscript(safe i: Int, default d: Int) -> Int {
+        get {
+            if i < 0 { return d }
+            if i > self.maxIndex { return d }
+            return self.data[i]
+        }
+    }
+}
+
+func main() {
+    var a = SafeArray()
+    a.append(1)
+    a.append(2)
+    a.append(3)
+    print(a[0])
+    print(a[10])
+    print(a[safe: 10, default: -1])
+}

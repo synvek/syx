@@ -281,6 +281,11 @@ pub fn desugar_subscript_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
         decls: &mut Vec<Decl>,
         enclosing: Option<smol_str::SmolStr>,
     ) -> SyxResult<()> {
+        let subscript_count = decls
+            .iter()
+            .filter(|d| matches!(d, Decl::Subscript { .. }))
+            .count();
+        let use_arity_mangle = subscript_count > 1;
         let mut extra = Vec::new();
         decls.retain_mut(|decl| {
             if let Decl::Subscript {
@@ -294,7 +299,13 @@ pub fn desugar_subscript_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
             {
                 // S1-I9: do not inject `self` into AST params — class method analysis already
                 // defines `self` in scope (matches property getter desugar).
-                let get_name = smol_str::SmolStr::new("__subscript_get");
+                // Multiple subscript decls share the stem name; mangle by index arity so
+                // `a[i]` and `a[safe:default:]` do not overwrite each other.
+                let get_name = if use_arity_mangle {
+                    smol_str::SmolStr::new(format!("__subscript_get__a{}", params.len()))
+                } else {
+                    smol_str::SmolStr::new("__subscript_get")
+                };
                 let get_params = params.clone();
                 let _ = enclosing;
                 extra.push(Decl::Function {
@@ -324,12 +335,17 @@ pub fn desugar_subscript_decls(module: &mut syx_ast::Module) -> SyxResult<()> {
                         sending: false,
                         attrs: vec![],
                     });
+                    let set_name = if use_arity_mangle {
+                        smol_str::SmolStr::new(format!("__subscript_set__a{}", params.len()))
+                    } else {
+                        smol_str::SmolStr::new("__subscript_set")
+                    };
                     let set_stmts = set_body.clone();
                     extra.push(Decl::Function {
                         span: *span,
                         access: AccessLevel::Internal,
                         attrs: vec![],
-                        name: smol_str::SmolStr::new("__subscript_set"),
+                        name: set_name,
                         type_params: vec![],
                         params: set_params,
                         return_type: None,

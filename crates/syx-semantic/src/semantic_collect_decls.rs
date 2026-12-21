@@ -23,6 +23,15 @@ fn literal_init_type(expr: &Expr) -> Option<TypeId> {
         Literal::Nil | Literal::Regex(_) | Literal::Dict(_) => return None,
     })
 }
+
+fn is_subscript_get_method(name: &str) -> bool {
+    name == "__subscript_get" || name.starts_with("__subscript_get__a")
+}
+
+fn is_subscript_set_method(name: &str) -> bool {
+    name == "__subscript_set" || name.starts_with("__subscript_set__a")
+}
+
 use syx_diagnostics::SyxResult;
 
 impl SemanticAnalyzer {
@@ -584,12 +593,13 @@ impl SemanticAnalyzer {
                                 .map(type_expr_to_id)
                                 .unwrap_or(TypeId::Void);
                             // Class-body desugared subscript (≠ extension-only registration).
-                            if method.as_str() == "__subscript_get" {
+                            // Arity-mangled `__subscript_get__aN` when multiple subscripts.
+                            if is_subscript_get_method(method.as_str()) {
                                 self.subscript_types.insert(name.clone());
                                 self.subscript_return_types
                                     .insert(name.clone(), ret.clone());
                             }
-                            if method.as_str() == "__subscript_set" {
+                            if is_subscript_set_method(method.as_str()) {
                                 self.subscript_set_types.insert(name.clone());
                             }
                             methods.push((method.clone(), ret.clone()));
@@ -1056,12 +1066,12 @@ impl SemanticAnalyzer {
                                 .map(|ty| type_expr_to_id_with_type_params(ty, type_params))
                                 .unwrap_or(TypeId::Void);
                             // Struct-body desugared subscript (≠ extension-only registration).
-                            if method.as_str() == "__subscript_get" {
+                            if is_subscript_get_method(method.as_str()) {
                                 self.subscript_types.insert(name.clone());
                                 self.subscript_return_types
                                     .insert(name.clone(), ret.clone());
                             }
-                            if method.as_str() == "__subscript_set" {
+                            if is_subscript_set_method(method.as_str()) {
                                 self.subscript_set_types.insert(name.clone());
                             }
                             methods.push((method.clone(), ret.clone()));
@@ -1282,12 +1292,12 @@ impl SemanticAnalyzer {
                                     );
                                 }
                             }
-                            if name.as_str() == "__subscript_get" {
+                            if is_subscript_get_method(name.as_str()) {
                                 self.subscript_types.insert(type_name.clone());
                                 self.subscript_return_types
                                     .insert(type_name.clone(), ret.clone());
                             }
-                            if name.as_str() == "__subscript_set" {
+                            if is_subscript_set_method(name.as_str()) {
                                 self.subscript_set_types.insert(type_name.clone());
                             }
                             // Keep mangled `__get_`/`__set_` symbols for Call resolution.

@@ -48,12 +48,14 @@ pub(crate) fn lower_expr_index(
     if let Expr::Ident { name: recv, .. } = object.as_ref() {
         if let Some(type_name) = ctx.local_types.get(recv) {
             let base = type_name_dispatch_base(type_name);
-            if ctx
-                .module
-                .extension_methods
-                .contains(&(base.clone(), SmolStr::new("__subscript_get")))
+            let index_arity = match index.as_ref() {
+                Expr::Tuple { elements, .. } => elements.len().max(1),
+                _ => 1,
+            };
+            if let Some(method) =
+                crate::mir_module_index::resolve_subscript_get_method(&ctx.module, &base, index_arity)
             {
-                let ext_name = SmolStr::new(format!("{base}___subscript_get"));
+                let ext_name = SmolStr::new(format!("{base}_{method}"));
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
                 // S1-I9: `m[a, b]` → Tuple indices lowered as separate args.
                 if let Expr::Tuple { elements, .. } = index.as_ref() {

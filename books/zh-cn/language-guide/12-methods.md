@@ -145,8 +145,10 @@ class Matrix {
     }
 }
 
-let m = Matrix()
-print(m[0, 1])                               // 2
+func main() {
+    let m = Matrix()
+    print(m[0, 1])                           // 2
+}
 ```
 
 ## 静态存储

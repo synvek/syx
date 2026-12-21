@@ -1,6 +1,6 @@
 # 下标
 
-**实现状态：** 内置集合 / `String` 下标 **已实现**；自定义 `subscript` 声明 **部分实现**（get/set MVP）；KeyPath 数组 / Optional 路径 **已实现**
+**实现状态：** 内置集合 / `String` 下标 **已实现**；自定义 `subscript` 声明 **已实现**（get/set MVP、多参数与按参数个数重载）；KeyPath 数组 / Optional 路径 **已实现**
 
 下标是访问集合元素的语法糖 `obj[i]`。SYX 同时支持 **内置类型下标**（如 `Array`、`String`、`Dictionary`）与 **自定义 `subscript` 声明**（get/set）。
 
@@ -95,7 +95,7 @@ func main() {
 | `set { … }` | 写入（**MVP**） |
 | `newValue` | `set` 块内的隐式参数 |
 
-> **状态：** `subscript` 自定义声明 **部分实现**；推荐用法是「**get 必填，set 选填**」。
+> **状态：** `subscript` 自定义声明 **已实现**（get/set MVP）；推荐用法是「**get 必填，set 选填**」。多参数下标与按参数个数重载已支持。
 
 ### 单参数下标
 
@@ -228,7 +228,7 @@ func main() {
 | Swift | SYX |
 |-------|-----|
 | 字素簇下标 | **已实现** |
-| 自定义 `subscript` get/set | **部分实现** |
+| 自定义 `subscript` get/set | **已实现**（get 必填、set 选填；多参数与按参数个数重载） |
 | KeyPath 完整表面 | **部分实现**（`\Type.prop` / `\Type.[i]` / `\Type?.prop` 已支持；dynamic member lookup 未实现） |
 | `subscript(dynamicMember:)` | **未实现** |
 | 协议下标要求 | **部分实现** |

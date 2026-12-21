@@ -143,12 +143,14 @@ pub(crate) fn lower_expr_index_assign(
     if let Expr::Ident { name: recv, .. } = object.as_ref() {
         if let Some(type_name) = ctx.local_types.get(recv) {
             let base = type_name_dispatch_base(type_name);
-            if ctx
-                .module
-                .extension_methods
-                .contains(&(base.clone(), SmolStr::new("__subscript_set")))
+            let index_arity = match index.as_ref() {
+                Expr::Tuple { elements, .. } => elements.len().max(1),
+                _ => 1,
+            };
+            if let Some(method) =
+                crate::mir_module_index::resolve_subscript_set_method(&ctx.module, &base, index_arity)
             {
-                let ext_name = SmolStr::new(format!("{base}___subscript_set"));
+                let ext_name = SmolStr::new(format!("{base}_{method}"));
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
                 if let Expr::Tuple { elements, .. } = index.as_ref() {
                     for (_, el) in elements {

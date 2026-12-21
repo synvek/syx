@@ -1,6 +1,6 @@
 # Subscripts
 
-**Implementation status:** built-in collection / `String` subscripts **Implemented**; custom `subscript` declarations **Partially implemented** (get/set MVP); KeyPath arrays / Optional paths **Implemented**
+**Implementation status:** built-in collection / `String` subscripts **Implemented**; custom `subscript` declarations **Implemented** (get/set MVP, multi-parameter and arity overload); KeyPath arrays / Optional paths **Implemented**
 
 A subscript is the syntactic sugar `obj[i]` for accessing collection elements. SYX supports both **built-in type subscripts** (such as `Array`, `String`, `Dictionary`) and **custom `subscript` declarations** (get/set).
 
@@ -97,11 +97,11 @@ func main() {
 | `set { … }` | Write (**MVP**) |
 | `newValue` | Implicit parameter inside the `set` block |
 
-> **Status:** custom `subscript` declarations are **Partially implemented**; the recommended usage is "**get required, set optional**".
+> **Status:** custom `subscript` declarations are **Implemented** for get/set MVP; the recommended usage is "**get required, set optional**". Multi-parameter indices and arity overloads are supported.
 
 ### Single-Parameter Subscripts
 
-`var` receivers support custom subscript set. Assignment through `let` stays **S060**.
+`var` receivers support custom subscript set (including multi-parameter indices). Assignment through `let` stays **S060**.
 
 ```syx
 class Grid {
@@ -188,9 +188,7 @@ Test: `lang/array_subscript_check.rs`
 
 ## Complete Example
 
-> **Does not check** (S004): this sample does not type-check.
-
-```syx,error=S004
+```syx
 class SafeArray {
     private var data: Array<Int> = []
     private var maxIndex: Int = 0
@@ -244,7 +242,7 @@ func main() {
 | Swift | SYX |
 |-------|-----|
 | Grapheme-cluster subscripts | **Implemented** |
-| Custom `subscript` get/set | **Partially implemented** |
+| Custom `subscript` get/set | **Implemented** (get required, set optional; multi-parameter and overload by arity) |
 | Full KeyPath surface | **Partially implemented** (`\Type.prop` / `\Type.[i]` / `\Type?.prop` are supported; dynamic member lookup is not implemented) |
 | `subscript(dynamicMember:)` | **Not implemented** |
 | Protocol subscript requirements | **Partially implemented** |

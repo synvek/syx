@@ -557,6 +557,40 @@ impl SemanticAnalyzer {
         self.subscript_return_types.get(type_name).cloned()
     }
 
+    /// Prefer arity-mangled `{Type}___subscript_get__aN`, else plain get.
+    pub(crate) fn subscript_get_mangled(
+        &self,
+        type_name: &SmolStr,
+        index_arity: usize,
+    ) -> Option<SmolStr> {
+        let arity_name = SmolStr::new(format!("{type_name}___subscript_get__a{index_arity}"));
+        if self.function_params.contains_key(&arity_name) {
+            return Some(arity_name);
+        }
+        let plain = SmolStr::new(format!("{type_name}___subscript_get"));
+        if self.function_params.contains_key(&plain) {
+            return Some(plain);
+        }
+        None
+    }
+
+    /// Prefer arity-mangled `{Type}___subscript_set__aN`, else plain set.
+    pub(crate) fn subscript_set_mangled(
+        &self,
+        type_name: &SmolStr,
+        index_arity: usize,
+    ) -> Option<SmolStr> {
+        let arity_name = SmolStr::new(format!("{type_name}___subscript_set__a{index_arity}"));
+        if self.function_params.contains_key(&arity_name) {
+            return Some(arity_name);
+        }
+        let plain = SmolStr::new(format!("{type_name}___subscript_set"));
+        if self.function_params.contains_key(&plain) {
+            return Some(plain);
+        }
+        None
+    }
+
     pub(crate) fn validate_type_expr(&mut self, ty: &TypeExpr, span: syx_diagnostics::Span) {
         match ty {
             TypeExpr::Named { name, generics } => {

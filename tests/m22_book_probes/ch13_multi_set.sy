@@ -1,0 +1,14 @@
+class Table {
+    var cells: Array<Int> = [1, 2, 3, 4]
+    subscript(row: Int, col: Int) -> Int {
+        get { return self.cells[row * 2 + col] }
+        set { self.cells[row * 2 + col] = newValue }
+    }
+}
+
+func main() {
+    var t = Table()
+    print(t[1, 0])
+    t[1, 0] = 9
+    print(t[1, 0])
+}

@@ -74,6 +74,8 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch22_keypath_ext.sy` | 22 | Extension computed KeyPath property apply |
 | `ch15_init_default.sy` | 15 | `init` default args omitted at call site |
 | `ch22_point_init.sy` | 22 | Extension zero-arg `init()` / `Point()` |
+| `ch13_multi_set.sy` | 13 | Multi-parameter custom subscript set on `var` |
+| `ch13_sub_overload.sy` | 13 | Dual subscript overload: unary vs labeled |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -326,3 +328,18 @@ Multi-parameter custom subscript **set** remains `S004`.
 ## After the KeyPath bind + init default omit fix (release, three configs)
 
 All 76 probes matched their `.expected` files on default, interpreter, and WASM. Bound KeyPath apply matches the inline form; extension KeyPath computed properties apply; `Server(host:)` and `Point()` omit defaults. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 multi-param subscript set + dual overload (release, three configs)
+
+Public gates stayed green after the compiler fixes. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch13_multi_set` | rejected `S004`: multi-param set checked the index as a single `Int` |
+| `ch13_sub_overload` | rejected `S004`: dual subscript decls collapsed to the last signature |
+
+`let` multi-param set stays honest `S060`.
+
+## After the multi-param subscript set + dual overload fix (release, three configs)
+
+All 78 probes matched their `.expected` files on default, interpreter, and WASM. Multi-parameter custom subscript set on `var` writes through; unary and labeled subscript overloads resolve by arity. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
