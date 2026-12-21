@@ -1,0 +1,15 @@
+class C {
+    var n: Int
+    init(n: Int) {
+        if n < 0 {
+            self.n = 0
+        } else {
+            self.n = n
+        }
+    }
+}
+
+func main() {
+    print(C(n: -1).n)
+    print(C(n: 5).n)
+}

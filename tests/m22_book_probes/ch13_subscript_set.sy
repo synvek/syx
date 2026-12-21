@@ -1,0 +1,15 @@
+class Grid {
+    var cells: Array<String>
+    init() { self.cells = ["a", "b"] }
+    subscript(i: Int) -> String {
+        get { return self.cells[i] }
+        set { self.cells[i] = newValue }
+    }
+}
+
+func main() {
+    var g = Grid()
+    g[0] = "x"
+    print(g[0])
+    print(g.cells[0])
+}

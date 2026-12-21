@@ -1,0 +1,14 @@
+class C {
+    var n: Int
+    init(size: Int) {
+        var i = 0
+        for _ in 0..<size {
+            i = i + 1
+        }
+        self.n = i
+    }
+}
+
+func main() {
+    print(C(size: 3).n)
+}

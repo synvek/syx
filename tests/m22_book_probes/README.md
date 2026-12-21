@@ -63,6 +63,11 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch20_as_q_bark.sy` | 20 | `as?` success then instance method `bark()` |
 | `ch20_array_subclass.sy` | 20 | Heterogeneous `Array<Shape>` literal + `append` keep subclass identity |
 | `ch18_task_join.sy` | 18 | `Task { … }` then `await t.join()` |
+| `ch15_init_failable.sy` | 15 | `init?` with `return nil` branch |
+| `ch15_init_throws.sy` | 15 | `throws init` with `throw` branch |
+| `ch15_init_for.sy` | 15 | `init` body with `for` then field assign |
+| `ch15_init_if.sy` | 15 | `init` body with `if/else` field assign |
+| `ch13_subscript_set.sy` | 13 | Custom `subscript` set on `var` receiver |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -282,3 +287,19 @@ Actor + protocol (`any Counter` + actor methods) was already green; the ch23 MIR
 ## After the Array identity + Task.join fix (release, three configs)
 
 All 65 probes matched their `.expected` files on default, interpreter, and WASM. Heterogeneous class arrays keep subclass identity for `is` / `as?`. `await t.join()` prints `in task`. Empty `super.init()` no longer runs MutRefCell wrap under `CallSuper`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 init control-flow + custom subscript set (release, three configs)
+
+Public gates stayed green after the compiler fixes. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch15_init_failable` / `ch15_init_throws` / `ch15_init_for` | internal error `MIR026` empty MirBlock (`lower_class_init` always targeted `entry`) |
+| `ch15_init_if` | internal error `MIR011` StoreLocal OOB (`local_count` used `locals.len()` after scope pop) |
+| `ch13_subscript_set` | silent wrong: `___subscript_set` returned Nil and IndexAssign StoreLocal wiped the receiver |
+
+Multi-parameter custom subscript **set** remains `S004` (get-only multi-param already green). KeyPath fences stay excluded.
+
+## After the init control-flow + subscript set fix (release, three configs)
+
+All 70 probes matched their `.expected` files on default, interpreter, and WASM. `init?` / `throws init` / `for` / `if-else` in init bodies run; custom single-param subscript set on `var` writes through; `let` set stays S060. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

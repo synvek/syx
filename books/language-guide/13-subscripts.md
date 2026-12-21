@@ -101,11 +101,12 @@ func main() {
 
 ### Single-Parameter Subscripts
 
-> **Does not check** (S060): subscript assignment through this binding is rejected.
+`var` receivers support custom subscript set. Assignment through `let` stays **S060**.
 
-```syx,error=S060
+```syx
 class Grid {
-    var cells: Array<String> = ["a", "b", "c", "d"]
+    var cells: Array<String>
+    init() { self.cells = ["a", "b", "c", "d"] }
     subscript(i: Int) -> String {
         get { return self.cells[i] }
         set { self.cells[i] = newValue }
@@ -113,10 +114,19 @@ class Grid {
 }
 
 func main() {
-    let g = Grid()
-    print(g[0])                            // "a"
+    var g = Grid()
+    print(g[0])                            // a
     g[0] = "x"
-    print(g[0])                            // "x"
+    print(g[0])                            // x
+}
+```
+
+> **Does not check** (S060): subscript assignment through a `let` binding is rejected.
+
+```syx,error=S060
+func main() {
+    let g = Grid()
+    g[0] = "x"
 }
 ```
 

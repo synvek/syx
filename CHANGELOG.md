@@ -33,11 +33,20 @@
 - test(P1-2): public probes now cover book default-parameter omission, closure capture into interpolated `print`, and `some P` method dispatch (`.area()`)
 - fix(MIR/P1-2): omitted default arguments are padded before `Call`, interpolated captures are free-var collected, and `some`/`any` receiver names dispatch to protocol methods instead of MIR090 / silent `nil`
 - docs(P1-2): the independent holdout was remeasured after the ICE fence reopen fix. Interpreter is 154/201. WASM is 155/201. Silent wrong values are 11 and 10, and internal errors are 10. The M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
+- test(P1-2): public probes now cover optional-chain / force-unwrap members and `as?` method binding
+- fix(MIR/P1-2): optional-chain and force-unwrap member dispatch stay on hosted String/Array methods; `as?` binds the target type for method calls
+- docs(P1-2): the independent holdout was remeasured after the optional-chain / `as?` fix. Interpreter is 157/201. WASM is 158/201. Silent wrong values are 9 and 8, and internal errors are 9. The M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
+- test(P1-2): public probes now cover heterogeneous `Array<Shape>` subclass identity and `Task.join`
+- fix(MIR/VM/P1-2): empty `super.init()` no longer leaks MutRefCell wrap under `CallSuper`; `t.join()` lowers to `TaskJoin` when the receiver is typed as `Task`
+- docs(P1-2): the independent holdout was remeasured after the Array identity / `Task.join` fix. Interpreter is 158/201. WASM is 158/201. Silent wrong values are 8 and 8, and internal errors are 9. The M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
+- test(P1-2): public probes now cover `init?` / `throws init` / `for` / `if-else` in init bodies and custom single-param subscript set on `var`
+- fix(MIR/P1-2): class-init lowering follows `active_block` after control flow and keeps `local_count` from `next_local_slot`; `___subscript_set` returns the mutated receiver so IndexAssign does not wipe it to nil
+- docs(P1-2): the independent holdout was remeasured after the init control-flow / subscript set fix. Interpreter is 159/201. WASM is 159/201. Silent wrong values are 8 and 8, and internal errors are 8. The M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - fix(semantic+MIR/P1-3): implicit `self` resolves local, then member, then global, including mutating methods, observers, and inferred struct / `static var` fields (G13, G14, F16)
 - fix(P1-4): dictionary join stores, capturing closures, fallback `catch`, enum `rawValue` / `Color(rawValue:)`, optional integer comparison, and protocol existential getters. F15 `Process.exec` retested on the current binary. G17 stays unsupported with S072–S075
 - fix(MIR/P1-6): known-key loads are `FieldGet`; `ConstNil` / `ObjectGet` sites in `mir_lower*.rs` are 0 / 1, enforced by `scripts/check_mir_fallback_ratchet.sh`
 - fix(JIT): Cranelift trampolines use the host calling convention. On Apple aarch64, stack arguments past the first slot previously disagreed with `extern "C"`, so dictionaries and arrays with more than a few entries, and enum payloads stored after `rawValue`, could read back the wrong value
-- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the ICE fence reopen fix. The independent holdout is still below the M22 bar. This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
+- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the init control-flow / subscript set fix. The independent holdout is still below the M22 bar. This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
 
 #### Highlights (0.6.2 · M21 / P0 correctness)
 

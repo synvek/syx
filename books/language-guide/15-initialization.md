@@ -114,11 +114,9 @@ class Dog: Animal {
 
 `init?` returns `Optional<Self>` and may return `nil`:
 
-> **Does not check** (MIR026): lowering leaves an empty block (ICE).
-
-```syx,error=MIR026
+```syx
 class Port {
-    let value: Int
+    var value: Int
 
     init?(value: Int) {
         if (value < 0 || value > 65535) {
@@ -128,11 +126,13 @@ class Port {
     }
 }
 
-let p1 = Port(value: 80)                   // Port?
-let p2 = Port(value: 99999)                // nil
-
-if let p = p1 {
-    print("port \(p.value)")               // "port 80"
+func main() {
+    if let p = Port(value: 80) {
+        print("port \(p.value)")               // port 80
+    }
+    if Port(value: 99999) == nil {
+        print("nil")                           // nil
+    }
 }
 ```
 
@@ -144,11 +144,9 @@ if let p = p1 {
 
 ## throws init
 
-> **Does not check** (MIR026): lowering leaves an empty block (ICE).
-
-```syx,error=MIR026
+```syx
 class Parser {
-    let source: String
+    var source: String
 
     init(source: String) throws {
         if (source.isEmpty) {
@@ -158,8 +156,16 @@ class Parser {
     }
 }
 
-let p = try? Parser(source: "")            // nil
-let p2 = try? Parser(source: "x")          // Parser?
+func main() {
+    if let _ = try? Parser(source: "") {
+        print("unexpected")
+    } else {
+        print("nil")                           // nil
+    }
+    if let ok = try? Parser(source: "x") {
+        print(ok.source)                       // x
+    }
+}
 ```
 
 See [Chapter 17, Error Handling](17-error-handling.md).

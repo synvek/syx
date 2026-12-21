@@ -325,37 +325,51 @@ pub(crate) fn lower_class_init(
     }
     emit_protocol_witnesses(&mut ctx, entry, self_slot, type_name, conformances);
     let init_body_pc = mir_instruction_count(&ctx);
+    // Match lower_function: after if/for/return the live block is active_block.
+    // Always lowering into `entry` skips trailing stmts once entry ends in Jump
+    // (hard-terminated), leaving the merge block empty → MIR026 / MIR011.
     for stmt in body {
-        lower_stmt(stmt, &mut ctx, entry);
+        if ctx.block_hard_terminated(ctx.active_block) {
+            break;
+        }
+        let block = ctx.active_block;
+        lower_stmt(stmt, &mut ctx, block);
     }
     let init_wrap_pc = mir_instruction_count(&ctx);
+    let cont = ctx.active_block;
     // Struct/dataclass values stay bare dicts; class/actor instances use MutRefCell.
-    if is_actor || module_idx.class_types.contains_key(type_name) {
-        emit_mut_ref_cell_wrap_mir(&mut ctx, entry, self_slot);
+    // Skip wrap/Return when every path already returned (e.g. only `return nil`).
+    if !ctx.block_hard_terminated(cont) {
+        if is_actor || module_idx.class_types.contains_key(type_name) {
+            emit_mut_ref_cell_wrap_mir(&mut ctx, cont, self_slot);
+        }
+        emit_protocol_witnesses(&mut ctx, cont, self_slot, type_name, conformances);
+        ctx.emit(
+            cont,
+            MirInstr {
+                dest: None,
+                op: MirOp::LoadLocal(self_slot),
+                span: None,
+            },
+        );
+        ctx.emit(
+            cont,
+            MirInstr {
+                dest: None,
+                op: MirOp::Return,
+                span: None,
+            },
+        );
     }
-    emit_protocol_witnesses(&mut ctx, entry, self_slot, type_name, conformances);
-    ctx.emit(
-        entry,
-        MirInstr {
-            dest: None,
-            op: MirOp::LoadLocal(self_slot),
-            span: None,
-        },
-    );
-    ctx.emit(
-        entry,
-        MirInstr {
-            dest: None,
-            op: MirOp::Return,
-            span: None,
-        },
-    );
     if let Some(d) = ctx.take_error_diagnostic() {
         return Err(d);
     }
     let blocks = ctx.blocks;
     let instructions = flatten_blocks(&blocks);
-    let local_count = ctx.locals.len() as u32;
+    // Match lower_function: slot high-water mark, not locals.len(). If/else
+    // push_scope+pop_scope drops temp names from the map while StoreLocal
+    // indices from member-assign temps remain → MIR011 when using len().
+    let local_count = ctx.next_local_slot;
     let local_names = mir_local_names_for_slots(&ctx.locals, local_count);
     let local_types = mir_local_types_for_slots(&ctx.locals, &ctx.local_types, local_count);
     let closures = std::mem::take(&mut ctx.pending_closures);

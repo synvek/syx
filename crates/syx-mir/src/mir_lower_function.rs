@@ -79,13 +79,17 @@ pub(crate) fn lower_function_with_params(
         if !has_explicit_return {
             ctx.emit_scope_exit_deinits(ctx.active_block);
         }
+        // Actor methods and custom `subscript` setters must leave `self` on the
+        // stack: IndexAssign does StoreLocal of the Call result, and a bare
+        // Return would yield Nil and wipe the receiver (silent nil cells).
         let returns_self = !has_explicit_return
             && params.first().is_some_and(|p| p.name.as_str() == "self")
-            && ctx
-                .module
-                .actor_types
-                .iter()
-                .any(|t| name.starts_with(&format!("{t}_")));
+            && (name.contains("__subscript_set")
+                || ctx
+                    .module
+                    .actor_types
+                    .iter()
+                    .any(|t| name.starts_with(&format!("{t}_"))));
         if returns_self {
             if let Some(&self_slot) = ctx.locals.get(&SmolStr::new("self")) {
                 ctx.emit(

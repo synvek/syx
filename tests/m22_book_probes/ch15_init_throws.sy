@@ -1,0 +1,24 @@
+class Parser {
+    var source: String
+    init(source: String) throws {
+        if source.isEmpty {
+            throw "empty source"
+        }
+        self.source = source
+    }
+}
+
+func main() {
+    do {
+        let p = try Parser(source: "hi")
+        print(p.source)
+    } catch {
+        print("bad")
+    }
+    do {
+        let _ = try Parser(source: "")
+        print("ok")
+    } catch {
+        print("caught")
+    }
+}

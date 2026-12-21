@@ -1,0 +1,16 @@
+class Port {
+    var value: Int
+    init?(value: Int) {
+        if value < 0 || value > 65535 {
+            return nil
+        }
+        self.value = value
+    }
+}
+
+func main() {
+    if let p = Port(value: 80) {
+        print(p.value)
+    }
+    print(Port(value: -1) == nil)
+}
