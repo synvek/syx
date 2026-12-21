@@ -1,12 +1,12 @@
 {
   "meta": {
     "version": "0.1",
-    "syx_version": "0.5.0",
+    "syx_version": "0.6.2",
     "phase": 139,
     "schema": "syx-host-fn-capability-v0",
     "kind": "host_fn",
     "default": "unsupported",
-    "count": 632,
+    "count": 634,
     "backend_keys": [
       "vm",
       "mir",
@@ -1834,6 +1834,19 @@
         "cranelift": "unsupported"
       },
       "notes": "ADR-1347 / W1003: status→implemented Str/Unicode (×11 family close); ADR-611 / W267: wasm=real is_single_scalar(a)→true + ADR-582 llvm; ≠ Task* wasm / ≠ Clock GA / ≠ process status=implemented；Str/Unicode 族 status met / ≠ Log status / ≠ 全量 HostFn status / ≠ F-08 / ≠ HostFn+1",
+      "pilot": ""
+    },
+    {
+      "name": "CharacterIsAscii",
+      "status": "implemented",
+      "backends": {
+        "vm": "real",
+        "mir": "real",
+        "llvm": "real",
+        "wasm": "real",
+        "cranelift": "unsupported"
+      },
+      "notes": "M22 P1-2 table leftovers: book Character.isASCII() MVP GA; single ASCII scalar check on Character receiver",
       "pilot": ""
     },
     {
@@ -8221,6 +8234,19 @@
     },
     {
       "name": "IntFromString",
+      "status": "unsupported",
+      "backends": {
+        "vm": "unsupported",
+        "mir": "unsupported",
+        "llvm": "unsupported",
+        "wasm": "unsupported",
+        "cranelift": "unsupported"
+      },
+      "notes": "",
+      "pilot": ""
+    },
+    {
+      "name": "StringFormat",
       "status": "unsupported",
       "backends": {
         "vm": "unsupported",

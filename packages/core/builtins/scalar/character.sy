@@ -29,4 +29,10 @@ extension Character {
     func compare(other: Character) -> Int {
         return SyxHost.value_compare(self, other)
     }
+
+    /// Whether this character is a single ASCII scalar (book MVP GA `isASCII()`;
+    /// not a complete Unicode ASCII property library).
+    func isASCII() -> Bool {
+        return SyxHost.character_is_ascii(self)
+    }
 }

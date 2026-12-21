@@ -1,0 +1,4 @@
+func main() {
+    let c: Character = "a"[0]
+    print(c.isASCII())
+}

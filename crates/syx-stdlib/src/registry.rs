@@ -159,6 +159,8 @@ pub enum HostFnId {
     StrUtf8Bytes,
     /// ADR-226 / M2-S2-01: Character.isSingleScalar (true scalar count == 1).
     CharacterIsSingleScalar,
+    /// Book ch04 MVP GA: Character.isASCII() (single ASCII scalar; not a full property library).
+    CharacterIsAscii,
     /// ADR-228 / M2-S2-03: Unicode NFC normalization.
     StrNormalizedNFC,
     /// ADR-228 / M2-S2-03: Unicode NFD normalization.
@@ -1182,6 +1184,7 @@ impl HostFnId {
             Self::StrUtf8Count => "__syx_str_utf8_count",
             Self::StrUtf8Bytes => "__syx_str_utf8_bytes",
             Self::CharacterIsSingleScalar => "__syx_character_is_single_scalar",
+            Self::CharacterIsAscii => "__syx_character_is_ascii",
             Self::StrNormalizedNFC => "__syx_str_normalized_nfc",
             Self::StrNormalizedNFD => "__syx_str_normalized_nfd",
             Self::StrCaseFolded => "__syx_str_case_folded",
@@ -1567,6 +1570,7 @@ impl HostFnId {
             Self::StrUtf8Count,
             Self::StrUtf8Bytes,
             Self::CharacterIsSingleScalar,
+            Self::CharacterIsAscii,
             Self::StrNormalizedNFC,
             Self::StrNormalizedNFD,
             Self::StrCaseFolded,
@@ -2975,6 +2979,12 @@ pub static TYPE_METHODS: LazyLock<Vec<TypeMethod>> = LazyLock::new(|| {
             instance: None,
         },
         TypeMethod {
+            type_name: "Character",
+            method: "isASCII",
+            host: Some(HostFnId::CharacterIsAscii),
+            instance: None,
+        },
+        TypeMethod {
             type_name: "String",
             method: "normalizedNFC",
             host: Some(HostFnId::StrNormalizedNFC),
@@ -4366,7 +4376,8 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         HostFnId::ValueDescription
         | HostFnId::ValueDebugDescription
         | HostFnId::ObjectIdentifier
-        | HostFnId::CharacterIsSingleScalar => (1, 1),
+        | HostFnId::CharacterIsSingleScalar
+        | HostFnId::CharacterIsAscii => (1, 1),
         HostFnId::ValueCompare => (2, 1),
         // Bytes / Tcp listener·stream fill (BytesSlice (3,1) / TcpReadAsync deferred)
         HostFnId::BytesFromArray
@@ -4914,7 +4925,7 @@ pub fn host_fn_return_type(id: HostFnId) -> &'static str {
         HostFnId::StrInstSubstring => "String",
         HostFnId::StrUnicodeScalarCount | HostFnId::StrUtf8Count => "Int",
         HostFnId::StrUnicodeScalars | HostFnId::StrUtf8Bytes => "Array",
-        HostFnId::CharacterIsSingleScalar => "Bool",
+        HostFnId::CharacterIsSingleScalar | HostFnId::CharacterIsAscii => "Bool",
         HostFnId::StrNormalizedNFC | HostFnId::StrNormalizedNFD | HostFnId::StrCaseFolded => {
             "String"
         }

@@ -17,7 +17,7 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public remaining-book census fix. Host: macOS. The previous published run was 2026-12-21, after the named-result census fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-21. Binary: `syx 0.6.2` release, after the public method-table leftovers fix. Host: macOS. The previous published run was 2026-12-21, after the remaining-book census fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
@@ -39,7 +39,7 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 130/177 (73.4%) | 10 | 11 | 26 |
 | WASM | 131/177 (74.0%) | 9 | 11 | 26 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised pass is 154/201. Interpreter promised pass is 153/201, and silent wrong values are not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public promised gates stayed green; that does not close the holdout bar.
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised pass is 154/201. Interpreter promised pass is 153/201, and silent wrong values are not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public method-table leftovers (`Array.sortBy` Bool comparator and `Character.isASCII()`) are green on the public probes; holdout pass counts did not move. That is public pass without holdout generalization.
 
 | Field | Published value |
 |-------|-----------------|
@@ -50,6 +50,8 @@ M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. WASM promised p
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the remaining-book census fix on 2026-12-21: default 153/201 (76.1%), interpreter 153/201 (76.1%), WASM 154/201 (76.6%). Silent wrong values were 11 / 11 / 10. Internal errors were 11 in every config.
 
 After the named-result census fix on 2026-12-21: default 153/201 (76.1%), interpreter 153/201 (76.1%), WASM 154/201 (76.6%). Silent wrong values were 11 / 11 / 10. Internal errors were 11 in every config.
 

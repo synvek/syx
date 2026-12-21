@@ -206,6 +206,10 @@ enum SyxHost {
         return __syx_channel_try_send(handle, value)
     }
 
+    static func character_is_ascii(c: Character) -> Bool {
+        return __syx_character_is_ascii(c)
+    }
+
     static func character_is_single_scalar(c: String) -> Bool {
         return __syx_character_is_single_scalar(c)
     }

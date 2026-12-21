@@ -1680,6 +1680,10 @@ pub fn cache_invalidation_tip_digest() -> String {
     hasher.update(b"m22-p1-6-v1:field-get+tuple-label-table");
     // Cranelift trampolines use the host call convention (Apple aarch64 stack packing).
     hasher.update(b"m22-jit-abi-v1:host-callconv");
+    // Bool comparator `{ a, b in a < b }` for Array.sortBy; Character.isASCII().
+    hasher.update(b"m22-table-leftovers-v1:sortBy-bool-cmp+Character-isASCII");
+    // Character is a platform value type (no MutRefCell `__syx_ref` unwrap on self).
+    hasher.update(b"m22-table-leftovers-v2:Character-platform-value-type");
     format!("{:x}", hasher.finalize())
 }
 

@@ -2052,7 +2052,14 @@ pub fn host_array_sort_by(stack: &mut Vec<Value>) -> SyxResult<()> {
                 match cmp {
                     Value::I32(v) => v.cmp(&0),
                     Value::I64(v) => v.cmp(&0),
-                    Value::Bool(b) => b.cmp(&false),
+                    // Book/ch05 form `{ a, b in a < b }`: true means a before b.
+                    Value::Bool(b) => {
+                        if b {
+                            std::cmp::Ordering::Less
+                        } else {
+                            std::cmp::Ordering::Greater
+                        }
+                    }
                     _ => syx_runtime_core::value_compare(a, b),
                 }
             });

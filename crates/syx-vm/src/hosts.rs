@@ -1241,6 +1241,22 @@ pub fn host_character_is_single_scalar(stack: &mut Vec<Value>) -> SyxResult<()> 
     Ok(())
 }
 
+/// Book ch04 MVP GA: Character.isASCII() — single ASCII scalar, not a full property library.
+pub fn host_character_is_ascii(stack: &mut Vec<Value>) -> SyxResult<()> {
+    let v = stack.pop().unwrap_or(Value::Nil);
+    let v = Value::resolve_heap_slot(&v);
+    let s = v.as_str();
+    let ok = {
+        let mut chars = s.chars();
+        match (chars.next(), chars.next()) {
+            (Some(c), None) => c.is_ascii(),
+            _ => false,
+        }
+    };
+    stack.push(Value::Bool(ok));
+    Ok(())
+}
+
 /// ADR-228 / M2-S2-03: Unicode NFC normalization.
 pub fn host_str_normalized_nfc(stack: &mut Vec<Value>) -> SyxResult<()> {
     use unicode_normalization::UnicodeNormalization;
@@ -3568,6 +3584,7 @@ pub fn host_fn_for(id: HostFnId) -> Option<HostFn> {
         HostFnId::StrUtf8Count => host_str_utf8_count,
         HostFnId::StrUtf8Bytes => host_str_utf8_bytes,
         HostFnId::CharacterIsSingleScalar => host_character_is_single_scalar,
+        HostFnId::CharacterIsAscii => host_character_is_ascii,
         HostFnId::StrNormalizedNFC => host_str_normalized_nfc,
         HostFnId::StrNormalizedNFD => host_str_normalized_nfd,
         HostFnId::StrCaseFolded => host_str_case_folded,

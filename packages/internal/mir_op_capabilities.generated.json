@@ -1,12 +1,12 @@
 {
   "meta": {
     "version": "0.1",
-    "syx_version": "0.5.0",
+    "syx_version": "0.6.2",
     "phase": 139,
     "schema": "syx-mir-op-capability-v0",
     "kind": "mir_op",
     "default": "unsupported",
-    "count": 144,
+    "count": 145,
     "backend_keys": [
       "vm",
       "mir",
@@ -1626,6 +1626,19 @@
         "cranelift": "unsupported"
       },
       "notes": "ADR-543 / W199 suite1 pilot product backends real; W196 native + W197 wasm dict_subscript evidence",
+      "pilot": ""
+    },
+    {
+      "name": "FieldGet",
+      "status": "unsupported",
+      "backends": {
+        "vm": "unsupported",
+        "mir": "unsupported",
+        "llvm": "unsupported",
+        "wasm": "unsupported",
+        "cranelift": "unsupported"
+      },
+      "notes": "",
       "pilot": ""
     },
     {

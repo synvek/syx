@@ -933,6 +933,7 @@ pub(crate) fn is_platform_value_type(name: &str) -> bool {
             | "Set"
             | "Dictionary"
             | "String"
+            | "Character"
             | "Object"
             | "OrderedSet"
             | "Deque"

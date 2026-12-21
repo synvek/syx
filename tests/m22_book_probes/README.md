@@ -6,6 +6,8 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 
 | File | Chapter | Book form |
 |------|---------|-----------|
+| `ch05_sort_by.sy` | 05 | `Array.sortBy` with a Bool comparator |
+| `ch04_char_is_ascii.sy` | 04 | `Character.isASCII()` |
 | `ch13_array_subscript.sy` | 13 | Array subscript read and write |
 | `ch13_custom_get.sy` | 13 | Custom get-only subscript |
 | `ch13_keypath_array.sy` | 13 | KeyPath array subscript |
@@ -206,3 +208,24 @@ New probe, same result on default, interpreter, and WASM:
 ## After the remaining-book census fix (release, three configs)
 
 All 55 probes matched their `.expected` files on default, interpreter, and WASM on a repeated run of the release binary. `Int.fromString("42")` prints `42` on all three configs, the same `Int?` parse as `Int("42")`. The book table writes `ok(42)`; the expected file follows the language. `Int.fromString("abc")` prints `nil`. The existing ch13 probes still pass. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 method-table leftovers (release, three configs)
+
+Public gates on the current release stayed green: corpus default `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 55 probes still matched.
+
+Book method-table / MVP GA rows that earlier censuses never executed were observed. Passing observations were not added as probes: ch05 `.chunked` / `.zip` / `.joined` / `.flatMap` / `.binarySearch` / `.first!` / `.last!`, `Set.subtracting`, and other already-green adjacent rows from the leftovers plan.
+
+New probes, same result on default, interpreter, and WASM:
+
+| Probe | Result |
+|-------|--------|
+| `ch05_sort_by` | silent wrong: `[3, 1, 2].sortBy({ a, b in a < b })` printed `[3, 1, 2]` |
+| `ch04_char_is_ascii` | internal error `MIR016`: unknown callee `Character_isASCII` |
+
+`c.isASCII` as a property printed `nil` and was not stored; the book form is the method `isASCII()`.
+
+## After the method-table leftovers fix (release, three configs)
+
+All 57 probes matched their `.expected` files on default, interpreter, and WASM on the release binary. `[3, 1, 2].sortBy({ a, b in a < b })` prints `[1, 2, 3]`. `"a"[0].isASCII()` prints `true`, and a non-ASCII Character prints `false`. Character is treated as a platform value type so instance methods keep bare `self` for host calls. The existing ch13 probes still pass. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+Under heavy parallel load, one WASM pass of `ch08_task` printed empty stdout. Five repeats after that load cleared matched the stored order. The locked expected file was not rewritten.
