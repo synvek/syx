@@ -1,0 +1,24 @@
+enum Port {
+    case http
+    case https
+    case custom(Int)
+
+    init(value: Int) {
+        if (value == 80) { self = Port.http }
+        else if (value == 443) { self = Port.https }
+        else { self = Port.custom(value) }
+    }
+
+    func tag() -> Int {
+        switch self {
+        case .http: return 80
+        case .https: return 443
+        case .custom(let n): return n
+        }
+    }
+}
+func main() {
+    print(Port(value: 80).tag())
+    print(Port(value: 443).tag())
+    print(Port(value: 8080).tag())
+}

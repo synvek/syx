@@ -84,7 +84,9 @@ pub(crate) fn lower_expr_call(
             let defaults_key = callee_ident.as_ref().map(|n| {
                 let is_type_ctor = ctx.module.class_types.contains_key(n)
                     || ctx.module.dataclass_names.contains(n)
-                    || ctx.module.actor_types.contains(n);
+                    || ctx.module.actor_types.contains(n)
+                    || (ctx.module.enum_classes.contains(n)
+                        && ctx.module.class_explicit_init.contains(n));
                 if is_type_ctor {
                     // Prefer the designated `{Type}_init` defaults bag (partial
                     // calls still pad against the full parameter list).

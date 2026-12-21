@@ -978,6 +978,30 @@ pub(crate) fn lower_expr_call_ident(
             return;
         }
     }
+    // Custom enum `init(...)` (synthesized Extension): Call `{Type}_init`, not the type name.
+    // Keep rawValue above so `Color(rawValue:)` does not become a missing `{Type}_init`.
+    if !local_value_call
+        && ctx.module.enum_classes.contains(name)
+        && ctx.module.class_explicit_init.contains(name)
+    {
+        if !lower_args_early {
+            for arg in args {
+                let r = ctx.fresh_reg();
+                lower_expr(&arg.value, r, ctx, block);
+            }
+        }
+        let overloaded = ctx.module.init_overload_types.contains(name);
+        let init_fn = syx_ast::type_init_fn_name(name.as_str(), args.len(), overloaded);
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: Some(dest),
+                op: MirOp::Call(init_fn),
+                span: None,
+            },
+        );
+        return;
+    }
     let call_name = if ctx.module.generic_templates.contains(name) {
         // Prefer local binding types (ADR-324: Ident ≠ type name).
         let mut type_args: Vec<SmolStr> = args

@@ -1296,6 +1296,7 @@ impl SemanticAnalyzer {
                             return_type,
                             params,
                             type_params,
+                            attrs,
                             body,
                             ..
                         } = method
@@ -1304,6 +1305,10 @@ impl SemanticAnalyzer {
                                 .as_ref()
                                 .map(type_expr_to_id)
                                 .unwrap_or(TypeId::Void);
+                            if attrs.iter().any(|a| a.name.as_str() == "mutating") {
+                                self.mutating_methods
+                                    .insert((type_name.clone(), name.clone()));
+                            }
                             // SyxHost façades `return __syx_*`; those host calls are
                             // otherwise inference holes and fail G19 return checks.
                             if type_name.as_str() == "SyxHost" {

@@ -120,8 +120,9 @@ fn is_collection_mutating_method(method: &str) -> bool {
     )
 }
 
-/// After a mutating call, store the uniquified receiver when the host returns it.
-/// Void methods (`append`) then yield Nil for the statement Pop.
+/// After a mutating call, store the uniquified / replaced receiver when the
+/// callee returns it. Void methods (`append`, enum `self =`) then yield Nil
+/// for the statement Pop.
 fn emit_ident_receiver_store_after_mutate(
     object: &Expr,
     method: &SmolStr,
@@ -136,6 +137,15 @@ fn emit_ident_receiver_store_after_mutate(
     if matches!(method.as_str(), "popLast" | "remove") {
         return;
     }
+    emit_ident_receiver_store_after_value_mutate(object, ctx, block);
+}
+
+/// Write a value-type mutating Call result back into an Ident/`var` receiver.
+pub(crate) fn emit_ident_receiver_store_after_value_mutate(
+    object: &Expr,
+    ctx: &mut LowerCtx,
+    block: u32,
+) {
     if let Expr::Ident { name, .. } = object {
         let resolved = ctx.resolve_binding_name(name).clone();
         if let Some(&slot) = ctx.locals.get(&resolved) {

@@ -89,7 +89,15 @@ pub(crate) fn lower_function_with_params(
                     .module
                     .actor_types
                     .iter()
-                    .any(|t| name.starts_with(&format!("{t}_"))));
+                    .any(|t| name.starts_with(&format!("{t}_")))
+                // Enum whole-value `self = Case` must return the new value.
+                // Struct field `mutating` already writes through ObjectSet; do
+                // not rewrite non-Void returns like `pop() -> T?`.
+                || ctx.module.mutating_methods.iter().any(|(ty, method)| {
+                    ctx.module.enum_classes.contains(ty)
+                        && (name.as_str() == format!("{ty}_{method}")
+                            || name.as_str().starts_with(&format!("{ty}_{method}__a")))
+                }));
         if returns_self {
             if let Some(&self_slot) = ctx.locals.get(&SmolStr::new("self")) {
                 ctx.emit(

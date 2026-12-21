@@ -1,0 +1,18 @@
+enum Box {
+    case empty
+    case full(Int)
+    mutating func fill(_ n: Int) {
+        self = Box.full(n)
+    }
+    func payload() -> Int {
+        switch self {
+        case .empty: return 0
+        case .full(let n): return n
+        }
+    }
+}
+func main() {
+    var b = Box.empty
+    b.fill(3)
+    print(b.payload())
+}

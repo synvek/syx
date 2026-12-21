@@ -83,6 +83,9 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch21_kind_array.sy` | 21 | `Array<Kind>` literal with `Kind.a` / `Kind.b` |
 | `ch21_inner_field.sy` | 21 | Outer field `Inner` + assign `Outer.Inner()` |
 | `ch21_inner_dual.sy` | 21 | Field `Outer.Inner` + init `Inner()` |
+| `ch15_port_init.sy` | 15 | Enum custom `init` with `self = Case` |
+| `ch09_enum_toggle.sy` | 09 | Mutating enum whole-value `self =` |
+| `ch09_enum_fill.sy` | 09 | Mutating associated-value `self = .full(n)` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -381,3 +384,17 @@ Public gates stayed green after the compiler fixes. New probes (qualified-only c
 ## After the nested type identity fix (release, three configs)
 
 All 85 probes matched their `.expected` files on default, interpreter, and WASM. Unqualified nested names inside the outer type are the same as `Outer.Nested` for fields, args, array elements, and dual assignment. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 enum whole-value `self =` (release, three configs)
+
+Public gates stayed green after the compiler fixes. New probes (`static from` / field write / struct field `mutating` already green; `let` + mutating stays honest `S060`):
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch15_port_init` | internal error `MIR016` unknown callee `Port` (book fence said MIR026) |
+| `ch09_enum_toggle` | silent wrong: `self = Traffic.go` left the `var` as `.stop` |
+| `ch09_enum_fill` | silent wrong: `self = Box.full(n)` left the `var` as `.empty` |
+
+## After the enum whole-value `self =` fix (release, three configs)
+
+All 88 probes matched their `.expected` files on default, interpreter, and WASM. Enum custom `init` calls `{Type}_init`; mutating whole-value `self =` returns and writes back the new case on `var`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

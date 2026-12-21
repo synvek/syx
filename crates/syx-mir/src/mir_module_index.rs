@@ -236,6 +236,8 @@ pub(crate) struct ModuleIndex {
     pub(crate) extension_methods: IndexSet<(SmolStr, SmolStr)>,
     /// Extension method return type names for local inference (`Person.decode` → `Person`).
     pub(crate) extension_method_returns: IndexMap<(SmolStr, SmolStr), SmolStr>,
+    /// `(Type, method)` marked `mutating` (enum/struct methods; value-type `self =` write-back).
+    pub(crate) mutating_methods: IndexSet<(SmolStr, SmolStr)>,
     pub(crate) static_class_methods: IndexSet<(SmolStr, SmolStr)>,
     /// `(Type, method)` with multiple same-staticness bodies → arity-qualified MIR names.
     pub(crate) arity_overload_methods: IndexSet<(SmolStr, SmolStr)>,
@@ -673,6 +675,10 @@ impl ModuleIndex {
                                 idx.static_class_methods
                                     .insert((name.clone(), method.clone()));
                             }
+                            if attrs.iter().any(|a| a.name.as_str() == "mutating") {
+                                idx.mutating_methods
+                                    .insert((name.clone(), method.clone()));
+                            }
                             // Struct `subscript` desugars to `__subscript_get` / `__subscript_set`
                             // (or arity-mangled `__subscript_get__aN`). Index lowering dispatches
                             // through `extension_methods`.
@@ -1014,6 +1020,13 @@ impl ModuleIndex {
                 Decl::Extension {
                     type_name, methods, ..
                 } => {
+                    // Enum methods/`init` are synthesized as Extension. Register
+                    // custom enum `init` so `Port(value:)` → `Port_init`. Do not
+                    // mark dataclass/class extension `init()` the same way —
+                    // that breaks `Point()` memberwise/default padding (MIR004).
+                    if idx.enum_classes.contains(type_name) {
+                        idx.note_explicit_init(type_name, methods);
+                    }
                     for method in methods {
                         if let Decl::Function {
                             name,
@@ -1024,6 +1037,10 @@ impl ModuleIndex {
                             ..
                         } = method
                         {
+                            if attrs.iter().any(|a| a.name.as_str() == "mutating") {
+                                idx.mutating_methods
+                                    .insert((type_name.clone(), name.clone()));
+                            }
                             // E13: `extension P { func f() { … } }` is a protocol default body.
                             if idx.protocol_names.contains(type_name) && !body.is_empty() {
                                 idx.protocol_default_methods.insert(

@@ -258,9 +258,7 @@ class User {
 
 ## enum Initialization
 
-> **Does not check** (MIR026): lowering leaves an empty block (ICE).
-
-```syx,error=MIR026
+```syx
 enum Port {
     case http
     case https
@@ -270,6 +268,15 @@ enum Port {
         if (value == 80) { self = Port.http }
         else if (value == 443) { self = Port.https }
         else { self = Port.custom(value) }
+    }
+}
+
+func main() {
+    let p = Port(value: 80)
+    switch p {
+    case .http { print(80) }
+    case .https { print(443) }
+    case .custom(let n) { print(n) }
     }
 }
 ```

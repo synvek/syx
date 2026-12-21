@@ -1,0 +1,15 @@
+enum Traffic {
+    case stop
+    case go
+    mutating func toggle() {
+        self = Traffic.go
+    }
+}
+func main() {
+    var t = Traffic.stop
+    t.toggle()
+    switch t {
+    case .stop { print(0) }
+    case .go { print(1) }
+    }
+}
