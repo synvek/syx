@@ -301,7 +301,12 @@ pub(crate) fn lower_expr_member(
             if ctx.module.dataclass_names.contains(&type_name) {
                 lower_expr(object, dest, ctx, block);
                 block = ctx.active_block;
-                let desc_fn = SmolStr::new(format!("{type_name}_describe"));
+                // Protocol / user `description` wins over structural `{T}_describe`.
+                let desc_fn = if ctx.module.prefers_description_method(&type_name) {
+                    SmolStr::new(format!("{type_name}_description"))
+                } else {
+                    SmolStr::new(format!("{type_name}_describe"))
+                };
                 ctx.emit(
                     block,
                     MirInstr {

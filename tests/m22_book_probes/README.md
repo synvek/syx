@@ -91,6 +91,8 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch23_prop_struct_arr.sy` | 23 | Struct stored prop via `Array<Labeled>` |
 | `ch23_ext_default_label.sy` | 23 | Protocol extension default computed `var` on conforming struct |
 | `ch23_ext_peer_doubled.sy` | 23 | Protocol extension peer computed `var` reading a requirement |
+| `ch23_ext_peer_fn.sy` | 23 | Protocol extension peer method via param / `Array<P>` |
+| `ch23_struct_default.sy` | 23 | Protocol default method on conforming struct concrete |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -430,3 +432,16 @@ Public gates stayed green before the index fix. New probes (class extension defa
 ## After the protocol extension computed-prop witness fix (release, three configs)
 
 All 93 probes matched their `.expected` files on default, interpreter, and WASM. Conforming types inherit protocol-extension `__get_` / `__set_` into `property_getters` so concrete receivers Call `{Type}___get_{field}` instead of FieldGet. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 protocol extension peer method (release, three configs)
+
+Public gates stayed green before the witness fix. New probes (concrete peer method / class / requirement default via param already green):
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch23_ext_peer_fn` | silent wrong: `show(_: Sized)` / `Array<Sized>[i].doubledFn()` printed `nil` |
+| `ch23_struct_default` | silent wrong: `Foo().description()` printed `Foo()` via structural `_describe` |
+
+## After the protocol extension peer-method existential fix (release, three configs)
+
+All 95 probes matched their `.expected` files on default, interpreter, and WASM. Struct init shells install extension peer witnesses from `ModuleIndex.protocol_methods`; protocol/user `description` wins over `{T}_describe`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

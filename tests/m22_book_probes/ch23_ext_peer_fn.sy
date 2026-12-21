@@ -1,0 +1,18 @@
+protocol Sized {
+    var size: Int { get }
+}
+extension Sized {
+    func doubledFn() -> Int { return self.size * 2 }
+}
+struct Box: Sized {
+    var size: Int
+}
+func show(_ s: Sized) {
+    print(s.doubledFn())
+}
+func main() {
+    print(Box(size: 3).doubledFn())
+    show(Box(size: 4))
+    var arr: Array<Sized> = [Box(size: 5)]
+    print(arr[0].doubledFn())
+}

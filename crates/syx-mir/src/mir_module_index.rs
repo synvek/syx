@@ -247,6 +247,8 @@ pub(crate) struct ModuleIndex {
     pub(crate) protocol_names: IndexSet<SmolStr>,
     /// protocol name → method names (witness slot setup + dispatch).
     pub(crate) protocol_methods: IndexMap<SmolStr, Vec<SmolStr>>,
+    /// Conforming type → protocol names (`struct Foo: P` / class protocol superclass).
+    pub(crate) type_conformances: IndexMap<SmolStr, Vec<SmolStr>>,
     /// S1-I6: protocol default method bodies `(protocol, method)` → `(params, body)`.
     pub(crate) protocol_default_methods:
         IndexMap<(SmolStr, SmolStr), (Vec<syx_ast::Param>, Vec<Stmt>)>,
@@ -334,6 +336,30 @@ impl ModuleIndex {
                 .class_field_types
                 .get(ty)
                 .is_some_and(|m| m.contains_key(field))
+    }
+
+    /// True when `ty` has a user / protocol-default `description` that must win
+    /// over the structural `{T}_describe` shell (`"Foo()"`).
+    pub(crate) fn prefers_description_method(&self, ty: &SmolStr) -> bool {
+        let method = SmolStr::new("description");
+        if self
+            .extension_method_returns
+            .contains_key(&(ty.clone(), method.clone()))
+            || self.extension_methods.contains(&(ty.clone(), method.clone()))
+        {
+            return true;
+        }
+        if let Some(protocols) = self.type_conformances.get(ty) {
+            for protocol in protocols {
+                if self
+                    .protocol_default_methods
+                    .contains_key(&(protocol.clone(), method.clone()))
+                {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     pub(crate) fn property_getter_fn(&self, ty: &SmolStr, field: &SmolStr) -> Option<SmolStr> {
@@ -1164,7 +1190,6 @@ impl ModuleIndex {
     /// Register `(ConformingType, field)` for protocol-extension `__get_`/`__set_`
     /// defaults so concrete receivers Call `{Type}___get_{field}` instead of FieldGet.
     fn propagate_protocol_extension_property_accessors(&mut self, module: &Module) {
-        let mut type_conformances: IndexMap<SmolStr, Vec<SmolStr>> = IndexMap::new();
         for decl in &module.decls {
             match decl {
                 Decl::Struct {
@@ -1178,7 +1203,8 @@ impl ModuleIndex {
                     ..
                 } => {
                     if !conformances.is_empty() {
-                        type_conformances.insert(name.clone(), conformances.clone());
+                        self.type_conformances
+                            .insert(name.clone(), conformances.clone());
                     }
                 }
                 Decl::Class {
@@ -1194,12 +1220,13 @@ impl ModuleIndex {
                         }
                     }
                     if !merged.is_empty() {
-                        type_conformances.insert(name.clone(), merged);
+                        self.type_conformances.insert(name.clone(), merged);
                     }
                 }
                 _ => {}
             }
         }
+        let type_conformances = self.type_conformances.clone();
         let mut proto_getters: Vec<(SmolStr, SmolStr)> = self
             .property_getters
             .iter()

@@ -53,37 +53,10 @@ pub(crate) fn mir_shell_fn(
 /// Dataclass/Struct init/copy/describe/hash shells for native/WASM
 /// (mirrors codegen type shells; W467 / ADR-811: Struct joined DataClass on MIR path).
 pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
-    let mut protocol_methods: indexmap::IndexMap<SmolStr, Vec<SmolStr>> = indexmap::IndexMap::new();
-    for decl in &module.decls {
-        if let Decl::Protocol {
-            name,
-            methods: proto_methods,
-            ..
-        } = decl
-        {
-            let mut methods: Vec<SmolStr> = Vec::new();
-            for m in proto_methods {
-                match m {
-                    Decl::Function { name, .. } => methods.push(name.clone()),
-                    Decl::VarGlobal {
-                        name: field,
-                        computed_getter,
-                        computed_setter,
-                        ..
-                    } => {
-                        if computed_getter.is_some() {
-                            methods.push(SmolStr::new(format!("__get_{field}")));
-                        }
-                        if computed_setter.is_some() {
-                            methods.push(SmolStr::new(format!("__set_{field}")));
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            protocol_methods.insert(name.clone(), methods);
-        }
-    }
+    // Use ModuleIndex so protocol-extension peer methods (e.g. `doubledFn`) are
+    // included in witness install — a Decl::Protocol-only scan dropped them and
+    // existential CallIndirect printed nil.
+    let protocol_methods = ModuleIndex::from_module(module).protocol_methods;
     let mut out = Vec::new();
     fn push_struct_shells(
         out: &mut Vec<MirFunction>,

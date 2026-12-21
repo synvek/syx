@@ -304,7 +304,12 @@ pub(crate) fn lower_expr_call_member(
         if let Some(type_name) = infer_object_type_name(object, ctx) {
             if ctx.module.dataclass_names.contains(&type_name) {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
-                let fn_name = if name == "description" {
+                // Protocol / user `description` wins over structural `{T}_describe`.
+                let fn_name = if name == "description"
+                    && ctx.module.prefers_description_method(&type_name)
+                {
+                    SmolStr::new(format!("{type_name}_description"))
+                } else if name == "description" {
                     SmolStr::new(format!("{type_name}_describe"))
                 } else {
                     SmolStr::new(format!("{type_name}_copy"))

@@ -1,0 +1,11 @@
+protocol Describable {
+    func description() -> String { return "<none>" }
+}
+struct Foo: Describable {}
+func show(_ d: Describable) {
+    print(d.description())
+}
+func main() {
+    print(Foo().description())
+    show(Foo())
+}
