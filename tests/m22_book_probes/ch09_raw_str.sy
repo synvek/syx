@@ -1,0 +1,10 @@
+enum Color: String {
+    case red = "R"
+    case green = "G"
+}
+func main() {
+    print(Color(rawValue: "R"))
+    print(Color(rawValue: "G"))
+    print(Color(rawValue: "B"))
+    print(Color.red.rawValue)
+}

@@ -974,7 +974,7 @@ pub(crate) fn lower_expr_call_ident(
     if !local_value_call && ctx.module.enum_classes.contains(name) && args.len() == 1 {
         let raw_ok = args[0].label.as_deref() == Some("rawValue") || args[0].label.is_none();
         if raw_ok {
-            lower_enum_raw_value_init(name, &args[0].value, dest, ctx, block);
+            lower_enum_raw_value_init(name, &args[0].value, dest, ctx, block, lower_args_early);
             return;
         }
     }
@@ -1404,9 +1404,15 @@ fn lower_enum_raw_value_init(
     dest: u32,
     ctx: &mut LowerCtx,
     block: u32,
+    lower_args_early: bool,
 ) {
     let raw_slot = ctx.alloc_local(&SmolStr::new(format!("__raw_{}", ctx.next_reg)));
-    lower_expr(raw, ctx.fresh_reg(), ctx, block);
+    // Ident calls already lower args (ArgsEarly). Lowering the raw value again
+    // leaves a leftover stack slot; Cranelift JumpIfFalse then drops it on the
+    // first mismatch and later cases / miss reload as 0.
+    if !lower_args_early {
+        lower_expr(raw, ctx.fresh_reg(), ctx, block);
+    }
     let mut block = ctx.continuation_block(block);
     ctx.emit(
         block,

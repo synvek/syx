@@ -107,6 +107,12 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch22_kp_computed.sy` | 22 | Extension computed property KeyPath read |
 | `ch13_kp_cset.sy` | 13 | Class computed property KeyPath write |
 | `ch13_kp_cbind.sy` | 13 | Bound computed KeyPath apply and write |
+| `ch09_opt_nil_case.sy` | 09 | Optional enum `if case` on `nil` does not match the first case |
+| `ch09_opt_nil_switch.sy` | 09 | Optional enum `switch` on `nil` takes `default` |
+| `ch09_raw_int.sy` | 09 | Multi-case `Int` `Type(rawValue:)` hit and miss |
+| `ch09_raw_str.sy` | 09 | Multi-case `String` `Type(rawValue:)` hit and miss |
+| `ch09_raw_ifcase.sy` | 09 | `if case` on a `Type(rawValue:)` result |
+| `ch09_raw_switch.sy` | 09 | `switch` on a `Type(rawValue:)` result |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -528,3 +534,20 @@ Public gates stayed green before the KeyPath computed getter / setter dispatch. 
 ## After the KeyPath computed property fix (release, three configs)
 
 All 109 probes matched their `.expected` files on default, interpreter, and WASM. Literal `\T.computed` apply and assign now call the same getter / setter as `r.computed`. Bound KeyPath apply dispatches `{Type}___get_{prop}` before field lookup, and bound assign tries the setter before `ObjectSet`. Stored `\Person.name` KeyPath probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 optional enum match and rawValue (release, three configs)
+
+Public gates stayed green before the optional-enum nil match and `Type(rawValue:)` stack fix. Non-optional `if case` and `.rawValue` already printed the book results. `if let` on `Direction? = nil` already printed `none`. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch09_opt_nil_case` | silent wrong: interpreter and WASM printed `north` for `if case .north` on `nil`; default printed `not-north` |
+| `ch09_opt_nil_switch` | silent wrong: interpreter and WASM printed `north` for `switch` on `nil`; default printed `none` |
+| `ch09_raw_int` | silent wrong: default printed `0` for later `Int` cases and a miss; interpreter and WASM printed the case or `nil` |
+| `ch09_raw_str` | silent wrong: default printed `0` for the second `String` case and a miss; interpreter and WASM printed the case or `nil` |
+| `ch09_raw_ifcase` | silent wrong: `if case .north = Direction(rawValue: 1)` printed `n` on default and interpreter; WASM printed `no-n` for a matching `.east` |
+| `ch09_raw_switch` | internal error `MIR026`: `switch Direction(rawValue: 1)` left an empty join block on all three configs |
+
+## After the optional enum match and rawValue fix (release, three configs)
+
+All 115 probes matched their `.expected` files on default, interpreter, and WASM. Optional enum `if case` and `switch` now fail on `nil` before the tag compare. Multi-case `Type(rawValue:)` keeps a single lowered argument, so later cases and misses no longer print `0` on the default JIT path. `if case` and `switch` on a `rawValue:` result continue on the join block. Non-optional `ch09_if_case` and `.rawValue` stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

@@ -1,0 +1,14 @@
+enum Direction: Int {
+    case north = 0
+    case east = 1
+    case south = 2
+}
+func main() {
+    print(Direction(rawValue: 0))
+    print(Direction(rawValue: 1))
+    print(Direction(rawValue: 2))
+    print(Direction(rawValue: 9))
+    let n = 1
+    print(Direction(rawValue: n))
+    print(Direction.east.rawValue)
+}

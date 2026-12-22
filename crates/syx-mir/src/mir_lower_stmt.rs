@@ -1202,6 +1202,10 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
         } => {
             let subject_reg = ctx.fresh_reg();
             lower_expr(subject, subject_reg, ctx, block);
+            // `Type(rawValue:)` splits CFG; StoreLocal on the pre-call block is
+            // dropped once that block ends in Jump, leaving the join empty (MIR026).
+            let block = ctx.continuation_block(block);
+            ctx.active_block = block;
             let case_slot = ctx.alloc_local(&SmolStr::new("__switch_val"));
             ctx.emit(
                 block,
@@ -1307,6 +1311,10 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
         } => {
             let subject_reg = ctx.fresh_reg();
             lower_expr(subject, subject_reg, ctx, block);
+            // Same join as `switch`: the subject value lives on the continuation
+            // after a CFG-splitting call, not on the already-terminated entry.
+            let block = ctx.continuation_block(block);
+            ctx.active_block = block;
             let case_slot = ctx.alloc_local(&SmolStr::new("__ifcase_val"));
             ctx.emit(
                 block,

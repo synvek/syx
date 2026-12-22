@@ -1,0 +1,28 @@
+enum Direction {
+    case north
+    case east
+}
+func main() {
+    let n: Direction? = nil
+    if case .north = n {
+        print("north")
+    } else {
+        print("not-north")
+    }
+    if case .east = n {
+        print("east")
+    } else {
+        print("not-east")
+    }
+    let s: Direction? = Direction.north
+    if case .north = s {
+        print("s-north")
+    } else {
+        print("s-not-north")
+    }
+    if let x = n {
+        print(x)
+    } else {
+        print("none")
+    }
+}

@@ -1,0 +1,16 @@
+enum Direction: Int {
+    case north = 0
+    case east = 1
+}
+func main() {
+    switch Direction(rawValue: 1) {
+    case .north { print("n") }
+    case .east { print("e") }
+    default { print("d") }
+    }
+    switch Direction(rawValue: 9) {
+    case .north { print("n9") }
+    case .east { print("e9") }
+    default { print("d9") }
+    }
+}

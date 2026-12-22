@@ -1,0 +1,26 @@
+enum Direction: Int {
+    case north = 0
+    case east = 1
+}
+func main() {
+    if case .east = Direction(rawValue: 1) {
+        print("e")
+    } else {
+        print("no-e")
+    }
+    if case .north = Direction(rawValue: 1) {
+        print("n")
+    } else {
+        print("no-n")
+    }
+    if case .east = Direction(rawValue: 9) {
+        print("e9")
+    } else {
+        print("no-9")
+    }
+    if case .north = Direction(rawValue: 0) {
+        print("n0")
+    } else {
+        print("no-0")
+    }
+}

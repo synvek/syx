@@ -77,6 +77,25 @@ pub(crate) fn lower_switch_pattern_match(
                 .find_map(|((_, case), tag)| if case == variant { Some(*tag) } else { None });
             // Builtin Result is a Dict with string tag "ok"/"err", not an integer enum tag.
             let result_case = user_tag.is_none() && matches!(variant.as_str(), "ok" | "err");
+            // Optional enum `nil` has no case. FieldGet "tag" on nil yields 0, so
+            // the first case would otherwise match. Require a non-nil subject first.
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(case_slot),
+                    span: None,
+                },
+            );
+            crate::mir_nil::emit_nil(ctx, block, None);
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ValueNe,
+                    span: None,
+                },
+            );
             ctx.emit(
                 block,
                 MirInstr {
@@ -122,6 +141,14 @@ pub(crate) fn lower_switch_pattern_match(
                     } else {
                         MirOp::Eq
                     },
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::And,
                     span: None,
                 },
             );
