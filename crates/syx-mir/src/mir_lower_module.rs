@@ -4,6 +4,7 @@
 use crate::demote_unresolved_const_fn_index;
 use crate::lower_function_with_params;
 use crate::lower_type_members;
+use crate::mir_lower_type_members::emit_inherited_protocol_defaults;
 use crate::mir_module_index::{MirCallBinding, ModuleIndex};
 use crate::mir_types::MirModule;
 use indexmap::{IndexMap, IndexSet};
@@ -267,6 +268,44 @@ pub fn lower_module_with_call_bindings(
             }
             _ => {}
         }
+    }
+    // Enum methods are synthesized as extensions. An omitted protocol requirement
+    // therefore never reaches `lower_type_members` with the enum conformances, so
+    // inherit the default body here after those extensions have been lowered.
+    for decl in &module.decls {
+        let Decl::Enum {
+            name,
+            conformances,
+            ..
+        } = decl
+        else {
+            continue;
+        };
+        if conformances.is_empty() {
+            continue;
+        }
+        let mut members = Vec::new();
+        for ext in &module.decls {
+            if let Decl::Extension {
+                type_name, methods, ..
+            } = ext
+            {
+                if type_name == name {
+                    members.extend(methods.iter().cloned());
+                }
+            }
+        }
+        emit_inherited_protocol_defaults(
+            &mut mir,
+            name,
+            &members,
+            false,
+            conformances,
+            &module_idx,
+            &imports,
+            &globals,
+            Rc::clone(&closure_ids),
+        )?;
     }
     crate::mir_lower_type_members::chain_class_deinits(&mut mir, &module_idx, &declared_deinits);
     // declare global slot bound from VarGlobal name table length.

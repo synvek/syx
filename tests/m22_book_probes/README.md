@@ -113,6 +113,9 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch09_raw_str.sy` | 09 | Multi-case `String` `Type(rawValue:)` hit and miss |
 | `ch09_raw_ifcase.sy` | 09 | `if case` on a `Type(rawValue:)` result |
 | `ch09_raw_switch.sy` | 09 | `switch` on a `Type(rawValue:)` result |
+| `ch09_enum_def_ext.sy` | 09 | Enum inherits a protocol-extension default method |
+| `ch09_enum_def_inline.sy` | 09 | Enum inherits a protocol-body default method |
+| `ch09_enum_def_multi.sy` | 09 | Multi-case enum protocol default via param / `Array<P>` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -551,3 +554,19 @@ Public gates stayed green before the optional-enum nil match and `Type(rawValue:
 ## After the optional enum match and rawValue fix (release, three configs)
 
 All 115 probes matched their `.expected` files on default, interpreter, and WASM. Optional enum `if case` and `switch` now fail on `nil` before the tag compare. Multi-case `Type(rawValue:)` keeps a single lowered argument, so later cases and misses no longer print `0` on the default JIT path. `if case` and `switch` on a `rawValue:` result continue on the join block. Non-optional `ch09_if_case` and `.rawValue` stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 baseline (release, before the enum protocol default fix)
+
+Public gates on the prior release binary stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 115 probes still matched on all three configs.
+
+Class and struct protocol defaults already printed the book results. An enum that implements the protocol method itself already dispatched through a param, `any`, and `Array<P>`. An enum that overrides a protocol default already printed its own result. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch09_enum_def_ext` | internal error `MIR016` on concrete `Kind.a.label()`; silent wrong on default: param / `any` / `Array<Label>` printed `nil`; interpreter `R003`; WASM `W506` |
+| `ch09_enum_def_inline` | internal error `MIR016` on concrete `Kind.a.label()`; silent wrong on default: param / `any` / `Array<Label>` printed `nil`; interpreter `R003`; WASM `W506` |
+| `ch09_enum_def_multi` | silent wrong on default: param / `Array<Label>` printed `nil`; interpreter `R003`; WASM `W506` |
+
+## After the enum protocol default fix (release, three configs)
+
+All 118 probes matched their `.expected` files on default, interpreter, and WASM. A conforming enum that omits a protocol method now inherits the default body, so concrete `Kind.a.label()` resolves and param / `any` / `Array<P>` dispatch print the default result. Protocol-body defaults, multi-case enums, enum overrides, class / struct defaults, and `ch09_enum_proto_exist` stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
