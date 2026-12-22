@@ -445,6 +445,11 @@ pub(crate) fn lower_expr_index_assign(
         lower_nested_index_assign(outer, outer_idx, index, value, ctx, block);
         return;
     }
+    if crate::mir_lower_expr_member_assign::try_lower_nested_place_index_assign(
+        object, index, value, ctx, block,
+    ) {
+        return;
+    }
     if let Expr::Member {
         object: base,
         name: field,

@@ -1,0 +1,6 @@
+struct Point { var x: Int }
+func main() {
+    var o: Point? = Point(x: 1)
+    o!.x = 9
+    print(o!.x)
+}

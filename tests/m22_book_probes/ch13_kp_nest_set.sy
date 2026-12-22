@@ -1,0 +1,7 @@
+struct Point { var x: Int }
+struct Box { var inner: Point }
+func main() {
+    var b = Box(inner: Point(x: 1))
+    b[keyPath: \Box.inner.x] = 9
+    print(b.inner.x)
+}

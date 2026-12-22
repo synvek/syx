@@ -1,0 +1,9 @@
+class Point {
+    var x: Int
+    init(x: Int) { self.x = x }
+}
+func main() {
+    var o: Point? = Point(x: 1)
+    o!.x = 9
+    print(o!.x)
+}

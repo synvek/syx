@@ -1,0 +1,6 @@
+struct Point { var x: Int }
+func main() {
+    var d: Dictionary<String, Point> = ["k": Point(x: 1)]
+    d["k"]!.x = 9
+    print(d["k"]!.x)
+}

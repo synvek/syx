@@ -56,7 +56,9 @@ pub(crate) fn lower_expr_member_assign(
         if let Some(setter) = ctx.module.property_setter_fn(&type_name, name) {
             if !is_static_type_member_call(object, ctx) {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                let block = ctx.continuation_block(block);
                 lower_expr(value, ctx.fresh_reg(), ctx, block);
+                let block = ctx.continuation_block(block);
                 ctx.emit(
                     block,
                     MirInstr {
@@ -187,10 +189,14 @@ pub(crate) fn lower_expr_member_assign(
     };
     let obj_reg = ctx.fresh_reg();
     // Keep MutRefCell handles raw so write-back can update `__syx_ref`.
+    // ForceUnwrap moves `active_block`; later ObjectSet / write-back must
+    // emit on the join, matching member reads and method calls on `x!.n`.
+    let mut block = block;
     if let Expr::Ident { name: obj_name, .. } = object.as_ref() {
         ctx.lower_load_binding_raw(obj_name, block);
     } else {
         lower_expr(object, obj_reg, ctx, block);
+        block = ctx.continuation_block(block);
     }
     let tmp_slot = ctx.alloc_local(&SmolStr::new(format!("__obs_{obj_reg}")));
     let needs_writeback = if let Expr::Ident { name: obj_name, .. } = object.as_ref() {
@@ -420,12 +426,19 @@ pub(crate) fn lower_expr_member_assign(
                 },
             );
         }
+    } else if let Expr::ForceUnwrap { expr: inner, .. } = object.as_ref() {
+        // `o!.x = 9` / `d["k"]!.x = 9`: ObjectSet left the updated payload on
+        // the stack. Write it back into the Optional binding or Dictionary slot.
+        let updated = ctx.alloc_local(&SmolStr::new("__syx_unwrap_wb"));
+        emit_store_local(updated, ctx, block);
+        writeback_updated_place(inner, updated, ctx, block);
     }
 }
 
 enum PlaceStep {
     Field(SmolStr),
     Index(Box<Expr>),
+    Unwrap,
 }
 
 fn value_struct_base(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
@@ -468,6 +481,11 @@ fn collect_place(expr: &Expr, ctx: &LowerCtx) -> Option<(Expr, Vec<(PlaceStep, E
             steps.push((PlaceStep::Index(index.clone()), expr.clone()));
             Some((root, steps))
         }
+        Expr::ForceUnwrap { expr: inner, .. } => {
+            let (root, mut steps) = collect_place(inner, ctx)?;
+            steps.push((PlaceStep::Unwrap, expr.clone()));
+            Some((root, steps))
+        }
         _ => None,
     }
 }
@@ -480,7 +498,17 @@ fn emit_load_root(root: &Expr, ctx: &mut LowerCtx, block: u32) {
     }
 }
 
+fn expr_is_optional_typed(expr: &Expr, ctx: &LowerCtx) -> bool {
+    infer_object_type_name(expr, ctx).is_some_and(|ty| {
+        let s = ty.as_str();
+        s.ends_with('?') || s.starts_with("Optional<")
+    })
+}
+
 fn emit_copy_value_struct(expr: &Expr, ctx: &mut LowerCtx, block: u32) {
+    if expr_is_optional_typed(expr, ctx) {
+        return;
+    }
     if let Some(base) = value_struct_base(expr, ctx) {
         ctx.emit(
             block,
@@ -491,6 +519,141 @@ fn emit_copy_value_struct(expr: &Expr, ctx: &mut LowerCtx, block: u32) {
             },
         );
     }
+}
+
+fn emit_force_unwrap_stack(ctx: &mut LowerCtx, block: u32) -> u32 {
+    let trap = ctx.fresh_block();
+    let end = ctx.fresh_block();
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::JumpIfNil(trap),
+            span: None,
+        },
+    );
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::Jump(end),
+            span: None,
+        },
+    );
+    ctx.link(block, trap);
+    ctx.link(block, end);
+    ctx.emit(
+        trap,
+        MirInstr {
+            dest: None,
+            op: MirOp::ConstStr(
+                "Unexpectedly found nil while unwrapping an Optional value".into(),
+            ),
+            span: None,
+        },
+    );
+    ctx.emit(
+        trap,
+        MirInstr {
+            dest: None,
+            op: MirOp::Throw,
+            span: None,
+        },
+    );
+    ctx.active_block = end;
+    end
+}
+
+fn writeback_updated_place(place: &Expr, updated_slot: u32, ctx: &mut LowerCtx, block: u32) {
+    match place {
+        Expr::Ident { name, .. } => {
+            emit_load_local(updated_slot, ctx, block);
+            if let Some(&slot) = ctx.locals.get(name) {
+                emit_store_local(slot, ctx, block);
+            } else if let Some(slot) = ctx.global_slot(name) {
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::StoreGlobal(slot),
+                        span: None,
+                    },
+                );
+            } else if ctx.is_enclosing_stored_field(name) {
+                let _ = ctx.lower_enclosing_field_store(name, block);
+            }
+        }
+        Expr::Index { object, index, .. } => {
+            lower_expr(object, ctx.fresh_reg(), ctx, block);
+            let block = ctx.continuation_block(block);
+            if parent_is_dict(object, ctx) || expr_is_dict_like(object, ctx) {
+                emit_load_local(updated_slot, ctx, block);
+                lower_expr(index, ctx.fresh_reg(), ctx, block);
+                let block = ctx.continuation_block(block);
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::ObjectSet,
+                        span: None,
+                    },
+                );
+            } else {
+                lower_expr(index, ctx.fresh_reg(), ctx, block);
+                let block = ctx.continuation_block(block);
+                emit_load_local(updated_slot, ctx, block);
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::ArraySet,
+                        span: None,
+                    },
+                );
+            }
+            let block = ctx.continuation_block(block);
+            writeback_updated_place(object, updated_slot_for_parent(object, ctx, block), ctx, block);
+        }
+        Expr::Member { object, name, .. } => {
+            lower_expr(object, ctx.fresh_reg(), ctx, block);
+            let block = ctx.continuation_block(block);
+            emit_load_local(updated_slot, ctx, block);
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(name.to_string()),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ObjectSet,
+                    span: None,
+                },
+            );
+            let parent_slot = ctx.alloc_local(&SmolStr::new("__syx_wb_parent"));
+            emit_store_local(parent_slot, ctx, block);
+            writeback_updated_place(object, parent_slot, ctx, block);
+        }
+        Expr::ForceUnwrap { expr: inner, .. } => {
+            writeback_updated_place(inner, updated_slot, ctx, block);
+        }
+        _ => {}
+    }
+}
+
+fn updated_slot_for_parent(_object: &Expr, ctx: &mut LowerCtx, block: u32) -> u32 {
+    let slot = ctx.alloc_local(&SmolStr::new("__syx_wb_parent"));
+    // After ArraySet / ObjectSet the updated parent collection is on the stack.
+    emit_store_local(slot, ctx, block);
+    slot
+}
+
+fn alloc_unique_local(ctx: &mut LowerCtx, prefix: &str) -> u32 {
+    ctx.alloc_local(&SmolStr::new(format!("{prefix}_{}", ctx.next_local_slot)))
 }
 
 fn emit_store_local(slot: u32, ctx: &mut LowerCtx, block: u32) {
@@ -531,7 +694,7 @@ fn parent_needs_unwrap(parent: &Expr, ctx: &LowerCtx) -> bool {
     !parent_is_dict(parent, ctx) && !expr_is_array_like(parent, ctx)
 }
 
-fn emit_step_get(_parent_expr: &Expr, step: &PlaceStep, ctx: &mut LowerCtx, block: u32) {
+fn emit_step_get(parent_expr: &Expr, step: &PlaceStep, ctx: &mut LowerCtx, block: u32) -> u32 {
     match step {
         PlaceStep::Field(field) => {
             ctx.emit(
@@ -550,9 +713,11 @@ fn emit_step_get(_parent_expr: &Expr, step: &PlaceStep, ctx: &mut LowerCtx, bloc
                     span: None,
                 },
             );
+            block
         }
         PlaceStep::Index(index) => {
             lower_expr(index, ctx.fresh_reg(), ctx, block);
+            let block = ctx.continuation_block(block);
             ctx.emit(
                 block,
                 MirInstr {
@@ -561,7 +726,9 @@ fn emit_step_get(_parent_expr: &Expr, step: &PlaceStep, ctx: &mut LowerCtx, bloc
                     span: None,
                 },
             );
+            block
         }
+        PlaceStep::Unwrap => emit_force_unwrap_stack(ctx, block),
     }
 }
 
@@ -594,6 +761,7 @@ fn emit_step_set(
         }
         PlaceStep::Index(index) => {
             lower_expr(index, ctx.fresh_reg(), ctx, block);
+            let block = ctx.continuation_block(block);
             emit_load_local(updated_slot, ctx, block);
             ctx.emit(
                 block,
@@ -603,6 +771,17 @@ fn emit_step_set(
                     span: None,
                 },
             );
+        }
+        PlaceStep::Unwrap => {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Pop,
+                    span: None,
+                },
+            );
+            emit_load_local(updated_slot, ctx, block);
         }
     }
 }
@@ -666,14 +845,15 @@ fn try_lower_nested_value_member_assign(
     slots.push(root_slot);
 
     let mut parent_expr = root.clone();
+    let mut block = block;
     for (step, stepped) in &steps {
         emit_load_local(*slots.last().unwrap(), ctx, block);
         if parent_needs_unwrap(&parent_expr, ctx) {
             ctx.emit_unwrap_syx_ref(block);
         }
-        emit_step_get(&parent_expr, step, ctx, block);
+        block = emit_step_get(&parent_expr, step, ctx, block);
         emit_copy_value_struct(stepped, ctx, block);
-        let slot = ctx.alloc_local(&SmolStr::new("__syx_nc_step"));
+        let slot = alloc_unique_local(ctx, "__syx_nc_step");
         emit_store_local(slot, ctx, block);
         slots.push(slot);
         parent_expr = stepped.clone();
@@ -769,14 +949,15 @@ pub(crate) fn try_lower_nested_value_mutating_call(
     slots.push(root_slot);
 
     let mut parent_expr = root.clone();
+    let mut block = block;
     for (step, stepped) in &steps {
         emit_load_local(*slots.last().unwrap(), ctx, block);
         if parent_needs_unwrap(&parent_expr, ctx) {
             ctx.emit_unwrap_syx_ref(block);
         }
-        emit_step_get(&parent_expr, step, ctx, block);
+        block = emit_step_get(&parent_expr, step, ctx, block);
         emit_copy_value_struct(stepped, ctx, block);
-        let slot = ctx.alloc_local(&SmolStr::new("__syx_nm_step"));
+        let slot = alloc_unique_local(ctx, "__syx_nm_step");
         emit_store_local(slot, ctx, block);
         slots.push(slot);
         parent_expr = stepped.clone();
@@ -828,6 +1009,110 @@ pub(crate) fn try_lower_nested_value_mutating_call(
     );
     // Struct mutating writes through the uniquified receiver handle already
     // stored in `recv_slot`. The Call result stays in `dest` for the statement.
+
+    for i in (0..steps.len()).rev() {
+        let parent_slot = slots[i];
+        let child_slot = slots[i + 1];
+        let parent_expr = if i == 0 {
+            root.clone()
+        } else {
+            steps[i - 1].1.clone()
+        };
+        emit_load_local(parent_slot, ctx, block);
+        if parent_needs_unwrap(&parent_expr, ctx) {
+            ctx.emit_unwrap_syx_ref(block);
+        }
+        emit_step_set(&parent_expr, &steps[i].0, child_slot, ctx, block);
+        emit_store_local(parent_slot, ctx, block);
+    }
+
+    emit_load_local(root_slot, ctx, block);
+    emit_store_root(&root, ctx, block);
+    true
+}
+
+/// Nested member-base index write (`y.inner.items[0] = 9`) uniquifies the
+/// value-struct place, updates the collection, then writes every field back.
+pub(crate) fn try_lower_nested_place_index_assign(
+    object: &Expr,
+    index: &Expr,
+    value: &Expr,
+    ctx: &mut LowerCtx,
+    block: u32,
+) -> bool {
+    if !matches!(object, Expr::Member { .. }) {
+        return false;
+    }
+    let Some((root, steps)) = collect_place(object, ctx) else {
+        return false;
+    };
+    if steps.is_empty() {
+        return false;
+    }
+    let mut parent_expr = root.clone();
+    for (step, stepped) in &steps {
+        if matches!(step, PlaceStep::Index(_)) && parent_is_dict(&parent_expr, ctx) {
+            return false;
+        }
+        parent_expr = stepped.clone();
+    }
+
+    let mut slots = Vec::with_capacity(steps.len() + 1);
+    emit_load_root(&root, ctx, block);
+    let root_is_self = matches!(&root, Expr::Ident { name, .. } if name.as_str() == "self");
+    if !root_is_self {
+        emit_copy_value_struct(&root, ctx, block);
+    }
+    let root_slot = ctx.alloc_local(&SmolStr::new("__syx_ni_root"));
+    emit_store_local(root_slot, ctx, block);
+    slots.push(root_slot);
+
+    let mut parent_expr = root.clone();
+    let mut block = block;
+    for (step, stepped) in &steps {
+        emit_load_local(*slots.last().unwrap(), ctx, block);
+        if parent_needs_unwrap(&parent_expr, ctx) {
+            ctx.emit_unwrap_syx_ref(block);
+        }
+        block = emit_step_get(&parent_expr, step, ctx, block);
+        emit_copy_value_struct(stepped, ctx, block);
+        let slot = alloc_unique_local(ctx, "__syx_ni_step");
+        emit_store_local(slot, ctx, block);
+        slots.push(slot);
+        parent_expr = stepped.clone();
+    }
+
+    let recv_slot = *slots.last().unwrap();
+    emit_load_local(recv_slot, ctx, block);
+    let field_is_dict = parent_is_dict(object, ctx) || expr_is_dict_like(object, ctx);
+    if field_is_dict {
+        lower_expr(value, ctx.fresh_reg(), ctx, block);
+        block = ctx.continuation_block(block);
+        lower_expr(index, ctx.fresh_reg(), ctx, block);
+        block = ctx.continuation_block(block);
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::ObjectSet,
+                span: None,
+            },
+        );
+    } else {
+        lower_expr(index, ctx.fresh_reg(), ctx, block);
+        block = ctx.continuation_block(block);
+        lower_expr(value, ctx.fresh_reg(), ctx, block);
+        block = ctx.continuation_block(block);
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::ArraySet,
+                span: None,
+            },
+        );
+    }
+    emit_store_local(recv_slot, ctx, block);
 
     for i in (0..steps.len()).rev() {
         let parent_slot = slots[i];

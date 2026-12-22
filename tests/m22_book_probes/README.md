@@ -170,6 +170,13 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch10_nest_mut.sy` | 10 | Nested field mutating call after copy keeps the original |
 | `ch10_arr_mut.sy` | 10 | Array element mutating call after copy keeps the original |
 | `ch10_bump_inner.sy` | 10 | Nested mutating method that calls an inner mutating method keeps the original |
+| `ch03_bang_field.sy` | 03 | Force-unwrap then struct field write `o!.x = 9` |
+| `ch10_bang_class_field.sy` | 10 | Force-unwrap then class field write `o!.x = 9` |
+| `ch05_bang_dict_field.sy` | 05 | Dictionary subscript force-unwrap then field write `d["k"]!.x = 9` |
+| `ch10_nest_idx.sy` | 10 | Nested field array index write `inner.items[0] = 9` |
+| `ch10_nest_idx_copy.sy` | 10 | Nested field array index write after copy keeps the original |
+| `ch13_kp_nest_set.sy` | 13 | Nested KeyPath set `\Box.inner.x` |
+| `ch13_kp_nest_copy.sy` | 13 | Nested KeyPath set after copy keeps the original |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -787,3 +794,21 @@ Public gates stayed green before the store / nested-type copy-isolation fix: cor
 ## After the store and nested-type copy-isolation fix (release, three configs)
 
 All 172 probes matched their `.expected` files on default, interpreter, and WASM. Nested type assignment `var b = a` now copies `Outer.Inner`, including an annotated binding, and a later field write prints `1` / `9`. Storing a struct into another struct field, an Array literal, or `append` copies the value, so a later source write leaves the container at `1`. After a copy, `c.inner.bump()`, `b[0].bump()`, and `c.bumpInner()` change only the copy and print `1` / `2`. Top-level SEM-STRUCT, the prior nested field-write probes, class sharing, class Array sharing, `S060`, protocol Array boxes, and the prior 164 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 force-unwrap and nested path writeback (release, three configs)
+
+Public gates stayed green before the force-unwrap / nested path writeback fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 172 probes still matched on all three configs. One-level `b.items[0] = 9` already printed `1` / `9`. Dictionary field write `d["k"].x = 9` already printed `9`. Single-property KeyPath set `p[keyPath: \Point.x] = 9` already printed `9`. Extract-then-write `var p = o!; p.x = 9` already isolated the copy and printed `1` / `9`. Store and nested-type copy isolation, class sharing, and `S060` stayed green.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch03_bang_field` | silent wrong: printed `1`, expected `9` |
+| `ch10_bang_class_field` | silent wrong: printed `1`, expected `9` |
+| `ch05_bang_dict_field` | silent wrong: printed `1`, expected `9` |
+| `ch10_nest_idx` | silent wrong: printed `1`, expected `9` |
+| `ch10_nest_idx_copy` | silent wrong: printed `1` / `1`, expected `1` / `9` |
+| `ch13_kp_nest_set` | silent wrong: printed `1`, expected `9` |
+| `ch13_kp_nest_copy` | silent wrong: printed `1` / `1`, expected `1` / `9` |
+
+## After the force-unwrap and nested path writeback fix (release, three configs)
+
+All 179 probes matched their `.expected` files on default, interpreter, and WASM. Force-unwrap field writes `o!.x = 9` now print `9` for struct, class, and Dictionary subscript receivers. Nested field array index write `inner.items[0] = 9` prints `9`, and after a copy the original stays `1` while the copy prints `9`. Nested KeyPath set `\Box.inner.x` prints `9`, and after a copy the original stays `1`. One-level `b.items[0] = 9`, Dictionary field write without bang, single-property KeyPath set, extract-then-write isolation, store and nested-type copy isolation, class sharing, `S060`, and the prior 172 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

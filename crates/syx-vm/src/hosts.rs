@@ -1823,6 +1823,10 @@ pub fn host_keypath_set(stack: &mut Vec<Value>) -> SyxResult<()> {
             ));
         }
     }
+    if property.contains('.') {
+        stack.push(keypath_set_nested(receiver, &property, value));
+        return Ok(());
+    }
     if try_keypath_computed_set(&receiver, value.clone(), &property) {
         stack.push(receiver);
         return Ok(());
@@ -1830,6 +1834,38 @@ pub fn host_keypath_set(stack: &mut Vec<Value>) -> SyxResult<()> {
     let obj = Value::uniquify_for_write(receiver);
     stack.push(Value::mut_ref_cell_set_field(obj, &property, value));
     Ok(())
+}
+
+fn uniquify_keypath_node(value: Value) -> Value {
+    let recv = keypath_receiver(value.clone());
+    if let Some(ty) = keypath_nominal_type(&recv) {
+        if let Some(copied) = run_program_fn(&format!("{ty}_copy"), vec![value.clone()]) {
+            return copied;
+        }
+    }
+    Value::uniquify_for_write(value)
+}
+
+fn keypath_set_nested(receiver: Value, property: &str, value: Value) -> Value {
+    let segs: Vec<&str> = property.split('.').filter(|s| !s.is_empty()).collect();
+    keypath_set_path(receiver, &segs, value)
+}
+
+fn keypath_set_path(cur: Value, segs: &[&str], value: Value) -> Value {
+    if segs.is_empty() {
+        return value;
+    }
+    if segs.len() == 1 {
+        if try_keypath_computed_set(&cur, value.clone(), segs[0]) {
+            return cur;
+        }
+        let obj = uniquify_keypath_node(cur);
+        return Value::mut_ref_cell_set_field(obj, segs[0], value);
+    }
+    let obj = uniquify_keypath_node(cur);
+    let child = keypath_step(obj.clone(), segs[0]);
+    let updated_child = keypath_set_path(child, &segs[1..], value);
+    Value::mut_ref_cell_set_field(obj, segs[0], updated_child)
 }
 
 pub fn host_as_optional(stack: &mut Vec<Value>) -> SyxResult<()> {
