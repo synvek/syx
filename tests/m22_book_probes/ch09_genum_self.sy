@@ -1,0 +1,8 @@
+enum E {
+    case a
+    case b
+    mutating func toggle() { self = .b }
+}
+var e = E.a
+e.toggle()
+print(e)

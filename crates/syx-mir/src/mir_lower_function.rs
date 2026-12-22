@@ -78,6 +78,9 @@ pub(crate) fn lower_function_with_params(
         // auto-call deinit for class locals at scope exit (before Return).
         if !has_explicit_return {
             ctx.emit_scope_exit_deinits(ctx.active_block);
+            if name.as_str() == "main" {
+                ctx.emit_script_end_global_deinits(ctx.active_block);
+            }
         }
         // Actor methods and custom `subscript` setters must leave `self` on the
         // stack: IndexAssign does StoreLocal of the Call result, and a bare

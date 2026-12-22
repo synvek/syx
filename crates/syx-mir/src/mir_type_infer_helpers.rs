@@ -647,6 +647,7 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
             .local_types
             .get(name)
             .cloned()
+            .or_else(|| ctx.module.global_types.get(name).cloned())
             .or_else(|| prefer_table_type(expr, ctx))
             .map(|ty| canonicalize_inferred(ty, ctx));
     }
@@ -1215,6 +1216,7 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
                 .local_types
                 .get(name)
                 .cloned()
+                .or_else(|| ctx.module.global_types.get(name).cloned())
                 .and_then(|ty| array_element_named_type(&ty)),
             Expr::Array { elements, .. } => elements
                 .first()

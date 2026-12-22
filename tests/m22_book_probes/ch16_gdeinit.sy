@@ -1,0 +1,3 @@
+class C { deinit { print("d") } }
+let c = C()
+print("in")

@@ -177,6 +177,15 @@ pub(crate) fn emit_ident_receiver_store_after_value_mutate(
                     span: None,
                 },
             );
+        } else if let Some(slot) = ctx.global_slot(&resolved) {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::StoreGlobal(slot),
+                    span: None,
+                },
+            );
         } else if !ctx.lower_enclosing_field_store(name, block) {
             return;
         }
@@ -238,6 +247,15 @@ pub(crate) fn emit_ident_receiver_store_after_value_mutate(
                     MirInstr {
                         dest: None,
                         op: MirOp::StoreLocal(slot),
+                        span: None,
+                    },
+                );
+            } else if let Some(slot) = ctx.global_slot(&resolved) {
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::StoreGlobal(slot),
                         span: None,
                     },
                 );

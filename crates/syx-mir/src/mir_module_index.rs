@@ -1000,8 +1000,6 @@ impl ModuleIndex {
                 } => {
                     if let Some(type_name) = ty.as_ref().and_then(mir_type_expr_name) {
                         idx.global_types.insert(name.clone(), type_name);
-                    } else if let Some(type_name) = decl_varglobal_init_type(decl) {
-                        idx.global_types.insert(name.clone(), type_name);
                     }
                     if let Some(attr) = attrs.iter().find(|a| a.name.as_str() == "syx_static_var") {
                         if attr.args.len() >= 2 {
@@ -1416,7 +1414,30 @@ impl ModuleIndex {
         // though `emit_inherited_protocol_defaults` already emitted `Foo___get_label`.
         idx.propagate_protocol_extension_property_accessors(module);
         idx.propagate_protocol_default_method_params();
+        idx.fill_unannotated_global_types(module);
         idx
+    }
+
+    /// Unannotated top-level `let` / `var` inits, after every type is registered.
+    /// Declaration order lets a later binding copy an earlier global's type.
+    fn fill_unannotated_global_types(&mut self, module: &Module) {
+        for decl in &module.decls {
+            let Decl::VarGlobal {
+                name,
+                ty,
+                init: Some(init),
+                ..
+            } = decl
+            else {
+                continue;
+            };
+            if ty.is_some() || self.global_types.contains_key(name) {
+                continue;
+            }
+            if let Some(type_name) = varglobal_init_type(init, self) {
+                self.global_types.insert(name.clone(), type_name);
+            }
+        }
     }
 
     /// Conforming types that inherit a protocol default method also inherit its
@@ -1637,25 +1658,95 @@ pub(crate) fn remap_platform_int_extension_call(name: &SmolStr) -> SmolStr {
     name.clone()
 }
 
-fn decl_varglobal_init_type(decl: &Decl) -> Option<SmolStr> {
-    let Decl::VarGlobal {
-        init: Some(init), ..
-    } = decl
-    else {
-        return None;
-    };
+fn varglobal_init_type(init: &Expr, idx: &ModuleIndex) -> Option<SmolStr> {
+    let init = peel_varglobal_groups(init);
     match init {
         Expr::Literal {
-            value: Literal::String(_),
+            value: Literal::String(_) | Literal::Interpolated(_),
             ..
         } => Some(SmolStr::new("String")),
         Expr::Literal {
             value: Literal::Dict(_),
             ..
         } => Some(SmolStr::new("Object")),
+        Expr::Literal {
+            value: Literal::Bool(_),
+            ..
+        } => Some(SmolStr::new("Bool")),
+        Expr::Literal {
+            value: Literal::Integer { suffix, .. },
+            ..
+        } => Some(varglobal_integer_type(suffix)),
+        Expr::Literal {
+            value: Literal::Double { suffix, .. },
+            ..
+        } => {
+            let s = suffix.as_deref().unwrap_or("");
+            Some(SmolStr::new(if s == "f32" || s == "f" {
+                "Float32"
+            } else {
+                "Float64"
+            }))
+        }
         Expr::Array { .. } => Some(SmolStr::new("Array")),
+        Expr::KeyPath { .. } => Some(SmolStr::new("KeyPath")),
+        Expr::Ident { name, .. } => idx.global_types.get(name).cloned(),
+        Expr::Call { callee, .. } => {
+            if let Some(mangled) = syx_ast::nested_type_ctor_mangled(callee) {
+                return Some(mangled);
+            }
+            if let Expr::Ident { name, .. } = callee.as_ref() {
+                if idx.dataclass_names.contains(name)
+                    || idx.class_types.contains_key(name)
+                    || idx.actor_types.contains(name)
+                    || idx.enum_classes.contains(name)
+                {
+                    return Some(name.clone());
+                }
+                return idx.function_returns.get(name).cloned();
+            }
+            None
+        }
+        Expr::Member { object, name, .. } => {
+            if let Expr::Ident {
+                name: type_name, ..
+            } = object.as_ref()
+            {
+                if idx.enum_classes.contains(type_name)
+                    && idx
+                        .enum_case_tags
+                        .contains_key(&(type_name.clone(), name.clone()))
+                {
+                    return Some(type_name.clone());
+                }
+            }
+            None
+        }
         _ => None,
     }
+}
+
+fn peel_varglobal_groups(expr: &Expr) -> &Expr {
+    match expr {
+        Expr::Group { expr, .. } => peel_varglobal_groups(expr),
+        other => other,
+    }
+}
+
+fn varglobal_integer_type(suffix: &Option<SmolStr>) -> SmolStr {
+    if suffix.as_deref() == Some("n") {
+        return SmolStr::new("BigInt");
+    }
+    SmolStr::new(
+        suffix
+            .as_deref()
+            .map(|s| s.trim_end_matches('i').trim_end_matches('u'))
+            .unwrap_or(if cfg!(target_pointer_width = "64") {
+                "Int64"
+            } else {
+                "Int32"
+            }),
+    )
 }
 
 /// Map a source type name onto the MIR nominal (`Outer.Inner` → `Outer_Inner`).

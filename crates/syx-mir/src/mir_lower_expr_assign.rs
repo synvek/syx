@@ -31,7 +31,7 @@ pub(crate) fn lower_expr_assign(
         );
         return;
     }
-    if let Some(to_name) = ctx.local_types.get(name).cloned() {
+    if let Some(to_name) = ctx.binding_type(name) {
         if let Some(from_name) = infer_expr_init_type(value, ctx) {
             emit_integer_narrow_cast_if_needed(
                 from_name.as_str(),
@@ -42,7 +42,7 @@ pub(crate) fn lower_expr_assign(
             );
         }
     }
-    if let Some(ty) = ctx.local_types.get(name).cloned() {
+    if let Some(ty) = ctx.binding_type(name) {
         let dest_is_protocol = ctx
             .module
             .protocol_names

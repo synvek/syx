@@ -719,7 +719,7 @@ impl LowerCtx {
             }
             return;
         }
-        if let Some(ty) = self.local_types.get(&resolved).cloned() {
+        if let Some(ty) = self.binding_type(&resolved) {
             self.emit_dataclass_assign_copy_if_needed(&ty, block);
         }
         if let Some(&slot) = self.locals.get(&resolved) {
@@ -847,6 +847,57 @@ impl LowerCtx {
         }
     }
 
+    /// Script-end `deinit` for top-level class / actor bindings that declare one.
+    /// Locals of `main` already run above; globals live until `main` returns.
+    pub(crate) fn emit_script_end_global_deinits(&mut self, block: u32) {
+        let globals: Vec<(u32, SmolStr)> = self
+            .globals
+            .iter()
+            .enumerate()
+            .rev()
+            .filter_map(|(slot, name)| {
+                let ty = self.module.global_types.get(name)?.clone();
+                let ty = crate::mir_module_index::canonical_nominal_type(ty.as_str(), &self.module);
+                if (self.module.class_types.contains_key(&ty)
+                    || self.module.actor_types.contains(&ty))
+                    && self.module.has_deinit(&ty)
+                    && !self.module.dataclass_names.contains(&ty)
+                {
+                    Some((slot as u32, ty))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        for (slot, type_name) in globals {
+            let deinit_name = SmolStr::new(format!("{type_name}_deinit"));
+            self.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadGlobal(slot),
+                    span: None,
+                },
+            );
+            self.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Call(deinit_name),
+                    span: None,
+                },
+            );
+            self.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Pop,
+                    span: None,
+                },
+            );
+        }
+    }
+
     pub(crate) fn lower_mut_ref_cell(&mut self, dest: u32, target: &SmolStr, block: u32) {
         self.lower_load_binding(dest, target, block);
     }
@@ -856,6 +907,15 @@ impl LowerCtx {
             .iter()
             .position(|g| g == name)
             .map(|i| i as u32)
+    }
+
+    /// Function local first, then a top-level `let` / `var` recorded in `global_types`.
+    pub(crate) fn binding_type(&self, name: &SmolStr) -> Option<SmolStr> {
+        let resolved = self.resolve_binding_name(name);
+        self.local_types
+            .get(resolved)
+            .cloned()
+            .or_else(|| self.module.global_types.get(resolved).cloned())
     }
 
     pub(crate) fn set_error(&mut self, message: impl Into<String>) {

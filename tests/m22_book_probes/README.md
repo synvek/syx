@@ -213,6 +213,16 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch12_struct_self.sy` | 12 | Struct mutating whole-value `self =` |
 | `ch12_struct_self_copy.sy` | 12 | Struct mutating `self =` after copy keeps the original |
 | `ch23_exist_struct_copy.sy` | 23 | `any P` boxes a copy of a value struct |
+| `ch13_kp_gbind.sy` | 13 | Bound array KeyPath apply, omitted `main` |
+| `ch13_kp_gprop.sy` | 13 | Bound property KeyPath apply, omitted `main` |
+| `ch13_kp_gopt.sy` | 13 | Bound optional KeyPath apply, omitted `main` |
+| `ch10_gstruct_copy.sy` | 10 | Top-level struct assignment copies, omitted `main` |
+| `ch23_gexist_copy.sy` | 23 | Top-level `any P` boxes a copy of a value struct |
+| `ch12_gstruct_self.sy` | 12 | Top-level struct mutating `self =`, omitted `main` |
+| `ch09_genum_self.sy` | 09 | Top-level enum mutating `self =`, omitted `main` |
+| `ch05_garr_append.sy` | 05 | Top-level Array `append` writeback, omitted `main` |
+| `ch13_gsub.sy` | 13 | Top-level custom subscript get/set, omitted `main` |
+| `ch16_gdeinit.sy` | 16 | Top-level class `deinit` at script end |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -917,3 +927,24 @@ Public gates stayed green before the unwrap-index and nested Dictionary writebac
 ## After the unwrap subscript, nested Dictionary write, struct `self =`, and existential copy fix (release, three configs)
 
 All 215 probes matched their `.expected` files on default, interpreter, and WASM. Force-unwrap index reads `o![0]`, `o!["k"]`, `s![0]`, and field `items![0]` / `map!["k"]` print the element. Nested Dictionary writes `d["k"]["x"] = 9` and `rows[0]["k"] = 9` update the outer binding, and a Dictionary copy keeps the original. Struct mutating `self =` writes the new value back, and a copy keeps the original. Boxing a value struct as `any P` copies first, so a later source write leaves the box at the old value. Class existential boxing still shares. The 205 prior probes, `o![0] = 9` writeback, ident index reads, enum whole-value `self =`, SEM-ARRAY / SEM-STRUCT, and `S060` stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 omitted-`main` global bindings (release, three configs)
+
+Public gates stayed green before the omitted-`main` global-binding fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 215 probes still matched on all three configs. The same programs wrapped in `func main()` already printed the language values. Ident Array / Dictionary index reads, nested Dictionary write `d["k"]["x"] = 9`, force-unwrap read `o![0]`, class sharing, KeyPath subscript write, SEM-ARRAY, and `S060` stayed green. Top-level `o![0] = 9` still rejected with `R007`.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch13_kp_gbind` | silent wrong: default / interpreter printed `nil`, WASM printed `[1, 2, 3]`, expected `1` |
+| `ch13_kp_gprop` | silent wrong: default / interpreter printed `nil`, WASM printed `Person(name: Alice)`, expected `Alice` |
+| `ch13_kp_gopt` | silent wrong: default / interpreter printed `nil`, WASM printed `Box(value: 42)`, expected `42` |
+| `ch10_gstruct_copy` | silent wrong: after `q.x = 9` both sides printed `9` |
+| `ch23_gexist_copy` | silent wrong: after `u.n = "b"` both `x.name()` and `u.name()` printed `b` |
+| `ch12_gstruct_self` | silent wrong: after mutating `self = Point(x: 0)` printed `1` |
+| `ch09_genum_self` | silent wrong: after mutating `self = .b` printed `E.a` |
+| `ch05_garr_append` | silent wrong: after `append(2)` printed `[1]` |
+| `ch13_gsub` | silent wrong: default printed `0` / `0`, interpreter printed the `Bag`, WASM printed `nil` / `nil` |
+| `ch16_gdeinit` | silent wrong: printed `in` and omitted `d` |
+
+## After the omitted-`main` global-binding fix (release, three configs)
+
+All 225 probes matched their `.expected` files on default, interpreter, and WASM. Bound KeyPath apply on a top-level `let` prints the element or property. Top-level struct assignment and `any P` boxing copy first, so a later write leaves the other side at the old value. Struct and enum mutating `self =`, Array `append`, and custom subscript set write back to the global. A top-level class `deinit` prints at script end. The 215 prior probes, `main`-local KeyPath / SEM-STRUCT / existential copy / mutating / `append` / subscript / `deinit`, ident index, nested Dictionary write, class sharing, SEM-ARRAY, and `S060` stay green. Top-level `o![0] = 9` now prints `9`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

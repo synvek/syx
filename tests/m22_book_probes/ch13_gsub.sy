@@ -1,0 +1,11 @@
+struct Bag {
+    var items: [Int]
+    subscript(i: Int) -> Int {
+        get { return items[i] }
+        set { items[i] = newValue }
+    }
+}
+var b = Bag(items: [1, 2])
+print(b[0])
+b[0] = 9
+print(b[0])

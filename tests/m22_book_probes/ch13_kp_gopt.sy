@@ -1,0 +1,8 @@
+class Box {
+    let value: Int?
+    init(value: Int?) { self.value = value }
+}
+
+let b = Box(value: 42)
+let vKp = \Box.value?.description
+print(vKp(b))

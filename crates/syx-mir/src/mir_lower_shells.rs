@@ -296,7 +296,7 @@ pub fn lower_varglobal_inits(module: &Module) -> SyxResult<Vec<MirFunction>> {
 
     let mut slot = 0u32;
     for decl in &module.decls {
-        let Decl::VarGlobal { ty, init, .. } = decl else {
+        let Decl::VarGlobal { name, ty, init, .. } = decl else {
             continue;
         };
         if let Some(expr) = init {
@@ -305,12 +305,52 @@ pub fn lower_varglobal_inits(module: &Module) -> SyxResult<Vec<MirFunction>> {
             ctx.prefer_set_build = ty
                 .as_ref()
                 .and_then(mir_type_expr_name)
-                .is_some_and(|name| type_name_is_set(name.as_str()));
+                .is_some_and(|n| type_name_is_set(n.as_str()));
             // `?.` / `!` / `??` split blocks; continue from active_block (≠ entry).
             let block = ctx.active_block;
             lower_expr(expr, dest, &mut ctx, block);
             ctx.prefer_set_build = prev_set;
             let cur = ctx.active_block;
+            let dest_ty = ty
+                .as_ref()
+                .and_then(mir_type_expr_name)
+                .or_else(|| ctx.module.global_types.get(name).cloned());
+            let rhs_is_fresh_init = matches!(
+                expr,
+                Expr::Call { callee, .. } if match callee.as_ref() {
+                    Expr::Ident { name: ty_name, .. } => {
+                        ctx.module.dataclass_names.contains(ty_name)
+                            || ctx.module.class_types.contains_key(ty_name)
+                            || ctx.module.actor_types.contains(ty_name)
+                    }
+                    other => syx_ast::nested_type_ctor_mangled(other).is_some_and(|mangled| {
+                        ctx.module.dataclass_names.contains(&mangled)
+                            || ctx.module.class_types.contains_key(&mangled)
+                            || ctx.module.actor_types.contains(&mangled)
+                    }),
+                }
+            );
+            let rhs_is_nil = matches!(
+                expr,
+                Expr::Literal {
+                    value: Literal::Nil,
+                    ..
+                }
+            );
+            if !rhs_is_fresh_init && !rhs_is_nil {
+                if let Some(dest_ty) = dest_ty {
+                    let dest_is_protocol = ctx
+                        .module
+                        .protocol_names
+                        .contains(crate::type_name_dispatch_base(&dest_ty).as_str());
+                    if dest_is_protocol {
+                        ctx.emit_value_struct_copy_for_expr(expr, cur);
+                    } else {
+                        ctx.emit_dataclass_assign_copy_if_needed(&dest_ty, cur);
+                    }
+                    ctx.emit_optional_wrap_copy_if_needed(&dest_ty, expr, cur);
+                }
+            }
             ctx.emit(
                 cur,
                 MirInstr {

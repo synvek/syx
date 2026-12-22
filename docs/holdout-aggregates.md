@@ -17,7 +17,7 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-22. Binary: `syx 0.6.2` release, after the public unwrap subscript, nested Dictionary write, struct `self =`, and existential copy fix. Host: macOS. The previous published run was 2026-12-22, after the public remaining collection writeback and store fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-22. Binary: `syx 0.6.2` release, after the public omitted-`main` global-binding fix. Host: macOS. The previous published run was 2026-12-22, after the public unwrap subscript, nested Dictionary write, struct `self =`, and existential copy fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
@@ -39,7 +39,7 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 142/177 (80.2%) | 6 | 4 | 25 |
 | WASM | 142/177 (80.2%) | 6 | 4 | 25 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 166/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public unwrap subscript, nested Dictionary writeback, struct `self =`, and existential copy probes are green; holdout gained +1 promised pass (ch12 6/6) and silent wrong fell from 7 to 6 (ch09 still 4/14, ch21 still 0/3, ch22 still 4/5).
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 166/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public omitted-`main` KeyPath apply, struct copy, existential boxing, mutating / `append` writeback, custom subscript, and script-end `deinit` probes are green; holdout pass counts and silent wrong stayed 166/201 and 6 (ch09 still 4/14, ch21 still 0/3, ch22 still 4/5).
 
 | Field | Published value |
 |-------|-----------------|
@@ -50,6 +50,8 @@ M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the unwrap subscript, nested Dictionary write, struct `self =`, and existential copy fix on 2026-12-22: default 165/201 (82.1%), interpreter 166/201 (82.6%), WASM 166/201 (82.6%). Silent wrong values were 6 / 6 / 6. Internal errors were 4 in every config. Excluded appendix counts were 141/177 (79.7%) / 142/177 (80.2%) / 142/177 (80.2%).
 
 After the remaining collection writeback and store fix on 2026-12-22: default 164/201 (81.6%), interpreter 165/201 (82.1%), WASM 165/201 (82.1%). Silent wrong values were 7 / 7 / 7. Internal errors were 4 in every config. Excluded appendix counts were 140/177 (79.1%) / 141/177 (79.7%) / 141/177 (79.7%).
 
