@@ -149,6 +149,15 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch14_iext_upcast.sy` | 14 | Upcast subclass calls a parent extension method |
 | `ch14_iext_3.sy` | 14 | Grandchild calls a parent extension method |
 | `ch22_iext_mdef.sy` | 22 | Subclass omits a default on a parent extension method |
+| `ch20_pis_class.sy` | 20 | Class conforming to a protocol answers `is` the protocol |
+| `ch20_pis_exist.sy` | 20 | Existential `any P` answers `is` the protocol |
+| `ch20_pis_struct.sy` | 20 | Struct conforming to a protocol answers `is` the protocol |
+| `ch20_pis_enum.sy` | 20 | Enum conforming to a protocol answers `is` the protocol |
+| `ch20_pis_sub.sy` | 20 | Subclass inherits a protocol conformance for `is` |
+| `ch20_pis_ext.sy` | 20 | Extension conformance answers `is` the protocol |
+| `ch20_pas_q.sy` | 20 | `as?` to a protocol succeeds for a conforming value |
+| `ch20_pas_bang.sy` | 20 | `as!` to a protocol succeeds for a conforming value |
+| `ch20_pis_neg.sy` | 20 | Non-conforming value stays `false` / `as?` failure |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -712,3 +721,23 @@ Public gates stayed green before the inherited extension-method fix: corpus defa
 ## After the inherited extension-method fix (release, three configs)
 
 All 151 probes matched their `.expected` files on default, interpreter, and WASM. A subclass, an upcast subclass, and a grandchild now call a parent extension method and print the declaring type result. `B().tag()` prints `A` instead of stopping on `MIR016` `B_tag`. An inherited extension method can omit a trailing default argument, so `B().sum(a: 1)` prints `3`. Optional-chain `b?.tag()` on a subclass also prints `A`, and a nil receiver still prints `nil`. Parent `A().tag()`, subclass extension computed properties, parent-typed parameters, subclass methods that override the extension name, struct extension methods, method default omission, and subclass protocol witnesses stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 protocol `is` / `as?` (release, three configs)
+
+Public gates stayed green before the protocol cast fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 151 probes still matched on all three configs. `Dog() is Dog` already printed `true`. Existential `v is String` already printed `true`. `c as? City` from `any Describable` already printed `Beijing`. A non-conforming class already printed `false` for `is Label`. Inherited extension methods, method default omission, and subclass protocol witnesses stayed green.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch20_pis_class` | silent wrong: printed `false` / `true`, expected `true` / `true` |
+| `ch20_pis_exist` | silent wrong: printed `false` / `true` / `Box`, expected `true` / `true` / `Box` |
+| `ch20_pis_struct` | silent wrong: printed `false` / `true` / `false` / `true` |
+| `ch20_pis_enum` | silent wrong: printed `false` / `true`, expected `true` / `true` |
+| `ch20_pis_sub` | silent wrong: printed `false` / `true` / `false` |
+| `ch20_pis_ext` | silent wrong: printed `false`, expected `true` |
+| `ch20_pas_q` | silent wrong: printed `no` / `no`, expected `Box` / `Box` |
+| `ch20_pas_bang` | runtime `R003`: `Cast to 'Label' failed` |
+| `ch20_pis_neg` | pass: printed `false` / `no` |
+
+## After the protocol `is` / `as?` fix (release, three configs)
+
+All 160 probes matched their `.expected` files on default, interpreter, and WASM. A conforming class, struct, enum, existential, extension conformance, and subclass that inherits a parent conformance now answer `is Label` with `true`. `as? Label` keeps the value and `as! Label` no longer reports `R003` for a conforming receiver. A non-conforming value still prints `false`, `as?` still fails, and `as!` still reports `R003`. Class `is`, existential `v is String`, `c as? City`, inherited extension methods, method default omission, and subclass protocol witnesses stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

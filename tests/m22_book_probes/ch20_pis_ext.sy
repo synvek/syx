@@ -1,0 +1,10 @@
+protocol Label {
+    func label() -> String
+}
+class Box {
+    func label() -> String { return "Box" }
+}
+extension Box: Label {}
+func main() {
+    print(Box() is Label)
+}

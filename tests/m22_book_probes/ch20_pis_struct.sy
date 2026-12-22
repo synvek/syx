@@ -1,0 +1,14 @@
+protocol Label {
+    func label() -> String
+}
+struct Box: Label {
+    func label() -> String { return "Box" }
+}
+func main() {
+    let x = Box()
+    print(x is Label)
+    print(x is Box)
+    let y: any Label = Box()
+    print(y is Label)
+    print(y is Box)
+}

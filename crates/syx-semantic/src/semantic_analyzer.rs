@@ -250,6 +250,114 @@ impl SemanticAnalyzer {
             }
             syx_meta::register_type_with_parent(name.as_str(), Vec::new(), Some(parent.clone()));
         }
+        self.register_runtime_protocol_conformances();
+    }
+
+    /// Publish language protocol names and conformances for runtime `is` / `as?`.
+    fn register_runtime_protocol_conformances(&self) {
+        const BUILTIN_PROTOCOLS: &[&str] = &[
+            "Equatable",
+            "Hashable",
+            "Comparable",
+            "Sequence",
+            "CustomStringConvertible",
+            "CustomDebugStringConvertible",
+            "Error",
+        ];
+        for protocol in BUILTIN_PROTOCOLS {
+            syx_meta::register_protocol_name(protocol);
+        }
+        for name in &self.protocol_names {
+            syx_meta::register_protocol_name(name.as_str());
+        }
+        for (type_name, protocols) in &self.type_conformances {
+            for protocol in protocols {
+                syx_meta::register_type_conformance(type_name.as_str(), protocol.as_str());
+            }
+        }
+        const BUILTIN_CONFORMS: &[(&str, &[&str])] = &[
+            (
+                "Bool",
+                &[
+                    "Equatable",
+                    "Hashable",
+                    "CustomStringConvertible",
+                    "CustomDebugStringConvertible",
+                ],
+            ),
+            (
+                "Character",
+                &[
+                    "Equatable",
+                    "Hashable",
+                    "CustomStringConvertible",
+                    "CustomDebugStringConvertible",
+                ],
+            ),
+            (
+                "String",
+                &[
+                    "Equatable",
+                    "Hashable",
+                    "Comparable",
+                    "CustomStringConvertible",
+                    "CustomDebugStringConvertible",
+                ],
+            ),
+            (
+                "Array",
+                &[
+                    "Equatable",
+                    "Hashable",
+                    "Sequence",
+                    "CustomStringConvertible",
+                    "CustomDebugStringConvertible",
+                ],
+            ),
+            (
+                "Set",
+                &[
+                    "Equatable",
+                    "Hashable",
+                    "Sequence",
+                    "CustomStringConvertible",
+                    "CustomDebugStringConvertible",
+                ],
+            ),
+            (
+                "Dictionary",
+                &[
+                    "Equatable",
+                    "Hashable",
+                    "CustomStringConvertible",
+                    "CustomDebugStringConvertible",
+                ],
+            ),
+            (
+                "Object",
+                &[
+                    "Equatable",
+                    "Hashable",
+                    "CustomStringConvertible",
+                    "CustomDebugStringConvertible",
+                ],
+            ),
+        ];
+        for (type_name, protocols) in BUILTIN_CONFORMS {
+            for protocol in *protocols {
+                syx_meta::register_type_conformance(type_name, protocol);
+            }
+        }
+        for name in &self.dataclass_names {
+            for protocol in [
+                "Equatable",
+                "Hashable",
+                "CustomStringConvertible",
+                "CustomDebugStringConvertible",
+            ] {
+                syx_meta::register_type_conformance(name.as_str(), protocol);
+            }
+        }
     }
 
     pub fn analyze_with_imports(

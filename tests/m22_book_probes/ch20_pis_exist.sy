@@ -1,0 +1,12 @@
+protocol Label {
+    func label() -> String
+}
+class Box: Label {
+    func label() -> String { return "Box" }
+}
+func main() {
+    let x: any Label = Box()
+    print(x is Label)
+    print(x is Box)
+    print(x.label())
+}

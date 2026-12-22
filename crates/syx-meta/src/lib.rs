@@ -202,6 +202,62 @@ pub fn reflect_type(name: &str) -> Option<TypeMetadata> {
         .cloned()
 }
 
+/// Language protocol names for runtime `is` / `as?` / `as!` protocol targets.
+static PROTOCOL_NAMES: LazyLock<Mutex<HashSet<SmolStr>>> =
+    LazyLock::new(|| Mutex::new(HashSet::new()));
+
+/// Declared / extension / builtin protocol conformances for runtime cast matching.
+static TYPE_CONFORMANCES: LazyLock<Mutex<IndexMap<SmolStr, Vec<SmolStr>>>> =
+    LazyLock::new(|| Mutex::new(IndexMap::new()));
+
+pub fn register_protocol_name(name: &str) {
+    PROTOCOL_NAMES
+        .lock()
+        .expect("PROTOCOL_NAMES poisoned")
+        .insert(SmolStr::new(name));
+}
+
+pub fn is_protocol_name(name: &str) -> bool {
+    PROTOCOL_NAMES
+        .lock()
+        .expect("PROTOCOL_NAMES poisoned")
+        .contains(name)
+}
+
+pub fn register_type_conformance(type_name: &str, protocol: &str) {
+    let mut map = TYPE_CONFORMANCES
+        .lock()
+        .expect("TYPE_CONFORMANCES poisoned");
+    let entry = map.entry(SmolStr::new(type_name)).or_default();
+    if !entry.iter().any(|p| p.as_str() == protocol) {
+        entry.push(SmolStr::new(protocol));
+    }
+}
+
+/// True when `type_name` or a superclass conforms to `protocol`.
+pub fn type_conforms_to_protocol(type_name: &str, protocol: &str) -> bool {
+    let mut cur = Some(type_name.to_string());
+    let mut guard = 0usize;
+    while let Some(name) = cur {
+        if guard > 64 {
+            break;
+        }
+        guard += 1;
+        if TYPE_CONFORMANCES
+            .lock()
+            .expect("TYPE_CONFORMANCES poisoned")
+            .get(name.as_str())
+            .is_some_and(|ps| ps.iter().any(|p| p.as_str() == protocol))
+        {
+            return true;
+        }
+        cur = reflect_type(&name)
+            .and_then(|m| m.parent)
+            .map(|p| p.to_string());
+    }
+    false
+}
+
 /// Ladder 77: generic specialization reflection MVP.
 #[derive(Debug, Clone)]
 pub struct MirMonoSig {

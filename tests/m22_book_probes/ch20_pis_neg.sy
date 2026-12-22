@@ -1,0 +1,15 @@
+protocol Label {
+    func label() -> String
+}
+class Box {
+    func label() -> String { return "Box" }
+}
+func main() {
+    print(Box() is Label)
+    let x = Box()
+    if let p = x as? Label {
+        print(p.label())
+    } else {
+        print("no")
+    }
+}

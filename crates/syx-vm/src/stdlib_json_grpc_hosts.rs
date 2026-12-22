@@ -41,6 +41,12 @@ pub fn runtime_cast_matches(type_name: &str, value: &Value) -> bool {
     if matches!(expected_base, "Any" | "AnyObject") {
         return !matches!(resolved, Value::Nil);
     }
+    // Protocol targets match the runtime concrete type's conformances, including
+    // a superclass conformance. Class / struct / enum names stay on the old path.
+    if syx_meta::is_protocol_name(expected_base) {
+        return runtime_value_type_name(&resolved)
+            .is_some_and(|actual| syx_meta::type_conforms_to_protocol(&actual, expected_base));
+    }
     if let Some(actual) = resolved.object_ref_type_name() {
         return runtime_subtype_of(actual.as_str(), type_name);
     }
@@ -75,6 +81,22 @@ pub fn runtime_cast_matches(type_name: &str, value: &Value) -> bool {
         (Value::Object(_) | Value::Dict(_), name)
             if object_type_name(&resolved).as_deref() == Some(name)
     )
+}
+
+fn runtime_value_type_name(value: &Value) -> Option<String> {
+    if let Some(name) = object_type_name(value) {
+        return Some(name);
+    }
+    match value {
+        Value::Str(_) => Some("String".into()),
+        Value::Bool(_) => Some("Bool".into()),
+        Value::I32(_) | Value::I64(_) => Some("Int".into()),
+        Value::F32(_) | Value::F64(_) => Some("Double".into()),
+        Value::Array(_) => Some("Array".into()),
+        Value::Set(_) => Some("Set".into()),
+        Value::Dict(_) => Some("Dictionary".into()),
+        _ => None,
+    }
 }
 
 fn type_base(type_name: &str) -> &str {
@@ -754,5 +776,30 @@ mod tests {
             &Value::Set(vec![Value::I32(1)])
         ));
         assert!(runtime_cast_matches("String", &Value::Str("hi".into())));
+    }
+
+    #[test]
+    fn protocol_target_matches_registered_conformance() {
+        syx_meta::register_protocol_name("Label");
+        syx_meta::register_type_conformance("Box", "Label");
+        syx_meta::register_type_with_parent("A", Vec::new(), None);
+        syx_meta::register_type_conformance("A", "Label");
+        syx_meta::register_type_with_parent("B", Vec::new(), Some(smol_str::SmolStr::new("A")));
+        let mut boxed = HashMap::new();
+        boxed.insert("__type".into(), Value::Str("Box".into()));
+        let box_v = Value::object_ref_from_map(boxed, true);
+        assert!(runtime_cast_matches("Label", &box_v));
+        assert!(!runtime_cast_matches("Other", &box_v));
+        let mut sub = HashMap::new();
+        sub.insert("__type".into(), Value::Str("B".into()));
+        let sub_v = Value::object_ref_from_map(sub, true);
+        assert!(runtime_cast_matches("Label", &sub_v));
+        syx_meta::register_protocol_name("CustomStringConvertible");
+        syx_meta::register_type_conformance("String", "CustomStringConvertible");
+        assert!(runtime_cast_matches(
+            "CustomStringConvertible",
+            &Value::Str("hi".into())
+        ));
+        assert!(!runtime_cast_matches("Label", &Value::Str("hi".into())));
     }
 }

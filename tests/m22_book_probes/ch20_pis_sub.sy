@@ -1,0 +1,13 @@
+protocol Label {
+    func label() -> String
+}
+class A: Label {
+    func label() -> String { return "A" }
+}
+class B: A {}
+func main() {
+    print(B() is Label)
+    print(B() is A)
+    let a: A = B()
+    print(a is Label)
+}

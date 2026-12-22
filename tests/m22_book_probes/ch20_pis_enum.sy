@@ -1,0 +1,11 @@
+protocol Label {
+    func label() -> String
+}
+enum Box: Label {
+    case a
+    func label() -> String { return "Box" }
+}
+func main() {
+    print(Box.a is Label)
+    print(Box.a is Box)
+}
