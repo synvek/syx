@@ -1,0 +1,16 @@
+protocol Label {
+    func label() -> String
+}
+extension Box: Label {
+    func label() -> String { return "B" }
+}
+struct Box {}
+func show(_ x: Label) { print(x.label()) }
+func main() {
+    print(Box().label())
+    show(Box())
+    let a: any Label = Box()
+    print(a.label())
+    let xs: Array<Label> = [Box()]
+    print(xs[0].label())
+}

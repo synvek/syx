@@ -121,6 +121,9 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch22_ext_enum_label.sy` | 22 | Enum adopts a protocol in an extension and implements the method |
 | `ch22_ext_named.sy` | 22 | Book `extension User: Named` computed `name` via param / `Array<P>` |
 | `ch22_ext_omit_default.sy` | 22 | Extension conformance inherits a protocol default method |
+| `ch22_ext_before_named.sy` | 22 | Book order: `extension User: Named` before `class User` |
+| `ch22_ext_before_struct.sy` | 22 | Struct protocol method declared in an extension before the type |
+| `ch22_ext_before_omit.sy` | 22 | Extension-before-type conformance inherits a protocol default |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -593,3 +596,19 @@ Declaration-site conformance already dispatched through a param / `any` / `Array
 ## After the extension conformance witness fix (release, three configs)
 
 All 123 probes matched their `.expected` files on default, interpreter, and WASM. A type that adopts a protocol in an unconditional extension now installs protocol witnesses, so param / `any` / `Array<P>` dispatch print the extension method result. An extension conformance that omits a default method now inherits the default body, so concrete `Box().label()` no longer stops with `MIR016`. Declaration-site conformance, `ch22_where_user`, enum protocol defaults, and class / struct defaults stay green. `where`-gated extension conformances stay conditional and do not install an unconditional witness. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 baseline (release, before the extension declaration-order witness fix)
+
+Public gates on the prior release binary stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 123 probes still matched on all three configs.
+
+Type-before-extension conformance already dispatched through a param / `any` / `Array<P>`. Enum and data class extension-before-type already printed the method results. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch22_ext_before_named` | silent wrong: param / `Array<Named>` printed `nil` on default and `0` on interpreter / WASM; concrete and `any` printed `User(1)` |
+| `ch22_ext_before_struct` | silent wrong on WASM: param / `Array<Label>` printed `0`; default and interpreter printed `B` |
+| `ch22_ext_before_omit` | silent wrong on WASM: param / `Array<Label>` printed `0`; default and interpreter printed `L` |
+
+## After the extension declaration-order witness fix (release, three configs)
+
+All 126 probes matched their `.expected` files on default, interpreter, and WASM. An unconditional `extension T: P` now installs protocol witnesses even when the extension is written before the type, so the book-order `User` sample and struct param / `Array<P>` paths print the method or property result. An extension-before-type conformance that omits a default method still inherits the default body, and WASM param dispatch matches default and interpreter. Type-before-extension probes, declaration-site conformance, `ch22_where_user`, and enum protocol defaults stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

@@ -98,6 +98,7 @@ pub(crate) fn lower_type_members(
     imports: &IndexSet<SmolStr>,
     globals: &[SmolStr],
     closure_ids: Rc<Cell<u32>>,
+    synthesize_init: bool,
 ) -> SyxResult<()> {
     let member_fields: Vec<SmolStr> = members
         .iter()
@@ -286,6 +287,7 @@ pub(crate) fn lower_type_members(
                 imports,
                 globals,
                 Rc::clone(&closure_ids),
+                true,
             )?;
         } else if let Decl::Struct {
             name: inner,
@@ -306,6 +308,7 @@ pub(crate) fn lower_type_members(
                 imports,
                 globals,
                 Rc::clone(&closure_ids),
+                true,
             )?;
         } else if let Decl::Enum {
             name: inner, cases, ..
@@ -323,7 +326,10 @@ pub(crate) fn lower_type_members(
             let _ = (qualified, variants);
         }
     }
-    if !has_init {
+    // Extensions may appear before the type. Synthesizing `{Type}_init` here
+    // with an empty conformance table would win the first-name lookup and drop
+    // `__witness_P_*` from the later type init / dataclass shell.
+    if synthesize_init && !has_init {
         let init_name = SmolStr::new(format!("{type_name}_init"));
         if !mir.functions.iter().any(|f| f.name == init_name) {
             if merged_fields.is_empty() {

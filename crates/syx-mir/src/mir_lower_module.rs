@@ -204,6 +204,7 @@ pub fn lower_module_with_call_bindings(
                     &imports,
                     &globals,
                     Rc::clone(&closure_ids),
+                    true,
                 )?;
             }
             Decl::Class {
@@ -231,6 +232,7 @@ pub fn lower_module_with_call_bindings(
                     &imports,
                     &globals,
                     Rc::clone(&closure_ids),
+                    true,
                 )?;
             }
             Decl::Extension {
@@ -246,6 +248,7 @@ pub fn lower_module_with_call_bindings(
                     &imports,
                     &globals,
                     Rc::clone(&closure_ids),
+                    false,
                 )?;
             }
             // S1-I2: Struct methods (e.g. Counter.increment) via same member lower as Class.
@@ -267,6 +270,7 @@ pub fn lower_module_with_call_bindings(
                     &imports,
                     &globals,
                     Rc::clone(&closure_ids),
+                    true,
                 )?;
             }
             _ => {}

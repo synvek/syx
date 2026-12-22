@@ -1,0 +1,19 @@
+protocol Named {
+    var name: String { get }
+}
+extension User: Named {
+    var name: String { return "User(\(self.id))" }
+}
+class User {
+    let id: Int
+    init(id: Int) { self.id = id }
+}
+func show(_ n: Named) { print(n.name) }
+func main() {
+    print(User(id: 1).name)
+    show(User(id: 1))
+    let a: any Named = User(id: 1)
+    print(a.name)
+    let xs: Array<Named> = [User(id: 1)]
+    print(xs[0].name)
+}
