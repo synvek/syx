@@ -1,0 +1,12 @@
+class A {}
+
+extension A {
+    func tag() -> String { return "A" }
+}
+
+class B: A {}
+
+func main() {
+    print(A().tag())
+    print(B().tag())
+}

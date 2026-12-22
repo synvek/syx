@@ -62,9 +62,8 @@ pub(crate) fn lower_expr_call_member(
     // receiver is a TaskBlock result or a local typed as Task / Task<…>.
     if name == "join" && args.is_empty() {
         let is_task = matches!(object.as_ref(), Expr::TaskBlock { .. })
-            || infer_object_type_name(object, ctx).is_some_and(|t| {
-                t == "Task" || t.starts_with("Task<")
-            });
+            || infer_object_type_name(object, ctx)
+                .is_some_and(|t| t == "Task" || t.starts_with("Task<"));
         if is_task {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
             block = ctx.active_block;
@@ -240,7 +239,10 @@ pub(crate) fn lower_expr_call_member(
                 crate::mir_nil::emit_nil(ctx, block, Some(dest));
                 return;
             }
-            let base = type_name_dispatch_base(&type_name);
+            let mut base = type_name_dispatch_base(&type_name);
+            if let Some(decl) = ctx.module.inherited_extension_method_type(&base, name) {
+                base = decl;
+            }
             if ctx
                 .module
                 .extension_methods
@@ -319,15 +321,14 @@ pub(crate) fn lower_expr_call_member(
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
                 block = ctx.active_block;
                 // Protocol / user `description` wins over structural `{T}_describe`.
-                let fn_name = if name == "description"
-                    && ctx.module.prefers_description_method(&type_name)
-                {
-                    SmolStr::new(format!("{type_name}_description"))
-                } else if name == "description" {
-                    SmolStr::new(format!("{type_name}_describe"))
-                } else {
-                    SmolStr::new(format!("{type_name}_copy"))
-                };
+                let fn_name =
+                    if name == "description" && ctx.module.prefers_description_method(&type_name) {
+                        SmolStr::new(format!("{type_name}_description"))
+                    } else if name == "description" {
+                        SmolStr::new(format!("{type_name}_describe"))
+                    } else {
+                        SmolStr::new(format!("{type_name}_copy"))
+                    };
                 ctx.emit(
                     block,
                     MirInstr {
@@ -1133,11 +1134,16 @@ pub(crate) fn lower_expr_call_member(
             ctx.active_block = end;
             return;
         }
-        let base = type_name_dispatch_base(&type_name);
+        let mut base = type_name_dispatch_base(&type_name);
         let is_type_name_call = matches!(
             object.as_ref(),
             Expr::Ident { name: recv, .. } if recv == &type_name
         );
+        if !is_type_name_call {
+            if let Some(decl) = ctx.module.inherited_extension_method_type(&base, name) {
+                base = decl;
+            }
+        }
         if is_type_name_call && name.chars().next().is_some_and(|c| c.is_uppercase()) {
             let nested_ty = SmolStr::new(format!("{base}_{name}"));
             if ctx.module.class_types.contains_key(&nested_ty) {
@@ -1546,22 +1552,21 @@ pub(crate) fn lower_expr_call_member(
                 .module
                 .arity_overload_methods
                 .contains(&(base.clone(), name.clone()));
-            let mut call_name = if name.as_str() == "init"
-                && ctx.module.init_overload_types.contains(&base)
-            {
-                // `self.init(...)` calls the matching initializer. Init bodies take
-                // the declared parameters, not an extra `self` argument.
-                syx_ast::type_init_fn_name(base.as_str(), args.len(), true)
-            } else {
-                crate::mir_lower_type_members::resolve_type_method_call_name(
-                    &base,
-                    name,
-                    arity,
-                    instance_twin,
-                    is_overload,
-                    &ctx.module.callable_extensions,
-                )
-            };
+            let mut call_name =
+                if name.as_str() == "init" && ctx.module.init_overload_types.contains(&base) {
+                    // `self.init(...)` calls the matching initializer. Init bodies take
+                    // the declared parameters, not an extra `self` argument.
+                    syx_ast::type_init_fn_name(base.as_str(), args.len(), true)
+                } else {
+                    crate::mir_lower_type_members::resolve_type_method_call_name(
+                        &base,
+                        name,
+                        arity,
+                        instance_twin,
+                        is_overload,
+                        &ctx.module.callable_extensions,
+                    )
+                };
             if !ctx.module.callable_extensions.contains(&call_name) {
                 for imp in &ctx.imports {
                     let prefixed_a = SmolStr::new(format!("{imp}_{base}_{name}__a{arity}"));

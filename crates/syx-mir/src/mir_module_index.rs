@@ -649,6 +649,40 @@ impl ModuleIndex {
         None
     }
 
+    /// Declaring type of an inherited extension method. Class-body methods stay
+    /// on the receiver (vtable / own mangling). `B().tag()` Calls `A_tag` when
+    /// `tag` is declared in `extension A`.
+    pub(crate) fn inherited_extension_method_type(
+        &self,
+        ty: &SmolStr,
+        method: &SmolStr,
+    ) -> Option<SmolStr> {
+        if self
+            .class_vtables
+            .get(ty)
+            .is_some_and(|vt| vt.contains_key(method))
+        {
+            return None;
+        }
+        if self
+            .extension_methods
+            .contains(&(ty.clone(), method.clone()))
+        {
+            return Some(ty.clone());
+        }
+        let mut cur = self.class_superclasses.get(ty).cloned();
+        while let Some(t) = cur {
+            if self
+                .extension_methods
+                .contains(&(t.clone(), method.clone()))
+            {
+                return Some(t);
+            }
+            cur = self.class_superclasses.get(&t).cloned();
+        }
+        None
+    }
+
     /// Nested class/struct stored defaults must use the mangled `Outer_Inner`
     /// key. Call sites pad omitted fields from this table; missing keys become
     /// `ConstNil` (`Outer.Inner().n` printed `nil` instead of `4`).

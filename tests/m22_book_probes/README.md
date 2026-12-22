@@ -145,6 +145,10 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch14_mdef_inherit.sy` | 14 | Subclass inherits a method with a default argument |
 | `ch14_mdef_ov.sy` | 14 | Overridden method omits a default argument |
 | `ch02_mdef_opt.sy` | 02 | Optional-chain method omits a default argument |
+| `ch14_iext_sub.sy` | 14 | Subclass calls a parent extension method |
+| `ch14_iext_upcast.sy` | 14 | Upcast subclass calls a parent extension method |
+| `ch14_iext_3.sy` | 14 | Grandchild calls a parent extension method |
+| `ch22_iext_mdef.sy` | 22 | Subclass omits a default on a parent extension method |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -693,3 +697,18 @@ Public gates stayed green before the method default-omission fix: corpus default
 ## After the method default-omission fix (release, three configs)
 
 All 147 probes matched their `.expected` files on default, interpreter, and WASM. A method call that omits a trailing default argument now pads `{Type}_{method}` defaults before `Call` / `CallIndirect`, including inherited methods found on a superclass. Class instance, String-returning, struct, enum, extension, static, inherit / `override`, and optional-chain calls print the padded result instead of `nil`, `R003`, or `MIR004`. Optional-chain `x?.sum(a: 1)` prints `3`, and a nil receiver still prints `nil`. Full-arity method calls, free-function default omission, `init` default arguments, subclass inherited protocol witnesses, and force-unwrap method probes stay green. Non-tail / middle default omission is still `S042`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 inherited extension method (release, three configs)
+
+Public gates stayed green before the inherited extension-method fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 147 probes still matched on all three configs. Parent `A().tag()` already printed `A`. A subclass already read a parent extension computed property. A parent-typed parameter `show(B())` already printed `A`. A subclass that defines its own `tag()` already printed `B`. Struct extension methods stayed green. Method default omission and subclass protocol witnesses stayed green.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch14_iext_sub` | internal error `MIR016`: unknown callee `B_tag` |
+| `ch14_iext_upcast` | internal error `MIR016`: unknown callee `B_tag` |
+| `ch14_iext_3` | internal error `MIR016`: unknown callee `C_tag` |
+| `ch22_iext_mdef` | internal error `MIR016`: unknown callee `B_sum` |
+
+## After the inherited extension-method fix (release, three configs)
+
+All 151 probes matched their `.expected` files on default, interpreter, and WASM. A subclass, an upcast subclass, and a grandchild now call a parent extension method and print the declaring type result. `B().tag()` prints `A` instead of stopping on `MIR016` `B_tag`. An inherited extension method can omit a trailing default argument, so `B().sum(a: 1)` prints `3`. Optional-chain `b?.tag()` on a subclass also prints `A`, and a nil receiver still prints `nil`. Parent `A().tag()`, subclass extension computed properties, parent-typed parameters, subclass methods that override the extension name, struct extension methods, method default omission, and subclass protocol witnesses stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
