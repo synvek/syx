@@ -575,7 +575,17 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             );
             if !rhs_is_fresh_init && !rhs_is_nil {
                 if let Some(ty) = ctx.local_types.get(name).cloned() {
-                    ctx.emit_dataclass_assign_copy_if_needed(&ty, cur);
+                    let dest_is_protocol = ctx
+                        .module
+                        .protocol_names
+                        .contains(crate::type_name_dispatch_base(&ty).as_str());
+                    if dest_is_protocol {
+                        if let Some(expr) = init {
+                            ctx.emit_value_struct_copy_for_expr(expr, cur);
+                        }
+                    } else {
+                        ctx.emit_dataclass_assign_copy_if_needed(&ty, cur);
+                    }
                     if let Some(expr) = init {
                         ctx.emit_optional_wrap_copy_if_needed(&ty, expr, cur);
                     }

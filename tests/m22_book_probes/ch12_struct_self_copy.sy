@@ -1,0 +1,13 @@
+struct Point {
+    var x: Int
+    mutating func reset() {
+        self = Point(x: 0)
+    }
+}
+func main() {
+    var p = Point(x: 1)
+    var q = p
+    q.reset()
+    print(p.x)
+    print(q.x)
+}

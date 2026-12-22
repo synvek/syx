@@ -1,0 +1,4 @@
+func main() {
+    var o: Dictionary<String, Int>? = ["k": 1]
+    print(o!["k"])
+}

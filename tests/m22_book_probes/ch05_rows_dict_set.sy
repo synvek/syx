@@ -1,0 +1,5 @@
+func main() {
+    var rows = [["k": 1]]
+    rows[0]["k"] = 9
+    print(rows[0]["k"])
+}

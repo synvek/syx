@@ -243,6 +243,7 @@ fn lower_nested_index_assign(
     let elem_tmp = ctx.alloc_local(&SmolStr::new("__syx_nest_elem"));
 
     lower_expr(outer, ctx.fresh_reg(), ctx, block);
+    let block = ctx.continuation_block(block);
     ctx.emit(
         block,
         MirInstr {
@@ -252,6 +253,7 @@ fn lower_nested_index_assign(
         },
     );
     lower_expr(outer_idx, ctx.fresh_reg(), ctx, block);
+    let block = ctx.continuation_block(block);
     ctx.emit(
         block,
         MirInstr {
@@ -294,17 +296,14 @@ fn lower_nested_index_assign(
         },
     );
 
-    // Infer element container kind from the Index expression type when possible.
-    let elem_is_dict = infer_object_type_name(
-        &Expr::Index {
-            object: Box::new(outer.clone()),
-            index: Box::new(outer_idx.clone()),
-            span: syx_diagnostics::Span::DUMMY,
-        },
-        ctx,
-    )
-    .as_ref()
-    .is_some_and(type_is_dict);
+    // Dummy-span Index misses the type table, so classify from the outer
+    // container element type, then from a String-like inner index.
+    let elem_is_dict = crate::nested_index_elem_is_dict(outer, inner_idx, ctx)
+        || infer_object_type_name(outer, ctx)
+            .as_ref()
+            .and_then(crate::container_indexed_value_type)
+            .as_ref()
+            .is_some_and(type_is_dict);
 
     let block = if elem_is_dict {
         emit_dict_index_set(inner_idx, value, ctx, block)
@@ -420,17 +419,14 @@ pub(crate) fn lower_expr_index_assign(
         // Bound / stored: KeyPathSet tries a runtime setter, else ObjectSet.
         let block = crate::mir_lower_expr_keypath::emit_keypath_root_name(kp, ctx, block);
         let block = ctx.continuation_block(block);
-        let block =
-            crate::mir_lower_expr_keypath::emit_keypath_property_name(kp, ctx, block);
+        let block = crate::mir_lower_expr_keypath::emit_keypath_property_name(kp, ctx, block);
         let block = ctx.continuation_block(block);
         let set_dest = ctx.fresh_reg();
         ctx.emit(
             block,
             MirInstr {
                 dest: Some(set_dest),
-                op: MirOp::CallHost(syx_stdlib::host_fn_index(
-                    syx_stdlib::HostFnId::KeyPathSet,
-                )),
+                op: MirOp::CallHost(syx_stdlib::host_fn_index(syx_stdlib::HostFnId::KeyPathSet)),
                 span: None,
             },
         );
@@ -555,9 +551,11 @@ pub(crate) fn lower_expr_index_assign(
                 Expr::Tuple { elements, .. } => elements.len().max(1),
                 _ => 1,
             };
-            if let Some(method) =
-                crate::mir_module_index::resolve_subscript_set_method(&ctx.module, &base, index_arity)
-            {
+            if let Some(method) = crate::mir_module_index::resolve_subscript_set_method(
+                &ctx.module,
+                &base,
+                index_arity,
+            ) {
                 let ext_name = SmolStr::new(format!("{base}_{method}"));
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
                 if let Expr::Tuple { elements, .. } = index.as_ref() {

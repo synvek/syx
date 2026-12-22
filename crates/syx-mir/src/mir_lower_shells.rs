@@ -80,7 +80,12 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
                 protocol_methods,
             ));
         }
-        out.push(lower_dataclass_copy_shell(name, owned.as_slice()));
+        out.push(lower_dataclass_copy_shell(
+            name,
+            owned.as_slice(),
+            conformances,
+            protocol_methods,
+        ));
         out.push(lower_dataclass_describe_shell(name, owned.as_slice()));
         out.push(lower_dataclass_hash_into_shell(name, owned.as_slice()));
         out.push(lower_dataclass_eq_shell(name, owned.as_slice()));
@@ -118,7 +123,12 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
                     merged.as_slice(),
                     &protocol_methods,
                 ));
-                out.push(lower_dataclass_copy_shell(name, fields));
+                out.push(lower_dataclass_copy_shell(
+                    name,
+                    fields,
+                    merged.as_slice(),
+                    &protocol_methods,
+                ));
                 out.push(lower_dataclass_describe_shell(name, fields));
                 out.push(lower_dataclass_hash_into_shell(name, fields));
                 // R-20: structural equality. MIR lowering emits `Call("{T}_==")` for any
@@ -455,7 +465,13 @@ fn push_enum_shells(
             ));
         }
     }
-    out.push(lower_enum_copy_shell(name, cases, dataclass_names));
+    out.push(lower_enum_copy_shell(
+        name,
+        cases,
+        dataclass_names,
+        conformances,
+        protocol_methods,
+    ));
 }
 
 fn enum_payload_needs_copy(
@@ -475,6 +491,8 @@ fn lower_enum_copy_shell(
     name: &SmolStr,
     cases: &[(SmolStr, Option<Expr>, Vec<(SmolStr, syx_ast::TypeExpr)>)],
     dataclass_names: &indexmap::IndexSet<SmolStr>,
+    conformances: &[SmolStr],
+    protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
 ) -> MirFunction {
     let mut payload: Vec<(SmolStr, Option<SmolStr>)> = Vec::new();
     for (_, _, fields) in cases {
@@ -504,12 +522,18 @@ fn lower_enum_copy_shell(
     ins.push(mir_op(MirOp::ConstStr(name.to_string())));
     ins.push(mir_op(MirOp::ConstStr("__type".into())));
     ins.push(mir_op(MirOp::DictBuild((payload.len() + 4) as u32)));
+    // Boxing a copied enum as `any P` needs the same `__witness_P_*` slots
+    // the case init shells install. Stay single-block like `{T}_copy`.
+    let mut local_count = 1u32;
+    if !conformances.is_empty() {
+        local_count = emit_enum_witnesses(&mut ins, name, 1, conformances, protocol_methods);
+    }
     ins.push(mir_op(MirOp::Return));
     // Same single-block shell shape as `{T}_copy`. Interpreter / WASM `Call`
     // with no dest only leaves a stack result for that form; a multi-block
     // `{Enum}_copy` dropped the rebuilt enum on class field stores.
     // Optional `nil` stays nil because assignment copy skips Optional / nil RHS.
-    mir_shell_fn(SmolStr::new(format!("{name}_copy")), 1, 1, ins)
+    mir_shell_fn(SmolStr::new(format!("{name}_copy")), 1, local_count, ins)
 }
 
 fn walk_nested_enum_shells(
@@ -645,6 +669,8 @@ pub(crate) fn lower_dataclass_init_shell(
 pub(crate) fn lower_dataclass_copy_shell(
     name: &SmolStr,
     fields: &[(SmolStr, syx_ast::TypeExpr)],
+    conformances: &[SmolStr],
+    protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
 ) -> MirFunction {
     // R-35: rebuild the bag directly — do not Call `{T}_init` (0-arg defaulted
     // inits ignore stack field values and would drop the copy payload).
@@ -658,8 +684,29 @@ pub(crate) fn lower_dataclass_copy_shell(
     ins.push(mir_op(MirOp::ConstStr(name.to_string())));
     ins.push(mir_op(MirOp::ConstStr("__type".to_string())));
     ins.push(mir_op(MirOp::DictBuild((fields.len() + 1) as u32)));
+    // Boxing a copied struct as `any P` needs the same `__witness_P_*` slots
+    // the init shell installs. Keep this a single-block shell.
+    let mut local_count = 1u32;
+    if !conformances.is_empty() {
+        ins.push(mir_op(MirOp::StoreLocal(1)));
+        local_count = 2;
+        for protocol in conformances {
+            let methods = protocol_methods.get(protocol).cloned().unwrap_or_default();
+            for method in methods {
+                let fn_name = format!("{name}_{method}");
+                ins.push(mir_op(MirOp::LoadLocal(1)));
+                ins.push(mir_op(MirOp::ConstFnIndex(fn_name)));
+                ins.push(mir_op(MirOp::ConstStr(format!(
+                    "__witness_{protocol}_{method}"
+                ))));
+                ins.push(mir_op(MirOp::ObjectSet));
+                ins.push(mir_op(MirOp::StoreLocal(1)));
+            }
+        }
+        ins.push(mir_op(MirOp::LoadLocal(1)));
+    }
     ins.push(mir_op(MirOp::Return));
-    mir_shell_fn(SmolStr::new(format!("{name}_copy")), 1, 1, ins)
+    mir_shell_fn(SmolStr::new(format!("{name}_copy")), 1, local_count, ins)
 }
 
 /// R-20: structural equality shell `{T}_==`.

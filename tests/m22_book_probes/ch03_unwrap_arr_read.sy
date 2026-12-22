@@ -1,0 +1,4 @@
+func main() {
+    var o: [Int]? = [1, 2]
+    print(o![0])
+}

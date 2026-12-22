@@ -1,0 +1,7 @@
+func main() {
+    var d = ["k": ["x": 1]]
+    var e = d
+    e["k"]["x"] = 9
+    print(d["k"]["x"])
+    print(e["k"]["x"])
+}

@@ -80,7 +80,9 @@ pub(crate) fn lower_expr_index(
     }
     if expr_is_string_like(object, ctx) {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
         lower_expr(index, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
         ctx.emit(
             block,
             MirInstr {
@@ -89,11 +91,14 @@ pub(crate) fn lower_expr_index(
                 span: None,
             },
         );
+        ctx.active_block = block;
         return;
     }
     if expr_is_dict_like(object, ctx) {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
         lower_expr(index, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
         ctx.emit(
             block,
             MirInstr {
@@ -103,6 +108,7 @@ pub(crate) fn lower_expr_index(
                 span: None,
             },
         );
+        ctx.active_block = block;
         return;
     }
     if let Expr::Ident { name: recv, .. } = object.as_ref() {
@@ -112,11 +118,14 @@ pub(crate) fn lower_expr_index(
                 Expr::Tuple { elements, .. } => elements.len().max(1),
                 _ => 1,
             };
-            if let Some(method) =
-                crate::mir_module_index::resolve_subscript_get_method(&ctx.module, &base, index_arity)
-            {
+            if let Some(method) = crate::mir_module_index::resolve_subscript_get_method(
+                &ctx.module,
+                &base,
+                index_arity,
+            ) {
                 let ext_name = SmolStr::new(format!("{base}_{method}"));
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                let block = ctx.continuation_block(block);
                 // S1-I9: `m[a, b]` → Tuple indices lowered as separate args.
                 if let Expr::Tuple { elements, .. } = index.as_ref() {
                     for (_, el) in elements {
@@ -125,6 +134,7 @@ pub(crate) fn lower_expr_index(
                 } else {
                     lower_expr(index, ctx.fresh_reg(), ctx, block);
                 }
+                let block = ctx.continuation_block(block);
                 ctx.emit(
                     block,
                     MirInstr {
@@ -133,13 +143,16 @@ pub(crate) fn lower_expr_index(
                         span: None,
                     },
                 );
+                ctx.active_block = block;
                 return;
             }
         }
     }
     lower_expr(object, dest, ctx, block);
+    let block = ctx.continuation_block(block);
     let idx = ctx.fresh_reg();
     lower_expr(index, idx, ctx, block);
+    let block = ctx.continuation_block(block);
     ctx.emit(
         block,
         MirInstr {
@@ -148,4 +161,5 @@ pub(crate) fn lower_expr_index(
             span: None,
         },
     );
+    ctx.active_block = block;
 }

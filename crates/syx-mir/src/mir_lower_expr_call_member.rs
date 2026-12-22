@@ -1598,10 +1598,10 @@ pub(crate) fn lower_expr_call_member(
                     span: None,
                 },
             );
-            // Enum Void `mutating` that does whole-value `self =` returns the
-            // new case; write it back. Skip struct field mutating and non-Void
-            // returns (`pop() -> T?`).
-            let enum_void_mutating = ctx.module.enum_classes.contains(&base)
+            // Enum / struct Void `mutating` returns the (possibly replaced)
+            // receiver; write it back. Skip non-Void returns (`pop() -> T?`).
+            let value_void_mutating = (ctx.module.enum_classes.contains(&base)
+                || ctx.module.dataclass_names.contains(&base))
                 && ctx
                     .module
                     .mutating_methods
@@ -1612,7 +1612,7 @@ pub(crate) fn lower_expr_call_member(
                     .get(&(base.clone(), name.clone()))
                     .map(|r| r.as_str() == "Void")
                     .unwrap_or(true);
-            if enum_void_mutating {
+            if value_void_mutating {
                 crate::mir_host_cast_helpers::emit_ident_receiver_store_after_value_mutate(
                     object, ctx, block,
                 );

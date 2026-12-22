@@ -1,0 +1,16 @@
+protocol Named {
+    func name() -> String
+}
+struct User: Named {
+    var n: String
+    func name() -> String {
+        return n
+    }
+}
+func main() {
+    var u = User(n: "a")
+    let x: any Named = u
+    u.n = "b"
+    print(x.name())
+    print(u.name())
+}

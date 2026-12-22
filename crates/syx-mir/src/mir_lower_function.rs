@@ -91,12 +91,25 @@ pub(crate) fn lower_function_with_params(
                     .iter()
                     .any(|t| name.starts_with(&format!("{t}_")))
                 // Enum whole-value `self = Case` must return the new value.
-                // Struct field `mutating` already writes through ObjectSet; do
-                // not rewrite non-Void returns like `pop() -> T?`.
+                // Struct Void mutating `self =` replaces the receiver; field
+                // `mutating` still writes through ObjectSet and can return the
+                // same `self`. Do not rewrite non-Void returns like `pop() -> T?`.
                 || ctx.module.mutating_methods.iter().any(|(ty, method)| {
-                    ctx.module.enum_classes.contains(ty)
-                        && (name.as_str() == format!("{ty}_{method}")
-                            || name.as_str().starts_with(&format!("{ty}_{method}__a")))
+                    let named = name.as_str() == format!("{ty}_{method}")
+                        || name.as_str().starts_with(&format!("{ty}_{method}__a"));
+                    if !named {
+                        return false;
+                    }
+                    if ctx.module.enum_classes.contains(ty) {
+                        return true;
+                    }
+                    ctx.module.dataclass_names.contains(ty)
+                        && ctx
+                            .module
+                            .extension_method_returns
+                            .get(&(ty.clone(), method.clone()))
+                            .map(|ret| ret.as_str() == "Void")
+                            .unwrap_or(true)
                 }));
         if returns_self {
             if let Some(&self_slot) = ctx.locals.get(&SmolStr::new("self")) {

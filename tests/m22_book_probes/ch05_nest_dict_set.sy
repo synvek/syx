@@ -1,0 +1,5 @@
+func main() {
+    var d = ["k": ["x": 1]]
+    d["k"]["x"] = 9
+    print(d["k"]!["x"]!)
+}

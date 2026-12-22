@@ -72,6 +72,82 @@ fn array_element_named_type(ty: &SmolStr) -> Option<SmolStr> {
     None
 }
 
+fn peel_optional_type_name(ty: &str) -> &str {
+    if let Some(inner) = ty
+        .strip_prefix("Optional<")
+        .and_then(|rest| rest.strip_suffix('>'))
+    {
+        return inner;
+    }
+    ty.strip_suffix('?').unwrap_or(ty)
+}
+
+fn split_top_level_generic_args(inner: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    for (idx, ch) in inner.char_indices() {
+        match ch {
+            '<' => depth += 1,
+            '>' => depth -= 1,
+            ',' if depth == 0 => {
+                args.push(inner[start..idx].trim().to_string());
+                start = idx + 1;
+            }
+            _ => {}
+        }
+    }
+    let tail = inner[start..].trim();
+    if !tail.is_empty() {
+        args.push(tail.to_string());
+    }
+    args
+}
+
+/// `Array<T>` / `Set<T>` / `Dictionary<K, V>` element or value type, including nested generics.
+pub(crate) fn container_indexed_value_type(ty: &SmolStr) -> Option<SmolStr> {
+    let peeled = peel_optional_type_name(ty.as_str());
+    let peeled = peel_optional_type_name(peeled);
+    if let Some(rest) = peeled
+        .strip_prefix("Array<")
+        .or_else(|| peeled.strip_prefix("Set<"))
+    {
+        let inner = rest.strip_suffix('>')?;
+        let args = split_top_level_generic_args(inner);
+        return args.first().map(|arg| SmolStr::new(arg.as_str()));
+    }
+    if let Some(rest) = peeled.strip_prefix("Dictionary<") {
+        let inner = rest.strip_suffix('>')?;
+        let args = split_top_level_generic_args(inner);
+        return args.get(1).map(|arg| SmolStr::new(arg.as_str()));
+    }
+    None
+}
+
+/// Nested IndexAssign `outer[i][j] =`: inner slot is a Dictionary when the
+/// outer element type says so, or when the element type is unknown and the
+/// inner index is String-like (`d["k"]["x"]`, `rows[0]["k"]`).
+pub(crate) fn nested_index_elem_is_dict(outer: &Expr, inner_idx: &Expr, ctx: &LowerCtx) -> bool {
+    if let Some(outer_ty) =
+        infer_object_type_name(outer, ctx).or_else(|| infer_expr_init_type(outer, ctx))
+    {
+        if let Some(elem) = container_indexed_value_type(&outer_ty) {
+            if type_name_is_dict(elem.as_str())
+                || type_name_is_dict(type_name_dispatch_base(&elem).as_str())
+            {
+                return true;
+            }
+            if type_name_is_array(elem.as_str())
+                || type_name_is_set(elem.as_str())
+                || elem.as_str() == "String"
+            {
+                return false;
+            }
+        }
+    }
+    expr_is_string_like(inner_idx, ctx)
+}
+
 /// R-22: `{T}.copy()` returns `T` for struct / data class receivers.
 ///
 /// Without this, MIR binary ops see left-type `Unknown` for `p.copy() == p` and fall

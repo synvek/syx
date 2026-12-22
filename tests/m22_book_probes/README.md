@@ -203,6 +203,16 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch09_enum_payload.sy` | 09 | Enum payload stores a copy of a struct value |
 | `ch05_dict_copy_field.sy` | 05 | Dictionary copy then `e["k"]!.x = 9` keeps the original |
 | `ch10_mut_pop.sy` | 10 | Mutating method `items.popLast` after copy keeps the original |
+| `ch03_unwrap_arr_read.sy` | 03 | Force-unwrap Array index read `o![0]` |
+| `ch03_unwrap_dict_read.sy` | 03 | Force-unwrap Dictionary index read `o!["k"]` |
+| `ch03_unwrap_str_read.sy` | 03 | Force-unwrap String index read `s![0]` |
+| `ch10_field_unwrap_idx.sy` | 10 | Field force-unwrap index reads `items![0]` / `map!["k"]` |
+| `ch05_nest_dict_set.sy` | 05 | Nested Dictionary index write `d["k"]["x"] = 9` |
+| `ch05_nest_dict_cow.sy` | 05 | Nested Dictionary index write after copy keeps the original |
+| `ch05_rows_dict_set.sy` | 05 | Array-of-Dictionary index write `rows[0]["k"] = 9` |
+| `ch12_struct_self.sy` | 12 | Struct mutating whole-value `self =` |
+| `ch12_struct_self_copy.sy` | 12 | Struct mutating `self =` after copy keeps the original |
+| `ch23_exist_struct_copy.sy` | 23 | `any P` boxes a copy of a value struct |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -886,3 +896,24 @@ Public gates stayed green before the remaining collection writeback and store fi
 ## After the remaining collection writeback and store fix (release, three configs)
 
 All 205 probes matched their `.expected` files on default, interpreter, and WASM. Unique Dictionary `remove` shortens on all three configs, and a copy keeps the original. Set `insert` / `remove` return `Bool`, and a copy keeps the original. Field Set `insert`, field Dictionary `remove`, `rows[0].append`, force-unwrap `append` / index write, and mutating `items.popLast()` write the updated collection back. Dictionary / Set literals, tuples, and enum payloads store a copy of a struct, so a later source write leaves the container at `1`. Class stores still share. SEM-ARRAY, SEM-STRUCT, `append` copy-on-write, unwrap writeback, `S060`, and the prior 188 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 unwrap subscript, nested Dictionary write, struct `self =`, and existential copy (release, three configs)
+
+Public gates stayed green before the unwrap-index and nested Dictionary writeback fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 205 probes still matched on all three configs. `o![0] = 9` writeback, ident Array / Dictionary / String index reads, nested Dictionary read `d["k"]["x"]`, enum whole-value `self =`, class existential sharing, SEM-ARRAY / SEM-STRUCT, and `S060` stayed green.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch03_unwrap_arr_read` | silent wrong: printed `[1, 2]`, expected `1` |
+| `ch03_unwrap_dict_read` | silent wrong: printed `[k: 1]`, expected `1` |
+| `ch03_unwrap_str_read` | silent wrong: printed `ab`, expected `a` |
+| `ch10_field_unwrap_idx` | silent wrong: printed `[4, 5]` and `[k: 1]`, expected `4` and `1` |
+| `ch05_nest_dict_set` | silent wrong: after `d["k"]["x"] = 9` printed `[x: 1]`, expected `9` |
+| `ch05_nest_dict_cow` | silent wrong: after the copy both sides printed `1` |
+| `ch05_rows_dict_set` | silent wrong: after `rows[0]["k"] = 9` printed `1` |
+| `ch12_struct_self` | silent wrong: after mutating `self = Point(x: 0)` printed `1` |
+| `ch12_struct_self_copy` | silent wrong: after the copy both sides printed `1` |
+| `ch23_exist_struct_copy` | silent wrong: after `u.n = "b"` both `x.name()` and `u.name()` printed `b` |
+
+## After the unwrap subscript, nested Dictionary write, struct `self =`, and existential copy fix (release, three configs)
+
+All 215 probes matched their `.expected` files on default, interpreter, and WASM. Force-unwrap index reads `o![0]`, `o!["k"]`, `s![0]`, and field `items![0]` / `map!["k"]` print the element. Nested Dictionary writes `d["k"]["x"] = 9` and `rows[0]["k"] = 9` update the outer binding, and a Dictionary copy keeps the original. Struct mutating `self =` writes the new value back, and a copy keeps the original. Boxing a value struct as `any P` copies first, so a later source write leaves the box at the old value. Class existential boxing still shares. The 205 prior probes, `o![0] = 9` writeback, ident index reads, enum whole-value `self =`, SEM-ARRAY / SEM-STRUCT, and `S060` stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

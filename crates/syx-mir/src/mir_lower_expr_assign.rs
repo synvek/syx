@@ -43,6 +43,13 @@ pub(crate) fn lower_expr_assign(
         }
     }
     if let Some(ty) = ctx.local_types.get(name).cloned() {
+        let dest_is_protocol = ctx
+            .module
+            .protocol_names
+            .contains(crate::type_name_dispatch_base(&ty).as_str());
+        if dest_is_protocol {
+            ctx.emit_value_struct_copy_for_expr(value, block);
+        }
         ctx.emit_optional_wrap_copy_if_needed(&ty, value, block);
     }
     ctx.lower_store_binding(name, block);
