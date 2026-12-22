@@ -56,7 +56,8 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
     // Use ModuleIndex so protocol-extension peer methods (e.g. `doubledFn`) are
     // included in witness install — a Decl::Protocol-only scan dropped them and
     // existential CallIndirect printed nil.
-    let protocol_methods = ModuleIndex::from_module(module).protocol_methods;
+    let module_idx = ModuleIndex::from_module(module);
+    let protocol_methods = module_idx.protocol_methods.clone();
     let mut out = Vec::new();
     fn push_struct_shells(
         out: &mut Vec<MirFunction>,
@@ -65,6 +66,7 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
         members: &[Decl],
         conformances: &[SmolStr],
         protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
+        module_idx: &ModuleIndex,
     ) {
         let owned = struct_shell_fields(fields, members);
         // A declared `init` is lowered by `lower_class_init`. Replacing that
@@ -93,13 +95,15 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
             } = member
             {
                 let qualified = SmolStr::new(format!("{name}_{inner}"));
+                let nested = module_idx.merged_conformances(&qualified, conformances);
                 push_struct_shells(
                     out,
                     &qualified,
                     fields,
                     members,
-                    conformances,
+                    nested.as_slice(),
                     protocol_methods,
+                    module_idx,
                 );
             }
         }
@@ -107,10 +111,11 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
     for decl in &module.decls {
         match decl {
             Decl::DataClass { name, fields, .. } => {
+                let merged = module_idx.merged_conformances(name, &[]);
                 out.push(lower_dataclass_init_shell(
                     name,
                     fields.as_slice(),
-                    &[],
+                    merged.as_slice(),
                     &protocol_methods,
                 ));
                 out.push(lower_dataclass_copy_shell(name, fields));
@@ -130,13 +135,15 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
             } => {
                 // Parser keeps unannotated `var n = 0` on `members`, not `fields`.
                 // Memberwise shells must still store that slot (F16 / G13).
+                let merged = module_idx.merged_conformances(name, conformances);
                 push_struct_shells(
                     &mut out,
                     name,
                     fields,
                     members,
-                    conformances,
+                    merged.as_slice(),
                     &protocol_methods,
+                    &module_idx,
                 );
             }
             Decl::Class { name, members, .. } | Decl::Actor { name, members, .. } => {
@@ -150,13 +157,15 @@ pub fn lower_dataclass_shells(module: &Module) -> Vec<MirFunction> {
                     } = member
                     {
                         let qualified = SmolStr::new(format!("{name}_{inner}"));
+                        let nested = module_idx.merged_conformances(&qualified, conformances);
                         push_struct_shells(
                             &mut out,
                             &qualified,
                             fields,
                             members,
-                            conformances,
+                            nested.as_slice(),
                             &protocol_methods,
+                            &module_idx,
                         );
                     }
                 }
@@ -452,6 +461,7 @@ fn walk_nested_enum_shells(
     outer: &SmolStr,
     members: &[Decl],
     protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
+    module_idx: &ModuleIndex,
 ) {
     for member in members {
         match member {
@@ -462,13 +472,14 @@ fn walk_nested_enum_shells(
                 ..
             } => {
                 let qualified = SmolStr::new(format!("{outer}_{name}"));
-                push_enum_shells(out, &qualified, cases, conformances, protocol_methods);
+                let merged = module_idx.merged_conformances(&qualified, conformances);
+                push_enum_shells(out, &qualified, cases, merged.as_slice(), protocol_methods);
             }
             Decl::Class { name, members, .. }
             | Decl::Actor { name, members, .. }
             | Decl::Struct { name, members, .. } => {
                 let qualified = SmolStr::new(format!("{outer}_{name}"));
-                walk_nested_enum_shells(out, &qualified, members, protocol_methods);
+                walk_nested_enum_shells(out, &qualified, members, protocol_methods, module_idx);
             }
             _ => {}
         }
@@ -477,7 +488,8 @@ fn walk_nested_enum_shells(
 
 /// Enum case init shells for native/WASM (mirrors codegen `{Enum}_{case}_init`).
 pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
-    let protocol_methods = ModuleIndex::from_module(module).protocol_methods;
+    let module_idx = ModuleIndex::from_module(module);
+    let protocol_methods = module_idx.protocol_methods.clone();
     let mut out = Vec::new();
     for decl in &module.decls {
         match decl {
@@ -486,17 +498,20 @@ pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
                 cases,
                 conformances,
                 ..
-            } => push_enum_shells(
-                &mut out,
-                name,
-                cases,
-                conformances,
-                &protocol_methods,
-            ),
+            } => {
+                let merged = module_idx.merged_conformances(name, conformances);
+                push_enum_shells(
+                    &mut out,
+                    name,
+                    cases,
+                    merged.as_slice(),
+                    &protocol_methods,
+                );
+            }
             Decl::Class { name, members, .. }
             | Decl::Actor { name, members, .. }
             | Decl::Struct { name, members, .. } => {
-                walk_nested_enum_shells(&mut out, name, members, &protocol_methods);
+                walk_nested_enum_shells(&mut out, name, members, &protocol_methods, &module_idx);
             }
             _ => {}
         }

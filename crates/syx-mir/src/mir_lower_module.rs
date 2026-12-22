@@ -193,12 +193,13 @@ pub fn lower_module_with_call_bindings(
                 conformances,
                 ..
             } => {
+                let merged = module_idx.merged_conformances(name, conformances);
                 lower_type_members(
                     &mut mir,
                     name,
                     members,
                     true,
-                    conformances,
+                    merged.as_slice(),
                     &module_idx,
                     &imports,
                     &globals,
@@ -212,13 +213,14 @@ pub fn lower_module_with_call_bindings(
                 superclass,
                 ..
             } => {
-                let mut merged = conformances.to_vec();
+                let mut declared = conformances.to_vec();
                 if let Some(base) = superclass {
-                    if module_idx.protocol_names.contains(base) && !merged.iter().any(|c| c == base)
+                    if module_idx.protocol_names.contains(base) && !declared.iter().any(|c| c == base)
                     {
-                        merged.push(base.clone());
+                        declared.push(base.clone());
                     }
                 }
+                let merged = module_idx.merged_conformances(name, declared.as_slice());
                 lower_type_members(
                     &mut mir,
                     name,
@@ -254,12 +256,13 @@ pub fn lower_module_with_call_bindings(
                 conformances,
                 ..
             } => {
+                let merged = module_idx.merged_conformances(name, conformances);
                 lower_type_members(
                     &mut mir,
                     name,
                     members,
                     false,
-                    conformances,
+                    merged.as_slice(),
                     &module_idx,
                     &imports,
                     &globals,
@@ -269,37 +272,56 @@ pub fn lower_module_with_call_bindings(
             _ => {}
         }
     }
-    // Enum methods are synthesized as extensions. An omitted protocol requirement
-    // therefore never reaches `lower_type_members` with the enum conformances, so
-    // inherit the default body here after those extensions have been lowered.
-    for decl in &module.decls {
-        let Decl::Enum {
-            name,
-            conformances,
-            ..
-        } = decl
-        else {
-            continue;
-        };
+    // Inherit omitted protocol defaults after declaration and extension bodies
+    // exist. Enum methods are synthesized as extensions, and `extension T: P`
+    // never reaches `lower_type_members` with T's conformances.
+    let merged_conformances = module_idx.type_conformances.clone();
+    for (type_name, conformances) in &merged_conformances {
         if conformances.is_empty() {
             continue;
         }
         let mut members = Vec::new();
-        for ext in &module.decls {
-            if let Decl::Extension {
-                type_name, methods, ..
-            } = ext
-            {
-                if type_name == name {
+        let mut is_actor = false;
+        let mut known_type = false;
+        for decl in &module.decls {
+            match decl {
+                Decl::Actor {
+                    name, members: body, ..
+                } if name == type_name => {
+                    known_type = true;
+                    is_actor = true;
+                    members.extend(body.iter().cloned());
+                }
+                Decl::Class {
+                    name, members: body, ..
+                }
+                | Decl::Struct {
+                    name, members: body, ..
+                } if name == type_name => {
+                    known_type = true;
+                    members.extend(body.iter().cloned());
+                }
+                Decl::Enum { name, .. } | Decl::DataClass { name, .. } if name == type_name => {
+                    known_type = true;
+                }
+                Decl::Extension {
+                    type_name: ext_ty,
+                    methods,
+                    ..
+                } if ext_ty == type_name => {
                     members.extend(methods.iter().cloned());
                 }
+                _ => {}
             }
+        }
+        if !known_type {
+            continue;
         }
         emit_inherited_protocol_defaults(
             &mut mir,
-            name,
+            type_name,
             &members,
-            false,
+            is_actor,
             conformances,
             &module_idx,
             &imports,

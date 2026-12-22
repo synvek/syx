@@ -1,0 +1,18 @@
+protocol Label {
+    func label() -> String
+}
+enum Kind {
+    case a
+}
+extension Kind: Label {
+    func label() -> String { return "B" }
+}
+func show(_ x: Label) { print(x.label()) }
+func main() {
+    print(Kind.a.label())
+    show(Kind.a)
+    let a: any Label = Kind.a
+    print(a.label())
+    let xs: Array<Label> = [Kind.a]
+    print(xs[0].label())
+}

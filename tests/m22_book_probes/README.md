@@ -116,6 +116,11 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch09_enum_def_ext.sy` | 09 | Enum inherits a protocol-extension default method |
 | `ch09_enum_def_inline.sy` | 09 | Enum inherits a protocol-body default method |
 | `ch09_enum_def_multi.sy` | 09 | Multi-case enum protocol default via param / `Array<P>` |
+| `ch22_ext_struct_label.sy` | 22 | Struct adopts a protocol in an extension and implements the method |
+| `ch22_ext_class_label.sy` | 22 | Class adopts a protocol in an extension and implements the method |
+| `ch22_ext_enum_label.sy` | 22 | Enum adopts a protocol in an extension and implements the method |
+| `ch22_ext_named.sy` | 22 | Book `extension User: Named` computed `name` via param / `Array<P>` |
+| `ch22_ext_omit_default.sy` | 22 | Extension conformance inherits a protocol default method |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -570,3 +575,21 @@ Class and struct protocol defaults already printed the book results. An enum tha
 ## After the enum protocol default fix (release, three configs)
 
 All 118 probes matched their `.expected` files on default, interpreter, and WASM. A conforming enum that omits a protocol method now inherits the default body, so concrete `Kind.a.label()` resolves and param / `any` / `Array<P>` dispatch print the default result. Protocol-body defaults, multi-case enums, enum overrides, class / struct defaults, and `ch09_enum_proto_exist` stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 baseline (release, before the extension conformance witness fix)
+
+Public gates on the prior release binary stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 118 probes still matched on all three configs.
+
+Declaration-site conformance already dispatched through a param / `any` / `Array<P>`. `ch22_where_user` already printed the book results. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch22_ext_struct_label` | silent wrong: param / `Array<Label>` printed `nil` on default and `0` on interpreter / WASM; concrete and `any` printed `B` |
+| `ch22_ext_class_label` | silent wrong: param / `Array<Label>` printed `nil` on default and `0` on interpreter / WASM; concrete and `any` printed `B` |
+| `ch22_ext_enum_label` | silent wrong: param / `any` / `Array<Label>` printed `nil` on default and `0` on interpreter / WASM; concrete printed `B` |
+| `ch22_ext_named` | silent wrong: param / `Array<Named>` printed `nil` on default and `0` on interpreter / WASM; concrete and `any` printed `User(1)` |
+| `ch22_ext_omit_default` | internal error `MIR016`: `Box().label()` unknown callee `Box_label` |
+
+## After the extension conformance witness fix (release, three configs)
+
+All 123 probes matched their `.expected` files on default, interpreter, and WASM. A type that adopts a protocol in an unconditional extension now installs protocol witnesses, so param / `any` / `Array<P>` dispatch print the extension method result. An extension conformance that omits a default method now inherits the default body, so concrete `Box().label()` no longer stops with `MIR016`. Declaration-site conformance, `ch22_where_user`, enum protocol defaults, and class / struct defaults stay green. `where`-gated extension conformances stay conditional and do not install an unconditional witness. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

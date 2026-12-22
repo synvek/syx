@@ -275,12 +275,13 @@ pub(crate) fn lower_type_members(
         } = member
         {
             let qualified = SmolStr::new(format!("{type_name}_{inner}"));
+            let nested_conformances = module_idx.merged_conformances(&qualified, conformances);
             lower_type_members(
                 mir,
                 &qualified,
                 nested,
                 is_actor,
-                conformances,
+                nested_conformances.as_slice(),
                 module_idx,
                 imports,
                 globals,
@@ -294,12 +295,13 @@ pub(crate) fn lower_type_members(
         } = member
         {
             let qualified = SmolStr::new(format!("{type_name}_{inner}"));
+            let nested_conformances = module_idx.merged_conformances(&qualified, conformances);
             lower_type_members(
                 mir,
                 &qualified,
                 nested,
                 false,
-                conformances,
+                nested_conformances.as_slice(),
                 module_idx,
                 imports,
                 globals,

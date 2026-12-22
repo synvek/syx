@@ -247,7 +247,8 @@ pub(crate) struct ModuleIndex {
     pub(crate) protocol_names: IndexSet<SmolStr>,
     /// protocol name → method names (witness slot setup + dispatch).
     pub(crate) protocol_methods: IndexMap<SmolStr, Vec<SmolStr>>,
-    /// Conforming type → protocol names (`struct Foo: P` / class protocol superclass).
+    /// Conforming type → protocol names (`struct Foo: P` / class protocol superclass /
+    /// unconditional `extension Foo: P`).
     pub(crate) type_conformances: IndexMap<SmolStr, Vec<SmolStr>>,
     /// S1-I6: protocol default method bodies `(protocol, method)` → `(params, body)`.
     pub(crate) protocol_default_methods:
@@ -336,6 +337,23 @@ impl ModuleIndex {
                 .class_field_types
                 .get(ty)
                 .is_some_and(|m| m.contains_key(field))
+    }
+
+    /// Declaration conformances plus unconditional extension conformances.
+    pub(crate) fn merged_conformances(
+        &self,
+        type_name: &SmolStr,
+        declared: &[SmolStr],
+    ) -> Vec<SmolStr> {
+        let mut out = declared.to_vec();
+        if let Some(extra) = self.type_conformances.get(type_name) {
+            for protocol in extra {
+                if !out.iter().any(|existing| existing == protocol) {
+                    out.push(protocol.clone());
+                }
+            }
+        }
+        out
     }
 
     /// True when `ty` has a user / protocol-default `description` that must win
@@ -1278,6 +1296,32 @@ impl ModuleIndex {
                     }
                 }
                 _ => {}
+            }
+        }
+        // Unconditional `extension T: P` is a conformance even when `T` omitted
+        // `: P` on the type declaration. Init shells read this table to install
+        // `__witness_P_*`; a declaration-only scan left param / `Array<P>` empty.
+        for decl in &module.decls {
+            let Decl::Extension {
+                type_name,
+                conformances,
+                where_clause,
+                ..
+            } = decl
+            else {
+                continue;
+            };
+            if conformances.is_empty() || !where_clause.is_empty() {
+                continue;
+            }
+            let entry = self
+                .type_conformances
+                .entry(type_name.clone())
+                .or_default();
+            for protocol in conformances {
+                if !entry.iter().any(|existing| existing == protocol) {
+                    entry.push(protocol.clone());
+                }
             }
         }
         let type_conformances = self.type_conformances.clone();
