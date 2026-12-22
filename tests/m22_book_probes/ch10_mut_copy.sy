@@ -1,0 +1,16 @@
+struct Inner {
+    var x: Int
+}
+struct Outer {
+    var inner: Inner
+    mutating func bump() {
+        inner.x = inner.x + 1
+    }
+}
+func main() {
+    var a = Outer(inner: Inner(x: 1))
+    var b = a
+    b.bump()
+    print(a.inner.x)
+    print(b.inner.x)
+}

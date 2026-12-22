@@ -1,0 +1,16 @@
+struct C {
+    var n: Int
+}
+struct B {
+    var c: C
+}
+struct A {
+    var b: B
+}
+func main() {
+    var x = A(b: B(c: C(n: 1)))
+    var y = x
+    y.b.c.n = 9
+    print(x.b.c.n)
+    print(y.b.c.n)
+}

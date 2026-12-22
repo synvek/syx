@@ -158,6 +158,10 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch20_pas_q.sy` | 20 | `as?` to a protocol succeeds for a conforming value |
 | `ch20_pas_bang.sy` | 20 | `as!` to a protocol succeeds for a conforming value |
 | `ch20_pis_neg.sy` | 20 | Non-conforming value stays `false` / `as?` failure |
+| `ch10_nest_copy.sy` | 10 | Nested struct field write after copy keeps the original |
+| `ch10_nest3_copy.sy` | 10 | Three-level nested struct field write after copy keeps the original |
+| `ch10_arr_elem_copy.sy` | 10 | Array-of-struct element field write after copy keeps the original |
+| `ch10_mut_copy.sy` | 10 | Nested mutating method after copy keeps the original |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -741,3 +745,18 @@ Public gates stayed green before the protocol cast fix: corpus default and inter
 ## After the protocol `is` / `as?` fix (release, three configs)
 
 All 160 probes matched their `.expected` files on default, interpreter, and WASM. A conforming class, struct, enum, existential, extension conformance, and subclass that inherits a parent conformance now answer `is Label` with `true`. `as? Label` keeps the value and `as! Label` no longer reports `R003` for a conforming receiver. A non-conforming value still prints `false`, `as?` still fails, and `as!` still reports `R003`. Class `is`, existential `v is String`, `c as? City`, inherited extension methods, method default omission, and subclass protocol witnesses stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 nested struct copy isolation (release, three configs)
+
+Public gates stayed green before the nested struct copy-isolation fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 160 probes still matched on all three configs. Top-level SEM-STRUCT `q.x = 9` already printed `1` / `9`. Whole-field replace `b.inner = Inner(x: 9)` already printed `1` / `9`. A struct `Array` field `append` on a copy already printed `1` / `2`. Class assignment still shared `4` / `4`. `let a; a.inner.x = 9` stayed `S060`. Protocol `is` / `as?` stayed green. A class that holds a struct, and a struct taken out of a Dictionary, already isolated a later copy write.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch10_nest_copy` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch10_nest3_copy` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch10_arr_elem_copy` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch10_mut_copy` | silent wrong: printed `2` / `2`, expected `1` / `2` |
+
+## After the nested struct copy-isolation fix (release, three configs)
+
+All 164 probes matched their `.expected` files on default, interpreter, and WASM. After `var b = a`, a nested field write, a three-level nested write, an `Array<Struct>` element field write, and a nested `mutating` call now change only the copy. `ch10_nest_copy`, `ch10_nest3_copy`, and `ch10_arr_elem_copy` print `1` / `9`. `ch10_mut_copy` prints `1` / `2`. Top-level SEM-STRUCT, whole-field replace, class sharing, `S060`, Dictionary extract isolation, protocol `is` / `as?`, and the prior 160 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

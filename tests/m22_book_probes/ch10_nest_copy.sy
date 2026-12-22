@@ -1,0 +1,13 @@
+struct Inner {
+    var x: Int
+}
+struct Outer {
+    var inner: Inner
+}
+func main() {
+    var a = Outer(inner: Inner(x: 1))
+    var b = a
+    b.inner.x = 9
+    print(a.inner.x)
+    print(b.inner.x)
+}

@@ -1,6 +1,7 @@
 //! SYX MIR `Expr::MemberAssign` lowering.
 //! Extracted in S2-I176 (zero semantics; crate-private).
 
+use crate::expr_is_array_like;
 use crate::expr_is_dict_like;
 use crate::infer_object_type_name;
 use crate::is_static_type_member_call;
@@ -8,8 +9,10 @@ use crate::lower_expr;
 use crate::lower_stmt;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_types::{MirInstr, MirOp};
+use crate::type_name_dispatch_base;
 use smol_str::SmolStr;
 use syx_ast::Expr;
+use syx_diagnostics::Span;
 
 pub(crate) fn lower_expr_member_assign(
     object: &Box<Expr>,
@@ -173,6 +176,9 @@ pub(crate) fn lower_expr_member_assign(
                 }
             }
         }
+    }
+    if try_lower_nested_value_member_assign(object, name, value, ctx, block) {
+        return;
     }
     let obj_type = if let Expr::Ident { name: obj_name, .. } = object.as_ref() {
         ctx.receiver_class_type(obj_name)
@@ -415,4 +421,307 @@ pub(crate) fn lower_expr_member_assign(
             );
         }
     }
+}
+
+enum PlaceStep {
+    Field(SmolStr),
+    Index(Box<Expr>),
+}
+
+fn value_struct_base(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    let ty = infer_object_type_name(expr, ctx)?;
+    let base = type_name_dispatch_base(&ty);
+    if ctx.module.dataclass_names.contains(&base)
+        && !ctx.module.class_types.contains_key(&base)
+        && !ctx.module.actor_types.contains(&base)
+    {
+        Some(base)
+    } else {
+        None
+    }
+}
+
+fn ident_expr(name: SmolStr) -> Expr {
+    Expr::Ident {
+        name,
+        span: Span::DUMMY,
+    }
+}
+
+fn collect_place(expr: &Expr, ctx: &LowerCtx) -> Option<(Expr, Vec<(PlaceStep, Expr)>)> {
+    match expr {
+        Expr::Ident { name, .. } => {
+            if ctx.locals.contains_key(name) || ctx.global_slot(name).is_some() {
+                Some((ident_expr(name.clone()), Vec::new()))
+            } else if ctx.is_enclosing_stored_field(name) {
+                let root = ident_expr(SmolStr::new("self"));
+                Some((root, vec![(PlaceStep::Field(name.clone()), expr.clone())]))
+            } else {
+                Some((ident_expr(name.clone()), Vec::new()))
+            }
+        }
+        Expr::Member { object, name, .. } => {
+            let (root, mut steps) = collect_place(object, ctx)?;
+            steps.push((PlaceStep::Field(name.clone()), expr.clone()));
+            Some((root, steps))
+        }
+        Expr::Index { object, index, .. } => {
+            let (root, mut steps) = collect_place(object, ctx)?;
+            steps.push((PlaceStep::Index(index.clone()), expr.clone()));
+            Some((root, steps))
+        }
+        _ => None,
+    }
+}
+
+fn emit_load_root(root: &Expr, ctx: &mut LowerCtx, block: u32) {
+    if let Expr::Ident { name, .. } = root {
+        ctx.lower_load_binding_raw(name, block);
+    } else {
+        lower_expr(root, ctx.fresh_reg(), ctx, block);
+    }
+}
+
+fn emit_copy_value_struct(expr: &Expr, ctx: &mut LowerCtx, block: u32) {
+    if let Some(base) = value_struct_base(expr, ctx) {
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::Call(SmolStr::new(format!("{base}_copy"))),
+                span: None,
+            },
+        );
+    }
+}
+
+fn emit_store_local(slot: u32, ctx: &mut LowerCtx, block: u32) {
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::StoreLocal(slot),
+            span: None,
+        },
+    );
+}
+
+fn emit_load_local(slot: u32, ctx: &mut LowerCtx, block: u32) {
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::LoadLocal(slot),
+            span: None,
+        },
+    );
+}
+
+fn parent_is_dict(parent: &Expr, ctx: &LowerCtx) -> bool {
+    expr_is_dict_like(parent, ctx)
+        || infer_object_type_name(parent, ctx)
+            .as_ref()
+            .is_some_and(|ty| {
+                let base = type_name_dispatch_base(ty);
+                base.as_str() == "Dictionary"
+                    || base.as_str() == "Object"
+                    || ty.starts_with("Dictionary<")
+            })
+}
+
+fn parent_needs_unwrap(parent: &Expr, ctx: &LowerCtx) -> bool {
+    !parent_is_dict(parent, ctx) && !expr_is_array_like(parent, ctx)
+}
+
+fn emit_step_get(_parent_expr: &Expr, step: &PlaceStep, ctx: &mut LowerCtx, block: u32) {
+    match step {
+        PlaceStep::Field(field) => {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(field.to_string()),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::FieldGet,
+                    span: None,
+                },
+            );
+        }
+        PlaceStep::Index(index) => {
+            lower_expr(index, ctx.fresh_reg(), ctx, block);
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ArrayGet,
+                    span: None,
+                },
+            );
+        }
+    }
+}
+
+fn emit_step_set(
+    _parent_expr: &Expr,
+    step: &PlaceStep,
+    updated_slot: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+) {
+    match step {
+        PlaceStep::Field(field) => {
+            emit_load_local(updated_slot, ctx, block);
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(field.to_string()),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ObjectSet,
+                    span: None,
+                },
+            );
+        }
+        PlaceStep::Index(index) => {
+            lower_expr(index, ctx.fresh_reg(), ctx, block);
+            emit_load_local(updated_slot, ctx, block);
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ArraySet,
+                    span: None,
+                },
+            );
+        }
+    }
+}
+
+fn emit_store_root(root: &Expr, ctx: &mut LowerCtx, block: u32) {
+    let Expr::Ident { name, .. } = root else {
+        return;
+    };
+    if let Some(&slot) = ctx.locals.get(name) {
+        emit_store_local(slot, ctx, block);
+    } else if let Some(slot) = ctx.global_slot(name) {
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::StoreGlobal(slot),
+                span: None,
+            },
+        );
+    } else if ctx.is_enclosing_stored_field(name) {
+        let _ = ctx.lower_enclosing_field_store(name, block);
+    }
+}
+
+fn try_lower_nested_value_member_assign(
+    object: &Box<Expr>,
+    name: &SmolStr,
+    value: &Box<Expr>,
+    ctx: &mut LowerCtx,
+    block: u32,
+) -> bool {
+    if value_struct_base(object, ctx).is_none() {
+        return false;
+    }
+    let Some((root, steps)) = collect_place(object, ctx) else {
+        return false;
+    };
+    if steps.is_empty() {
+        return false;
+    }
+    // Dictionary index reads stay on the existing ObjectGet path in index lowering.
+    // Nested uniquify covers struct fields and Array element fields.
+    let mut parent_expr = root.clone();
+    for (step, stepped) in &steps {
+        if matches!(step, PlaceStep::Index(_)) && parent_is_dict(&parent_expr, ctx) {
+            return false;
+        }
+        parent_expr = stepped.clone();
+    }
+
+    let mut slots = Vec::with_capacity(steps.len() + 1);
+    emit_load_root(&root, ctx, block);
+    // Mutating methods share `self` through a MutRefCell. Copying `self` would
+    // detach the callee local from the caller's binding.
+    let root_is_self = matches!(&root, Expr::Ident { name, .. } if name.as_str() == "self");
+    if !root_is_self {
+        emit_copy_value_struct(&root, ctx, block);
+    }
+    let root_slot = ctx.alloc_local(&SmolStr::new("__syx_nc_root"));
+    emit_store_local(root_slot, ctx, block);
+    slots.push(root_slot);
+
+    let mut parent_expr = root.clone();
+    for (step, stepped) in &steps {
+        emit_load_local(*slots.last().unwrap(), ctx, block);
+        if parent_needs_unwrap(&parent_expr, ctx) {
+            ctx.emit_unwrap_syx_ref(block);
+        }
+        emit_step_get(&parent_expr, step, ctx, block);
+        emit_copy_value_struct(stepped, ctx, block);
+        let slot = ctx.alloc_local(&SmolStr::new("__syx_nc_step"));
+        emit_store_local(slot, ctx, block);
+        slots.push(slot);
+        parent_expr = stepped.clone();
+    }
+
+    let recv_slot = *slots.last().unwrap();
+    emit_load_local(recv_slot, ctx, block);
+    if !expr_is_dict_like(object, ctx) {
+        ctx.emit_unwrap_syx_ref(block);
+    }
+    ctx.lower_rhs_for_field_store(value, block);
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ConstStr(name.to_string()),
+            span: None,
+        },
+    );
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ObjectSet,
+            span: None,
+        },
+    );
+    emit_store_local(recv_slot, ctx, block);
+
+    for i in (0..steps.len()).rev() {
+        let parent_slot = slots[i];
+        let child_slot = slots[i + 1];
+        let parent_expr = if i == 0 {
+            root.clone()
+        } else {
+            steps[i - 1].1.clone()
+        };
+        emit_load_local(parent_slot, ctx, block);
+        if parent_needs_unwrap(&parent_expr, ctx) {
+            ctx.emit_unwrap_syx_ref(block);
+        }
+        emit_step_set(&parent_expr, &steps[i].0, child_slot, ctx, block);
+        emit_store_local(parent_slot, ctx, block);
+    }
+
+    emit_load_local(root_slot, ctx, block);
+    emit_store_root(&root, ctx, block);
+    true
 }
