@@ -447,7 +447,7 @@ pub(crate) fn emit_inherited_protocol_defaults(
             // (param / Array element paths). Local `any` often FieldGets by luck.
             if let Some(field) = method.as_str().strip_prefix("__get_") {
                 let field = SmolStr::new(field);
-                if module_idx.has_own_stored_field(type_name, &field) {
+                if module_idx.has_stored_field(type_name, &field) {
                     mir.functions.push(mir_shell_fn(
                         method_name,
                         1,

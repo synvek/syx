@@ -339,6 +339,60 @@ impl ModuleIndex {
                 .is_some_and(|m| m.contains_key(field))
     }
 
+    /// Stored property on `ty` or an ancestor class.
+    pub(crate) fn has_stored_field(&self, ty: &SmolStr, field: &SmolStr) -> bool {
+        let mut cur = Some(ty.clone());
+        while let Some(t) = cur {
+            if self.has_own_stored_field(&t, field) {
+                return true;
+            }
+            cur = self.class_superclasses.get(&t).cloned();
+        }
+        false
+    }
+
+    /// Function installed as `__witness_P_method` for `type_name`.
+    /// A subclass that redeclares `P` and inherits the body must point at the
+    /// resolved vtable / ancestor getter, not a missing `{Subclass}_{method}`.
+    pub(crate) fn protocol_witness_fn(&self, type_name: &SmolStr, method: &SmolStr) -> SmolStr {
+        if let Some(vtable) = self.class_vtables.get(type_name) {
+            if let Some(fn_name) = vtable.get(method) {
+                return fn_name.clone();
+            }
+        }
+        if let Some(field) = method.as_str().strip_prefix("__get_") {
+            let field = SmolStr::new(field);
+            // Stored `{ get }` uses a FieldGet shell on this type, including
+            // when the field itself is inherited from a superclass.
+            if self.has_stored_field(type_name, &field) {
+                return SmolStr::new(format!(
+                    "{type_name}_{}",
+                    syx_ast::var_global_getter_method(&field)
+                ));
+            }
+            // Computed getter declared on an ancestor. The subclass vtable
+            // already copies that slot; this walk covers a miss.
+            let mut cur = self.class_superclasses.get(type_name).cloned();
+            while let Some(parent) = cur {
+                if self
+                    .property_getters
+                    .contains(&(parent.clone(), field.clone()))
+                    && !self.protocol_names.contains(&parent)
+                {
+                    return SmolStr::new(format!(
+                        "{parent}_{}",
+                        syx_ast::var_global_getter_method(&field)
+                    ));
+                }
+                cur = self.class_superclasses.get(&parent).cloned();
+            }
+            if let Some(getter) = self.property_getter_fn(type_name, &field) {
+                return getter;
+            }
+        }
+        SmolStr::new(format!("{type_name}_{method}"))
+    }
+
     /// Declaration conformances plus unconditional extension conformances.
     pub(crate) fn merged_conformances(
         &self,

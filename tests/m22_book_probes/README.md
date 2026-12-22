@@ -130,6 +130,12 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch05_bang_dict.sy` | 05 | Dictionary subscript force-unwrap then method `d["k"]!.label()` |
 | `ch04_bang_string.sy` | 04 | Force-unwrap then String methods `!.substring` / `!.uppercased()` |
 | `ch05_bang_array.sy` | 05 | Force-unwrap then Array method `xs!.contains(1)` |
+| `ch14_sub_redecl.sy` | 14 | Subclass redeclares a protocol and inherits the method |
+| `ch14_sub_redecl_get.sy` | 14 | Subclass redeclares a protocol and inherits a computed property |
+| `ch14_sub_redecl_store.sy` | 14 | Subclass redeclares a protocol and inherits a stored property |
+| `ch14_sub_redecl_multi.sy` | 14 | Subclass redeclares a multi-method protocol |
+| `ch14_sub_redecl_3.sy` | 14 | Three-level subclass redeclares a protocol |
+| `ch14_sub_redecl_ov.sy` | 14 | Grandchild redeclares after a parent override |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -637,3 +643,24 @@ Force-unwrap property reads already printed the book results (`x!.n`, `present!.
 ## After the force-unwrap method-call fix (release, three configs)
 
 All 132 probes matched their `.expected` files on default, interpreter, and WASM. A method call on a force-unwrapped receiver now emits on the join block after the nil check, so `x!.label()`, Dictionary `d["k"]!.label()`, String `!.substring` / `!.uppercased()`, and Array `!.contains` print the method result instead of the receiver. Void methods run, argument-taking methods keep their arguments, and `nil!.label()` still traps with `R007`. Property unwrap `x!.n` / `present!.count`, optional-chain `x?.label()`, and bind-then-call stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 subclass protocol redeclare inheritance (release, three configs)
+
+Public gates stayed green before the subclass inherited-witness fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 132 probes still matched on all three configs. Force-unwrap `x!.label()` already printed `B`.
+
+Concrete `B().label()` already printed the inherited method. A subclass that `override`s and redeclares already printed `B` through a param. A protocol default plus subclass redeclare already printed `L`. The parent type's own param / `any` / `Array<Label>` already printed `A`. A subclass that does not redeclare the protocol is still rejected with `S004` on `show(B())`. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch14_sub_redecl` | silent wrong: default printed `nil` for param and `Array<Label>`; interpreter `R003`; WASM `W506` |
+| `ch14_sub_redecl_get` | silent wrong: inherited computed `name` printed `nil` through a param and `Array<Named>` on default; interpreter `R003`; WASM `W506` |
+| `ch14_sub_redecl_store` | silent wrong: inherited stored `name` printed `nil` through a param and `Array<Named>` on default; interpreter `R003`; WASM `W506` |
+| `ch14_sub_redecl_multi` | silent wrong: param printed `nil` / `nil` on default; interpreter `R003`; WASM `W506` |
+| `ch14_sub_redecl_3` | silent wrong: `C: B, Label` param and `Array<Label>` printed `nil` on default; interpreter `R003`; WASM `W506` |
+| `ch14_sub_redecl_ov` | silent wrong: grandchild after `B` override printed `nil` through param and `Array<Label>` on default; interpreter `R003`; WASM `W506` |
+
+`any Label` on these same programs already printed the inherited result. Public MIR for `B_init` already pointed `__vtable_label` at `A_label`, while `__witness_Label_label` was `ConstI32 -1` because `{B}_label` was missing.
+
+## After the subclass inherited protocol-witness fix (release, three configs)
+
+All 138 probes matched their `.expected` files on default, interpreter, and WASM. A subclass that redeclares a protocol and inherits the parent method or property now installs `__witness_P_*` from the resolved vtable slot or a stored-field getter, so param / `any` / `Array<P>` print the inherited result instead of `nil`. Interpreter and WASM no longer stop on witness index `-1`. Subclass `override`, protocol-default redeclare, parent conformance, and force-unwrap method probes stay green. A subclass that does not redeclare the protocol is still `S004`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

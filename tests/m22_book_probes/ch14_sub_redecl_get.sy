@@ -1,0 +1,16 @@
+protocol Named {
+    var name: String { get }
+}
+class A: Named {
+    var name: String { return "A" }
+}
+class B: A, Named {}
+func show(_ n: Named) { print(n.name) }
+func main() {
+    print(B().name)
+    show(B())
+    let a: any Named = B()
+    print(a.name)
+    let xs: Array<Named> = [B()]
+    print(xs[0].name)
+}

@@ -1,0 +1,16 @@
+protocol Label {
+    func label() -> String
+}
+class A: Label {
+    func label() -> String { return "A" }
+}
+class B: A, Label {}
+func show(_ x: Label) { print(x.label()) }
+func main() {
+    print(B().label())
+    show(B())
+    let a: any Label = B()
+    print(a.label())
+    let xs: Array<Label> = [B()]
+    print(xs[0].label())
+}

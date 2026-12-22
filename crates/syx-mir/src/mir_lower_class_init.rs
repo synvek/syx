@@ -41,7 +41,7 @@ pub(crate) fn emit_protocol_witnesses(
                 .unwrap_or_default()
         };
         for method in &methods {
-            let fn_name = SmolStr::new(format!("{type_name}_{method}"));
+            let fn_name = ctx.module.protocol_witness_fn(type_name, method);
             ctx.emit(
                 block,
                 MirInstr {

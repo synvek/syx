@@ -1,0 +1,22 @@
+protocol Named {
+    func name() -> String
+    func tag() -> String
+}
+class A: Named {
+    func name() -> String { return "A" }
+    func tag() -> String { return "T" }
+}
+class B: A, Named {}
+func show(_ x: Named) {
+    print(x.name())
+    print(x.tag())
+}
+func main() {
+    show(B())
+    let a: any Named = B()
+    print(a.name())
+    print(a.tag())
+    let xs: Array<Named> = [B()]
+    print(xs[0].name())
+    print(xs[0].tag())
+}
