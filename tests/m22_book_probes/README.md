@@ -96,6 +96,9 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch13_keypath_set.sy` | 13 | KeyPath subscript assign on `var` struct |
 | `ch13_keypath_class_set.sy` | 13 | KeyPath subscript assign on `var` class |
 | `ch09_enum_proto_exist.sy` | 09 | Enum protocol conformance via param / `any` / `Array<P>` |
+| `ch21_nested_default.sy` | 21 | Nested class default stored field `Outer.Inner().n` |
+| `ch21_struct_default.sy` | 21 | Nested struct default stored field `Outer.Inner().n` |
+| `ch21_nested_init.sy` | 21 | Nested designated `init(x:)` fills stored field `n` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -473,3 +476,17 @@ Public gates stayed green before the witness fix. New probe (concrete enum metho
 ## After the enum protocol existential fix (release, three configs)
 
 All 98 probes matched their `.expected` files on default, interpreter, and WASM. Enum case init shells install `__witness_*` so boxed enums CallIndirect the concrete methods. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 nested type stored-field construction (release, three configs)
+
+Public gates stayed green before the nested field-default / designated-init index fix. Top-level `Inner().n` with default `4`, and nested `Outer.Inner(n: 5)` with `init(n:)`, already printed the stored values. Nested struct `init(x:)` was already green. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch21_nested_default` | silent wrong: nested class `Outer.Inner().n` printed `nil`, expected `4` |
+| `ch21_struct_default` | silent wrong: nested struct `Outer.Inner().n` printed `nil`, expected `4` |
+| `ch21_nested_init` | silent wrong: nested class `Outer.Inner(x: 5).n` printed `nil`, expected `5` |
+
+## After the nested type stored-field construction fix (release, three configs)
+
+All 101 probes matched their `.expected` files on default, interpreter, and WASM. Nested class/struct registration now records mangled-name field defaults and nested class explicit `init`, so `Outer.Inner()` pads `4` and `Outer.Inner(x:)` keeps the designated argument. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

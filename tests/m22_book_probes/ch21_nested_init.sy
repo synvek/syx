@@ -1,0 +1,9 @@
+class Outer {
+    class Inner {
+        var n: Int
+        init(x: Int) { self.n = x }
+    }
+}
+func main() {
+    print(Outer.Inner(x: 5).n)
+}

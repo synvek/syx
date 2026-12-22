@@ -1,0 +1,6 @@
+struct Outer {
+    struct Inner { var n: Int = 4 }
+}
+func main() {
+    print(Outer.Inner().n)
+}

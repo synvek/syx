@@ -2567,4 +2567,42 @@ func main() {
             "main should pad default before Counter_init: {ops:?}"
         );
     }
+
+    #[test]
+    fn nested_type_registers_field_defaults_and_explicit_init() {
+        let source = SourceFile::new(
+            "t.sy",
+            r#"class Outer {
+    class Inner { var n: Int = 4 }
+}
+class Host {
+    class Inner {
+        var n: Int
+        init(x: Int) { self.n = x }
+    }
+}
+struct Box {
+    struct Inner { var n: Int = 4 }
+}
+func main() {}
+"#,
+        );
+        let module = Parser::parse(source).unwrap();
+        let idx = ModuleIndex::from_module(&module);
+        assert_eq!(
+            idx.dataclass_field_defaults
+                .get(&(SmolStr::new("Outer_Inner"), SmolStr::new("n")))
+                .cloned(),
+            Some(crate::mir_module_index::FieldDefaultLit::Int(4))
+        );
+        assert_eq!(
+            idx.dataclass_field_defaults
+                .get(&(SmolStr::new("Box_Inner"), SmolStr::new("n")))
+                .cloned(),
+            Some(crate::mir_module_index::FieldDefaultLit::Int(4))
+        );
+        assert!(idx
+            .class_explicit_init
+            .contains(&SmolStr::new("Host_Inner")));
+    }
 }

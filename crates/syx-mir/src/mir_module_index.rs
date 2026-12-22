@@ -512,6 +512,44 @@ impl ModuleIndex {
         }
     }
 
+    /// Nested class/struct stored defaults must use the mangled `Outer_Inner`
+    /// key. Call sites pad omitted fields from this table; missing keys become
+    /// `ConstNil` (`Outer.Inner().n` printed `nil` instead of `4`).
+    fn register_member_field_defaults(
+        &mut self,
+        type_name: &SmolStr,
+        members: &[Decl],
+        class_keys: bool,
+    ) {
+        for member in members {
+            if let Decl::VarGlobal {
+                name: field,
+                ty,
+                init: Some(init_expr),
+                ..
+            } = member
+            {
+                let key = if class_keys {
+                    syx_ast::var_global_stored_field_name(member).unwrap_or_else(|| field.clone())
+                } else {
+                    field.clone()
+                };
+                if let Some(lit) = field_default_from_expr(init_expr) {
+                    let ty_name = ty.as_ref().and_then(mir_type_expr_name);
+                    let lit = promote_int_default_for_float_field(
+                        lit,
+                        ty_name.as_ref().map(|s| s.as_str()),
+                    );
+                    self.dataclass_field_defaults
+                        .insert((type_name.clone(), key), lit);
+                } else {
+                    self.field_default_exprs
+                        .insert((type_name.clone(), key), init_expr.clone());
+                }
+            }
+        }
+    }
+
     fn register_nested_type(&mut self, outer: &SmolStr, decl: &Decl) {
         match decl {
             Decl::Class { name, members, .. } => {
@@ -524,14 +562,20 @@ impl ModuleIndex {
                 for member in members {
                     if let Decl::VarGlobal {
                         name: field,
-                        ty: Some(TypeExpr::Named { name: field_ty, .. }),
+                        ty,
                         ..
                     } = member
                     {
-                        self.class_field_types
-                            .entry(qualified.clone())
-                            .or_default()
-                            .insert(field.clone(), field_ty.clone());
+                        let key = syx_ast::var_global_stored_field_name(member)
+                            .unwrap_or_else(|| field.clone());
+                        if let Some(field_ty) = ty {
+                            if let Some(ty_name) = mir_type_expr_name(field_ty) {
+                                self.class_field_types
+                                    .entry(qualified.clone())
+                                    .or_default()
+                                    .insert(key, ty_name);
+                            }
+                        }
                     }
                     if matches!(
                         member,
@@ -543,6 +587,10 @@ impl ModuleIndex {
                         self.register_nested_type(&qualified, member);
                     }
                 }
+                self.register_member_field_defaults(&qualified, members, true);
+                // Nested designated `init(x:)` must win over synthetic memberwise
+                // padding by field name `n`; otherwise `Outer.Inner(x: 5)` drops `5`.
+                self.note_explicit_init(&qualified, members);
             }
             Decl::Struct {
                 name,
@@ -571,6 +619,7 @@ impl ModuleIndex {
                 self.dataclass_names.insert(qualified.clone());
                 self.dataclass_fields
                     .insert(qualified.clone(), field_names.clone());
+                self.register_member_field_defaults(&qualified, members, false);
                 self.note_explicit_init(&qualified, members);
                 self.class_types.insert(qualified, field_names);
             }
