@@ -93,6 +93,8 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch23_ext_peer_doubled.sy` | 23 | Protocol extension peer computed `var` reading a requirement |
 | `ch23_ext_peer_fn.sy` | 23 | Protocol extension peer method via param / `Array<P>` |
 | `ch23_struct_default.sy` | 23 | Protocol default method on conforming struct concrete |
+| `ch13_keypath_set.sy` | 13 | KeyPath subscript assign on `var` struct |
+| `ch13_keypath_class_set.sy` | 13 | KeyPath subscript assign on `var` class |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -445,3 +447,16 @@ Public gates stayed green before the witness fix. New probes (concrete peer meth
 ## After the protocol extension peer-method existential fix (release, three configs)
 
 All 95 probes matched their `.expected` files on default, interpreter, and WASM. Struct init shells install extension peer witnesses from `ModuleIndex.protocol_methods`; protocol/user `description` wins over `{T}_describe`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 KeyPath subscript assign (release, three configs)
+
+Public gates stayed green before the write-back fix. New probes (KeyPath read / ordinary subscript set already green; `let` stays S060):
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch13_keypath_set` | silent wrong: `p[keyPath: kp] = 9` left `Point.x` as `1` |
+| `ch13_keypath_class_set` | silent wrong: `p[keyPath: \Person.name] = "B"` left `"A"` |
+
+## After the KeyPath subscript assign fix (release, three configs)
+
+All 97 probes matched their `.expected` files on default, interpreter, and WASM. `p[keyPath:] =` uses ObjectSet + write-back instead of ArraySet no-op. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

@@ -389,6 +389,30 @@ pub(crate) fn lower_expr_index_assign(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
+    // `p[keyPath: \T.prop] = v` / bound KeyPath: ObjectSet + write-back.
+    // Without this branch IndexAssign falls through to ArraySet, which is a
+    // silent no-op for non-Array receivers (struct/class).
+    if let Some(kp) = crate::mir_lower_expr_keypath::keypath_subscript_expr(index) {
+        lower_expr(object, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
+        // ObjectSet stack: obj, val, key.
+        lower_expr(value, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
+        let block =
+            crate::mir_lower_expr_keypath::emit_keypath_property_name(kp, ctx, block);
+        let block = ctx.continuation_block(block);
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::ObjectSet,
+                span: None,
+            },
+        );
+        let block = ctx.continuation_block(block);
+        let _ = writeback_updated_collection(object, ctx, block);
+        return;
+    }
     if let Expr::Index {
         object: outer,
         index: outer_idx,

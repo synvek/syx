@@ -18,6 +18,15 @@ pub(crate) fn lower_expr_index(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
+    // `p[keyPath: kp]` read: reuse KeyPathGet apply (not ArrayGet).
+    if let Some(kp) = crate::mir_lower_expr_keypath::keypath_subscript_expr(index) {
+        lower_expr(object, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
+        lower_expr(kp, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
+        crate::mir_lower_expr_keypath::emit_keypath_apply(ctx, block, dest);
+        return;
+    }
     if expr_is_string_like(object, ctx) {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
         lower_expr(index, ctx.fresh_reg(), ctx, block);
