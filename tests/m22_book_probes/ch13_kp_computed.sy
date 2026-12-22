@@ -1,0 +1,12 @@
+class Rect {
+    var w: Int
+    var h: Int
+    init(w: Int, h: Int) { self.w = w; self.h = h }
+    var area: Int { get { return self.w * self.h } }
+}
+func main() {
+    let r = Rect(w: 3, h: 4)
+    print(r.area)
+    print(r[keyPath: \Rect.area])
+    print((\Rect.area)(r))
+}

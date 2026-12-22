@@ -132,6 +132,7 @@
 | FileSeek | implemented | real | real | real | real | unsupported | ADR-1339 / W995: status→implemented File rest (×11 File family close); ADR-613 / W269: wasm=real FileSeek + ADR-538 llvm; ≠ Task* wasm / ≠ Clock GA / ≠ process status=implemented；全量 File* status met / ≠ 全量 HostFn status / ≠ F-08 / ≠ HostFn+1 |
 | FileMmapRead | implemented | real | real | real | real | unsupported | ADR-1339 / W995: status→implemented File rest (×11 File family close); ADR-613 / W269: wasm=real FileMmapRead + ADR-538 llvm; ≠ Task* wasm / ≠ Clock GA / ≠ process status=implemented；全量 File* status met / ≠ 全量 HostFn status / ≠ F-08 / ≠ HostFn+1 |
 | KeyPathGet | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported |  |
+| KeyPathSet | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported |  |
 | AsOptional | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported |  |
 | TypeIs | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported |  |
 | TypeCast | unsupported | unsupported | unsupported | unsupported | unsupported | unsupported |  |

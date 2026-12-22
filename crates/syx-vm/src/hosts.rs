@@ -683,6 +683,62 @@ fn run_program_fn(name: &str, args: Vec<Value>) -> Option<Value> {
     })?
 }
 
+fn run_program_fn_index(idx: u32, args: Vec<Value>) -> Option<Value> {
+    if crate::program_ctx::mir_fn_index_available() {
+        if let Some(v) = crate::program_ctx::execute_mir_fn_index(idx, &args) {
+            return Some(v);
+        }
+    }
+    let ctx = crate::program_ctx::with_program_ctx(|c| c.clone())?;
+    crate::program_ctx::with_active_vm(|vm| {
+        let func = ctx.program.functions.get(idx as usize)?;
+        vm.run_function_with_owned_args(func, &ctx.program, args)
+            .ok()
+    })?
+}
+
+fn value_fn_index(value: &Value) -> Option<u32> {
+    match value {
+        Value::I32(idx) if *idx >= 0 => Some(*idx as u32),
+        Value::I64(idx) if *idx >= 0 => Some(*idx as u32),
+        _ => None,
+    }
+}
+
+fn try_keypath_computed_get(cur: &Value, segment: &str) -> Option<Value> {
+    if segment.is_empty() || segment.starts_with('[') {
+        return None;
+    }
+    let recv = keypath_receiver(cur.clone());
+    let method = format!("__get_{segment}");
+    let slot = recv.get_by_key(&Value::Str(format!("__vtable_{method}")));
+    if let Some(idx) = value_fn_index(&slot) {
+        if let Some(v) = run_program_fn_index(idx, vec![recv.clone()]) {
+            return Some(v);
+        }
+    }
+    let ty = keypath_nominal_type(&recv)?;
+    run_program_fn(&format!("{ty}___get_{segment}"), vec![recv])
+}
+
+fn try_keypath_computed_set(recv: &Value, value: Value, property: &str) -> bool {
+    if property.is_empty() || property.contains('.') || property.starts_with('[') {
+        return false;
+    }
+    let recv_d = keypath_receiver(recv.clone());
+    let method = format!("__set_{property}");
+    let slot = recv_d.get_by_key(&Value::Str(format!("__vtable_{method}")));
+    if let Some(idx) = value_fn_index(&slot) {
+        if run_program_fn_index(idx, vec![recv.clone(), value.clone()]).is_some() {
+            return true;
+        }
+    }
+    let Some(ty) = keypath_nominal_type(&recv_d) else {
+        return false;
+    };
+    run_program_fn(&format!("{ty}___set_{property}"), vec![recv.clone(), value]).is_some()
+}
+
 fn synthesized_struct_hash(type_name: &str, value: &Value) -> Option<u64> {
     let hash_name = format!("{type_name}_hash_into");
     let hasher = hasher_value(&HasherState::new());
@@ -1704,6 +1760,10 @@ fn keypath_step(cur: Value, segment: &str) -> Value {
             };
         }
     }
+    // Computed properties have no stored slot; dispatch `{Type}___get_{prop}` first.
+    if let Some(v) = try_keypath_computed_get(&cur, segment) {
+        return v;
+    }
     // Book optional paths use `.description` on scalars (`Int?.description`).
     if segment == "description" {
         return Value::Str(syx_runtime_core::value_description(&cur));
@@ -1742,6 +1802,33 @@ pub fn host_keypath_get(stack: &mut Vec<Value>) -> SyxResult<()> {
         .split('.')
         .fold(receiver, |cur, segment| keypath_step(cur, segment));
     stack.push(value);
+    Ok(())
+}
+
+/// KeyPath assign: computed setter when present, otherwise ObjectSet field write.
+/// Stack: recv, value, root, property. Pushes the (possibly updated) receiver.
+pub fn host_keypath_set(stack: &mut Vec<Value>) -> SyxResult<()> {
+    let property = stack.pop().unwrap_or(Value::Str(String::new())).as_str();
+    let root_type = stack.pop().unwrap_or(Value::Str(String::new())).as_str();
+    let value = stack.pop().unwrap_or(Value::Nil);
+    let receiver = stack.pop().unwrap_or(Value::Nil);
+    let checked = keypath_receiver(receiver.clone());
+    if let Some(actual) = keypath_nominal_type(&checked) {
+        if actual != root_type && !root_type.starts_with("Array<") {
+            return Err(vm_error_at(
+                format!("KeyPath root type mismatch: expected {root_type}, found {actual}"),
+                None,
+                Span::DUMMY,
+                "V082",
+            ));
+        }
+    }
+    if try_keypath_computed_set(&receiver, value.clone(), &property) {
+        stack.push(receiver);
+        return Ok(());
+    }
+    let obj = Value::uniquify_for_write(receiver);
+    stack.push(Value::mut_ref_cell_set_field(obj, &property, value));
     Ok(())
 }
 
@@ -3534,6 +3621,7 @@ pub fn host_fn_for(id: HostFnId) -> Option<HostFn> {
             | HostFnId::FileReadLink
             | HostFnId::FileChmod
             | HostFnId::KeyPathGet
+            | HostFnId::KeyPathSet
             | HostFnId::AsOptional
             | HostFnId::TypeIs
             | HostFnId::TypeCast
@@ -3572,6 +3660,7 @@ pub fn host_fn_for(id: HostFnId) -> Option<HostFn> {
         HostFnId::FileSeek => host_file_seek,
         HostFnId::FileMmapRead => host_file_mmap_read,
         HostFnId::KeyPathGet => host_keypath_get,
+        HostFnId::KeyPathSet => host_keypath_set,
         HostFnId::AsOptional => host_as_optional,
         HostFnId::TypeIs => host_type_is,
         HostFnId::TypeCast => host_type_cast,

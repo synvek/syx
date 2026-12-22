@@ -786,6 +786,8 @@ pub enum HostFnId {
     IntFromString,
     /// M19: `String(format:)` narrow subset (`%@` / `%d`/`%i` / `%%`); template + args Array.
     StringFormat,
+    /// Append-only: KeyPath assign through computed setters, else ObjectSet.
+    KeyPathSet,
 }
 
 impl HostFnId {
@@ -1168,6 +1170,7 @@ impl HostFnId {
             Self::FileSeek => "__syx_file_seek",
             Self::FileMmapRead => "__syx_file_read_all_bytes",
             Self::KeyPathGet => "__syx_keypath_get",
+            Self::KeyPathSet => "__syx_keypath_set",
             Self::AsOptional => "__syx_as_optional",
             Self::TypeIs => "__syx_type_is",
             Self::TypeCast => "__syx_type_cast",
@@ -2064,6 +2067,7 @@ impl HostFnId {
             Self::HeapSlotUniquify,
             Self::IntFromString,
             Self::StringFormat,
+            Self::KeyPathSet,
         ]
     }
 }
@@ -4634,7 +4638,8 @@ pub fn host_fn_arity(idx: u32) -> Option<(u32, u32)> {
         | HostFnId::OrmDeleteWhereOn
         | HostFnId::UdpSendTo
         | HostFnId::CryptoPbkdf2
-        | HostFnId::KeyPathGet => (4, 1),
+        | HostFnId::KeyPathGet
+        | HostFnId::KeyPathSet => (4, 1),
         HostFnId::OrmUpdateWhere => (5, 1),
         HostFnId::OrmUpdateWhereOn | HostFnId::TlsServe => (6, 1),
         // Graduate push=1 pins + SelectTag/TcpReadAsync (zero-pop / ChannelSelect dual / HttpServe void deferred)
@@ -4913,6 +4918,7 @@ pub fn host_fn_return_type(id: HostFnId) -> &'static str {
         HostFnId::FileWithOpen => "Int",
         HostFnId::FileWithOpenFail => "Bool",
         HostFnId::KeyPathGet => "String",
+        HostFnId::KeyPathSet => "Object",
         HostFnId::AsOptional => "Object",
         HostFnId::TypeIs => "Bool",
         HostFnId::TypeCast => "Object",

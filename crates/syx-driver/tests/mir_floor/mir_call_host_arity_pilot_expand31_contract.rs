@@ -41,6 +41,7 @@ fn expand31_table_samples_match_vm() {
         (HostFnId::UdpSendTo, 4, 1),
         (HostFnId::CryptoPbkdf2, 4, 1),
         (HostFnId::KeyPathGet, 4, 1),
+        (HostFnId::KeyPathSet, 4, 1),
         (HostFnId::SqlBindStepOn, 3, 1),
         (HostFnId::SqlBindPreparedOn, 3, 1),
         (HostFnId::TestingExpectEqual, 3, 1),

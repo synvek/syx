@@ -102,6 +102,11 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch13_sub_computed.sy` | 13 | Custom subscript get returning a computed property |
 | `ch13_sub_set_dbl.sy` | 13 | Custom subscript set reading a computed property |
 | `ch13_sub_method.sy` | 13 | Custom subscript get calling an instance method |
+| `ch13_kp_computed.sy` | 13 | Class computed property KeyPath read and apply |
+| `ch13_kp_struct_c.sy` | 13 | Struct computed property KeyPath read |
+| `ch22_kp_computed.sy` | 22 | Extension computed property KeyPath read |
+| `ch13_kp_cset.sy` | 13 | Class computed property KeyPath write |
+| `ch13_kp_cbind.sy` | 13 | Bound computed KeyPath apply and write |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -507,3 +512,19 @@ Public gates stayed green before the mangled subscript-accessor class recovery. 
 ## After the subscript accessor `self` type fix (release, three configs)
 
 All 104 probes matched their `.expected` files on default, interpreter, and WASM. `parse_mangled_instance_method` now recovers the type name from `{Type}___subscript_get` / `___subscript_set` (including `__aN`), so accessor bodies dispatch computed getters and instance methods. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 KeyPath computed property (release, three configs)
+
+Public gates stayed green before the KeyPath computed getter / setter dispatch. Stored `\Rect.w` read and `r[keyPath: \Rect.w] = 9` already printed `3` then `9`. Direct `r.area` already printed `12`. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch13_kp_computed` | silent wrong: `r[keyPath: \Rect.area]` and `(\Rect.area)(r)` printed `nil`, expected `12` |
+| `ch13_kp_struct_c` | silent wrong: struct `r[keyPath: \Rect.area]` printed `nil`, expected `12` |
+| `ch22_kp_computed` | silent wrong: extension `u[keyPath: \User.doubled]` printed `nil`, expected `6` |
+| `ch13_kp_cset` | silent wrong: `r[keyPath: \Rect.width] = 9` left `width` as `3` |
+| `ch13_kp_cbind` | silent wrong: bound `\Rect.area` printed `nil`; bound `\Rect.width` write left `3` |
+
+## After the KeyPath computed property fix (release, three configs)
+
+All 109 probes matched their `.expected` files on default, interpreter, and WASM. Literal `\T.computed` apply and assign now call the same getter / setter as `r.computed`. Bound KeyPath apply dispatches `{Type}___get_{prop}` before field lookup, and bound assign tries the setter before `ObjectSet`. Stored `\Person.name` KeyPath probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

@@ -13,10 +13,12 @@ thread_local! {
 /// Native/MIR closure executor registered by `syx-rt` when bytecode `ProgramCtx` is absent.
 type MirClosureExecutor = fn(u32, &[crate::Value], &[crate::Value]) -> crate::Value;
 type MirNamedFnExecutor = fn(&str, &[crate::Value]) -> Option<crate::Value>;
+type MirFnIndexExecutor = fn(u32, &[crate::Value]) -> Option<crate::Value>;
 
 thread_local! {
     static MIR_CLOSURE_EXECUTOR: RefCell<Option<MirClosureExecutor>> = const { RefCell::new(None) };
     static MIR_NAMED_FN_EXECUTOR: RefCell<Option<MirNamedFnExecutor>> = const { RefCell::new(None) };
+    static MIR_FN_INDEX_EXECUTOR: RefCell<Option<MirFnIndexExecutor>> = const { RefCell::new(None) };
     static MIR_CLOSURE_PREFERRED: RefCell<bool> = const { RefCell::new(false) };
 }
 
@@ -69,6 +71,19 @@ pub fn mir_named_fn_available() -> bool {
     MIR_NAMED_FN_EXECUTOR.with(|c| c.borrow().is_some())
 }
 
+/// G6: WASM/MIR host KeyPath computed accessors call getters/setters by vtable index.
+pub fn set_mir_fn_index_executor(exec: MirFnIndexExecutor) {
+    MIR_FN_INDEX_EXECUTOR.with(|c| *c.borrow_mut() = Some(exec));
+}
+
+pub fn execute_mir_fn_index(idx: u32, args: &[crate::Value]) -> Option<crate::Value> {
+    MIR_FN_INDEX_EXECUTOR.with(|c| c.borrow().and_then(|exec| exec(idx, args)))
+}
+
+pub fn mir_fn_index_available() -> bool {
+    MIR_FN_INDEX_EXECUTOR.with(|c| c.borrow().is_some())
+}
+
 /// Prefer MIR closure executor over bytecode VM (MIR/WASM driver paths).
 pub fn set_mir_closure_preferred(preferred: bool) {
     MIR_CLOSURE_PREFERRED.with(|c| *c.borrow_mut() = preferred);
@@ -77,6 +92,7 @@ pub fn set_mir_closure_preferred(preferred: bool) {
 pub fn clear_mir_closure_executor() {
     MIR_CLOSURE_EXECUTOR.with(|c| *c.borrow_mut() = None);
     MIR_NAMED_FN_EXECUTOR.with(|c| *c.borrow_mut() = None);
+    MIR_FN_INDEX_EXECUTOR.with(|c| *c.borrow_mut() = None);
     MIR_CLOSURE_PREFERRED.with(|c| *c.borrow_mut() = false);
 }
 

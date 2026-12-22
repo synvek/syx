@@ -288,6 +288,13 @@ pub(crate) fn lower_expr_call(
                 if let Some(arg) = args.first() {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
                     let cur = ctx.active_block;
+                    if !optional
+                        && crate::mir_lower_expr_keypath::try_emit_literal_computed_keypath_get(
+                            root_type, property, dest, ctx, cur,
+                        )
+                    {
+                        return;
+                    }
                     ctx.emit(
                         cur,
                         MirInstr {

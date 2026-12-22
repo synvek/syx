@@ -204,8 +204,9 @@ pub use http::{http_body_stream_force_close, http_body_stream_live_count};
 #[cfg(feature = "interpreter")]
 pub use program_ctx::{
     clear_active_vm, clear_mir_closure_executor, clear_program_ctx, execute_closure,
-    execute_mir_named_fn, mir_named_fn_available, set_active_vm, set_mir_closure_executor,
-    set_mir_closure_preferred, set_mir_named_fn_executor, set_program_ctx, with_active_vm,
+    execute_mir_fn_index, execute_mir_named_fn, mir_fn_index_available, mir_named_fn_available,
+    set_active_vm, set_mir_closure_executor, set_mir_closure_preferred, set_mir_fn_index_executor,
+    set_mir_named_fn_executor, set_program_ctx, with_active_vm,
     with_program_ctx, ProgramCtx,
 };
 pub use service_hosts::materialize_lazy_receiver;

@@ -20,6 +20,57 @@ pub(crate) fn lower_expr_index(
 ) {
     // `p[keyPath: kp]` read: reuse KeyPathGet apply (not ArrayGet).
     if let Some(kp) = crate::mir_lower_expr_keypath::keypath_subscript_expr(index) {
+        if let Expr::KeyPath {
+            root_type,
+            property,
+            optional,
+            ..
+        } = kp
+        {
+            lower_expr(object, ctx.fresh_reg(), ctx, block);
+            let block = ctx.continuation_block(block);
+            if !*optional
+                && crate::mir_lower_expr_keypath::try_emit_literal_computed_keypath_get(
+                    root_type, property, dest, ctx, block,
+                )
+            {
+                return;
+            }
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(root_type.to_string()),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(property.to_string()),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstBool(*optional),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: Some(dest),
+                    op: MirOp::CallHost(host_fn_index(HostFnId::KeyPathGet)),
+                    span: None,
+                },
+            );
+            ctx.active_block = block;
+            return;
+        }
         lower_expr(object, ctx.fresh_reg(), ctx, block);
         let block = ctx.continuation_block(block);
         lower_expr(kp, ctx.fresh_reg(), ctx, block);

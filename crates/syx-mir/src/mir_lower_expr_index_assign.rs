@@ -389,23 +389,46 @@ pub(crate) fn lower_expr_index_assign(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
-    // `p[keyPath: \T.prop] = v` / bound KeyPath: ObjectSet + write-back.
+    // `p[keyPath: \T.prop] = v` / bound KeyPath: setter or ObjectSet + write-back.
     // Without this branch IndexAssign falls through to ArraySet, which is a
     // silent no-op for non-Array receivers (struct/class).
     if let Some(kp) = crate::mir_lower_expr_keypath::keypath_subscript_expr(index) {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
         let block = ctx.continuation_block(block);
-        // ObjectSet stack: obj, val, key.
         lower_expr(value, ctx.fresh_reg(), ctx, block);
+        let block = ctx.continuation_block(block);
+        if let Expr::KeyPath {
+            root_type,
+            property,
+            ..
+        } = kp
+        {
+            if crate::mir_lower_expr_keypath::try_emit_literal_computed_keypath_set(
+                root_type,
+                property,
+                ctx.fresh_reg(),
+                ctx,
+                block,
+            ) {
+                // Setter mutates the receiver in place. Write-back would
+                // StoreLocal the setter return and clobber the instance.
+                return;
+            }
+        }
+        // Bound / stored: KeyPathSet tries a runtime setter, else ObjectSet.
+        let block = crate::mir_lower_expr_keypath::emit_keypath_root_name(kp, ctx, block);
         let block = ctx.continuation_block(block);
         let block =
             crate::mir_lower_expr_keypath::emit_keypath_property_name(kp, ctx, block);
         let block = ctx.continuation_block(block);
+        let set_dest = ctx.fresh_reg();
         ctx.emit(
             block,
             MirInstr {
-                dest: None,
-                op: MirOp::ObjectSet,
+                dest: Some(set_dest),
+                op: MirOp::CallHost(syx_stdlib::host_fn_index(
+                    syx_stdlib::HostFnId::KeyPathSet,
+                )),
                 span: None,
             },
         );

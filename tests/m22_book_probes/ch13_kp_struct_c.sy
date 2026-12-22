@@ -1,0 +1,10 @@
+struct Rect {
+    var w: Int
+    var h: Int
+    var area: Int { get { return self.w * self.h } }
+}
+func main() {
+    let r = Rect(w: 3, h: 4)
+    print(r.area)
+    print(r[keyPath: \Rect.area])
+}

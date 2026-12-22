@@ -1,0 +1,12 @@
+class User {
+    var n: Int
+    init(n: Int) { self.n = n }
+}
+extension User {
+    var doubled: Int { get { return self.n * 2 } }
+}
+func main() {
+    let u = User(n: 3)
+    print(u.doubled)
+    print(u[keyPath: \User.doubled])
+}

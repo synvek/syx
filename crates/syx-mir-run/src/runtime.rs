@@ -3575,6 +3575,17 @@ pub fn execute_mir_named_fn(name: &str, args: &[Value]) -> Option<Value> {
     })
 }
 
+/// Execute a MIR function by table index (class vtable `__get_` / `__set_` slots).
+pub fn execute_mir_fn_index(idx: u32, args: &[Value]) -> Option<Value> {
+    ACTIVE_MIR_RT.with(|cell| {
+        let rt_ptr = (*cell.borrow())?;
+        let rt = unsafe { &mut *rt_ptr };
+        rt.functions.get(idx as usize)?;
+        let mut pool = rt.string_pool.clone();
+        rt.run_closure_with_captures(idx, &[], args, &mut pool).ok()
+    })
+}
+
 /// Execute a MIR closure when [`with_active_mir_runtime`] is active.
 pub fn execute_mir_closure(fn_index: u32, captures: &[Value], args: &[Value]) -> Value {
     ACTIVE_MIR_RT.with(|cell| {

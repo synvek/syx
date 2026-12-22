@@ -2308,6 +2308,7 @@ fn run_mir_entry_capture(module: &MirModule, entry: &str) -> SyxResult<WasmRunRe
         })?;
     syx_vm::set_mir_closure_executor(syx_mir_run::execute_mir_closure);
     syx_vm::set_mir_named_fn_executor(syx_mir_run::execute_mir_named_fn);
+    syx_vm::set_mir_fn_index_executor(syx_mir_run::execute_mir_fn_index);
     syx_vm::set_mir_closure_preferred(true);
     syx_mir_run::pin_active_mir_runtime(&mut rt);
     if entry != "__init_global" {
@@ -2500,6 +2501,7 @@ pub fn run_wasm_capture(
         })?;
     syx_vm::set_mir_closure_executor(syx_mir_run::execute_mir_closure);
     syx_vm::set_mir_named_fn_executor(syx_mir_run::execute_mir_named_fn);
+    syx_vm::set_mir_fn_index_executor(syx_mir_run::execute_mir_fn_index);
     syx_vm::set_mir_closure_preferred(true);
     syx_mir_run::pin_active_mir_runtime(&mut store.data_mut().rt);
     if entry != "__init_global" {

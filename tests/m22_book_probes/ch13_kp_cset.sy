@@ -1,0 +1,13 @@
+class Rect {
+    var w: Int
+    init(w: Int) { self.w = w }
+    var width: Int {
+        get { return self.w }
+        set { self.w = newValue }
+    }
+}
+func main() {
+    var r = Rect(w: 3)
+    r[keyPath: \Rect.width] = 9
+    print(r.width)
+}

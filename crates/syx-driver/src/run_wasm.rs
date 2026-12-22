@@ -433,6 +433,7 @@ pub fn run_native_mir_file_printed(
     });
     syx_vm::set_mir_closure_executor(syx_mir_run::execute_mir_closure);
     syx_vm::set_mir_named_fn_executor(syx_mir_run::execute_mir_named_fn);
+    syx_vm::set_mir_fn_index_executor(syx_mir_run::execute_mir_fn_index);
     syx_vm::set_mir_closure_preferred(true);
     syx_mir_run::pin_active_mir_runtime(&mut rt);
     let code = syx_mir_run::run_mir_function(main, &mut rt, &mut [])?;
