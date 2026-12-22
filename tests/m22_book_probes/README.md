@@ -162,6 +162,14 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch10_nest3_copy.sy` | 10 | Three-level nested struct field write after copy keeps the original |
 | `ch10_arr_elem_copy.sy` | 10 | Array-of-struct element field write after copy keeps the original |
 | `ch10_mut_copy.sy` | 10 | Nested mutating method after copy keeps the original |
+| `ch21_nest_assign.sy` | 21 | Nested struct assignment copies before a field write |
+| `ch21_nest_annot.sy` | 21 | Annotated nested struct assignment copies before a field write |
+| `ch10_field_store.sy` | 10 | Storing a struct into a field copies the value |
+| `ch10_arr_store.sy` | 10 | Array literal stores a copy of a struct element |
+| `ch10_arr_append.sy` | 10 | `Array.append` stores a copy of a struct element |
+| `ch10_nest_mut.sy` | 10 | Nested field mutating call after copy keeps the original |
+| `ch10_arr_mut.sy` | 10 | Array element mutating call after copy keeps the original |
+| `ch10_bump_inner.sy` | 10 | Nested mutating method that calls an inner mutating method keeps the original |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -760,3 +768,22 @@ Public gates stayed green before the nested struct copy-isolation fix: corpus de
 ## After the nested struct copy-isolation fix (release, three configs)
 
 All 164 probes matched their `.expected` files on default, interpreter, and WASM. After `var b = a`, a nested field write, a three-level nested write, an `Array<Struct>` element field write, and a nested `mutating` call now change only the copy. `ch10_nest_copy`, `ch10_nest3_copy`, and `ch10_arr_elem_copy` print `1` / `9`. `ch10_mut_copy` prints `1` / `2`. Top-level SEM-STRUCT, whole-field replace, class sharing, `S060`, Dictionary extract isolation, protocol `is` / `as?`, and the prior 160 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 store and nested-type copy isolation (release, three configs)
+
+Public gates stayed green before the store / nested-type copy-isolation fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 164 probes still matched on all three configs. Top-level SEM-STRUCT `q.x = 9` already printed `1` / `9`. Nested field write `b.inner.x = 9` and ident mutating `b.bump()` already isolated the copy. Class assignment still shared `4` / `4`. A class stored in an Array still shared `4` / `4`. Nested struct copy isolation, protocol `is` / `as?`, and `S060` stayed green.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch21_nest_assign` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch21_nest_annot` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch10_field_store` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch10_arr_store` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch10_arr_append` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch10_nest_mut` | silent wrong: printed `2` / `2`, expected `1` / `2` |
+| `ch10_arr_mut` | silent wrong: printed `2` / `2`, expected `1` / `2` |
+| `ch10_bump_inner` | silent wrong: printed `2` / `2`, expected `1` / `2` |
+
+## After the store and nested-type copy-isolation fix (release, three configs)
+
+All 172 probes matched their `.expected` files on default, interpreter, and WASM. Nested type assignment `var b = a` now copies `Outer.Inner`, including an annotated binding, and a later field write prints `1` / `9`. Storing a struct into another struct field, an Array literal, or `append` copies the value, so a later source write leaves the container at `1`. After a copy, `c.inner.bump()`, `b[0].bump()`, and `c.bumpInner()` change only the copy and print `1` / `2`. Top-level SEM-STRUCT, the prior nested field-write probes, class sharing, class Array sharing, `S060`, protocol Array boxes, and the prior 164 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

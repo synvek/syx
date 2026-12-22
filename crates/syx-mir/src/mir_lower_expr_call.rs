@@ -223,6 +223,14 @@ pub(crate) fn lower_expr_call(
                 let r = ctx.fresh_reg();
                 lower_expr(arg_value, r, ctx, block);
                 block = ctx.active_block;
+                if callee_ident.as_ref().is_some_and(|n| {
+                    ctx.module.dataclass_names.contains(n) || ctx.module.class_types.contains_key(n)
+                }) || matches!(
+                    callee.as_ref(),
+                    Expr::Member { .. } if syx_ast::nested_type_ctor_mangled(callee.as_ref()).is_some()
+                ) {
+                    ctx.emit_value_struct_copy_for_expr(arg_value, block);
+                }
             }
         }
     }

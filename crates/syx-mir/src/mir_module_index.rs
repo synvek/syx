@@ -1650,6 +1650,53 @@ fn decl_varglobal_init_type(decl: &Decl) -> Option<SmolStr> {
     }
 }
 
+/// Map a source type name onto the MIR nominal (`Outer.Inner` → `Outer_Inner`).
+pub(crate) fn canonical_nominal_type(name: &str, module: &ModuleIndex) -> SmolStr {
+    if module.dataclass_names.contains(name)
+        || module.class_types.contains_key(name)
+        || module.actor_types.contains(name)
+        || module.enum_classes.contains(name)
+    {
+        return SmolStr::new(name);
+    }
+    if let Some(inner) = name
+        .strip_prefix("Array<")
+        .and_then(|s| s.strip_suffix('>'))
+    {
+        let inner_c = canonical_nominal_type(inner, module);
+        return SmolStr::new(format!("Array<{inner_c}>"));
+    }
+    if let Some(inner) = name
+        .strip_prefix("Set<")
+        .and_then(|s| s.strip_suffix('>'))
+    {
+        let inner_c = canonical_nominal_type(inner, module);
+        return SmolStr::new(format!("Set<{inner_c}>"));
+    }
+    if let Some(inner) = name.strip_suffix('?') {
+        let inner_c = canonical_nominal_type(inner, module);
+        return SmolStr::new(format!("{inner_c}?"));
+    }
+    if let Some(inner) = name
+        .strip_prefix("Optional<")
+        .and_then(|s| s.strip_suffix('>'))
+    {
+        let inner_c = canonical_nominal_type(inner, module);
+        return SmolStr::new(format!("Optional<{inner_c}>"));
+    }
+    if name.contains('.') {
+        let mangled = name.replace('.', "_");
+        if module.dataclass_names.contains(mangled.as_str())
+            || module.class_types.contains_key(mangled.as_str())
+            || module.actor_types.contains(mangled.as_str())
+            || module.enum_classes.contains(mangled.as_str())
+        {
+            return SmolStr::new(mangled);
+        }
+    }
+    SmolStr::new(name)
+}
+
 pub(crate) fn mir_type_expr_name(ty: &TypeExpr) -> Option<SmolStr> {
     match ty {
         TypeExpr::Named { name, generics } if !generics.is_empty() => {

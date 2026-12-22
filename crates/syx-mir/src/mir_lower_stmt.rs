@@ -11,7 +11,7 @@ use crate::infer_object_type_name;
 use crate::lower_expr;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_lower_switch_pattern::{bind_pattern, lower_switch_pattern_match};
-use crate::mir_module_index::mir_type_expr_name;
+use crate::mir_module_index::{canonical_nominal_type, mir_type_expr_name};
 use crate::mir_types::{MirInstr, MirOp};
 use crate::service_resolve_type_name;
 use crate::span_type_key;
@@ -369,7 +369,10 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     if type_name_is_set(type_name.as_str()) {
                         ctx.prefer_set_build = true;
                     }
-                    ctx.local_types.insert(name.clone(), type_name);
+                    ctx.local_types.insert(
+                        name.clone(),
+                        canonical_nominal_type(type_name.as_str(), &ctx.module),
+                    );
                 }
             }
             if let Some(expr) = init {
@@ -542,14 +545,29 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 Some(Expr::Call {
                     callee,
                     ..
-                }) if matches!(
-                    callee.as_ref(),
-                    Expr::Ident { name: ty_name, .. }
-                        if ctx.module.dataclass_names.contains(ty_name)
+                }) if match callee.as_ref() {
+                    Expr::Ident { name: ty_name, .. } => {
+                        ctx.module.dataclass_names.contains(ty_name)
                             || ctx.module.class_types.contains_key(ty_name)
                             || ctx.module.actor_types.contains(ty_name)
-                )
+                    }
+                    other => syx_ast::nested_type_ctor_mangled(other).is_some_and(|mangled| {
+                        ctx.module.dataclass_names.contains(&mangled)
+                            || ctx.module.class_types.contains_key(&mangled)
+                            || ctx.module.actor_types.contains(&mangled)
+                    }),
+                }
             );
+            if let Some(ty) = ctx.local_types.get(name).cloned() {
+                ctx.local_types.insert(
+                    name.clone(),
+                    canonical_nominal_type(ty.as_str(), &ctx.module),
+                );
+            } else if let Some(expr) = init {
+                if let Some(ty) = infer_expr_init_type(expr, ctx) {
+                    ctx.local_types.insert(name.clone(), ty);
+                }
+            }
             if !rhs_is_fresh_init {
                 if let Some(ty) = ctx.local_types.get(name).cloned() {
                     ctx.emit_dataclass_assign_copy_if_needed(&ty, cur);

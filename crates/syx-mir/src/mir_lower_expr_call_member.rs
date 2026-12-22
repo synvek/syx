@@ -1139,6 +1139,13 @@ pub(crate) fn lower_expr_call_member(
             object.as_ref(),
             Expr::Ident { name: recv, .. } if recv == &type_name
         );
+        if !is_type_name_call
+            && crate::mir_lower_expr_member_assign::try_lower_nested_value_mutating_call(
+                object, name, args, dest, ctx, block,
+            )
+        {
+            return;
+        }
         if !is_type_name_call {
             if let Some(decl) = ctx.module.inherited_extension_method_type(&base, name) {
                 base = decl;
@@ -1382,6 +1389,7 @@ pub(crate) fn lower_expr_call_member(
         // Skip type-name statics, init/deinit, and platform value types (DI-safe).
         if !is_type_name_call
             && ctx.module.class_types.contains_key(&base)
+            && !ctx.module.dataclass_names.contains(&base)
             && !is_platform_value_type(base.as_str())
             && name.as_str() != "init"
             && name.as_str() != "deinit"
@@ -1643,6 +1651,9 @@ pub(crate) fn lower_expr_call_member(
                 let r = ctx.fresh_reg();
                 lower_expr(&arg.value, r, ctx, block);
                 block = ctx.active_block;
+                if name.as_str() == "append" && matches!(&arg.value, syx_ast::Expr::Ident { .. }) {
+                    ctx.emit_value_struct_copy_for_expr(&arg.value, block);
+                }
             }
             ctx.emit(
                 block,

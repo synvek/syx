@@ -1,0 +1,10 @@
+class Outer {
+    struct Inner { var x: Int }
+}
+func main() {
+    var a: Outer.Inner = Outer.Inner(x: 1)
+    var b = a
+    b.x = 9
+    print(a.x)
+    print(b.x)
+}

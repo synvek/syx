@@ -560,17 +560,23 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
                 .map(|_| integer_literal_init_type_name(suffix));
         }
     }
+    // Nested constructors keep the mangled value type (`Outer.Inner` → `Outer_Inner`)
+    // even when the semantic table names the outer class.
+    if let Some(mangled) = nested_ctor_known_type(expr, ctx) {
+        return Some(mangled);
+    }
     // Locals stay ahead of the type table (mono param protection).
     if let Expr::Ident { name, .. } = expr {
         return ctx
             .local_types
             .get(name)
             .cloned()
-            .or_else(|| prefer_table_type(expr, ctx));
+            .or_else(|| prefer_table_type(expr, ctx))
+            .map(|ty| canonicalize_inferred(ty, ctx));
     }
     // Table-first: semantic span→type wins; shape peels only fill table holes.
     if let Some(name) = prefer_table_type(expr, ctx) {
-        return Some(name);
+        return Some(canonicalize_inferred(name, ctx));
     }
     match expr {
         Expr::Array { elements, .. } => {
@@ -679,6 +685,27 @@ pub(crate) fn infer_expr_init_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolSt
         }
         _ => None,
     }
+    .map(|ty| canonicalize_inferred(ty, ctx))
+}
+
+fn nested_ctor_known_type(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    let Expr::Call { callee, .. } = expr else {
+        return None;
+    };
+    let mangled = syx_ast::nested_type_ctor_mangled(callee)?;
+    if ctx.module.dataclass_names.contains(&mangled)
+        || ctx.module.class_types.contains_key(&mangled)
+        || ctx.module.actor_types.contains(&mangled)
+        || ctx.module.enum_classes.contains(&mangled)
+    {
+        Some(mangled)
+    } else {
+        None
+    }
+}
+
+fn canonicalize_inferred(name: SmolStr, ctx: &LowerCtx) -> SmolStr {
+    crate::mir_module_index::canonical_nominal_type(name.as_str(), &ctx.module)
 }
 
 pub(crate) fn expr_is_float64_like(expr: &Expr, ctx: &LowerCtx) -> bool {
@@ -975,6 +1002,9 @@ pub(crate) fn instance_self_mut_ref_method(name: &SmolStr, module: &ModuleIndex)
     if is_platform_value_type(type_name.as_str()) {
         return false;
     }
+    if module.dataclass_names.contains(&type_name) {
+        return false;
+    }
     module.class_types.contains_key(&type_name) || module.actor_types.contains(&type_name)
 }
 
@@ -1044,12 +1074,15 @@ fn member_field_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<S
 }
 
 pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
+    if let Some(mangled) = nested_ctor_known_type(object, ctx) {
+        return Some(mangled);
+    }
     if let Some(name) = trivial_receiver_type(object, ctx) {
-        return Some(name);
+        return Some(canonicalize_inferred(name, ctx));
     }
     // Table-first: semantic span→type wins over Member/Ident/Index/Call shape.
     if let Some(name) = prefer_table_type(object, ctx) {
-        return Some(name);
+        return Some(canonicalize_inferred(name, ctx));
     }
     if let Expr::Await { expr, .. } = object {
         return infer_object_type_name(expr, ctx);
@@ -1178,6 +1211,7 @@ pub(crate) fn infer_object_type_name(object: &Expr, ctx: &LowerCtx) -> Option<Sm
         }
         _ => None,
     }
+    .map(|ty| canonicalize_inferred(ty, ctx))
 }
 
 pub(crate) fn binop_operator_symbol(op: BinOp) -> Option<&'static str> {

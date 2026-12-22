@@ -131,7 +131,12 @@ impl LowerCtx {
             return true;
         }
         self.local_types.get(name).is_some_and(|t| {
-            self.module.class_types.contains_key(t) || self.module.actor_types.contains(t)
+            let t = crate::mir_module_index::canonical_nominal_type(t.as_str(), &self.module);
+            // Nested structs are registered in `class_types` for field lookup, but
+            // they stay value types. Treating them as class instances skipped
+            // assignment copy and wrote through a missing MutRefCell.
+            (self.module.class_types.contains_key(&t) || self.module.actor_types.contains(&t))
+                && !self.module.dataclass_names.contains(&t)
         })
     }
 
@@ -330,10 +335,24 @@ impl LowerCtx {
         if let Expr::Ident { name, .. } = value {
             if self.locals.contains_key(name) || self.global_slot(name).is_some() {
                 self.lower_load_binding_raw(name, block);
+                self.emit_value_struct_copy_for_expr(value, block);
                 return;
             }
         }
         lower_expr(value, self.fresh_reg(), self, block);
+        self.emit_value_struct_copy_for_expr(value, block);
+    }
+
+    /// Copy a value struct that is already on the stack. Class / actor values stay shared.
+    pub(crate) fn emit_value_struct_copy_for_expr(&mut self, expr: &Expr, block: u32) {
+        let Some(ty) = crate::infer_object_type_name(expr, self)
+            .or_else(|| crate::infer_expr_init_type(expr, self))
+        else {
+            return;
+        };
+        let base = crate::type_name_dispatch_base(&ty);
+        let base = crate::mir_module_index::canonical_nominal_type(base.as_str(), &self.module);
+        self.emit_dataclass_assign_copy_if_needed(&base, block);
     }
 
     pub(crate) fn lower_load_binding(&mut self, dest: u32, name: &SmolStr, block: u32) {
@@ -566,11 +585,18 @@ impl LowerCtx {
     /// R-31: before storing a dataclass/struct value, shallow-copy via `{T}_copy`
     /// so assignment does not alias the source `ObjectRef` / heap slot.
     pub(crate) fn emit_dataclass_assign_copy_if_needed(&mut self, type_name: &SmolStr, block: u32) {
-        if !self.module.dataclass_names.contains(type_name) {
+        let type_name =
+            crate::mir_module_index::canonical_nominal_type(type_name.as_str(), &self.module);
+        if !self.module.dataclass_names.contains(&type_name) {
             return;
         }
-        if self.module.class_types.contains_key(type_name)
-            || self.module.actor_types.contains(type_name)
+        // Nested structs are also listed in `class_types`. Dataclass membership wins:
+        // they are value types and must copy. Actual classes / actors stay shared.
+        if self.module.actor_types.contains(&type_name) {
+            return;
+        }
+        if self.module.class_types.contains_key(&type_name)
+            && !self.module.dataclass_names.contains(&type_name)
         {
             return;
         }

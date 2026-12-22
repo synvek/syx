@@ -1,0 +1,11 @@
+struct Point {
+    var x: Int
+    mutating func bump() { x = x + 1 }
+}
+func main() {
+    var a = [Point(x: 1)]
+    var b = a
+    b[0].bump()
+    print(a[0].x)
+    print(b[0].x)
+}

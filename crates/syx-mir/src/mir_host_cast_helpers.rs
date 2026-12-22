@@ -250,6 +250,12 @@ pub(crate) fn emit_hosted_collection_call(
     for arg in args {
         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
         block = ctx.active_block;
+        if type_base == "Array"
+            && method.as_str() == "append"
+            && matches!(&arg.value, Expr::Ident { .. })
+        {
+            ctx.emit_value_struct_copy_for_expr(&arg.value, block);
+        }
     }
     let contains_where = type_base == "Array"
         && method.as_str() == "contains"

@@ -11,7 +11,7 @@ use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::type_name_dispatch_base;
 use smol_str::SmolStr;
-use syx_ast::Expr;
+use syx_ast::{CallArg, Expr};
 use syx_diagnostics::Span;
 
 pub(crate) fn lower_expr_member_assign(
@@ -431,10 +431,8 @@ enum PlaceStep {
 fn value_struct_base(expr: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
     let ty = infer_object_type_name(expr, ctx)?;
     let base = type_name_dispatch_base(&ty);
-    if ctx.module.dataclass_names.contains(&base)
-        && !ctx.module.class_types.contains_key(&base)
-        && !ctx.module.actor_types.contains(&base)
-    {
+    let base = crate::mir_module_index::canonical_nominal_type(base.as_str(), &ctx.module);
+    if ctx.module.dataclass_names.contains(&base) && !ctx.module.actor_types.contains(&base) {
         Some(base)
     } else {
         None
@@ -704,6 +702,132 @@ fn try_lower_nested_value_member_assign(
         },
     );
     emit_store_local(recv_slot, ctx, block);
+
+    for i in (0..steps.len()).rev() {
+        let parent_slot = slots[i];
+        let child_slot = slots[i + 1];
+        let parent_expr = if i == 0 {
+            root.clone()
+        } else {
+            steps[i - 1].1.clone()
+        };
+        emit_load_local(parent_slot, ctx, block);
+        if parent_needs_unwrap(&parent_expr, ctx) {
+            ctx.emit_unwrap_syx_ref(block);
+        }
+        emit_step_set(&parent_expr, &steps[i].0, child_slot, ctx, block);
+        emit_store_local(parent_slot, ctx, block);
+    }
+
+    emit_load_local(root_slot, ctx, block);
+    emit_store_root(&root, ctx, block);
+    true
+}
+
+/// Nested / indexed mutating calls (`c.inner.bump()`, `b[0].bump()`, `inner.bump()`)
+/// uniquify the value-struct receiver, invoke the method, then write the place back.
+pub(crate) fn try_lower_nested_value_mutating_call(
+    object: &Expr,
+    name: &SmolStr,
+    args: &[CallArg],
+    dest: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+) -> bool {
+    let Some(base) = value_struct_base(object, ctx) else {
+        return false;
+    };
+    if !ctx
+        .module
+        .mutating_methods
+        .contains(&(base.clone(), name.clone()))
+    {
+        return false;
+    }
+    let Some((root, steps)) = collect_place(object, ctx) else {
+        return false;
+    };
+    if steps.is_empty() {
+        return false;
+    }
+    let mut parent_expr = root.clone();
+    for (step, stepped) in &steps {
+        if matches!(step, PlaceStep::Index(_)) && parent_is_dict(&parent_expr, ctx) {
+            return false;
+        }
+        parent_expr = stepped.clone();
+    }
+
+    let mut slots = Vec::with_capacity(steps.len() + 1);
+    emit_load_root(&root, ctx, block);
+    let root_is_self = matches!(&root, Expr::Ident { name, .. } if name.as_str() == "self");
+    if !root_is_self {
+        emit_copy_value_struct(&root, ctx, block);
+    }
+    let root_slot = ctx.alloc_local(&SmolStr::new("__syx_nm_root"));
+    emit_store_local(root_slot, ctx, block);
+    slots.push(root_slot);
+
+    let mut parent_expr = root.clone();
+    for (step, stepped) in &steps {
+        emit_load_local(*slots.last().unwrap(), ctx, block);
+        if parent_needs_unwrap(&parent_expr, ctx) {
+            ctx.emit_unwrap_syx_ref(block);
+        }
+        emit_step_get(&parent_expr, step, ctx, block);
+        emit_copy_value_struct(stepped, ctx, block);
+        let slot = ctx.alloc_local(&SmolStr::new("__syx_nm_step"));
+        emit_store_local(slot, ctx, block);
+        slots.push(slot);
+        parent_expr = stepped.clone();
+    }
+
+    let recv_slot = *slots.last().unwrap();
+    emit_load_local(recv_slot, ctx, block);
+    for arg in args {
+        lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+    }
+    let arity = args.len().saturating_add(1);
+    let instance_twin = ctx
+        .module
+        .static_class_methods
+        .contains(&(base.clone(), name.clone()));
+    let is_overload = ctx
+        .module
+        .arity_overload_methods
+        .contains(&(base.clone(), name.clone()));
+    let mut call_name = crate::mir_lower_type_members::resolve_type_method_call_name(
+        &base,
+        name,
+        arity,
+        instance_twin,
+        is_overload,
+        &ctx.module.callable_extensions,
+    );
+    if !ctx.module.callable_extensions.contains(&call_name) {
+        for imp in &ctx.imports {
+            let prefixed_a = SmolStr::new(format!("{imp}_{base}_{name}__a{arity}"));
+            if ctx.module.callable_extensions.contains(&prefixed_a) {
+                call_name = prefixed_a;
+                break;
+            }
+            let prefixed = SmolStr::new(format!("{imp}_{base}_{name}"));
+            if ctx.module.callable_extensions.contains(&prefixed) {
+                call_name = prefixed;
+                break;
+            }
+        }
+    }
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: Some(dest),
+            op: MirOp::Call(call_name),
+            span: None,
+        },
+    );
+    // Struct mutating writes through the uniquified receiver handle already
+    // stored in `recv_slot`. The Call result stays in `dest` for the statement.
 
     for i in (0..steps.len()).rev() {
         let parent_slot = slots[i];

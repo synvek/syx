@@ -1,0 +1,12 @@
+struct Point {
+    var x: Int
+    mutating func bump() { x = x + 1 }
+}
+struct Box { var inner: Point }
+func main() {
+    var b = Box(inner: Point(x: 1))
+    var c = b
+    c.inner.bump()
+    print(b.inner.x)
+    print(c.inner.x)
+}
