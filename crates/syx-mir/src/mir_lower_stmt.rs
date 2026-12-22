@@ -571,6 +571,9 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             if !rhs_is_fresh_init {
                 if let Some(ty) = ctx.local_types.get(name).cloned() {
                     ctx.emit_dataclass_assign_copy_if_needed(&ty, cur);
+                    if let Some(expr) = init {
+                        ctx.emit_optional_wrap_copy_if_needed(&ty, expr, cur);
+                    }
                 }
             }
             ctx.emit(

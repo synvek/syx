@@ -24,6 +24,7 @@ fn emit_dict_index_set(index: &Expr, value: &Expr, ctx: &mut LowerCtx, block: u3
     // ObjectSet stack: obj, val, key.
     lower_expr(value, ctx.fresh_reg(), ctx, block);
     let block = ctx.continuation_block(block);
+    ctx.emit_value_struct_copy_for_expr(value, block);
     lower_expr(index, ctx.fresh_reg(), ctx, block);
     let block = ctx.continuation_block(block);
     ctx.emit(
@@ -43,6 +44,7 @@ fn emit_array_index_set(index: &Expr, value: &Expr, ctx: &mut LowerCtx, block: u
     let block = ctx.continuation_block(block);
     lower_expr(value, ctx.fresh_reg(), ctx, block);
     let block = ctx.continuation_block(block);
+    ctx.emit_value_struct_copy_for_expr(value, block);
     ctx.emit(
         block,
         MirInstr {
@@ -486,6 +488,7 @@ pub(crate) fn lower_expr_index_assign(
                     let block = ctx.continuation_block(block);
                     lower_expr(value, ctx.fresh_reg(), ctx, block);
                     let block = ctx.continuation_block(block);
+                    ctx.emit_value_struct_copy_for_expr(value, block);
                     ctx.emit(
                         block,
                         MirInstr {
@@ -598,6 +601,7 @@ pub(crate) fn lower_expr_index_assign(
         let block = ctx.continuation_block(block);
         lower_expr(value, ctx.fresh_reg(), ctx, block);
         let block = ctx.continuation_block(block);
+        ctx.emit_value_struct_copy_for_expr(value, block);
         ctx.emit(
             block,
             MirInstr {

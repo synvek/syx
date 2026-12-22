@@ -1,6 +1,7 @@
 //! SYX MIR `Expr::MemberAssign` lowering.
 //! Extracted in S2-I176 (zero semantics; crate-private).
 
+use crate::collection_method_mir_op;
 use crate::expr_is_array_like;
 use crate::expr_is_dict_like;
 use crate::infer_object_type_name;
@@ -13,6 +14,7 @@ use crate::type_name_dispatch_base;
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr};
 use syx_diagnostics::Span;
+use syx_stdlib::{host_fn_index, HostFnId};
 
 pub(crate) fn lower_expr_member_assign(
     object: &Box<Expr>,
@@ -1088,6 +1090,7 @@ pub(crate) fn try_lower_nested_place_index_assign(
     if field_is_dict {
         lower_expr(value, ctx.fresh_reg(), ctx, block);
         block = ctx.continuation_block(block);
+        ctx.emit_value_struct_copy_for_expr(value, block);
         lower_expr(index, ctx.fresh_reg(), ctx, block);
         block = ctx.continuation_block(block);
         ctx.emit(
@@ -1103,6 +1106,7 @@ pub(crate) fn try_lower_nested_place_index_assign(
         block = ctx.continuation_block(block);
         lower_expr(value, ctx.fresh_reg(), ctx, block);
         block = ctx.continuation_block(block);
+        ctx.emit_value_struct_copy_for_expr(value, block);
         ctx.emit(
             block,
             MirInstr {
@@ -1113,6 +1117,119 @@ pub(crate) fn try_lower_nested_place_index_assign(
         );
     }
     emit_store_local(recv_slot, ctx, block);
+
+    for i in (0..steps.len()).rev() {
+        let parent_slot = slots[i];
+        let child_slot = slots[i + 1];
+        let parent_expr = if i == 0 {
+            root.clone()
+        } else {
+            steps[i - 1].1.clone()
+        };
+        emit_load_local(parent_slot, ctx, block);
+        if parent_needs_unwrap(&parent_expr, ctx) {
+            ctx.emit_unwrap_syx_ref(block);
+        }
+        emit_step_set(&parent_expr, &steps[i].0, child_slot, ctx, block);
+        emit_store_local(parent_slot, ctx, block);
+    }
+
+    emit_load_local(root_slot, ctx, block);
+    emit_store_root(&root, ctx, block);
+    true
+}
+
+/// Nested / field Array `append` / `popLast` / `remove` uniquifies the place,
+/// mutates the array, then writes every field back to the outer binding.
+pub(crate) fn try_lower_nested_place_collection_mutate(
+    object: &Expr,
+    method: &SmolStr,
+    args: &[CallArg],
+    dest: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+) -> bool {
+    if !matches!(object, Expr::Member { .. }) {
+        return false;
+    }
+    if !matches!(method.as_str(), "append" | "popLast" | "remove") {
+        return false;
+    }
+    if !expr_is_array_like(object, ctx) {
+        return false;
+    }
+    let Some((root, steps)) = collect_place(object, ctx) else {
+        return false;
+    };
+    if steps.is_empty() {
+        return false;
+    }
+    let mut parent_expr = root.clone();
+    for (step, stepped) in &steps {
+        if matches!(step, PlaceStep::Index(_)) && parent_is_dict(&parent_expr, ctx) {
+            return false;
+        }
+        parent_expr = stepped.clone();
+    }
+
+    let mut slots = Vec::with_capacity(steps.len() + 1);
+    emit_load_root(&root, ctx, block);
+    let root_is_self = matches!(&root, Expr::Ident { name, .. } if name.as_str() == "self");
+    if !root_is_self {
+        emit_copy_value_struct(&root, ctx, block);
+    }
+    let root_slot = ctx.alloc_local(&SmolStr::new("__syx_ncm_root"));
+    emit_store_local(root_slot, ctx, block);
+    slots.push(root_slot);
+
+    let mut parent_expr = root.clone();
+    let mut block = block;
+    for (step, stepped) in &steps {
+        emit_load_local(*slots.last().unwrap(), ctx, block);
+        if parent_needs_unwrap(&parent_expr, ctx) {
+            ctx.emit_unwrap_syx_ref(block);
+        }
+        block = emit_step_get(&parent_expr, step, ctx, block);
+        emit_copy_value_struct(stepped, ctx, block);
+        let slot = alloc_unique_local(ctx, "__syx_ncm_step");
+        emit_store_local(slot, ctx, block);
+        slots.push(slot);
+        parent_expr = stepped.clone();
+    }
+
+    let recv_slot = *slots.last().unwrap();
+    emit_load_local(recv_slot, ctx, block);
+    if matches!(method.as_str(), "popLast" | "remove") {
+        let uniq = ctx.fresh_reg();
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: Some(uniq),
+                op: MirOp::CallHost(host_fn_index(HostFnId::HeapSlotUniquify)),
+                span: None,
+            },
+        );
+        emit_store_local(recv_slot, ctx, block);
+        emit_load_local(recv_slot, ctx, block);
+    }
+    for arg in args {
+        lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+        block = ctx.continuation_block(block);
+        if method.as_str() == "append" {
+            ctx.emit_value_struct_copy_for_expr(&arg.value, block);
+        }
+    }
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: Some(dest),
+            op: collection_method_mir_op("Array", method.as_str(), ctx),
+            span: None,
+        },
+    );
+    if method.as_str() == "append" {
+        emit_store_local(recv_slot, ctx, block);
+    }
 
     for i in (0..steps.len()).rev() {
         let parent_slot = slots[i];

@@ -177,6 +177,15 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch10_nest_idx_copy.sy` | 10 | Nested field array index write after copy keeps the original |
 | `ch13_kp_nest_set.sy` | 13 | Nested KeyPath set `\Box.inner.x` |
 | `ch13_kp_nest_copy.sy` | 13 | Nested KeyPath set after copy keeps the original |
+| `ch05_pop_cow.sy` | 05 | Array `popLast` after copy keeps the original |
+| `ch05_remove_cow.sy` | 05 | Array `remove(at:)` after copy keeps the original |
+| `ch10_pop_field.sy` | 10 | Field `popLast` after copy keeps the original |
+| `ch10_remove_field.sy` | 10 | Field `remove(at:)` after copy keeps the original |
+| `ch10_nest_pop.sy` | 10 | Nested field `popLast` after copy keeps the original |
+| `ch10_nest_append.sy` | 10 | Nested field `append` after copy keeps the original |
+| `ch05_dict_store.sy` | 05 | Dictionary subscript stores a copy of a struct value |
+| `ch05_arr_idx_store.sy` | 05 | Array index assignment stores a copy of a struct value |
+| `ch03_opt_store.sy` | 03 | Optional wrap stores a copy of a struct value |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -812,3 +821,23 @@ Public gates stayed green before the force-unwrap / nested path writeback fix: c
 ## After the force-unwrap and nested path writeback fix (release, three configs)
 
 All 179 probes matched their `.expected` files on default, interpreter, and WASM. Force-unwrap field writes `o!.x = 9` now print `9` for struct, class, and Dictionary subscript receivers. Nested field array index write `inner.items[0] = 9` prints `9`, and after a copy the original stays `1` while the copy prints `9`. Nested KeyPath set `\Box.inner.x` prints `9`, and after a copy the original stays `1`. One-level `b.items[0] = 9`, Dictionary field write without bang, single-property KeyPath set, extract-then-write isolation, store and nested-type copy isolation, class sharing, `S060`, and the prior 172 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 remaining value isolation (release, three configs)
+
+Public gates stayed green before the remaining-value-isolation fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 179 probes still matched on all three configs. `append` / index-write CoW already isolated the copy. Array literal store, field store, extract-then-write, class Dictionary / Array index store sharing, one-level `z.items.append(2)`, force-unwrap writeback, and `S060` stayed green.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch05_pop_cow` | silent wrong: printed `[1]` / `[1]`, expected `[1, 2]` / `[1]` |
+| `ch05_remove_cow` | silent wrong: printed `[10, 30]` / `[10, 30]`, expected `[10, 20, 30]` / `[10, 30]` |
+| `ch10_pop_field` | silent wrong: printed `[1]` / `[1]`, expected `[1, 2]` / `[1]` |
+| `ch10_remove_field` | silent wrong: printed `[20, 30]` / `[20, 30]`, expected `[10, 20, 30]` / `[20, 30]` |
+| `ch10_nest_pop` | silent wrong: printed `[1]` / `[1]`, expected `[1, 2]` / `[1]` |
+| `ch10_nest_append` | silent wrong: printed `[1, 2]` / `[1, 2]`, expected `[1]` / `[1, 2]` |
+| `ch05_dict_store` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch05_arr_idx_store` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+| `ch03_opt_store` | silent wrong: printed `9` / `9`, expected `1` / `9` |
+
+## After the remaining value-isolation fix (release, three configs)
+
+All 188 probes matched their `.expected` files on default, interpreter, and WASM. `var b = a; b.popLast()` now prints `[1, 2]` for `a` and `[1]` for `b`, and `remove(at:)` keeps the original similarly. Field and nested-field `popLast` / `remove(at:)` / `append` after a copy change only the copy. Storing a struct into a Dictionary subscript, an Array index, or an Optional wrap keeps the container or Optional at `1` after the source becomes `9`. Class stores into a Dictionary or Array index still share `9` / `9`. `append` / index-write CoW, Array literal and field stores, extract-then-write isolation, force-unwrap writeback, `S060`, and the prior 179 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

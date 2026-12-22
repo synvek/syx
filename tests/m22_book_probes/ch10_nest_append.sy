@@ -1,0 +1,9 @@
+struct Inner { var items: Array<Int> }
+struct Outer { var inner: Inner }
+func main() {
+    var y = Outer(inner: Inner(items: [1]))
+    var z = y
+    z.inner.items.append(2)
+    print(y.inner.items)
+    print(z.inner.items)
+}

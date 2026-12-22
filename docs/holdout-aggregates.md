@@ -17,7 +17,7 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-22. Binary: `syx 0.6.2` release, after the public force-unwrap and nested path writeback fix. Host: macOS. The previous published run was 2026-12-22, after the public store and nested-type copy-isolation fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-22. Binary: `syx 0.6.2` release, after the public remaining value-isolation fix. Host: macOS. The previous published run was 2026-12-22, after the public force-unwrap and nested path writeback fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
@@ -39,7 +39,7 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 141/177 (79.7%) | 7 | 4 | 25 |
 | WASM | 141/177 (79.7%) | 7 | 4 | 25 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 165/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public force-unwrap and nested path writeback probes are green; holdout was flat at 165/201 with silent wrong still 7 (ch09 still 4/14, ch21 still 0/3, ch22 still 4/5).
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 165/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public remaining value-isolation probes are green; holdout was flat at 165/201 with silent wrong still 7 (ch09 still 4/14, ch21 still 0/3, ch22 still 4/5).
 
 | Field | Published value |
 |-------|-----------------|
@@ -50,6 +50,8 @@ M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the force-unwrap and nested path writeback fix on 2026-12-22: default 164/201 (81.6%), interpreter 165/201 (82.1%), WASM 165/201 (82.1%). Silent wrong values were 7 / 7 / 7. Internal errors were 4 in every config. Excluded appendix counts were 140/177 (79.1%) / 141/177 (79.7%) / 141/177 (79.7%).
 
 After the store and nested-type copy-isolation fix on 2026-12-22: default 164/201 (81.6%), interpreter 165/201 (82.1%), WASM 165/201 (82.1%). Silent wrong values were 7 / 7 / 7. Internal errors were 4 in every config. Excluded appendix counts were 140/177 (79.1%) / 141/177 (79.7%) / 141/177 (79.7%).
 

@@ -245,8 +245,31 @@ pub(crate) fn emit_hosted_collection_call(
 ) {
     // ForceUnwrap moves `active_block`; host calls must emit on the join.
     let mut block = block;
+    if type_base == "Array"
+        && matches!(method.as_str(), "append" | "popLast" | "remove")
+        && crate::mir_lower_expr_member_assign::try_lower_nested_place_collection_mutate(
+            object, method, args, dest, ctx, block,
+        )
+    {
+        return;
+    }
     lower_expr(object, ctx.fresh_reg(), ctx, block);
     block = ctx.active_block;
+    if type_base == "Array" && matches!(method.as_str(), "popLast" | "remove") {
+        // Split a shared HeapSlot before the host shortens the array in place.
+        let uniq = ctx.fresh_reg();
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: Some(uniq),
+                op: MirOp::CallHost(host_fn_index(HostFnId::HeapSlotUniquify)),
+                span: None,
+            },
+        );
+        emit_store_array_receiver_after_uniquify(object, ctx, block);
+        lower_expr(object, ctx.fresh_reg(), ctx, block);
+        block = ctx.active_block;
+    }
     for arg in args {
         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
         block = ctx.active_block;
@@ -296,6 +319,31 @@ pub(crate) fn emit_hosted_collection_call(
         },
     );
     emit_ident_receiver_store_after_mutate(object, method, ctx, block);
+}
+
+fn emit_store_array_receiver_after_uniquify(object: &Expr, ctx: &mut LowerCtx, block: u32) {
+    if let Expr::Ident { name, .. } = object {
+        let resolved = ctx.resolve_binding_name(name).clone();
+        if let Some(&slot) = ctx.locals.get(&resolved) {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::StoreLocal(slot),
+                    span: None,
+                },
+            );
+        } else if let Some(slot) = ctx.global_slot(&resolved) {
+            ctx.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::StoreGlobal(slot),
+                    span: None,
+                },
+            );
+        }
+    }
 }
 
 pub(crate) fn emit_integer_narrow_cast_if_needed(

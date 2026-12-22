@@ -355,6 +355,31 @@ impl LowerCtx {
         self.emit_dataclass_assign_copy_if_needed(&base, block);
     }
 
+    /// Copy a value struct when wrapping `T` into `T?` / `Optional<T>`.
+    /// A nil Optional must stay nil, so this does not copy an already-optional RHS.
+    pub(crate) fn emit_optional_wrap_copy_if_needed(
+        &mut self,
+        dest_ty: &SmolStr,
+        value: &Expr,
+        block: u32,
+    ) {
+        let dest = dest_ty.as_str();
+        let dest_optional = dest.ends_with('?') || dest.starts_with("Optional<");
+        if !dest_optional {
+            return;
+        }
+        if let Some(src_ty) = crate::infer_object_type_name(value, self)
+            .or_else(|| crate::infer_expr_init_type(value, self))
+        {
+            let src = src_ty.as_str();
+            if src.ends_with('?') || src.starts_with("Optional<") {
+                return;
+            }
+        }
+        let inner = crate::type_name_dispatch_base(dest_ty);
+        self.emit_dataclass_assign_copy_if_needed(&inner, block);
+    }
+
     pub(crate) fn lower_load_binding(&mut self, dest: u32, name: &SmolStr, block: u32) {
         let resolved = self.resolve_binding_name(name).clone();
         if self.should_unwrap_class_local(&resolved) {

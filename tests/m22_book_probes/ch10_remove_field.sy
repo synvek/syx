@@ -1,0 +1,8 @@
+struct Box { var items: Array<Int> }
+func main() {
+    var b = Box(items: [10, 20, 30])
+    var c = b
+    c.items.remove(at: 0)
+    print(b.items)
+    print(c.items)
+}

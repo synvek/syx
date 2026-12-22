@@ -512,6 +512,9 @@ pub fn try_dict_merge(receiver: &Value, other: &Value) -> Value {
 
 /// Pop the last element and write the shortened array back through `receiver`'s HeapSlot.
 /// Empty or non-array receivers yield Nil (Optional none).
+/// MIR uniquifies the receiver and stores that slot back before this call, so the
+/// write lands on a slot the mutated binding already holds. Uniquifying here as
+/// well would shorten a discarded clone and leave a unique `a.popLast()` unchanged.
 fn array_pop_last(receiver: &Value) -> Value {
     let resolved = match receiver {
         Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),

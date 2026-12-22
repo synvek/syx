@@ -42,5 +42,8 @@ pub(crate) fn lower_expr_assign(
             );
         }
     }
+    if let Some(ty) = ctx.local_types.get(name).cloned() {
+        ctx.emit_optional_wrap_copy_if_needed(&ty, value, block);
+    }
     ctx.lower_store_binding(name, block);
 }

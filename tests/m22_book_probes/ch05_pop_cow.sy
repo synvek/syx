@@ -1,0 +1,8 @@
+func main() {
+    var a = [1, 2]
+    var b = a
+    let x = b.popLast()
+    print(x)
+    print(a)
+    print(b)
+}
