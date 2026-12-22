@@ -337,11 +337,45 @@ pub fn lower_varglobal_inits(module: &Module) -> SyxResult<Vec<MirFunction>> {
     Ok(out)
 }
 
+/// After DictBuild, install `__witness_P_m` so enum values boxed as `any P` /
+/// protocol parameters CallIndirect the concrete `{Enum}_{method}` (same E3
+/// pattern as `lower_dataclass_init_shell`). Without this, existential
+/// FieldGet is nil and JIT prints `nil` / interp prints `0`.
+fn emit_enum_witnesses(
+    ins: &mut Vec<MirInstr>,
+    name: &SmolStr,
+    self_slot: u32,
+    conformances: &[SmolStr],
+    protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
+) -> u32 {
+    if conformances.is_empty() {
+        return 0;
+    }
+    ins.push(mir_op(MirOp::StoreLocal(self_slot)));
+    for protocol in conformances {
+        let methods = protocol_methods.get(protocol).cloned().unwrap_or_default();
+        for method in methods {
+            let fn_name = format!("{name}_{method}");
+            ins.push(mir_op(MirOp::LoadLocal(self_slot)));
+            ins.push(mir_op(MirOp::ConstFnIndex(fn_name)));
+            ins.push(mir_op(MirOp::ConstStr(format!(
+                "__witness_{protocol}_{method}"
+            ))));
+            ins.push(mir_op(MirOp::ObjectSet));
+            ins.push(mir_op(MirOp::StoreLocal(self_slot)));
+        }
+    }
+    ins.push(mir_op(MirOp::LoadLocal(self_slot)));
+    self_slot + 1
+}
+
 /// Enum case init shells for native/WASM (mirrors codegen `{Enum}_{case}_init`).
 fn push_enum_shells(
     out: &mut Vec<MirFunction>,
     name: &SmolStr,
     cases: &[(SmolStr, Option<Expr>, Vec<(SmolStr, syx_ast::TypeExpr)>)],
+    conformances: &[SmolStr],
+    protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
 ) {
         let mut next_tag = 0i64;
         for (case, value, fields) in cases {
@@ -372,8 +406,10 @@ fn push_enum_shells(
                 ins.push(mir_op(MirOp::ConstStr(name.to_string())));
                 ins.push(mir_op(MirOp::ConstStr("__type".into())));
                 ins.push(mir_op(MirOp::DictBuild(4)));
+                let local_count =
+                    emit_enum_witnesses(&mut ins, name, 0, conformances, protocol_methods);
                 ins.push(mir_op(MirOp::Return));
-                out.push(mir_shell_fn(init_name, 0, 0, ins));
+                out.push(mir_shell_fn(init_name, 0, local_count, ins));
             } else {
                 let mut ins = Vec::new();
                 ins.push(mir_op(MirOp::ConstI32(tag_val as i32)));
@@ -389,29 +425,50 @@ fn push_enum_shells(
                 ins.push(mir_op(MirOp::ConstStr(name.to_string())));
                 ins.push(mir_op(MirOp::ConstStr("__type".into())));
                 ins.push(mir_op(MirOp::DictBuild((fields.len() + 4) as u32)));
+                let mut local_count = fields.len() as u32;
+                let after = emit_enum_witnesses(
+                    &mut ins,
+                    name,
+                    fields.len() as u32,
+                    conformances,
+                    protocol_methods,
+                );
+                if after > 0 {
+                    local_count = after;
+                }
                 ins.push(mir_op(MirOp::Return));
                 out.push(mir_shell_fn(
                     init_name,
                     fields.len() as u32,
-                    fields.len() as u32,
+                    local_count,
                     ins,
                 ));
             }
         }
 }
 
-fn walk_nested_enum_shells(out: &mut Vec<MirFunction>, outer: &SmolStr, members: &[Decl]) {
+fn walk_nested_enum_shells(
+    out: &mut Vec<MirFunction>,
+    outer: &SmolStr,
+    members: &[Decl],
+    protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
+) {
     for member in members {
         match member {
-            Decl::Enum { name, cases, .. } => {
+            Decl::Enum {
+                name,
+                cases,
+                conformances,
+                ..
+            } => {
                 let qualified = SmolStr::new(format!("{outer}_{name}"));
-                push_enum_shells(out, &qualified, cases);
+                push_enum_shells(out, &qualified, cases, conformances, protocol_methods);
             }
             Decl::Class { name, members, .. }
             | Decl::Actor { name, members, .. }
             | Decl::Struct { name, members, .. } => {
                 let qualified = SmolStr::new(format!("{outer}_{name}"));
-                walk_nested_enum_shells(out, &qualified, members);
+                walk_nested_enum_shells(out, &qualified, members, protocol_methods);
             }
             _ => {}
         }
@@ -420,14 +477,26 @@ fn walk_nested_enum_shells(out: &mut Vec<MirFunction>, outer: &SmolStr, members:
 
 /// Enum case init shells for native/WASM (mirrors codegen `{Enum}_{case}_init`).
 pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
+    let protocol_methods = ModuleIndex::from_module(module).protocol_methods;
     let mut out = Vec::new();
     for decl in &module.decls {
         match decl {
-            Decl::Enum { name, cases, .. } => push_enum_shells(&mut out, name, cases),
+            Decl::Enum {
+                name,
+                cases,
+                conformances,
+                ..
+            } => push_enum_shells(
+                &mut out,
+                name,
+                cases,
+                conformances,
+                &protocol_methods,
+            ),
             Decl::Class { name, members, .. }
             | Decl::Actor { name, members, .. }
             | Decl::Struct { name, members, .. } => {
-                walk_nested_enum_shells(&mut out, name, members);
+                walk_nested_enum_shells(&mut out, name, members, &protocol_methods);
             }
             _ => {}
         }

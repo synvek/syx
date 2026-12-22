@@ -1,0 +1,24 @@
+protocol Named {
+    var name: String { get }
+    func tag() -> String
+}
+enum Kind: Named {
+    case a
+    var name: String { get { return "K" } }
+    func tag() -> String { return "T" }
+}
+func show(_ n: Named) {
+    print(n.name)
+    print(n.tag())
+}
+func main() {
+    print(Kind.a.name)
+    print(Kind.a.tag())
+    show(Kind.a)
+    let anyN: any Named = Kind.a
+    print(anyN.name)
+    print(anyN.tag())
+    var arr: Array<Named> = [Kind.a]
+    print(arr[0].name)
+    print(arr[0].tag())
+}

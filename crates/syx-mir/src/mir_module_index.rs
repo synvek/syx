@@ -1201,6 +1201,11 @@ impl ModuleIndex {
                     name,
                     conformances,
                     ..
+                }
+                | Decl::Enum {
+                    name,
+                    conformances,
+                    ..
                 } => {
                     if !conformances.is_empty() {
                         self.type_conformances

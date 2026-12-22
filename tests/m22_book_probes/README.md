@@ -95,6 +95,7 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch23_struct_default.sy` | 23 | Protocol default method on conforming struct concrete |
 | `ch13_keypath_set.sy` | 13 | KeyPath subscript assign on `var` struct |
 | `ch13_keypath_class_set.sy` | 13 | KeyPath subscript assign on `var` class |
+| `ch09_enum_proto_exist.sy` | 09 | Enum protocol conformance via param / `any` / `Array<P>` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -460,3 +461,15 @@ Public gates stayed green before the write-back fix. New probes (KeyPath read / 
 ## After the KeyPath subscript assign fix (release, three configs)
 
 All 97 probes matched their `.expected` files on default, interpreter, and WASM. `p[keyPath:] =` uses ObjectSet + write-back instead of ArraySet no-op. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 enum protocol existential (release, three configs)
+
+Public gates stayed green before the witness fix. New probe (concrete enum methods / struct existentials already green):
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch09_enum_proto_exist` | silent wrong: `show(Kind.a)` / `any Named` / `Array<Named>` printed `nil` (JIT) or `0` (interp/WASM) |
+
+## After the enum protocol existential fix (release, three configs)
+
+All 98 probes matched their `.expected` files on default, interpreter, and WASM. Enum case init shells install `__witness_*` so boxed enums CallIndirect the concrete methods. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

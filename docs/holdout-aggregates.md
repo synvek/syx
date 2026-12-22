@@ -17,7 +17,7 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-22. Binary: `syx 0.6.2` release, after the public KeyPath subscript assign fix. Host: macOS. The previous published run was 2026-12-22, after the public protocol extension peer-method existential fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-22. Binary: `syx 0.6.2` release, after the public enum protocol existential fix. Host: macOS. The previous published run was 2026-12-22, after the public KeyPath subscript assign fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
@@ -39,7 +39,7 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 137/177 (77.4%) | 7 | 8 | 25 |
 | WASM | 137/177 (77.4%) | 7 | 8 | 25 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 161/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public KeyPath subscript assign probes are green; holdout stayed flat vs peer-method (ch13 still 0/4, ch23 still 7/9); silent wrong stayed 7. Excluded-appendix counts stayed flat.
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 161/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public enum protocol existential probes are green; holdout stayed flat vs KeyPath set (ch09 still 4/14, ch13 still 0/4); silent wrong stayed 7. Excluded-appendix counts stayed flat.
 
 | Field | Published value |
 |-------|-----------------|
@@ -50,6 +50,8 @@ M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the KeyPath subscript assign fix on 2026-12-22: default 160/201 (79.6%), interpreter 161/201 (80.1%), WASM 161/201 (80.1%). Silent wrong values were 7 / 7 / 7. Internal errors were 8 in every config. Excluded appendix counts were 136/177 (76.8%) / 137/177 (77.4%) / 137/177 (77.4%).
 
 After the protocol extension peer-method existential fix on 2026-12-22: default 160/201 (79.6%), interpreter 161/201 (80.1%), WASM 161/201 (80.1%). Silent wrong values were 7 / 7 / 7. Internal errors were 8 in every config. Excluded appendix counts were 136/177 (76.8%) / 137/177 (77.4%) / 137/177 (77.4%).
 
