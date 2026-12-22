@@ -99,6 +99,9 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch21_nested_default.sy` | 21 | Nested class default stored field `Outer.Inner().n` |
 | `ch21_struct_default.sy` | 21 | Nested struct default stored field `Outer.Inner().n` |
 | `ch21_nested_init.sy` | 21 | Nested designated `init(x:)` fills stored field `n` |
+| `ch13_sub_computed.sy` | 13 | Custom subscript get returning a computed property |
+| `ch13_sub_set_dbl.sy` | 13 | Custom subscript set reading a computed property |
+| `ch13_sub_method.sy` | 13 | Custom subscript get calling an instance method |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -490,3 +493,17 @@ Public gates stayed green before the nested field-default / designated-init inde
 ## After the nested type stored-field construction fix (release, three configs)
 
 All 101 probes matched their `.expected` files on default, interpreter, and WASM. Nested class/struct registration now records mangled-name field defaults and nested class explicit `init`, so `Outer.Inner()` pads `4` and `Outer.Inner(x:)` keeps the designated argument. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 subscript accessor `self` type (release, three configs)
+
+Public gates stayed green before the mangled subscript-accessor class recovery. Stored subscript get `self.n` and ordinary method `self.doubled` already printed the stored / computed values. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch13_sub_computed` | silent wrong: `b[0]` returning `self.doubled` printed `nil`, expected `6` |
+| `ch13_sub_set_dbl` | silent wrong: subscript set `self.n = self.doubled` left `n` as `nil` |
+| `ch13_sub_method` | internal error `MIR090`: subscript get `self.doubled()` had unknown receiver type |
+
+## After the subscript accessor `self` type fix (release, three configs)
+
+All 104 probes matched their `.expected` files on default, interpreter, and WASM. `parse_mangled_instance_method` now recovers the type name from `{Type}___subscript_get` / `___subscript_set` (including `__aN`), so accessor bodies dispatch computed getters and instance methods. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

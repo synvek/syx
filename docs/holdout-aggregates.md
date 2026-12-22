@@ -17,39 +17,41 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-22. Binary: `syx 0.6.2` release, after the public nested type stored-field construction fix. Host: macOS. The previous published run was 2026-12-22, after the public enum protocol existential fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-22. Binary: `syx 0.6.2` release, after the public subscript accessor `self` type fix. Host: macOS. The previous published run was 2026-12-22, after the public nested type stored-field construction fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
 | Config | Promised pass | Silent wrong | Internal error | Rejected | Diag clean | Diag accepted | Diag internal error |
 |--------|---------------|--------------|----------------|----------|------------|---------------|---------------------|
-| default (JIT on) | 160/201 (79.6%) | 7 | 8 | 26 | 11/15 | 3 | 1 |
-| interpreter | 161/201 (80.1%) | 7 | 8 | 25 | 11/15 | 3 | 1 |
-| WASM | 161/201 (80.1%) | 7 | 8 | 25 | 11/15 | 3 | 1 |
+| default (JIT on) | 164/201 (81.6%) | 7 | 4 | 26 | 11/15 | 3 | 1 |
+| interpreter | 165/201 (82.1%) | 7 | 4 | 25 | 11/15 | 3 | 1 |
+| WASM | 165/201 (82.1%) | 7 | 4 | 25 | 11/15 | 3 | 1 |
 
 doc_gap: 0/4 in every config.
 
-Per-chapter promised pass (interpreter): ch02=10/11 ch03=12/13 ch04=13/13 ch05=21/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=4/14 ch10=11/13 ch11=7/7 ch12=5/6 ch13=0/4 ch14=7/8 ch15=6/6 ch16=1/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=4/5 ch23=7/9 ch24=5/8
+Per-chapter promised pass (interpreter): ch02=10/11 ch03=12/13 ch04=13/13 ch05=21/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=4/14 ch10=11/13 ch11=7/7 ch12=5/6 ch13=4/4 ch14=7/8 ch15=6/6 ch16=1/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=4/5 ch23=7/9 ch24=5/8
 
 A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names excluded, still without publishing the names:
 
 | Config | Promised pass | Silent wrong | Internal error | Rejected |
 |--------|---------------|--------------|----------------|----------|
-| default (JIT on) | 136/177 (76.8%) | 7 | 8 | 26 |
-| interpreter | 137/177 (77.4%) | 7 | 8 | 25 |
-| WASM | 137/177 (77.4%) | 7 | 8 | 25 |
+| default (JIT on) | 140/177 (79.1%) | 7 | 4 | 26 |
+| interpreter | 141/177 (79.7%) | 7 | 4 | 25 |
+| WASM | 141/177 (79.7%) | 7 | 4 | 25 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 161/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public nested type stored-field construction probes are green; holdout stayed flat vs enum protocol existential (ch09 still 4/14, ch13 still 0/4, ch21 still 0/3); silent wrong stayed 7. Excluded-appendix counts stayed flat.
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 165/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public subscript accessor `self` probes are green; holdout gained +4 promised passes (ch13 4/4) and internal errors fell from 8 to 4; silent wrong stayed 7 (ch09 still 4/14, ch21 still 0/3).
 
 | Field | Published value |
 |-------|-----------------|
 | Independent set delivered | yes |
-| Interpreter promised pass | 161/201 (80.1%) |
-| WASM promised pass | 161/201 (80.1%) |
+| Interpreter promised pass | 165/201 (82.1%) |
+| WASM promised pass | 165/201 (82.1%) |
 | Silent wrong values | not 0 |
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the nested type stored-field construction fix on 2026-12-22: default 160/201 (79.6%), interpreter 161/201 (80.1%), WASM 161/201 (80.1%). Silent wrong values were 7 / 7 / 7. Internal errors were 8 in every config. Excluded appendix counts were 136/177 (76.8%) / 137/177 (77.4%) / 137/177 (77.4%).
 
 After the enum protocol existential fix on 2026-12-22: default 160/201 (79.6%), interpreter 161/201 (80.1%), WASM 161/201 (80.1%). Silent wrong values were 7 / 7 / 7. Internal errors were 8 in every config. Excluded appendix counts were 136/177 (76.8%) / 137/177 (77.4%) / 137/177 (77.4%).
 

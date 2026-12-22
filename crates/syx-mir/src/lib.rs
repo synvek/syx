@@ -2605,4 +2605,20 @@ func main() {}
             .class_explicit_init
             .contains(&SmolStr::new("Host_Inner")));
     }
+
+    #[test]
+    fn parse_mangled_subscript_accessor_keeps_type_name() {
+        assert_eq!(
+            syx_ast::parse_mangled_instance_method("Box___subscript_get"),
+            Some((SmolStr::new("Box"), SmolStr::new("__subscript_get")))
+        );
+        assert_eq!(
+            syx_ast::parse_mangled_instance_method("Box___subscript_set__a2"),
+            Some((SmolStr::new("Box"), SmolStr::new("__subscript_set__a2")))
+        );
+        assert_eq!(
+            syx_ast::parse_mangled_instance_method("Box___get_doubled"),
+            Some((SmolStr::new("Box"), SmolStr::new("__get_doubled")))
+        );
+    }
 }

@@ -943,6 +943,17 @@ pub fn parse_mangled_instance_method(full: &str) -> Option<(SmolStr, SmolStr)> {
     if let Some((class, field)) = full.split_once("___set_") {
         return Some((SmolStr::new(class), SmolStr::new(format!("__set_{field}"))));
     }
+    // `{Type}___subscript_get` / `___subscript_set` (optional `__aN`) must keep
+    // the type name. `rsplit_once('_')` would yield `Type___subscript` / `get`,
+    // so accessor bodies lose `self` and FieldGet computed properties as Nil.
+    for marker in ["___subscript_get", "___subscript_set"] {
+        if let Some((class, rest)) = full.split_once(marker) {
+            if rest.is_empty() || rest.starts_with("__a") {
+                let method = format!("{}{rest}", &marker[1..]);
+                return Some((SmolStr::new(class), SmolStr::new(method)));
+            }
+        }
+    }
     full.rsplit_once('_')
         .map(|(class, method)| (SmolStr::new(class), SmolStr::new(method)))
 }

@@ -1,0 +1,14 @@
+class Box {
+    var n: Int
+    init(n: Int) { self.n = n }
+    var doubled: Int { get { return self.n * 2 } }
+    subscript(i: Int) -> Int {
+        get { return self.n }
+        set { self.n = self.doubled }
+    }
+}
+func main() {
+    var b = Box(n: 3)
+    b[0] = 0
+    print(b.n)
+}
