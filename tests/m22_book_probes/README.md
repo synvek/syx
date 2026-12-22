@@ -124,6 +124,12 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch22_ext_before_named.sy` | 22 | Book order: `extension User: Named` before `class User` |
 | `ch22_ext_before_struct.sy` | 22 | Struct protocol method declared in an extension before the type |
 | `ch22_ext_before_omit.sy` | 22 | Extension-before-type conformance inherits a protocol default |
+| `ch02_bang_class.sy` | 02 | Force-unwrap then class method `x!.label()` |
+| `ch02_bang_struct.sy` | 02 | Force-unwrap then struct method `x!.label()` |
+| `ch09_bang_enum.sy` | 09 | Force-unwrap then enum method `x!.label()` |
+| `ch05_bang_dict.sy` | 05 | Dictionary subscript force-unwrap then method `d["k"]!.label()` |
+| `ch04_bang_string.sy` | 04 | Force-unwrap then String methods `!.substring` / `!.uppercased()` |
+| `ch05_bang_array.sy` | 05 | Force-unwrap then Array method `xs!.contains(1)` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -612,3 +618,22 @@ Type-before-extension conformance already dispatched through a param / `any` / `
 ## After the extension declaration-order witness fix (release, three configs)
 
 All 126 probes matched their `.expected` files on default, interpreter, and WASM. An unconditional `extension T: P` now installs protocol witnesses even when the extension is written before the type, so the book-order `User` sample and struct param / `Array<P>` paths print the method or property result. An extension-before-type conformance that omits a default method still inherits the default body, and WASM param dispatch matches default and interpreter. Type-before-extension probes, declaration-site conformance, `ch22_where_user`, and enum protocol defaults stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 baseline (release, before the force-unwrap method-call fix)
+
+Public gates on the prior release binary stayed green: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 126 probes still matched on all three configs.
+
+Force-unwrap property reads already printed the book results (`x!.n`, `present!.count`). Optional-chain method calls and bind-then-call already printed `B`. `nil!.label()` already trapped with `R007`. New probes:
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch02_bang_class` | silent wrong: printed `Box {}`, expected `B` |
+| `ch02_bang_struct` | silent wrong: printed `Box {}`, expected `B` |
+| `ch09_bang_enum` | silent wrong: printed `Kind.a`, expected `B` |
+| `ch05_bang_dict` | silent wrong: printed `Box {}`, expected `B` |
+| `ch04_bang_string` | silent wrong: printed `hi` / `hi`, expected `h` / `HI` |
+| `ch05_bang_array` | silent wrong: printed `[1, 2]`, expected `true` |
+
+## After the force-unwrap method-call fix (release, three configs)
+
+All 132 probes matched their `.expected` files on default, interpreter, and WASM. A method call on a force-unwrapped receiver now emits on the join block after the nil check, so `x!.label()`, Dictionary `d["k"]!.label()`, String `!.substring` / `!.uppercased()`, and Array `!.contains` print the method result instead of the receiver. Void methods run, argument-taking methods keep their arguments, and `nil!.label()` still traps with `R007`. Property unwrap `x!.n` / `present!.count`, optional-chain `x?.label()`, and bind-then-call stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

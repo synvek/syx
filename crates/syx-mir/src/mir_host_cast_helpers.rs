@@ -243,9 +243,13 @@ pub(crate) fn emit_hosted_collection_call(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
+    // ForceUnwrap moves `active_block`; host calls must emit on the join.
+    let mut block = block;
     lower_expr(object, ctx.fresh_reg(), ctx, block);
+    block = ctx.active_block;
     for arg in args {
         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+        block = ctx.active_block;
     }
     let contains_where = type_base == "Array"
         && method.as_str() == "contains"

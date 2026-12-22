@@ -49,6 +49,9 @@ pub(crate) fn lower_expr_call_member(
     member_kind: MemberCallKind,
     lower_args_early: bool,
 ) {
+    // ForceUnwrap / optional joins move `active_block`; later Call / host
+    // emits must follow the join, matching property reads on `x!.n`.
+    let mut block = block;
     if name == "contains" && args.len() == 1 {
         if let Some((start, end, inclusive)) = range_bounds_from_expr(object) {
             lower_range_contains_mir(start, end, inclusive, &args[0].value, dest, ctx, block);
@@ -64,6 +67,7 @@ pub(crate) fn lower_expr_call_member(
             });
         if is_task {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -87,6 +91,7 @@ pub(crate) fn lower_expr_call_member(
                 if !lower_args_early {
                     for arg in args {
                         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                        block = ctx.active_block;
                     }
                 }
                 let overloaded = ctx.module.init_overload_types.contains(&class);
@@ -129,6 +134,7 @@ pub(crate) fn lower_expr_call_member(
                 if !lower_args_early {
                     for arg in args {
                         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                        block = ctx.active_block;
                     }
                 }
                 let fn_name = if name.as_str() == "init"
@@ -195,7 +201,9 @@ pub(crate) fn lower_expr_call_member(
             };
             if let Some(hash_fn) = call_fn {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 lower_expr(&args[0].value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -245,9 +253,11 @@ pub(crate) fn lower_expr_call_member(
                 );
                 if !is_type_name_call {
                     lower_expr(object, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
                 for arg in args {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
                 ctx.emit(
                     block,
@@ -275,7 +285,9 @@ pub(crate) fn lower_expr_call_member(
         if type_name == "Hasher" {
             if name == "combine" && args.len() == 1 {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 lower_expr(&args[0].value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -288,6 +300,7 @@ pub(crate) fn lower_expr_call_member(
             }
             if name == "finalize" && args.is_empty() {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -304,6 +317,7 @@ pub(crate) fn lower_expr_call_member(
         if let Some(type_name) = infer_object_type_name(object, ctx) {
             if ctx.module.dataclass_names.contains(&type_name) {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 // Protocol / user `description` wins over structural `{T}_describe`.
                 let fn_name = if name == "description"
                     && ctx.module.prefers_description_method(&type_name)
@@ -338,6 +352,7 @@ pub(crate) fn lower_expr_call_member(
                 if member_kind != MemberCallKind::ArgsEarly {
                     for arg in args {
                         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                        block = ctx.active_block;
                     }
                 }
                 ctx.emit(
@@ -357,10 +372,12 @@ pub(crate) fn lower_expr_call_member(
         // ADR-236: HTTPResponse hosts take receiver first (status/text/ok/…).
         if receiver_first {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
         }
         if member_kind != MemberCallKind::ArgsEarly && !simd_lowers_own {
             for arg in args {
                 lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
         }
         if matches!(
@@ -413,6 +430,7 @@ pub(crate) fn lower_expr_call_member(
         {
             // pin operands at dest/dest+1 for SSA simd binop refill.
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             if ctx.next_reg <= dest + 1 {
                 ctx.next_reg = dest + 2;
             }
@@ -427,6 +445,7 @@ pub(crate) fn lower_expr_call_member(
                 );
             } else {
                 lower_expr(&args[1].value, dest + 1, ctx, block);
+                block = ctx.active_block;
             }
             let mir_op = match host_id {
                 HostFnId::SimdAnd => MirOp::SimdAnd,
@@ -483,6 +502,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8Not && args.len() == 1 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -495,6 +515,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8Abs && args.len() == 1 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -507,6 +528,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8Neg && args.len() == 1 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -519,6 +541,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8Popcnt && args.len() == 1 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -531,6 +554,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8Bitmask && args.len() == 1 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -543,6 +567,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8AllTrue && args.len() == 1 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -555,6 +580,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8AnyTrue && args.len() == 1 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -567,6 +593,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8Extract && args.len() == 2 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             if let Some(n) = expr_as_i32_literal(&args[1].value) {
                 ctx.emit(
                     block,
@@ -578,6 +605,7 @@ pub(crate) fn lower_expr_call_member(
                 );
             } else {
                 lower_expr(&args[1].value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
             ctx.emit(
                 block,
@@ -591,6 +619,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8Replace && args.len() == 3 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             if let Some(n) = expr_as_i32_literal(&args[1].value) {
                 ctx.emit(
                     block,
@@ -602,8 +631,10 @@ pub(crate) fn lower_expr_call_member(
                 );
             } else {
                 lower_expr(&args[1].value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
             lower_expr(&args[2].value, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -616,6 +647,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdI8Shuffle && args.len() == 2 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             let mode = expr_as_i32_literal(&args[1].value).unwrap_or(0);
             ctx.emit(
                 block,
@@ -629,6 +661,7 @@ pub(crate) fn lower_expr_call_member(
         }
         if host_id == HostFnId::SimdReduceAdd && args.len() == 1 {
             lower_expr(&args[0].value, dest, ctx, block);
+            block = ctx.active_block;
             let (lanes, mut element) = simd_member_lanes_element(object);
             if let Some(inferred) = simd_element_from_reduce_arg(&args[0].value, ctx) {
                 element = inferred;
@@ -646,6 +679,7 @@ pub(crate) fn lower_expr_call_member(
         if host_id == HostFnId::SimdLoadFromArray && args.len() >= 1 {
             if member_kind == MemberCallKind::ArgsEarly {
                 lower_expr(&args[0].value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
             let (lanes, mut element) = simd_member_lanes_element(object);
             let inferred = simd_element_from_array_arg(args, ctx);
@@ -673,7 +707,9 @@ pub(crate) fn lower_expr_call_member(
         if host_id == HostFnId::SimdStoreToArray && args.len() >= 3 {
             if member_kind == MemberCallKind::ArgsEarly {
                 lower_expr(&args[0].value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 lower_expr(&args[2].value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
             let (lanes, mut element) = simd_member_lanes_element(object);
             let inferred = simd_element_from_array_arg(args, ctx);
@@ -720,6 +756,7 @@ pub(crate) fn lower_expr_call_member(
                 let init_fn = SmolStr::new(format!("{mod_name}_{outer_name}_{name}_init"));
                 for arg in args {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
                 ctx.emit(
                     block,
@@ -746,6 +783,7 @@ pub(crate) fn lower_expr_call_member(
                 if member_kind != MemberCallKind::ArgsEarly {
                     for arg in args {
                         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                        block = ctx.active_block;
                     }
                 }
                 ctx.emit(
@@ -773,6 +811,7 @@ pub(crate) fn lower_expr_call_member(
             if member_kind != MemberCallKind::ArgsEarly {
                 for arg in args {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
             }
             ctx.emit(
@@ -791,6 +830,7 @@ pub(crate) fn lower_expr_call_member(
         if mod_name.as_str() == "Int" && name.as_str() == "fromString" && args.len() == 1 {
             if member_kind != MemberCallKind::ArgsEarly {
                 lower_expr(&args[0].value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
             ctx.emit(
                 block,
@@ -818,6 +858,7 @@ pub(crate) fn lower_expr_call_member(
             if member_kind != MemberCallKind::ArgsEarly {
                 for arg in args {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
             }
             ctx.emit(
@@ -836,6 +877,7 @@ pub(crate) fn lower_expr_call_member(
                 for arg in args {
                     let r = ctx.fresh_reg();
                     lower_expr(&arg.value, r, ctx, block);
+                    block = ctx.active_block;
                 }
             }
             ctx.emit(
@@ -857,6 +899,7 @@ pub(crate) fn lower_expr_call_member(
             for arg in args {
                 let r = ctx.fresh_reg();
                 lower_expr(&arg.value, r, ctx, block);
+                block = ctx.active_block;
             }
             ctx.emit(
                 block,
@@ -873,6 +916,7 @@ pub(crate) fn lower_expr_call_member(
                 let init_fn = SmolStr::new(format!("{mod_name}_{name}_init"));
                 for arg in args {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
                 ctx.emit(
                     block,
@@ -914,9 +958,11 @@ pub(crate) fn lower_expr_call_member(
     if expr_is_string_like(object, ctx) {
         if let Some(method) = lookup_string_method(name) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             for arg in args {
                 let r = ctx.fresh_reg();
                 lower_expr(&arg.value, r, ctx, block);
+                block = ctx.active_block;
             }
             ctx.emit(
                 block,
@@ -957,8 +1003,10 @@ pub(crate) fn lower_expr_call_member(
             })
         {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             for arg in args {
                 lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
             ctx.emit(
                 block,
@@ -978,8 +1026,10 @@ pub(crate) fn lower_expr_call_member(
             })
         {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             for arg in args {
                 lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
             ctx.emit(
                 block,
@@ -1093,6 +1143,7 @@ pub(crate) fn lower_expr_call_member(
             if ctx.module.class_types.contains_key(&nested_ty) {
                 for arg in args {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
                 let mut init_fn = SmolStr::new(format!("{nested_ty}_init"));
                 if !ctx.module.callable_extensions.contains(&init_fn) {
@@ -1128,6 +1179,7 @@ pub(crate) fn lower_expr_call_member(
             let recv_name = SmolStr::new(format!("__witness_recv_{}", ctx.next_reg));
             let recv_slot = ctx.alloc_local(&recv_name);
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -1141,6 +1193,7 @@ pub(crate) fn lower_expr_call_member(
                 let an = SmolStr::new(format!("__witness_arg_{}_{i}", ctx.next_reg));
                 let slot = ctx.alloc_local(&an);
                 lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -1213,8 +1266,10 @@ pub(crate) fn lower_expr_call_member(
         );
         if ctx.module.actor_types.contains(&type_name) || ctx.module.actor_types.contains(&base) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             for arg in args {
                 lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
             ctx.emit(
                 block,
@@ -1240,8 +1295,10 @@ pub(crate) fn lower_expr_call_member(
             {
                 for arg in args {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
                 lower_expr(object, dest, ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -1293,10 +1350,12 @@ pub(crate) fn lower_expr_call_member(
                 if !lower_args_early {
                     for arg in args {
                         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                        block = ctx.active_block;
                     }
                 }
                 if !is_type_name_call {
                     lower_expr(object, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
                 let getter_fn = SmolStr::new(format!("{base}_{get_method}"));
                 ctx.emit(
@@ -1329,6 +1388,7 @@ pub(crate) fn lower_expr_call_member(
             let recv_name = SmolStr::new(format!("__vtable_recv_{}", ctx.next_reg));
             let recv_slot = ctx.alloc_local(&recv_name);
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             if !matches!(object.as_ref(), Expr::Ident { .. }) {
                 ctx.emit_unwrap_syx_ref(block);
             }
@@ -1345,6 +1405,7 @@ pub(crate) fn lower_expr_call_member(
                 let an = SmolStr::new(format!("__vtable_arg_{}_{i}", ctx.next_reg));
                 let slot = ctx.alloc_local(&an);
                 lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 ctx.emit(
                     block,
                     MirInstr {
@@ -1424,6 +1485,7 @@ pub(crate) fn lower_expr_call_member(
             && !ctx.module.callable_extensions.contains(&ext_name);
         if is_stored_field {
             lower_expr(object, dest, ctx, block);
+            block = ctx.active_block;
             ctx.emit(
                 block,
                 MirInstr {
@@ -1452,6 +1514,7 @@ pub(crate) fn lower_expr_call_member(
         {
             if !is_type_name_call {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 // Unwrap non-Ident receivers (e.g. `self.logger.tag()`) so
                 // virtual dispatch sees Object.__type. Leave Ident cells as
                 // MutRefCell so `self.field =` write-back updates the caller's cell.
@@ -1465,6 +1528,7 @@ pub(crate) fn lower_expr_call_member(
             }
             for arg in args {
                 lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
             }
             // R-47: instance twin of a static same-name method is `{Type}__{name}`.
             // same-staticness overloads use `{stem}__a{arity}` (callable may pre-advertise).
@@ -1551,8 +1615,10 @@ pub(crate) fn lower_expr_call_member(
         if name.as_str() == "contains" && args.iter().any(|a| a.label.as_deref() == Some("where")) {
             if let Some(idx) = host_fn_index_by_name("__syx_array_contains_where") {
                 lower_expr(object, ctx.fresh_reg(), ctx, block);
+                block = ctx.active_block;
                 for arg in args {
                     lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+                    block = ctx.active_block;
                 }
                 ctx.emit(
                     block,
@@ -1567,9 +1633,11 @@ pub(crate) fn lower_expr_call_member(
         }
         if let Some(method) = lookup_array_method(name) {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
+            block = ctx.active_block;
             for arg in args {
                 let r = ctx.fresh_reg();
                 lower_expr(&arg.value, r, ctx, block);
+                block = ctx.active_block;
             }
             ctx.emit(
                 block,
@@ -1595,6 +1663,7 @@ pub(crate) fn lower_expr_call_member(
         return;
     }
     lower_expr(object, dest, ctx, block);
+    block = ctx.active_block;
     ctx.emit(
         block,
         MirInstr {

@@ -1,0 +1,5 @@
+func main() {
+    let x: String? = "hi"
+    print(x!.substring(start: 0, end: 1))
+    print(x!.uppercased())
+}

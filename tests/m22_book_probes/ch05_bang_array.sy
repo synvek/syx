@@ -1,0 +1,4 @@
+func main() {
+    let xs: Array<Int>? = [1, 2]
+    print(xs!.contains(1))
+}

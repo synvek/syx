@@ -1,0 +1,7 @@
+class Box {
+    func label() -> String { return "B" }
+}
+func main() {
+    let x: Box? = Box()
+    print(x!.label())
+}

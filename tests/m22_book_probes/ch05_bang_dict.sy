@@ -1,0 +1,7 @@
+class Box {
+    func label() -> String { return "B" }
+}
+func main() {
+    var d: Dictionary<String, Box> = ["k": Box()]
+    print(d["k"]!.label())
+}

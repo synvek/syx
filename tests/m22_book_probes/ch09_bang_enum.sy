@@ -1,0 +1,8 @@
+enum Kind {
+    case a
+    func label() -> String { return "B" }
+}
+func main() {
+    let x: Kind? = Kind.a
+    print(x!.label())
+}
