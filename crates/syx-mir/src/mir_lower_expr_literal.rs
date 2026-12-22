@@ -194,6 +194,9 @@ pub(crate) fn lower_expr_literal(expr: &Expr, dest: u32, ctx: &mut LowerCtx, blo
         Literal::Dict(entries) => {
             for (key, val) in entries {
                 lower_expr(val, ctx.fresh_reg(), ctx, block);
+                if matches!(val, Expr::Ident { .. }) {
+                    ctx.emit_value_struct_copy_for_expr(val, ctx.active_block);
+                }
                 lower_expr(key, ctx.fresh_reg(), ctx, block);
             }
             ctx.emit(

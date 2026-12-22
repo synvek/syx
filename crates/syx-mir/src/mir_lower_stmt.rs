@@ -25,9 +25,7 @@ use syx_diagnostics::Span;
 /// Binding type for `if let` / `guard let` so method dispatch sees `Dog`, not unknown.
 fn if_let_binding_type(pattern: &Expr, ctx: &LowerCtx) -> Option<SmolStr> {
     match pattern {
-        Expr::OptionalCast { target, .. } | Expr::Cast { target, .. } => {
-            mir_type_expr_name(target)
-        }
+        Expr::OptionalCast { target, .. } | Expr::Cast { target, .. } => mir_type_expr_name(target),
         Expr::Ident { name, .. } => {
             let ty = ctx
                 .local_types
@@ -568,7 +566,14 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     ctx.local_types.insert(name.clone(), ty);
                 }
             }
-            if !rhs_is_fresh_init {
+            let rhs_is_nil = matches!(
+                init,
+                Some(Expr::Literal {
+                    value: Literal::Nil,
+                    ..
+                })
+            );
+            if !rhs_is_fresh_init && !rhs_is_nil {
                 if let Some(ty) = ctx.local_types.get(name).cloned() {
                     ctx.emit_dataclass_assign_copy_if_needed(&ty, cur);
                     if let Some(expr) = init {

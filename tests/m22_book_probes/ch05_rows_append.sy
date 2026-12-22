@@ -1,0 +1,5 @@
+func main() {
+    var rows: Array<Array<Int>> = [[1]]
+    rows[0].append(2)
+    print(rows[0])
+}

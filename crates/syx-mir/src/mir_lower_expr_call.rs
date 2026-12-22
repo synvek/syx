@@ -11,9 +11,11 @@ use crate::member_host_simd_lowers_own_args;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_lower_expr_call_ident::lower_expr_call_ident;
 use crate::mir_lower_expr_call_member::lower_expr_call_member;
+use crate::mir_module_index::mir_type_expr_name;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::span_type_key;
 use crate::type_name_dispatch_base;
+use crate::type_name_is_set;
 use crate::MemberCallKind;
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr, TypeExpr};
@@ -221,14 +223,53 @@ pub(crate) fn lower_expr_call(
                     }
                 }
                 let r = ctx.fresh_reg();
+                let prev_set = ctx.prefer_set_build;
+                let param_is_set = param_types
+                    .get(i)
+                    .and_then(|t| t.as_ref())
+                    .and_then(mir_type_expr_name)
+                    .is_some_and(|name| type_name_is_set(name.as_str()))
+                    || callee_ident.as_ref().is_some_and(|ty| {
+                        ctx.module
+                            .dataclass_fields
+                            .get(ty)
+                            .and_then(|fields| fields.get(i))
+                            .and_then(|field| {
+                                ctx.module
+                                    .class_field_types
+                                    .get(ty)
+                                    .and_then(|m| m.get(field))
+                            })
+                            .is_some_and(|name| type_name_is_set(name.as_str()))
+                    });
+                if param_is_set {
+                    ctx.prefer_set_build = true;
+                }
                 lower_expr(arg_value, r, ctx, block);
+                ctx.prefer_set_build = prev_set;
                 block = ctx.active_block;
+                let enum_case_ctor = matches!(
+                    callee.as_ref(),
+                    Expr::Member { object, name, .. }
+                        if match object.as_ref() {
+                            Expr::Ident { name: ty, .. } => {
+                                (ctx.module.enum_classes.contains(ty)
+                                    || ctx.module.final_classes.contains(ty))
+                                    && ctx
+                                        .module
+                                        .enum_case_tags
+                                        .contains_key(&(ty.clone(), name.clone()))
+                            }
+                            _ => false,
+                        }
+                );
                 if callee_ident.as_ref().is_some_and(|n| {
                     ctx.module.dataclass_names.contains(n) || ctx.module.class_types.contains_key(n)
                 }) || matches!(
                     callee.as_ref(),
                     Expr::Member { .. } if syx_ast::nested_type_ctor_mangled(callee.as_ref()).is_some()
-                ) {
+                ) || enum_case_ctor
+                {
                     ctx.emit_value_struct_copy_for_expr(arg_value, block);
                 }
             }

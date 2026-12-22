@@ -1,0 +1,7 @@
+func main() {
+    var rows: Array<Array<Int>> = [[1, 2]]
+    var b = rows
+    b[0].popLast()
+    print(rows[0])
+    print(b[0])
+}

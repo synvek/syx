@@ -856,6 +856,14 @@ impl ModuleIndex {
                         name.clone(),
                         fields.iter().map(|(f, _)| f.clone()).collect(),
                     );
+                    for (field, ty) in fields {
+                        if let Some(ty_name) = mir_type_expr_name(ty) {
+                            idx.class_field_types
+                                .entry(name.clone())
+                                .or_default()
+                                .insert(field.clone(), ty_name);
+                        }
+                    }
                 }
                 Decl::Struct {
                     name,
@@ -868,11 +876,11 @@ impl ModuleIndex {
                     // (else MIR falls through to ObjectGet of the method name).
                     idx.dataclass_names.insert(name.clone());
                     for (field, ty) in fields {
-                        if mir_type_expr_name(ty).as_deref() == Some("Closure") {
+                        if let Some(ty_name) = mir_type_expr_name(ty) {
                             idx.class_field_types
                                 .entry(name.clone())
                                 .or_default()
-                                .insert(field.clone(), SmolStr::new("Closure"));
+                                .insert(field.clone(), ty_name);
                         }
                     }
                     let mut field_names: Vec<SmolStr> =
@@ -1666,10 +1674,7 @@ pub(crate) fn canonical_nominal_type(name: &str, module: &ModuleIndex) -> SmolSt
         let inner_c = canonical_nominal_type(inner, module);
         return SmolStr::new(format!("Array<{inner_c}>"));
     }
-    if let Some(inner) = name
-        .strip_prefix("Set<")
-        .and_then(|s| s.strip_suffix('>'))
-    {
+    if let Some(inner) = name.strip_prefix("Set<").and_then(|s| s.strip_suffix('>')) {
         let inner_c = canonical_nominal_type(inner, module);
         return SmolStr::new(format!("Set<{inner_c}>"));
     }

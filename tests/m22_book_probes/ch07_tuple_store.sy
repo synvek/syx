@@ -1,0 +1,8 @@
+struct Point { var x: Int }
+func main() {
+    var p = Point(x: 1)
+    let t = (p, 0)
+    p.x = 9
+    print(t.0.x)
+    print(p.x)
+}

@@ -1,0 +1,5 @@
+func main() {
+    var o: Array<Int>? = [1, 2]
+    o![0] = 9
+    print(o!)
+}

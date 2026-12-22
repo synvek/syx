@@ -186,6 +186,23 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch05_dict_store.sy` | 05 | Dictionary subscript stores a copy of a struct value |
 | `ch05_arr_idx_store.sy` | 05 | Array index assignment stores a copy of a struct value |
 | `ch03_opt_store.sy` | 03 | Optional wrap stores a copy of a struct value |
+| `ch05_dict_rm.sy` | 05 | Unique Dictionary `remove` shortens the dictionary |
+| `ch05_dict_rm_cow.sy` | 05 | Dictionary `remove` after copy keeps the original |
+| `ch05_set_ins.sy` | 05 | Set `insert` returns `Bool` and grows the set |
+| `ch05_set_rm.sy` | 05 | Set `remove` returns `Bool` and shrinks the set |
+| `ch05_set_rm_cow.sy` | 05 | Set `remove` after copy keeps the original |
+| `ch10_field_set_ins.sy` | 10 | Field Set `insert` writes the mutated set back |
+| `ch10_field_dict_rm.sy` | 10 | Field Dictionary `remove` writes the shortened dictionary back |
+| `ch05_rows_append.sy` | 05 | Nested Array `rows[0].append` writes the inner array back |
+| `ch05_rows_pop_cow.sy` | 05 | Nested Array `popLast` after copy keeps the original row |
+| `ch03_bang_append.sy` | 03 | Force-unwrap Array `append` writes the Optional back |
+| `ch03_bang_idx.sy` | 03 | Force-unwrap Array index write `o![0] = 9` |
+| `ch05_dict_lit_store.sy` | 05 | Dictionary literal stores a copy of a struct value |
+| `ch05_set_lit_store.sy` | 05 | Set literal stores a copy of a struct element |
+| `ch07_tuple_store.sy` | 07 | Tuple stores a copy of a struct element |
+| `ch09_enum_payload.sy` | 09 | Enum payload stores a copy of a struct value |
+| `ch05_dict_copy_field.sy` | 05 | Dictionary copy then `e["k"]!.x = 9` keeps the original |
+| `ch10_mut_pop.sy` | 10 | Mutating method `items.popLast` after copy keeps the original |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -841,3 +858,31 @@ Public gates stayed green before the remaining-value-isolation fix: corpus defau
 ## After the remaining value-isolation fix (release, three configs)
 
 All 188 probes matched their `.expected` files on default, interpreter, and WASM. `var b = a; b.popLast()` now prints `[1, 2]` for `a` and `[1]` for `b`, and `remove(at:)` keeps the original similarly. Field and nested-field `popLast` / `remove(at:)` / `append` after a copy change only the copy. Storing a struct into a Dictionary subscript, an Array index, or an Optional wrap keeps the container or Optional at `1` after the source becomes `9`. Class stores into a Dictionary or Array index still share `9` / `9`. `append` / index-write CoW, Array literal and field stores, extract-then-write isolation, force-unwrap writeback, `S060`, and the prior 179 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 remaining collection writeback and stores (release, three configs)
+
+Public gates stayed green before the remaining collection writeback and store fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 188 probes still matched on all three configs. SEM-ARRAY `append`, SEM-STRUCT, Dictionary subscript copy-on-write, Set `insert` on an Ident, Array literal / `append` / index stores of a struct, Optional wrap, field stores, extract-then-append isolation, class sharing, and `S060` stayed green.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch05_dict_rm` | silent wrong on default JIT: printed `true` and `count` stayed `1`; interpreter and WASM already shortened |
+| `ch05_dict_rm_cow` | silent wrong: interpreter shortened both dictionaries; default JIT left both at `2` |
+| `ch05_set_ins` | silent wrong: insert grew the set, return printed `nil`, expected `true` |
+| `ch05_set_rm` | silent wrong: set shortened, return printed `[1]`, expected `true` |
+| `ch05_set_rm_cow` | silent wrong: both sets shortened after the copy |
+| `ch10_field_set_ins` | silent wrong: return printed `nil`, `count` stayed `1` |
+| `ch10_field_dict_rm` | silent wrong on default JIT: field dictionary did not shorten |
+| `ch05_rows_append` | silent wrong: printed `[1]`, expected `[1, 2]` |
+| `ch05_rows_pop_cow` | silent wrong: after the copy both rows were `[1]` |
+| `ch03_bang_append` | silent wrong: Optional stayed `[1]` after `o!.append(2)` |
+| `ch03_bang_idx` | silent wrong: printed the whole `[1, 2]` |
+| `ch05_dict_lit_store` | silent wrong: dictionary and source both printed `9` |
+| `ch05_set_lit_store` | silent wrong: set kept the later source value |
+| `ch07_tuple_store` | silent wrong: `t.0.x` became `9` with the source |
+| `ch09_enum_payload` | silent wrong: payload became `9` with the source |
+| `ch05_dict_copy_field` | silent wrong: `d` and `e` both printed `9` |
+| `ch10_mut_pop` | silent wrong: original and copy both shortened |
+
+## After the remaining collection writeback and store fix (release, three configs)
+
+All 205 probes matched their `.expected` files on default, interpreter, and WASM. Unique Dictionary `remove` shortens on all three configs, and a copy keeps the original. Set `insert` / `remove` return `Bool`, and a copy keeps the original. Field Set `insert`, field Dictionary `remove`, `rows[0].append`, force-unwrap `append` / index write, and mutating `items.popLast()` write the updated collection back. Dictionary / Set literals, tuples, and enum payloads store a copy of a struct, so a later source write leaves the container at `1`. Class stores still share. SEM-ARRAY, SEM-STRUCT, `append` copy-on-write, unwrap writeback, `S060`, and the prior 188 probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

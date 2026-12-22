@@ -816,34 +816,36 @@ fn call_set_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value 
     match method {
         MethodId::SetInsert => {
             let item = args.first().cloned().unwrap_or(Value::Nil);
-            let outer = Value::uniquify_for_write(receiver.clone());
-            let resolved = match &outer {
-                Value::HeapSlot { .. } => Value::resolve_heap_slot(&outer),
+            let resolved = match receiver {
+                Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
                 other => other.clone(),
             };
             let mut set = match resolved {
                 Value::Set(items) => items,
                 _ => items.to_vec(),
             };
-            if !set.iter().any(|v| values_equal_for_set(v, &item)) {
+            let inserted = !set.iter().any(|v| values_equal_for_set(v, &item));
+            if inserted {
                 set.push(item);
             }
-            // MIR stores the mutating-call result back onto the receiver (append ABI).
-            Value::write_back_heap_slot(outer, Value::Set(set))
+            let _ = Value::write_back_heap_slot(receiver.clone(), Value::Set(set));
+            Value::Bool(inserted)
         }
         MethodId::SetRemove => {
             let item = args.first().cloned().unwrap_or(Value::Nil);
-            let outer = Value::uniquify_for_write(receiver.clone());
-            let resolved = match &outer {
-                Value::HeapSlot { .. } => Value::resolve_heap_slot(&outer),
+            let resolved = match receiver {
+                Value::HeapSlot { .. } => Value::resolve_heap_slot(receiver),
                 other => other.clone(),
             };
             let mut set = match resolved {
                 Value::Set(items) => items,
                 _ => items.to_vec(),
             };
+            let before = set.len();
             set.retain(|v| !values_equal_for_set(v, &item));
-            Value::write_back_heap_slot(outer, Value::Set(set))
+            let removed = set.len() != before;
+            let _ = Value::write_back_heap_slot(receiver.clone(), Value::Set(set));
+            Value::Bool(removed)
         }
         MethodId::SetContains => {
             let item = args.first().cloned().unwrap_or(Value::Nil);
@@ -938,7 +940,8 @@ fn call_dict_method(method: MethodId, receiver: &Value, args: &[Value]) -> Value
             Value::Bool(syx_runtime_core::dict_contains(map, &key))
         }
         MethodId::DictRemove => {
-            // M0-B03: actually remove; write back HeapSlot so mutation persists.
+            // M0-B03: remove and write back HeapSlot so mutation persists.
+            // MIR uniquifies and stores the unique slot before this call.
             let key = args.first().cloned().unwrap_or(Value::Nil);
             let mut owned = map.clone();
             let removed = syx_runtime_core::dict_remove(&mut owned, &key);
@@ -3160,29 +3163,32 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
             return Ok(true);
         }
         CollectionHostOp::Insert => {
-            // Mutating Set.insert returns the updated slot so MIR can StoreLocal
-            // the receiver (same ABI as Array.append).
+            // Mutating Set.insert writes the receiver HeapSlot and returns Bool.
+            // MIR uniquifies and stores the unique slot before this call.
             let item = stack.pop().unwrap_or(Value::Nil);
-            let receiver = Value::uniquify_for_write(stack.pop().unwrap_or(Value::Nil));
+            let receiver = stack.pop().unwrap_or(Value::Nil);
             let resolved = match &receiver {
                 Value::HeapSlot { .. } => Value::resolve_heap_slot(&receiver),
                 other => other.clone(),
             };
-            let updated = match resolved {
+            let inserted = match resolved {
                 Value::Set(items) => {
                     let mut set = items;
-                    if !set.iter().any(|x| values_equal_for_set(x, &item)) {
+                    let inserted = !set.iter().any(|x| values_equal_for_set(x, &item));
+                    if inserted {
                         set.push(item);
                     }
-                    Value::write_back_heap_slot(receiver, Value::Set(set))
+                    let _ = Value::write_back_heap_slot(receiver, Value::Set(set));
+                    inserted
                 }
-                _ => receiver,
+                _ => false,
             };
-            stack.push(updated);
+            stack.push(Value::Bool(inserted));
             return Ok(true);
         }
         CollectionHostOp::Remove => {
-            // M0-B03 dict + ADR-224 set: mutate in place (HeapSlot write-back) and return Bool.
+            // M0-B03 dict + ADR-224 set: mutate the receiver HeapSlot and return Bool.
+            // MIR uniquifies and stores the unique slot before this call.
             let key = stack.pop().unwrap_or(Value::Nil);
             let receiver = stack.pop().unwrap_or(Value::Nil);
             let resolved = match &receiver {
@@ -3202,10 +3208,11 @@ pub fn dispatch_collection_host(name: &str, stack: &mut Vec<Value>) -> SyxResult
                 }
                 Value::Set(items) => {
                     let mut set = items.clone();
+                    let before = set.len();
                     set.retain(|v| !values_equal_for_set(v, &key));
-                    let updated = Value::write_back_heap_slot(receiver.clone(), Value::Set(set));
-                    stack.push(updated);
-                    return Ok(true);
+                    let removed = set.len() != before;
+                    let _ = Value::write_back_heap_slot(receiver, Value::Set(set));
+                    removed
                 }
                 _ => false,
             };

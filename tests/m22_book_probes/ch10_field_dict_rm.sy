@@ -1,0 +1,6 @@
+struct Box { var map: Dictionary<String, Int> }
+func main() {
+    var c = Box(map: ["k": 1, "m": 2])
+    print(c.map.remove(key: "k"))
+    print(c.map.count)
+}

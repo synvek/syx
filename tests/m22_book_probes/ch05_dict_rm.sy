@@ -1,0 +1,5 @@
+func main() {
+    var d: Dictionary<String, Int> = ["k": 1]
+    print(d.remove(key: "k"))
+    print(d.count)
+}

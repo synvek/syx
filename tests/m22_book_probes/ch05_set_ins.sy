@@ -1,0 +1,5 @@
+func main() {
+    var s: Set<Int> = [1]
+    print(s.insert(item: 2))
+    print(s.count)
+}

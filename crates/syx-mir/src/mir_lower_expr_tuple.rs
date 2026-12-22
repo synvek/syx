@@ -16,6 +16,9 @@ pub(crate) fn lower_expr_tuple(
     let arity = elements.len();
     for (i, (label, el)) in elements.iter().enumerate() {
         lower_expr(el, ctx.fresh_reg(), ctx, block);
+        if matches!(el, Expr::Ident { .. }) {
+            ctx.emit_value_struct_copy_for_expr(el, ctx.active_block);
+        }
         ctx.emit(
             block,
             MirInstr {
@@ -26,6 +29,9 @@ pub(crate) fn lower_expr_tuple(
         );
         if let Some(name) = label {
             lower_expr(el, ctx.fresh_reg(), ctx, block);
+            if matches!(el, Expr::Ident { .. }) {
+                ctx.emit_value_struct_copy_for_expr(el, ctx.active_block);
+            }
             ctx.emit(
                 block,
                 MirInstr {

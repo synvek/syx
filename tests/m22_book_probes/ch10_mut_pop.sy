@@ -1,0 +1,13 @@
+struct Box {
+    var items: Array<Int>
+    mutating func dropLast() {
+        items.popLast()
+    }
+}
+func main() {
+    var a = Box(items: [1, 2])
+    var b = a
+    b.dropLast()
+    print(a.items)
+    print(b.items)
+}

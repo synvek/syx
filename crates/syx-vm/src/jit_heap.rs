@@ -111,7 +111,8 @@ fn vm_heap_object_get(obj: i32, key: i32) -> i32 {
 }
 
 fn vm_heap_object_set(obj: i32, key: i32, val: i32) -> i32 {
-    let obj_v = resolve_jit_value(obj);
+    // Match VM ObjectSet: split a shared HeapSlot before the field / key write.
+    let obj_v = Value::uniquify_for_write(resolve_jit_value(obj));
     let key_v = resolve_key(key);
     let val_v = resolve_jit_value(val);
     let key_mat = Value::materialize_receiver(key_v.clone());
@@ -210,7 +211,15 @@ fn vm_heap_dict_build(
         }
         return intern_jit_value(v);
     }
-    intern_jit_value(Value::Dict(map))
+    let dict = Value::Dict(map);
+    if Value::heap_v4_enabled() {
+        intern_jit_value(Value::alloc_heap_slot(
+            dict,
+            syx_runtime_core::HeapSlotKind::Object,
+        ))
+    } else {
+        intern_jit_value(dict)
+    }
 }
 
 /// J14/J51: SetBuild(n≤16) via live Value handles (dedupe like VM).

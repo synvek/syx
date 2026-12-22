@@ -385,75 +385,131 @@ fn push_enum_shells(
     cases: &[(SmolStr, Option<Expr>, Vec<(SmolStr, syx_ast::TypeExpr)>)],
     conformances: &[SmolStr],
     protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
+    dataclass_names: &indexmap::IndexSet<SmolStr>,
 ) {
-        let mut next_tag = 0i64;
-        for (case, value, fields) in cases {
-            let tag = if let Some(expr) = value {
-                match expr {
-                    Expr::Literal {
-                        value: Literal::Integer { value: v, .. },
-                        ..
-                    } => Some(*v as i64),
-                    _ => None,
-                }
-            } else {
-                None
-            };
-            let tag_val = tag.unwrap_or(next_tag);
-            next_tag = tag_val + 1;
-            let init_name = SmolStr::new(format!("{name}_{case}_init"));
-            let raw_instrs = enum_raw_value_instrs(value.as_ref(), tag_val);
-            if fields.is_empty() {
-                let mut ins = vec![
-                    mir_op(MirOp::ConstI32(tag_val as i32)),
-                    mir_op(MirOp::ConstStr("tag".into())),
-                    mir_op(MirOp::ConstStr(case.to_string())),
-                    mir_op(MirOp::ConstStr("case".into())),
-                ];
-                ins.extend(raw_instrs);
-                ins.push(mir_op(MirOp::ConstStr("rawValue".into())));
-                ins.push(mir_op(MirOp::ConstStr(name.to_string())));
-                ins.push(mir_op(MirOp::ConstStr("__type".into())));
-                ins.push(mir_op(MirOp::DictBuild(4)));
-                let local_count =
-                    emit_enum_witnesses(&mut ins, name, 0, conformances, protocol_methods);
-                ins.push(mir_op(MirOp::Return));
-                out.push(mir_shell_fn(init_name, 0, local_count, ins));
-            } else {
-                let mut ins = Vec::new();
-                ins.push(mir_op(MirOp::ConstI32(tag_val as i32)));
-                ins.push(mir_op(MirOp::ConstStr("tag".into())));
-                ins.push(mir_op(MirOp::ConstStr(case.to_string())));
-                ins.push(mir_op(MirOp::ConstStr("case".into())));
-                ins.extend(raw_instrs);
-                ins.push(mir_op(MirOp::ConstStr("rawValue".into())));
-                for (slot, (field, _)) in fields.iter().enumerate() {
-                    ins.push(mir_op(MirOp::LoadLocal(slot as u32)));
-                    ins.push(mir_op(MirOp::ConstStr(field.to_string())));
-                }
-                ins.push(mir_op(MirOp::ConstStr(name.to_string())));
-                ins.push(mir_op(MirOp::ConstStr("__type".into())));
-                ins.push(mir_op(MirOp::DictBuild((fields.len() + 4) as u32)));
-                let mut local_count = fields.len() as u32;
-                let after = emit_enum_witnesses(
-                    &mut ins,
-                    name,
-                    fields.len() as u32,
-                    conformances,
-                    protocol_methods,
-                );
-                if after > 0 {
-                    local_count = after;
-                }
-                ins.push(mir_op(MirOp::Return));
-                out.push(mir_shell_fn(
-                    init_name,
-                    fields.len() as u32,
-                    local_count,
-                    ins,
-                ));
+    let mut next_tag = 0i64;
+    for (case, value, fields) in cases {
+        let tag = if let Some(expr) = value {
+            match expr {
+                Expr::Literal {
+                    value: Literal::Integer { value: v, .. },
+                    ..
+                } => Some(*v as i64),
+                _ => None,
             }
+        } else {
+            None
+        };
+        let tag_val = tag.unwrap_or(next_tag);
+        next_tag = tag_val + 1;
+        let init_name = SmolStr::new(format!("{name}_{case}_init"));
+        let raw_instrs = enum_raw_value_instrs(value.as_ref(), tag_val);
+        if fields.is_empty() {
+            let mut ins = vec![
+                mir_op(MirOp::ConstI32(tag_val as i32)),
+                mir_op(MirOp::ConstStr("tag".into())),
+                mir_op(MirOp::ConstStr(case.to_string())),
+                mir_op(MirOp::ConstStr("case".into())),
+            ];
+            ins.extend(raw_instrs);
+            ins.push(mir_op(MirOp::ConstStr("rawValue".into())));
+            ins.push(mir_op(MirOp::ConstStr(name.to_string())));
+            ins.push(mir_op(MirOp::ConstStr("__type".into())));
+            ins.push(mir_op(MirOp::DictBuild(4)));
+            let local_count =
+                emit_enum_witnesses(&mut ins, name, 0, conformances, protocol_methods);
+            ins.push(mir_op(MirOp::Return));
+            out.push(mir_shell_fn(init_name, 0, local_count, ins));
+        } else {
+            let mut ins = Vec::new();
+            ins.push(mir_op(MirOp::ConstI32(tag_val as i32)));
+            ins.push(mir_op(MirOp::ConstStr("tag".into())));
+            ins.push(mir_op(MirOp::ConstStr(case.to_string())));
+            ins.push(mir_op(MirOp::ConstStr("case".into())));
+            ins.extend(raw_instrs);
+            ins.push(mir_op(MirOp::ConstStr("rawValue".into())));
+            for (slot, (field, _)) in fields.iter().enumerate() {
+                ins.push(mir_op(MirOp::LoadLocal(slot as u32)));
+                ins.push(mir_op(MirOp::ConstStr(field.to_string())));
+            }
+            ins.push(mir_op(MirOp::ConstStr(name.to_string())));
+            ins.push(mir_op(MirOp::ConstStr("__type".into())));
+            ins.push(mir_op(MirOp::DictBuild((fields.len() + 4) as u32)));
+            let mut local_count = fields.len() as u32;
+            let after = emit_enum_witnesses(
+                &mut ins,
+                name,
+                fields.len() as u32,
+                conformances,
+                protocol_methods,
+            );
+            if after > 0 {
+                local_count = after;
+            }
+            ins.push(mir_op(MirOp::Return));
+            out.push(mir_shell_fn(
+                init_name,
+                fields.len() as u32,
+                local_count,
+                ins,
+            ));
         }
+    }
+    out.push(lower_enum_copy_shell(name, cases, dataclass_names));
+}
+
+fn enum_payload_needs_copy(
+    ty: &syx_ast::TypeExpr,
+    dataclass_names: &indexmap::IndexSet<SmolStr>,
+) -> Option<SmolStr> {
+    let name = mir_type_expr_name(ty)?;
+    let base = SmolStr::new(name.split('<').next().unwrap_or(name.as_str()));
+    if dataclass_names.contains(&base) {
+        Some(base)
+    } else {
+        None
+    }
+}
+
+fn lower_enum_copy_shell(
+    name: &SmolStr,
+    cases: &[(SmolStr, Option<Expr>, Vec<(SmolStr, syx_ast::TypeExpr)>)],
+    dataclass_names: &indexmap::IndexSet<SmolStr>,
+) -> MirFunction {
+    let mut payload: Vec<(SmolStr, Option<SmolStr>)> = Vec::new();
+    for (_, _, fields) in cases {
+        for (field, ty) in fields {
+            if payload.iter().any(|(existing, _)| existing == field) {
+                continue;
+            }
+            payload.push((field.clone(), enum_payload_needs_copy(ty, dataclass_names)));
+        }
+    }
+    let mut ins = Vec::new();
+    for key in ["tag", "case", "rawValue"] {
+        ins.push(mir_op(MirOp::LoadLocal(0)));
+        ins.push(mir_op(MirOp::ConstStr(key.into())));
+        ins.push(mir_op(MirOp::FieldGet));
+        ins.push(mir_op(MirOp::ConstStr(key.into())));
+    }
+    for (field, copy_ty) in &payload {
+        ins.push(mir_op(MirOp::LoadLocal(0)));
+        ins.push(mir_op(MirOp::ConstStr(field.to_string())));
+        ins.push(mir_op(MirOp::FieldGet));
+        if let Some(ty) = copy_ty {
+            ins.push(mir_op(MirOp::Call(SmolStr::new(format!("{ty}_copy")))));
+        }
+        ins.push(mir_op(MirOp::ConstStr(field.to_string())));
+    }
+    ins.push(mir_op(MirOp::ConstStr(name.to_string())));
+    ins.push(mir_op(MirOp::ConstStr("__type".into())));
+    ins.push(mir_op(MirOp::DictBuild((payload.len() + 4) as u32)));
+    ins.push(mir_op(MirOp::Return));
+    // Same single-block shell shape as `{T}_copy`. Interpreter / WASM `Call`
+    // with no dest only leaves a stack result for that form; a multi-block
+    // `{Enum}_copy` dropped the rebuilt enum on class field stores.
+    // Optional `nil` stays nil because assignment copy skips Optional / nil RHS.
+    mir_shell_fn(SmolStr::new(format!("{name}_copy")), 1, 1, ins)
 }
 
 fn walk_nested_enum_shells(
@@ -473,7 +529,14 @@ fn walk_nested_enum_shells(
             } => {
                 let qualified = SmolStr::new(format!("{outer}_{name}"));
                 let merged = module_idx.merged_conformances(&qualified, conformances);
-                push_enum_shells(out, &qualified, cases, merged.as_slice(), protocol_methods);
+                push_enum_shells(
+                    out,
+                    &qualified,
+                    cases,
+                    merged.as_slice(),
+                    protocol_methods,
+                    &module_idx.dataclass_names,
+                );
             }
             Decl::Class { name, members, .. }
             | Decl::Actor { name, members, .. }
@@ -506,6 +569,7 @@ pub fn lower_enum_shells(module: &Module) -> Vec<MirFunction> {
                     cases,
                     merged.as_slice(),
                     &protocol_methods,
+                    &module_idx.dataclass_names,
                 );
             }
             Decl::Class { name, members, .. }

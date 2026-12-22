@@ -612,6 +612,20 @@ impl LowerCtx {
     pub(crate) fn emit_dataclass_assign_copy_if_needed(&mut self, type_name: &SmolStr, block: u32) {
         let type_name =
             crate::mir_module_index::canonical_nominal_type(type_name.as_str(), &self.module);
+        if type_name.as_str().ends_with('?') || type_name.starts_with("Optional<") {
+            return;
+        }
+        if self.module.enum_classes.contains(&type_name) {
+            self.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Call(SmolStr::new(format!("{type_name}_copy"))),
+                    span: None,
+                },
+            );
+            return;
+        }
         if !self.module.dataclass_names.contains(&type_name) {
             return;
         }

@@ -4,6 +4,7 @@
 use crate::collection_method_mir_op;
 use crate::expr_is_array_like;
 use crate::expr_is_dict_like;
+use crate::expr_is_set_like;
 use crate::infer_object_type_name;
 use crate::is_static_type_member_call;
 use crate::lower_expr;
@@ -523,6 +524,27 @@ fn emit_copy_value_struct(expr: &Expr, ctx: &mut LowerCtx, block: u32) {
     }
 }
 
+fn uniquify_collection_on_stack(expr: &Expr, ctx: &mut LowerCtx, block: u32) {
+    if expr_is_optional_typed(expr, ctx) {
+        return;
+    }
+    if !(expr_is_array_like(expr, ctx)
+        || expr_is_set_like(expr, ctx)
+        || expr_is_dict_like(expr, ctx))
+    {
+        return;
+    }
+    let uniq = ctx.fresh_reg();
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: Some(uniq),
+            op: MirOp::CallHost(host_fn_index(HostFnId::HeapSlotUniquify)),
+            span: None,
+        },
+    );
+}
+
 fn emit_force_unwrap_stack(ctx: &mut LowerCtx, block: u32) -> u32 {
     let trap = ctx.fresh_block();
     let end = ctx.fresh_block();
@@ -548,9 +570,7 @@ fn emit_force_unwrap_stack(ctx: &mut LowerCtx, block: u32) -> u32 {
         trap,
         MirInstr {
             dest: None,
-            op: MirOp::ConstStr(
-                "Unexpectedly found nil while unwrapping an Optional value".into(),
-            ),
+            op: MirOp::ConstStr("Unexpectedly found nil while unwrapping an Optional value".into()),
             span: None,
         },
     );
@@ -614,7 +634,12 @@ fn writeback_updated_place(place: &Expr, updated_slot: u32, ctx: &mut LowerCtx, 
                 );
             }
             let block = ctx.continuation_block(block);
-            writeback_updated_place(object, updated_slot_for_parent(object, ctx, block), ctx, block);
+            writeback_updated_place(
+                object,
+                updated_slot_for_parent(object, ctx, block),
+                ctx,
+                block,
+            );
         }
         Expr::Member { object, name, .. } => {
             lower_expr(object, ctx.fresh_reg(), ctx, block);
@@ -718,24 +743,28 @@ fn emit_step_get(parent_expr: &Expr, step: &PlaceStep, ctx: &mut LowerCtx, block
             block
         }
         PlaceStep::Index(index) => {
-            lower_expr(index, ctx.fresh_reg(), ctx, block);
-            let block = ctx.continuation_block(block);
-            ctx.emit(
-                block,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::ArrayGet,
-                    span: None,
-                },
-            );
-            block
+            if parent_is_dict(parent_expr, ctx) {
+                crate::mir_host_cast_helpers::emit_dict_index_get(index, ctx, block)
+            } else {
+                lower_expr(index, ctx.fresh_reg(), ctx, block);
+                let block = ctx.continuation_block(block);
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::ArrayGet,
+                        span: None,
+                    },
+                );
+                block
+            }
         }
         PlaceStep::Unwrap => emit_force_unwrap_stack(ctx, block),
     }
 }
 
 fn emit_step_set(
-    _parent_expr: &Expr,
+    parent_expr: &Expr,
     step: &PlaceStep,
     updated_slot: u32,
     ctx: &mut LowerCtx,
@@ -762,17 +791,26 @@ fn emit_step_set(
             );
         }
         PlaceStep::Index(index) => {
-            lower_expr(index, ctx.fresh_reg(), ctx, block);
-            let block = ctx.continuation_block(block);
-            emit_load_local(updated_slot, ctx, block);
-            ctx.emit(
-                block,
-                MirInstr {
-                    dest: None,
-                    op: MirOp::ArraySet,
-                    span: None,
-                },
-            );
+            if parent_is_dict(parent_expr, ctx) {
+                let _ = crate::mir_host_cast_helpers::emit_dict_index_set_slot(
+                    index,
+                    updated_slot,
+                    ctx,
+                    block,
+                );
+            } else {
+                lower_expr(index, ctx.fresh_reg(), ctx, block);
+                let block = ctx.continuation_block(block);
+                emit_load_local(updated_slot, ctx, block);
+                ctx.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::ArraySet,
+                        span: None,
+                    },
+                );
+            }
         }
         PlaceStep::Unwrap => {
             ctx.emit(
@@ -824,15 +862,6 @@ fn try_lower_nested_value_member_assign(
     if steps.is_empty() {
         return false;
     }
-    // Dictionary index reads stay on the existing ObjectGet path in index lowering.
-    // Nested uniquify covers struct fields and Array element fields.
-    let mut parent_expr = root.clone();
-    for (step, stepped) in &steps {
-        if matches!(step, PlaceStep::Index(_)) && parent_is_dict(&parent_expr, ctx) {
-            return false;
-        }
-        parent_expr = stepped.clone();
-    }
 
     let mut slots = Vec::with_capacity(steps.len() + 1);
     emit_load_root(&root, ctx, block);
@@ -842,6 +871,7 @@ fn try_lower_nested_value_member_assign(
     if !root_is_self {
         emit_copy_value_struct(&root, ctx, block);
     }
+    uniquify_collection_on_stack(&root, ctx, block);
     let root_slot = ctx.alloc_local(&SmolStr::new("__syx_nc_root"));
     emit_store_local(root_slot, ctx, block);
     slots.push(root_slot);
@@ -855,6 +885,7 @@ fn try_lower_nested_value_member_assign(
         }
         block = emit_step_get(&parent_expr, step, ctx, block);
         emit_copy_value_struct(stepped, ctx, block);
+        uniquify_collection_on_stack(stepped, ctx, block);
         let slot = alloc_unique_local(ctx, "__syx_nc_step");
         emit_store_local(slot, ctx, block);
         slots.push(slot);
@@ -932,20 +963,13 @@ pub(crate) fn try_lower_nested_value_mutating_call(
     if steps.is_empty() {
         return false;
     }
-    let mut parent_expr = root.clone();
-    for (step, stepped) in &steps {
-        if matches!(step, PlaceStep::Index(_)) && parent_is_dict(&parent_expr, ctx) {
-            return false;
-        }
-        parent_expr = stepped.clone();
-    }
-
     let mut slots = Vec::with_capacity(steps.len() + 1);
     emit_load_root(&root, ctx, block);
     let root_is_self = matches!(&root, Expr::Ident { name, .. } if name.as_str() == "self");
     if !root_is_self {
         emit_copy_value_struct(&root, ctx, block);
     }
+    uniquify_collection_on_stack(&root, ctx, block);
     let root_slot = ctx.alloc_local(&SmolStr::new("__syx_nm_root"));
     emit_store_local(root_slot, ctx, block);
     slots.push(root_slot);
@@ -959,6 +983,7 @@ pub(crate) fn try_lower_nested_value_mutating_call(
         }
         block = emit_step_get(&parent_expr, step, ctx, block);
         emit_copy_value_struct(stepped, ctx, block);
+        uniquify_collection_on_stack(stepped, ctx, block);
         let slot = alloc_unique_local(ctx, "__syx_nm_step");
         emit_store_local(slot, ctx, block);
         slots.push(slot);
@@ -1042,7 +1067,10 @@ pub(crate) fn try_lower_nested_place_index_assign(
     ctx: &mut LowerCtx,
     block: u32,
 ) -> bool {
-    if !matches!(object, Expr::Member { .. }) {
+    if !matches!(
+        object,
+        Expr::Member { .. } | Expr::Index { .. } | Expr::ForceUnwrap { .. }
+    ) {
         return false;
     }
     let Some((root, steps)) = collect_place(object, ctx) else {
@@ -1051,13 +1079,6 @@ pub(crate) fn try_lower_nested_place_index_assign(
     if steps.is_empty() {
         return false;
     }
-    let mut parent_expr = root.clone();
-    for (step, stepped) in &steps {
-        if matches!(step, PlaceStep::Index(_)) && parent_is_dict(&parent_expr, ctx) {
-            return false;
-        }
-        parent_expr = stepped.clone();
-    }
 
     let mut slots = Vec::with_capacity(steps.len() + 1);
     emit_load_root(&root, ctx, block);
@@ -1065,6 +1086,7 @@ pub(crate) fn try_lower_nested_place_index_assign(
     if !root_is_self {
         emit_copy_value_struct(&root, ctx, block);
     }
+    uniquify_collection_on_stack(&root, ctx, block);
     let root_slot = ctx.alloc_local(&SmolStr::new("__syx_ni_root"));
     emit_store_local(root_slot, ctx, block);
     slots.push(root_slot);
@@ -1078,6 +1100,7 @@ pub(crate) fn try_lower_nested_place_index_assign(
         }
         block = emit_step_get(&parent_expr, step, ctx, block);
         emit_copy_value_struct(stepped, ctx, block);
+        uniquify_collection_on_stack(stepped, ctx, block);
         let slot = alloc_unique_local(ctx, "__syx_ni_step");
         emit_store_local(slot, ctx, block);
         slots.push(slot);
@@ -1139,9 +1162,10 @@ pub(crate) fn try_lower_nested_place_index_assign(
     true
 }
 
-/// Nested / field Array `append` / `popLast` / `remove` uniquifies the place,
-/// mutates the array, then writes every field back to the outer binding.
+/// Nested / indexed / force-unwrapped collection mutations uniquify the place,
+/// mutate the collection, then write every field back to the outer binding.
 pub(crate) fn try_lower_nested_place_collection_mutate(
+    type_base: &str,
     object: &Expr,
     method: &SmolStr,
     args: &[CallArg],
@@ -1149,13 +1173,22 @@ pub(crate) fn try_lower_nested_place_collection_mutate(
     ctx: &mut LowerCtx,
     block: u32,
 ) -> bool {
-    if !matches!(object, Expr::Member { .. }) {
+    let method_ok = match type_base {
+        "Array" => matches!(method.as_str(), "append" | "popLast" | "remove"),
+        "Set" => matches!(method.as_str(), "insert" | "remove"),
+        "Dictionary" => method.as_str() == "remove",
+        _ => false,
+    };
+    if !method_ok {
         return false;
     }
-    if !matches!(method.as_str(), "append" | "popLast" | "remove") {
-        return false;
-    }
-    if !expr_is_array_like(object, ctx) {
+    let collection_ok = match type_base {
+        "Array" => expr_is_array_like(object, ctx),
+        "Set" => expr_is_set_like(object, ctx),
+        "Dictionary" => expr_is_dict_like(object, ctx),
+        _ => false,
+    };
+    if !collection_ok {
         return false;
     }
     let Some((root, steps)) = collect_place(object, ctx) else {
@@ -1164,13 +1197,6 @@ pub(crate) fn try_lower_nested_place_collection_mutate(
     if steps.is_empty() {
         return false;
     }
-    let mut parent_expr = root.clone();
-    for (step, stepped) in &steps {
-        if matches!(step, PlaceStep::Index(_)) && parent_is_dict(&parent_expr, ctx) {
-            return false;
-        }
-        parent_expr = stepped.clone();
-    }
 
     let mut slots = Vec::with_capacity(steps.len() + 1);
     emit_load_root(&root, ctx, block);
@@ -1178,6 +1204,7 @@ pub(crate) fn try_lower_nested_place_collection_mutate(
     if !root_is_self {
         emit_copy_value_struct(&root, ctx, block);
     }
+    uniquify_collection_on_stack(&root, ctx, block);
     let root_slot = ctx.alloc_local(&SmolStr::new("__syx_ncm_root"));
     emit_store_local(root_slot, ctx, block);
     slots.push(root_slot);
@@ -1191,6 +1218,7 @@ pub(crate) fn try_lower_nested_place_collection_mutate(
         }
         block = emit_step_get(&parent_expr, step, ctx, block);
         emit_copy_value_struct(stepped, ctx, block);
+        uniquify_collection_on_stack(stepped, ctx, block);
         let slot = alloc_unique_local(ctx, "__syx_ncm_step");
         emit_store_local(slot, ctx, block);
         slots.push(slot);
@@ -1199,7 +1227,7 @@ pub(crate) fn try_lower_nested_place_collection_mutate(
 
     let recv_slot = *slots.last().unwrap();
     emit_load_local(recv_slot, ctx, block);
-    if matches!(method.as_str(), "popLast" | "remove") {
+    if matches!(method.as_str(), "popLast" | "remove" | "insert") {
         let uniq = ctx.fresh_reg();
         ctx.emit(
             block,
@@ -1215,7 +1243,7 @@ pub(crate) fn try_lower_nested_place_collection_mutate(
     for arg in args {
         lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
         block = ctx.continuation_block(block);
-        if method.as_str() == "append" {
+        if matches!(method.as_str(), "append" | "insert") {
             ctx.emit_value_struct_copy_for_expr(&arg.value, block);
         }
     }
@@ -1223,7 +1251,7 @@ pub(crate) fn try_lower_nested_place_collection_mutate(
         block,
         MirInstr {
             dest: Some(dest),
-            op: collection_method_mir_op("Array", method.as_str(), ctx),
+            op: collection_method_mir_op(type_base, method.as_str(), ctx),
             span: None,
         },
     );

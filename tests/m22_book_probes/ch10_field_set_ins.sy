@@ -1,0 +1,6 @@
+struct Box { var tags: Set<Int> }
+func main() {
+    var c = Box(tags: [1])
+    print(c.tags.insert(item: 2))
+    print(c.tags.count)
+}

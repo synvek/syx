@@ -132,12 +132,32 @@ fn emit_ident_receiver_store_after_mutate(
     if !is_collection_mutating_method(method.as_str()) {
         return;
     }
-    // popLast / remove yield the element or Bool, not the collection.
-    // Hosts already write the mutated receiver back through the heap slot.
-    if matches!(method.as_str(), "popLast" | "remove") {
+    // popLast / remove / insert yield the element or Bool, not the collection.
+    // Hosts write the mutated receiver back through the uniquified heap slot.
+    if matches!(method.as_str(), "popLast" | "remove" | "insert") {
         return;
     }
     emit_ident_receiver_store_after_value_mutate(object, ctx, block);
+}
+
+fn collection_mutate_returns_non_collection(method: &str) -> bool {
+    matches!(method, "popLast" | "remove" | "insert")
+}
+
+/// Split a shared HeapSlot and store the unique receiver back into the binding
+/// before a mutating host call that returns Bool / the removed element.
+fn emit_uniquify_and_store_collection_receiver(object: &Expr, ctx: &mut LowerCtx, block: u32) {
+    let uniq = ctx.fresh_reg();
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: Some(uniq),
+            op: MirOp::CallHost(host_fn_index(HostFnId::HeapSlotUniquify)),
+            span: None,
+        },
+    );
+    emit_store_array_receiver_after_uniquify(object, ctx, block);
+    lower_expr(object, ctx.fresh_reg(), ctx, block);
 }
 
 /// Write a value-type mutating Call result back into an Ident/`var` receiver.
@@ -245,29 +265,22 @@ pub(crate) fn emit_hosted_collection_call(
 ) {
     // ForceUnwrap moves `active_block`; host calls must emit on the join.
     let mut block = block;
-    if type_base == "Array"
-        && matches!(method.as_str(), "append" | "popLast" | "remove")
+    if matches!(method.as_str(), "append" | "popLast" | "remove" | "insert")
         && crate::mir_lower_expr_member_assign::try_lower_nested_place_collection_mutate(
-            object, method, args, dest, ctx, block,
+            type_base, object, method, args, dest, ctx, block,
         )
     {
         return;
     }
     lower_expr(object, ctx.fresh_reg(), ctx, block);
     block = ctx.active_block;
-    if type_base == "Array" && matches!(method.as_str(), "popLast" | "remove") {
-        // Split a shared HeapSlot before the host shortens the array in place.
-        let uniq = ctx.fresh_reg();
-        ctx.emit(
-            block,
-            MirInstr {
-                dest: Some(uniq),
-                op: MirOp::CallHost(host_fn_index(HostFnId::HeapSlotUniquify)),
-                span: None,
-            },
-        );
-        emit_store_array_receiver_after_uniquify(object, ctx, block);
-        lower_expr(object, ctx.fresh_reg(), ctx, block);
+    if collection_mutate_returns_non_collection(method.as_str())
+        && (type_base == "Array" && matches!(method.as_str(), "popLast" | "remove")
+            || type_base == "Set" && matches!(method.as_str(), "insert" | "remove")
+            || type_base == "Dictionary" && method.as_str() == "remove")
+    {
+        // Split a shared HeapSlot before the host mutates the collection in place.
+        emit_uniquify_and_store_collection_receiver(object, ctx, block);
         block = ctx.active_block;
     }
     for arg in args {
@@ -275,6 +288,12 @@ pub(crate) fn emit_hosted_collection_call(
         block = ctx.active_block;
         if type_base == "Array"
             && method.as_str() == "append"
+            && matches!(&arg.value, Expr::Ident { .. })
+        {
+            ctx.emit_value_struct_copy_for_expr(&arg.value, block);
+        }
+        if type_base == "Set"
+            && method.as_str() == "insert"
             && matches!(&arg.value, Expr::Ident { .. })
         {
             ctx.emit_value_struct_copy_for_expr(&arg.value, block);
@@ -342,8 +361,54 @@ fn emit_store_array_receiver_after_uniquify(object: &Expr, ctx: &mut LowerCtx, b
                     span: None,
                 },
             );
+        } else {
+            let _ = ctx.lower_enclosing_field_store(name, block);
         }
     }
+}
+
+/// Dictionary index get with a runtime key. Kept out of `mir_lower*.rs` so the
+/// ObjectGet ratchet stays at the two remaining dictionary-index sites.
+pub(crate) fn emit_dict_index_get(index: &Expr, ctx: &mut LowerCtx, block: u32) -> u32 {
+    lower_expr(index, ctx.fresh_reg(), ctx, block);
+    let block = ctx.continuation_block(block);
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ObjectGet,
+            span: None,
+        },
+    );
+    block
+}
+
+/// Dictionary index set. Stack: dict, updated value, key.
+pub(crate) fn emit_dict_index_set_slot(
+    index: &Expr,
+    updated_slot: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+) -> u32 {
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::LoadLocal(updated_slot),
+            span: None,
+        },
+    );
+    lower_expr(index, ctx.fresh_reg(), ctx, block);
+    let block = ctx.continuation_block(block);
+    ctx.emit(
+        block,
+        MirInstr {
+            dest: None,
+            op: MirOp::ObjectSet,
+            span: None,
+        },
+    );
+    block
 }
 
 pub(crate) fn emit_integer_narrow_cast_if_needed(

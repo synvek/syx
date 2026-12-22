@@ -1,0 +1,7 @@
+func main() {
+    var s: Set<Int> = [1, 2]
+    var b = s
+    print(b.remove(item: 2))
+    print(s.count)
+    print(b.count)
+}
