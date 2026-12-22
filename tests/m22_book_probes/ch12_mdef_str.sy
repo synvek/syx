@@ -1,0 +1,10 @@
+class Box {
+    func greet(name: String, greeting: String = "Hello") -> String {
+        return "\(greeting), \(name)"
+    }
+}
+
+func main() {
+    print(Box().greet(name: "SYX"))
+    print(Box().greet(name: "SYX", greeting: "Hi"))
+}

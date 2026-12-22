@@ -3,6 +3,8 @@
 
 use crate::classify_member_call;
 use crate::host_simd_lowers_own_args;
+use crate::infer_object_type_name;
+use crate::is_static_type_member_call;
 use crate::keypath_from_callee;
 use crate::lower_expr;
 use crate::member_host_simd_lowers_own_args;
@@ -11,6 +13,7 @@ use crate::mir_lower_expr_call_ident::lower_expr_call_ident;
 use crate::mir_lower_expr_call_member::lower_expr_call_member;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::span_type_key;
+use crate::type_name_dispatch_base;
 use crate::MemberCallKind;
 use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr, TypeExpr};
@@ -53,6 +56,54 @@ fn pad_call_args_with_defaults(
     out
 }
 
+/// Pad omitted method-call defaults using `{Type}_{method}` (and ancestors).
+/// Keep original args when the callee is hosted or a required slot is missing.
+fn pad_member_call_args(callee: &Expr, args: &[CallArg], ctx: &LowerCtx) -> Option<Vec<CallArg>> {
+    let (object, name) = match callee {
+        Expr::Member { object, name, .. } | Expr::OptionalChain { object, name, .. } => {
+            (object.as_ref(), name)
+        }
+        _ => return None,
+    };
+    let ty = if is_static_type_member_call(object, ctx) {
+        match object {
+            Expr::Ident {
+                name: type_name, ..
+            } => type_name.clone(),
+            _ => return None,
+        }
+    } else {
+        infer_object_type_name(object, ctx)?
+    };
+    let ty = type_name_dispatch_base(&ty);
+    let defaults = ctx.module.method_param_defaults(&ty, name)?;
+    if defaults.is_empty() || args.len() > defaults.len() {
+        return None;
+    }
+    let needs_default_pad = defaults.iter().any(|(_, d)| d.is_some())
+        && (args.len() < defaults.len() || defaults.iter().any(|(label, _)| label.is_some()));
+    if !needs_default_pad && args.len() == defaults.len() {
+        return None;
+    }
+    if !needs_default_pad {
+        return None;
+    }
+    let ordered = pad_call_args_with_defaults(args, &defaults);
+    if ordered.len() != defaults.len() {
+        return None;
+    }
+    Some(
+        ordered
+            .into_iter()
+            .zip(defaults.iter())
+            .map(|(value, (label, _))| CallArg {
+                label: label.clone(),
+                value,
+            })
+            .collect(),
+    )
+}
+
 pub(crate) fn lower_expr_call(
     callee: &Box<Expr>,
     args: &[CallArg],
@@ -61,6 +112,8 @@ pub(crate) fn lower_expr_call(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
+    let padded_member_args = pad_member_call_args(callee.as_ref(), args, ctx);
+    let args: &[CallArg] = padded_member_args.as_deref().unwrap_or(args);
     let member_kind = classify_member_call(callee, ctx);
     let lower_args_early = member_kind == MemberCallKind::ArgsEarly;
     let mut unbox_targets: Vec<(SmolStr, u32)> = Vec::new();

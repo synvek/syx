@@ -1,0 +1,10 @@
+class Box {}
+
+extension Box {
+    func sum(a: Int, b: Int = 2) -> Int { return a + b }
+}
+
+func main() {
+    print(Box().sum(a: 1))
+    print(Box().sum(a: 1, b: 5))
+}

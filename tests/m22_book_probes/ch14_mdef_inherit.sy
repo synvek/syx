@@ -1,0 +1,10 @@
+class A {
+    func sum(a: Int, b: Int = 2) -> Int { return a + b }
+}
+
+class B: A {}
+
+func main() {
+    print(B().sum(a: 1))
+    print(A().sum(a: 1))
+}

@@ -136,6 +136,15 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch14_sub_redecl_multi.sy` | 14 | Subclass redeclares a multi-method protocol |
 | `ch14_sub_redecl_3.sy` | 14 | Three-level subclass redeclares a protocol |
 | `ch14_sub_redecl_ov.sy` | 14 | Grandchild redeclares after a parent override |
+| `ch12_mdef_class.sy` | 12 | Class instance method omits a default argument |
+| `ch12_mdef_str.sy` | 12 | Class String method omits a default argument |
+| `ch12_mdef_struct.sy` | 12 | Struct method omits a default argument |
+| `ch09_mdef_enum.sy` | 09 | Enum method omits a default argument |
+| `ch22_mdef_ext.sy` | 22 | Class extension method omits a default argument |
+| `ch12_mdef_static.sy` | 12 | Static method omits a default argument |
+| `ch14_mdef_inherit.sy` | 14 | Subclass inherits a method with a default argument |
+| `ch14_mdef_ov.sy` | 14 | Overridden method omits a default argument |
+| `ch02_mdef_opt.sy` | 02 | Optional-chain method omits a default argument |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -664,3 +673,23 @@ Concrete `B().label()` already printed the inherited method. A subclass that `ov
 ## After the subclass inherited protocol-witness fix (release, three configs)
 
 All 138 probes matched their `.expected` files on default, interpreter, and WASM. A subclass that redeclares a protocol and inherits the parent method or property now installs `__witness_P_*` from the resolved vtable slot or a stored-field getter, so param / `any` / `Array<P>` print the inherited result instead of `nil`. Interpreter and WASM no longer stop on witness index `-1`. Subclass `override`, protocol-default redeclare, parent conformance, and force-unwrap method probes stay green. A subclass that does not redeclare the protocol is still `S004`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 method default omission (release, three configs)
+
+Public gates stayed green before the method default-omission fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 138 probes still matched on all three configs. Free-function `sum(a: 1)` / `greet(name: "SYX")` already padded the omitted default. `Server(host:)` init defaults already printed `localhost` / `8080`. Full-arity `sum(a: 1, b: 5)` already printed `6`. Subclass inherited protocol witnesses and force-unwrap method probes stayed green. Non-tail / middle default omission is still `S042`.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch12_mdef_class` | silent wrong on default: printed `nil`, expected `3`; interpreter / WASM `R003` |
+| `ch12_mdef_str` | silent wrong: printed `nil, SYX`, expected `Hello, SYX` |
+| `ch12_mdef_struct` | internal error `MIR004` stack underflow |
+| `ch09_mdef_enum` | internal error `MIR004` stack underflow |
+| `ch22_mdef_ext` | internal error `MIR004` stack underflow |
+| `ch12_mdef_static` | silent wrong: printed `2`, expected `3` |
+| `ch14_mdef_inherit` | silent wrong on default: printed `nil`; interpreter / WASM `R003` |
+| `ch14_mdef_ov` | silent wrong on default: printed `nil`; interpreter / WASM `R003` |
+| `ch02_mdef_opt` | silent wrong on default: printed `nil`; interpreter `R003`; WASM printed `1` |
+
+## After the method default-omission fix (release, three configs)
+
+All 147 probes matched their `.expected` files on default, interpreter, and WASM. A method call that omits a trailing default argument now pads `{Type}_{method}` defaults before `Call` / `CallIndirect`, including inherited methods found on a superclass. Class instance, String-returning, struct, enum, extension, static, inherit / `override`, and optional-chain calls print the padded result instead of `nil`, `R003`, or `MIR004`. Optional-chain `x?.sum(a: 1)` prints `3`, and a nil receiver still prints `nil`. Full-arity method calls, free-function default omission, `init` default arguments, subclass inherited protocol witnesses, and force-unwrap method probes stay green. Non-tail / middle default omission is still `S042`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

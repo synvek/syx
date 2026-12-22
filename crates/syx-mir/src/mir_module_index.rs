@@ -3,7 +3,7 @@
 
 use indexmap::{IndexMap, IndexSet};
 use smol_str::SmolStr;
-use syx_ast::{Decl, Expr, Literal, Module, Stmt, TypeExpr, UnaryOp};
+use syx_ast::{Decl, Expr, Literal, Module, Param, Stmt, TypeExpr, UnaryOp};
 use syx_diagnostics::SourceFile;
 use syx_stdlib::{
     default_float_kind, float_literal_bits, from_suffix, from_type_name, is_float, resolve_alias,
@@ -23,11 +23,17 @@ pub(crate) fn resolve_subscript_get_method(
     index_arity: usize,
 ) -> Option<SmolStr> {
     let arity = SmolStr::new(format!("__subscript_get__a{index_arity}"));
-    if module.extension_methods.contains(&(base.clone(), arity.clone())) {
+    if module
+        .extension_methods
+        .contains(&(base.clone(), arity.clone()))
+    {
         return Some(arity);
     }
     let plain = SmolStr::new("__subscript_get");
-    if module.extension_methods.contains(&(base.clone(), plain.clone())) {
+    if module
+        .extension_methods
+        .contains(&(base.clone(), plain.clone()))
+    {
         return Some(plain);
     }
     None
@@ -39,11 +45,17 @@ pub(crate) fn resolve_subscript_set_method(
     index_arity: usize,
 ) -> Option<SmolStr> {
     let arity = SmolStr::new(format!("__subscript_set__a{index_arity}"));
-    if module.extension_methods.contains(&(base.clone(), arity.clone())) {
+    if module
+        .extension_methods
+        .contains(&(base.clone(), arity.clone()))
+    {
         return Some(arity);
     }
     let plain = SmolStr::new("__subscript_set");
-    if module.extension_methods.contains(&(base.clone(), plain.clone())) {
+    if module
+        .extension_methods
+        .contains(&(base.clone(), plain.clone()))
+    {
         return Some(plain);
     }
     None
@@ -417,7 +429,9 @@ impl ModuleIndex {
         if self
             .extension_method_returns
             .contains_key(&(ty.clone(), method.clone()))
-            || self.extension_methods.contains(&(ty.clone(), method.clone()))
+            || self
+                .extension_methods
+                .contains(&(ty.clone(), method.clone()))
         {
             return true;
         }
@@ -573,7 +587,8 @@ impl ModuleIndex {
         // Call-site default padding keys `{Type}_init` / `{Type}__aN_init`.
         let overloaded = init_count > 1;
         for params in inits {
-            let init_name = syx_ast::type_init_fn_name(type_name.as_str(), params.len(), overloaded);
+            let init_name =
+                syx_ast::type_init_fn_name(type_name.as_str(), params.len(), overloaded);
             self.function_param_defaults.insert(
                 init_name,
                 params
@@ -582,6 +597,56 @@ impl ModuleIndex {
                     .collect(),
             );
         }
+    }
+
+    /// Register `{Type}_{method}` labels and default expressions for call-site pad.
+    fn register_method_param_defaults(
+        &mut self,
+        type_name: &SmolStr,
+        method: &SmolStr,
+        params: &[Param],
+    ) {
+        if method.as_str().starts_with("__get_")
+            || method.as_str().starts_with("__set_")
+            || is_subscript_accessor_method(method.as_str())
+        {
+            return;
+        }
+        let mangled = SmolStr::new(format!("{type_name}_{method}"));
+        self.function_params.insert(
+            mangled.clone(),
+            params.iter().map(|p| p.ty.clone()).collect(),
+        );
+        self.function_param_defaults.insert(
+            mangled,
+            params
+                .iter()
+                .map(|p| (p.call_site_label().cloned(), p.default.clone()))
+                .collect(),
+        );
+    }
+
+    /// Labels and defaults for `{ty}_{method}`, walking `class_superclasses`.
+    pub(crate) fn method_param_defaults(
+        &self,
+        ty: &SmolStr,
+        method: &SmolStr,
+    ) -> Option<Vec<(Option<SmolStr>, Option<Expr>)>> {
+        let mut cur = Some(ty.clone());
+        while let Some(t) = cur {
+            let raw = SmolStr::new(format!("{t}_{method}"));
+            let remapped = remap_platform_int_extension_call(&raw);
+            if let Some(d) = self.function_param_defaults.get(&remapped) {
+                return Some(d.clone());
+            }
+            if remapped != raw {
+                if let Some(d) = self.function_param_defaults.get(&raw) {
+                    return Some(d.clone());
+                }
+            }
+            cur = self.class_superclasses.get(&t).cloned();
+        }
+        None
     }
 
     /// Nested class/struct stored defaults must use the mangled `Outer_Inner`
@@ -633,9 +698,7 @@ impl ModuleIndex {
                 self.class_types.insert(qualified.clone(), fields);
                 for member in members {
                     if let Decl::VarGlobal {
-                        name: field,
-                        ty,
-                        ..
+                        name: field, ty, ..
                     } = member
                     {
                         let key = syx_ast::var_global_stored_field_name(member)
@@ -822,11 +885,13 @@ impl ModuleIndex {
                         }
                         if let Decl::Function {
                             name: method,
+                            params,
                             return_type,
                             attrs,
                             ..
                         } = member
                         {
+                            idx.register_method_param_defaults(name, method, params);
                             // E12: struct computed `{ get }` desugars to `__get_` —
                             // index like Class so `r.area` → Call(__get_area).
                             if let Some(field) = method.as_str().strip_prefix("__get_") {
@@ -842,15 +907,13 @@ impl ModuleIndex {
                                     .insert((name.clone(), method.clone()));
                             }
                             if attrs.iter().any(|a| a.name.as_str() == "mutating") {
-                                idx.mutating_methods
-                                    .insert((name.clone(), method.clone()));
+                                idx.mutating_methods.insert((name.clone(), method.clone()));
                             }
                             // Struct `subscript` desugars to `__subscript_get` / `__subscript_set`
                             // (or arity-mangled `__subscript_get__aN`). Index lowering dispatches
                             // through `extension_methods`.
                             if is_subscript_accessor_method(method.as_str()) {
-                                idx.extension_methods
-                                    .insert((name.clone(), method.clone()));
+                                idx.extension_methods.insert((name.clone(), method.clone()));
                             }
                             if let Some(ret) = return_type.as_ref().and_then(mir_type_expr_name) {
                                 idx.extension_method_returns
@@ -985,6 +1048,7 @@ impl ModuleIndex {
                             ..
                         } = m
                         {
+                            idx.register_method_param_defaults(name, method, params);
                             if !method_names.iter().any(|n| n == method) {
                                 method_names.push(method.clone());
                             }
@@ -1063,12 +1127,14 @@ impl ModuleIndex {
                         }
                         if let Decl::Function {
                             name: method,
+                            params,
                             type_params,
                             attrs,
                             return_type,
                             ..
                         } = member
                         {
+                            idx.register_method_param_defaults(name, method, params);
                             if let Some(field) = method.as_str().strip_prefix("__get_") {
                                 idx.property_getters
                                     .insert((name.clone(), SmolStr::new(field)));
@@ -1084,8 +1150,7 @@ impl ModuleIndex {
                             // Custom `subscript` desugars to a class method. Index
                             // lowering dispatches through `extension_methods`.
                             if is_subscript_accessor_method(method.as_str()) {
-                                idx.extension_methods
-                                    .insert((name.clone(), method.clone()));
+                                idx.extension_methods.insert((name.clone(), method.clone()));
                             }
                             if let Some(ret) = return_type.as_ref().and_then(mir_type_expr_name) {
                                 idx.extension_method_returns
@@ -1207,6 +1272,9 @@ impl ModuleIndex {
                                 idx.mutating_methods
                                     .insert((type_name.clone(), name.clone()));
                             }
+                            for ty_alias in platform_int_extension_aliases(type_name) {
+                                idx.register_method_param_defaults(&ty_alias, name, params);
+                            }
                             // E13: `extension P { func f() { … } }` is a protocol default body.
                             if idx.protocol_names.contains(type_name) && !body.is_empty() {
                                 idx.protocol_default_methods.insert(
@@ -1305,7 +1373,34 @@ impl ModuleIndex {
         // so without a second pass `Foo().label` falls through to FieldGet → nil even
         // though `emit_inherited_protocol_defaults` already emitted `Foo___get_label`.
         idx.propagate_protocol_extension_property_accessors(module);
+        idx.propagate_protocol_default_method_params();
         idx
+    }
+
+    /// Conforming types that inherit a protocol default method also inherit its
+    /// call-site labels and default expressions (`C().f(a: 1)` pads `b`).
+    fn propagate_protocol_default_method_params(&mut self) {
+        let type_conformances = self.type_conformances.clone();
+        for (ty, protocols) in &type_conformances {
+            for protocol in protocols {
+                let Some(methods) = self.protocol_methods.get(protocol).cloned() else {
+                    continue;
+                };
+                for method in methods {
+                    let dest = SmolStr::new(format!("{ty}_{method}"));
+                    if self.function_param_defaults.contains_key(&dest) {
+                        continue;
+                    }
+                    let src = SmolStr::new(format!("{protocol}_{method}"));
+                    if let Some(defaults) = self.function_param_defaults.get(&src).cloned() {
+                        self.function_param_defaults.insert(dest.clone(), defaults);
+                    }
+                    if let Some(params) = self.function_params.get(&src).cloned() {
+                        self.function_params.insert(dest, params);
+                    }
+                }
+            }
+        }
     }
 
     /// Register `(ConformingType, field)` for protocol-extension `__get_`/`__set_`
@@ -1314,19 +1409,13 @@ impl ModuleIndex {
         for decl in &module.decls {
             match decl {
                 Decl::Struct {
-                    name,
-                    conformances,
-                    ..
+                    name, conformances, ..
                 }
                 | Decl::Actor {
-                    name,
-                    conformances,
-                    ..
+                    name, conformances, ..
                 }
                 | Decl::Enum {
-                    name,
-                    conformances,
-                    ..
+                    name, conformances, ..
                 } => {
                     if !conformances.is_empty() {
                         self.type_conformances
@@ -1368,10 +1457,7 @@ impl ModuleIndex {
             if conformances.is_empty() || !where_clause.is_empty() {
                 continue;
             }
-            let entry = self
-                .type_conformances
-                .entry(type_name.clone())
-                .or_default();
+            let entry = self.type_conformances.entry(type_name.clone()).or_default();
             for protocol in conformances {
                 if !entry.iter().any(|existing| existing == protocol) {
                     entry.push(protocol.clone());
@@ -1418,8 +1504,7 @@ impl ModuleIndex {
                     if self.has_own_stored_field(ty, field) {
                         continue;
                     }
-                    self.property_getters
-                        .insert((ty.clone(), field.clone()));
+                    self.property_getters.insert((ty.clone(), field.clone()));
                 }
                 for (proto, field) in &proto_setters {
                     if proto != protocol {
@@ -1428,8 +1513,7 @@ impl ModuleIndex {
                     if self.has_own_stored_field(ty, field) {
                         continue;
                     }
-                    self.property_setters
-                        .insert((ty.clone(), field.clone()));
+                    self.property_setters.insert((ty.clone(), field.clone()));
                 }
             }
         }
@@ -1512,7 +1596,10 @@ pub(crate) fn remap_platform_int_extension_call(name: &SmolStr) -> SmolStr {
 }
 
 fn decl_varglobal_init_type(decl: &Decl) -> Option<SmolStr> {
-    let Decl::VarGlobal { init: Some(init), .. } = decl else {
+    let Decl::VarGlobal {
+        init: Some(init), ..
+    } = decl
+    else {
         return None;
     };
     match init {
