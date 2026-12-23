@@ -108,11 +108,16 @@ pub enum UnaryOp {
     Neg,
     Not,
     BitNot,
-    /// `try?` / `try!` / postfix `expr?` — failure becomes nil.
+    /// `try?` / postfix `expr?` — failure becomes nil.
     Try,
+    /// `try!` — failure is an uncatchable runtime R007.
+    TryForce,
     /// Bare `try expr` — rethrow into an enclosing `do`/`catch` (or propagate).
     TryPropagate,
 }
+
+/// Payload thrown by `try!` failure. Runtime surfaces this as uncatchable R007.
+pub const TRY_BANG_FAIL: &str = "try! failed";
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {

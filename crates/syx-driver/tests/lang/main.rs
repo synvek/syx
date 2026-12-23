@@ -124,6 +124,7 @@ mod syxhost_compare_and_filepath_exists;
 mod throw_requires_throws;
 mod top_level_print;
 mod try_async_sorted;
+mod try_bang_r007;
 mod type_is_hierarchy;
 mod type_soundness;
 mod unsupported_defer_inout_diag;

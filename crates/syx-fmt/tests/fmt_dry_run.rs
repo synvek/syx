@@ -6939,6 +6939,40 @@ fn fmt_unary_try_dry_run() {
 }
 
 #[test]
+fn fmt_unary_try_bang_stays_try_bang() {
+    // Chapter 17: `try!` is distinct from `try?` / postfix `?`. AST format keeps `try!`.
+    use syx_fmt::{format_dry_run_with, FormatPolicy};
+    let bang = "func main() {\n    print(try! x)\n}\n";
+    let file_b = SourceFile::new("unary_try_bang.sy", bang);
+    let report_b =
+        format_dry_run_with(&file_b, FormatPolicy { allow_lossy: true }).expect("try! must format");
+    assert!(
+        report_b.formatted.contains("try! x"),
+        "try! must stay try!; formatted={:?}",
+        report_b.formatted
+    );
+    assert!(
+        !report_b.formatted.contains("x?"),
+        "try! must not fold to postfix ?; formatted={:?}",
+        report_b.formatted
+    );
+    let again_b = SourceFile::new("unary_try_bang.sy", report_b.formatted.as_str());
+    let r2_b =
+        format_dry_run_with(&again_b, FormatPolicy { allow_lossy: true }).expect("idempotent try!");
+    assert!(!r2_b.would_change);
+
+    let q = "func main() {\n    print(try? x)\n}\n";
+    let file_q = SourceFile::new("unary_try_question.sy", q);
+    let report_q =
+        format_dry_run_with(&file_q, FormatPolicy { allow_lossy: true }).expect("try? must format");
+    assert!(
+        report_q.formatted.contains("x?"),
+        "try? may fold to postfix ?; formatted={:?}",
+        report_q.formatted
+    );
+}
+
+#[test]
 fn fmt_type_optional_dry_run() {
     // W782 / ADR-1126: type Optional idempotent; print postfix `?`.
     let src = "func main() {\n    let x: Int? = nil\n}\n";

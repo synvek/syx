@@ -1018,3 +1018,20 @@ Same-sign narrowing OOR is a diagnostic, so those programs stay in the driver R0
 ## After the same-sign integer narrowing OOR fix (release, three configs)
 
 The public narrowing programs above now raise `R003` on default, interpreter, and WASM, and they stop before later `print`. In-range `Int` `8` → `Int8` still prints `8` wrapped in `main`, with `main` omitted, and on a field store. `n as? Int8` with `n = 128` still prints `nil`. Function-local `var x: Int8 = 120; x += 10` still prints `-126`. Function-local `Int8 + Int` still prints `130`. Field `Int8` `<<=` still prints `-128`. The 237 prior probes, G9 `S024`, and omitted-`main` observer / S060 probes stay green. Field `Int8` `+=` of a widened `130` is now `R003`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 `try!` failure (release, three configs)
+
+Public gates stayed green before this fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 237 probes still matched on all three configs. `try! ok()` printed `7`. `try? boom()` and `boom()?` printed `nil` and continued. Force-unwrap of `nil` stayed `R007`. In-range narrowing printed `8`. `n as? Int8` with `n = 128` printed `nil`. Local `Int8 += 10` printed `-126`. Local `Int8 + Int` printed `130`. Field `Int8` `<<=` printed `-128`. G9 class-method `FileHandle.open` stayed `S024`. Honest leftovers stayed: `case let` `P001`, named function as a value `S024`, inherited `static` `MIR016`, non-tail default omission `S042`, `Array.insert` `S002`, optional-chain subscript `P001`. Remaining collection / Optional / enum-payload narrowing still left the out-of-range integer. KeyPath `Int8` stores still diverged. Omitted-`main` class overwrite still skipped the old instance `deinit`. Block-scope `deinit` in `if true { let c = C() }` still omitted `d`. An outer method that returns unqualified `Inner` and then calls `.value()` stayed `MIR090`.
+
+`try!` failure is a diagnostic, so those programs stay in the driver R007 nails rather than these stdout probes.
+
+| Form | Prior result |
+|------|--------------|
+| `print(try! boom()); print("after")` wrapped in `main` | all three configs printed `nil` and `after` |
+| omitted-`main` `print(try! boom()); print("after")` | all three configs printed `nil` and `after` |
+| `let x: Int = try! boom(); print(x); print("after")` | all three configs printed `nil` and `after` |
+| `do { print(try! boom()) } catch { print("caught") }; print("after")` | all three configs printed `nil` and `after` |
+
+## After the `try!` failure R007 fix (release, three configs)
+
+The public `try!` failure programs above now raise `R007` on default, interpreter, and WASM, and they stop before later `print`. `do` / `catch` does not print `caught` or `after`. `try! ok()` still prints `7`. Appendix C `try_bang.sy` still prints `3`. `try? boom()` and `boom()?` still print `nil` and `after`. Force-unwrap of `nil` stays `R007`. In-range narrowing printed `8`. `n as? Int8` with `n = 128` printed `nil`. Local `Int8 += 10` printed `-126`. Local `Int8 + Int` printed `130`. Field `Int8` `<<=` printed `-128`. Wrapped-`main` and omitted-`main` narrowing OOR stayed `R003`. The 237 prior probes and G9 `S024` stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

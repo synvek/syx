@@ -713,7 +713,7 @@ impl SemanticAnalyzer {
                 }
             }
             Expr::Unary { op, expr, .. } => {
-                if matches!(*op, UnaryOp::Try | UnaryOp::TryPropagate) {
+                if matches!(*op, UnaryOp::Try | UnaryOp::TryForce | UnaryOp::TryPropagate) {
                     self.try_depth += 1;
                     let ty = self.analyze_expr(expr)?;
                     self.try_depth = self.try_depth.saturating_sub(1);
@@ -723,7 +723,7 @@ impl SemanticAnalyzer {
                 match op {
                     UnaryOp::Neg | UnaryOp::BitNot => Ok(self.promote_numeric(ty.clone(), ty)),
                     UnaryOp::Not => Ok(TypeId::Bool),
-                    UnaryOp::Try | UnaryOp::TryPropagate => Ok(ty),
+                    UnaryOp::Try | UnaryOp::TryForce | UnaryOp::TryPropagate => Ok(ty),
                 }
             }
             Expr::Call {

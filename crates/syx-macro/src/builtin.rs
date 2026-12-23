@@ -227,6 +227,7 @@ fn stringify_repr(expr: &Expr) -> String {
                 syx_ast::UnaryOp::Not => "!",
                 syx_ast::UnaryOp::BitNot => "~",
                 syx_ast::UnaryOp::Try => "?",
+                syx_ast::UnaryOp::TryForce => "try! ",
                 syx_ast::UnaryOp::TryPropagate => "try ",
             },
             stringify_repr(expr)

@@ -2764,7 +2764,7 @@ impl CodeGenerator {
                 });
             }
             Expr::Unary { op, expr, .. } => {
-                if matches!(*op, UnaryOp::Try | UnaryOp::TryPropagate) {
+                if matches!(*op, UnaryOp::Try | UnaryOp::TryForce | UnaryOp::TryPropagate) {
                     // R-30: `try` must rethrow into an enclosing `do` (or propagate),
                     // not swallow the error as a normal value (Catch + ConstStr("")).
                     let catch_start = out.len();
@@ -2777,7 +2777,12 @@ impl CodeGenerator {
                     if let Instruction::BeginTry(ref mut t) = out[catch_start] {
                         *t = catch_label;
                     }
-                    out.push(Instruction::ReturnErr);
+                    if matches!(*op, UnaryOp::TryForce) {
+                        out.push(Instruction::ConstStr(syx_ast::TRY_BANG_FAIL.into()));
+                        out.push(Instruction::ThrowError);
+                    } else {
+                        out.push(Instruction::ReturnErr);
+                    }
                     let end = out.len();
                     if let Instruction::Jump(ref mut t) = out[jump_end] {
                         *t = end;
@@ -2789,7 +2794,7 @@ impl CodeGenerator {
                     UnaryOp::Neg => Instruction::NumericNeg(PLATFORM_INT.to_byte()),
                     UnaryOp::Not => Instruction::BoolNot,
                     UnaryOp::BitNot => Instruction::NumericBitNot(PLATFORM_INT.to_byte()),
-                    UnaryOp::Try | UnaryOp::TryPropagate => Instruction::Pop,
+                    UnaryOp::Try | UnaryOp::TryForce | UnaryOp::TryPropagate => Instruction::Pop,
                 });
             }
             Expr::Call { callee, args, .. } => {

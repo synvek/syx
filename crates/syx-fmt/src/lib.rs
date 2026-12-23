@@ -1865,10 +1865,15 @@ fn format_expr(expr: &Expr, out: &mut String, indent: usize) -> SyxResult<()> {
                 format_expr(expr, out, indent)?;
                 return Ok(());
             }
-            // W781: UnaryOp::Try — postfix `expr?` (`try?` / `try!` / `expr?`).
+            // W781: UnaryOp::Try — postfix `expr?` (`try?` / `expr?`).
             if matches!(op, UnaryOp::Try) {
                 format_expr(expr, out, indent)?;
                 out.push('?');
+                return Ok(());
+            }
+            if matches!(op, UnaryOp::TryForce) {
+                out.push_str("try! ");
+                format_expr(expr, out, indent)?;
                 return Ok(());
             }
             out.push_str(match op {

@@ -558,6 +558,11 @@ impl MirRuntime {
     }
 
     pub fn take_catch_pc(&mut self) -> i32 {
+        if let Some(err) = self.pending_catch.as_ref() {
+            if err.as_str() == syx_ast::TRY_BANG_FAIL {
+                return -1;
+            }
+        }
         if let Some(err) = self.pending_catch.take() {
             let base = self.try_handler_frames.last().copied().unwrap_or(0);
             if self.try_handlers.len() > base {
@@ -579,6 +584,11 @@ impl MirRuntime {
     pub fn take_catch(&mut self) -> i32 {
         // Wave A W6 / ADR-350: only pop handlers pushed in this function frame so a
         // catch-block rethrow propagates to the caller instead of stealing its pad.
+        if let Some(err) = self.pending_catch.as_ref() {
+            if err.as_str() == syx_ast::TRY_BANG_FAIL {
+                return -1;
+            }
+        }
         if let Some(err) = self.pending_catch.take() {
             let base = self.try_handler_frames.last().copied().unwrap_or(0);
             if self.try_handlers.len() > base {

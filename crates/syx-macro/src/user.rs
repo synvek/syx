@@ -123,6 +123,7 @@ fn expr_to_string_repr(expr: &Expr) -> String {
                 syx_ast::UnaryOp::Not => "!",
                 syx_ast::UnaryOp::BitNot => "~",
                 syx_ast::UnaryOp::Try => "?",
+                syx_ast::UnaryOp::TryForce => "try! ",
                 syx_ast::UnaryOp::TryPropagate => "try ",
             },
             expr_to_string_repr(expr)
@@ -537,7 +538,7 @@ fn unary_punct(op: syx_ast::UnaryOp) -> char {
         syx_ast::UnaryOp::Neg => '-',
         syx_ast::UnaryOp::Not => '!',
         syx_ast::UnaryOp::BitNot => '~',
-        syx_ast::UnaryOp::Try | syx_ast::UnaryOp::TryPropagate => '?',
+        syx_ast::UnaryOp::Try | syx_ast::UnaryOp::TryForce | syx_ast::UnaryOp::TryPropagate => '?',
     }
 }
 

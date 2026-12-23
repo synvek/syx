@@ -1252,6 +1252,14 @@ impl VmInstance {
 
     /// Deliver `err` to a `try` at the current call depth, or mark for outer unwind.
     fn raise_or_propagate(&mut self, err: Value, pc: usize) -> SyxResult<usize> {
+        if err.as_str() == syx_ast::TRY_BANG_FAIL {
+            return Err(vm_error_at(
+                syx_ast::TRY_BANG_FAIL,
+                None,
+                Span::DUMMY,
+                "R007",
+            ));
+        }
         if let Some(&(depth, catch_pc)) = self.try_handlers.last() {
             if depth == self.call_depth {
                 self.try_handlers.pop();

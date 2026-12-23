@@ -16,8 +16,12 @@ pub(crate) fn lower_expr_unary(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
-    if matches!(*op, UnaryOp::Try | UnaryOp::TryPropagate) {
+    if matches!(
+        *op,
+        UnaryOp::Try | UnaryOp::TryForce | UnaryOp::TryPropagate
+    ) {
         let propagate = *op == UnaryOp::TryPropagate;
+        let force = *op == UnaryOp::TryForce;
         let err_block = ctx.fresh_block();
         let after_block = ctx.fresh_block();
         ctx.emit(
@@ -65,6 +69,24 @@ pub(crate) fn lower_expr_unary(
                 MirInstr {
                     dest: None,
                     op: MirOp::ReturnErr,
+                    span: None,
+                },
+            );
+        } else if force {
+            // `try!` failure is uncatchable R007, matching chapter 17.
+            ctx.emit(
+                err_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::ConstStr(syx_ast::TRY_BANG_FAIL.into()),
+                    span: None,
+                },
+            );
+            ctx.emit(
+                err_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Throw,
                     span: None,
                 },
             );
@@ -131,7 +153,9 @@ pub(crate) fn lower_expr_unary(
             UnaryOp::Neg => MirOp::Neg { kind: unary_kind },
             UnaryOp::Not => MirOp::Not,
             UnaryOp::BitNot => MirOp::BitNot { kind: unary_kind },
-            UnaryOp::Try | UnaryOp::TryPropagate => unreachable!("Try handled above"),
+            UnaryOp::Try | UnaryOp::TryForce | UnaryOp::TryPropagate => {
+                unreachable!("Try handled above")
+            }
         }
     };
     ctx.emit(

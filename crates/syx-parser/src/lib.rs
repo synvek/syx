@@ -4291,10 +4291,13 @@ impl Parser {
             }
             TokenKind::Try => {
                 let token = self.advance().clone();
-                // `try?` / `try!` stay nil-on-failure. Bare `try` rethrows.
-                let op = if matches!(self.peek().kind, TokenKind::Question | TokenKind::Bang) {
+                // `try?` stays nil-on-failure. `try!` forces. Bare `try` rethrows.
+                let op = if matches!(self.peek().kind, TokenKind::Question) {
                     self.advance();
                     UnaryOp::Try
+                } else if matches!(self.peek().kind, TokenKind::Bang) {
+                    self.advance();
+                    UnaryOp::TryForce
                 } else {
                     UnaryOp::TryPropagate
                 };
