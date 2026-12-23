@@ -2,6 +2,9 @@
 
 #### Highlights (0.6.2 · M22 partial)
 
+- test(P0-6): public security nails now cover class-method `FileHandle.open` / `File.write` / `Env.get` and the chapter 16 `class File` sample under the default permission sandbox
+- fix(JIT/WASM/P0-6): a class-method stdlib facade Host deny surfaces `S024` and stops before later prints on the product-default JIT and WASM paths. Unified MIR keeps a user designated `init` when `import System` also brings stdlib `File`
+- docs(P1-2): the independent holdout was remeasured after the G9 class-method facade fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - feat(gates/P1-1): `tests/conformance/manifest.lock` and `tests/appendix_c/manifest.lock` pin promised and diag sources; `scripts/check_test_rewrites.sh` fails a hash change without `Test-Rewrite:`; CODEOWNERS covers both suites
 - test(P1-1): analysis-party originals restored for all 39 appendix C names and 40 conformance names (`if_case_wild` is team-authored and has no original). Earlier rewrites stay as `<name>_variant`. Originals outside the book surface are `gap`/`unsupported` with a `# name: reason` line; `check_test_rewrites.sh` now also locks skipped rows that have a source. `awaiting-original.txt` removed
 - fix(semantic/P1-1): restored `generic_stack` keeps `Stack<Int>` type arguments and substitutes struct method parameters and returns, so `push` / `pop` run on the default, interpreter, and WASM legs
@@ -133,7 +136,7 @@
 - fix(P1-4): dictionary join stores, capturing closures, fallback `catch`, enum `rawValue` / `Color(rawValue:)`, optional integer comparison, and protocol existential getters. F15 `Process.exec` retested on the current binary. G17 stays unsupported with S072–S075
 - fix(MIR/P1-6): known-key loads are `FieldGet`; `ConstNil` / `ObjectGet` sites in `mir_lower*.rs` are 0 / 1, enforced by `scripts/check_mir_fallback_ratchet.sh`
 - fix(JIT): Cranelift trampolines use the host calling convention. On Apple aarch64, stack arguments past the first slot previously disagreed with `extern "C"`, so dictionaries and arrays with more than a few entries, and enum payloads stored after `rawValue`, could read back the wrong value
-- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the omitted-`main` global-binding fix. The independent holdout is interpreter/WASM 166/201 (82.6%) but silent wrong remains 6, so the M22 bar is still unmet. This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
+- Known: version remains 0.6.2. M22 is not closed. Public promised gates stayed green after the G9 class-method facade fix. The independent holdout is interpreter/WASM 166/201 (82.6%) but silent wrong remains 6, so the M22 bar is still unmet. This snapshot is not language GA, not JIT≡VM, and not an independent holdout pass. Default next stays inside M22 / P1-2
 
 #### Highlights (0.6.2 · M21 / P0 correctness)
 

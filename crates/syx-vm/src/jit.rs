@@ -22,6 +22,27 @@ fn set_jit_host_perm_err(err: SyxDiagnostic) {
     JIT_HOST_PERM_ERR.with(|c| *c.borrow_mut() = Some(err));
 }
 
+/// CallIndirect / CallSuper / CallClosure must surface S024 like CallHost.
+/// Other interpret errors stay fail-closed as Nil (Witness IteratorNext).
+#[cfg(feature = "jit-tier2")]
+fn jit_bridge_surface_err(err: SyxDiagnostic) -> i32 {
+    if err.code.as_deref() == Some("S024") {
+        set_jit_host_perm_err(err);
+        syx_cranelift_jit::set_jit_host_abort(true);
+    }
+    syx_cranelift_jit::NIL_TAG
+}
+
+#[cfg(feature = "jit-tier2")]
+fn jit_try_native(vm: &mut crate::WasmVM, name: &str, args: &[Value]) -> Option<i32> {
+    match vm.jit.invoke_native(name, args) {
+        Ok(Some(val)) => Some(value_to_jit_i32(&val)),
+        Ok(None) => None,
+        Err(err) if err.code.as_deref() == Some("S024") => Some(jit_bridge_surface_err(err)),
+        Err(_) => None,
+    }
+}
+
 // S3-I66: process-local JIT env gate cache (unset=0, false=1, true=2).
 // Hot Call path must not pay `env::var` every recursion. Unset `SYX_JIT_TIER2` is on.
 const JIT_ENV_UNSET: u8 = 0;
@@ -134,12 +155,12 @@ fn jit_call_indirect_bridge(fn_idx: u32, argc: u32, args: &[i32]) -> i32 {
         let resolved = vm.resolve_virtual_method(func, &owned, &ctx.program);
         let name = resolved.name.as_str();
         let _ = vm.jit.maybe_compile(name, &ctx.program);
-        if let Ok(Some(val)) = vm.jit.invoke_native(name, &owned) {
-            return value_to_jit_i32(&val);
+        if let Some(v) = jit_try_native(vm, name, &owned) {
+            return v;
         }
         match vm.run_function_with_owned_args(resolved, &ctx.program, owned.clone()) {
             Ok(val) => value_to_jit_i32(&val),
-            Err(_) => nil,
+            Err(err) => jit_bridge_surface_err(err),
         }
     }) {
         return v;
@@ -148,7 +169,7 @@ fn jit_call_indirect_bridge(fn_idx: u32, argc: u32, args: &[i32]) -> i32 {
     vm.runtime = ctx.runtime.clone();
     match vm.run_function_with_owned_args(func, &ctx.program, owned) {
         Ok(val) => value_to_jit_i32(&val),
-        Err(_) => nil,
+        Err(err) => jit_bridge_surface_err(err),
     }
 }
 
@@ -263,19 +284,19 @@ fn jit_call_super_bridge(fn_idx: u32, argc: u32, args: &[i32]) -> i32 {
                 let init_args = owned[1..=param_count].to_vec();
                 return match vm.run_init_on_existing_self(func, &ctx.program, self_val, init_args) {
                     Ok(val) => value_to_jit_i32(&val),
-                    Err(_) => nil,
+                    Err(err) => jit_bridge_surface_err(err),
                 };
             }
         }
         // Prefer native for non-init super methods; never virtualize.
         let name = func.name.as_str();
         let _ = vm.jit.maybe_compile(name, &ctx.program);
-        if let Ok(Some(val)) = vm.jit.invoke_native(name, &owned) {
-            return value_to_jit_i32(&val);
+        if let Some(v) = jit_try_native(vm, name, &owned) {
+            return v;
         }
         match vm.run_function_with_owned_args(func, &ctx.program, owned) {
             Ok(val) => value_to_jit_i32(&val),
-            Err(_) => nil,
+            Err(err) => jit_bridge_surface_err(err),
         }
     };
 
@@ -333,13 +354,13 @@ fn jit_call_closure_bridge(closure_h: i32, argc: u32, args: &[i32]) -> i32 {
         if captures.is_empty() {
             let name = func.name.as_str();
             let _ = vm.jit.maybe_compile(name, &ctx.program);
-            if let Ok(Some(val)) = vm.jit.invoke_native(name, &owned) {
-                return value_to_jit_i32(&val);
+            if let Some(v) = jit_try_native(vm, name, &owned) {
+                return v;
             }
         }
         match vm.run_closure_with_captures(func, &ctx.program, &captures, owned.clone()) {
             Ok(val) => value_to_jit_i32(&val),
-            Err(_) => nil,
+            Err(err) => jit_bridge_surface_err(err),
         }
     }) {
         return v;
@@ -348,7 +369,7 @@ fn jit_call_closure_bridge(closure_h: i32, argc: u32, args: &[i32]) -> i32 {
     vm.runtime = ctx.runtime.clone();
     match vm.run_closure_with_captures(func, &ctx.program, &captures, owned) {
         Ok(val) => value_to_jit_i32(&val),
-        Err(_) => nil,
+        Err(err) => jit_bridge_surface_err(err),
     }
 }
 
@@ -745,7 +766,10 @@ impl JitCompiler {
                 Ok(Some(jit_i32_to_value(n)))
             }
             Err(e) => {
-                let _ = take_jit_host_perm_err();
+                if let Some(err) = take_jit_host_perm_err() {
+                    self.deopt_with_reason(func, "S024:CallHost_denied");
+                    return Err(err);
+                }
                 let reason = e.to_string();
                 self.deopt_with_reason(func, &reason);
                 Ok(None)

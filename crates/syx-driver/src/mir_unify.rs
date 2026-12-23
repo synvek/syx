@@ -1009,8 +1009,10 @@ pub(crate) fn build_mir_from_graph(
             // S1-I7: extension convenience `init() { self.init(x:0,y:0) }` embeds
             // ConstNumeric field literals — replace the memberwise shell so `Point()`
             // works. Do NOT replace with Struct's empty 0-arg synthetic init.
-            if func.name.ends_with("_init") && func.param_count == 0 {
-                // S1-I7 / U-40: Numeric + Bool/Str convenience shells replace memberwise.
+            // User designated inits (`param_count > 0`) must win over an imported
+            // same-name stdlib init, otherwise `import System` + user `class File`
+            // keeps stdlib `File_init` and WASM never installs `__vtable_open`.
+            if func.name.ends_with("_init") {
                 let has_lit_fields = func.blocks.iter().any(|b| {
                     b.instructions.iter().any(|i| {
                         matches!(
@@ -1022,10 +1024,10 @@ pub(crate) fn build_mir_from_graph(
                         )
                     })
                 });
-                if has_lit_fields {
+                if func.param_count > 0 || has_lit_fields {
                     mir.functions[pos] = func;
                 }
-            } else if !func.name.ends_with("_init") {
+            } else {
                 // G5: entry `describe()` wins over the dataclass describe shell.
                 mir.functions[pos] = func;
             }
