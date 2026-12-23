@@ -791,6 +791,181 @@ func main() {
 }
 
 #[test]
+fn integer_narrow_omitted_main_int8_oor_is_r003() {
+    syx_host_plugin::register_echo_plugin_in_process();
+    let err = compile_and_run_embedded(
+        r#"
+let a: Int = 128
+let b: Int8 = a
+print(b)
+"#,
+        &opts(),
+    )
+    .expect_err("omitted-main narrow OOR");
+    assert_eq!(err.code.as_deref(), Some("R003"));
+    assert!(
+        err.message.contains("out of range"),
+        "message={}",
+        err.message
+    );
+}
+
+#[test]
+fn integer_narrow_field_store_oor_is_r003() {
+    syx_host_plugin::register_echo_plugin_in_process();
+    let err = compile_and_run_embedded(
+        r#"
+struct S { var n: Int8 }
+func main() {
+    var s = S(n: 1)
+    let a: Int = 130
+    s.n = a
+    print(s.n)
+}
+"#,
+        &opts(),
+    )
+    .expect_err("field narrow OOR");
+    assert_eq!(err.code.as_deref(), Some("R003"));
+}
+
+#[test]
+fn integer_narrow_nested_field_store_oor_is_r003() {
+    syx_host_plugin::register_echo_plugin_in_process();
+    let err = compile_and_run_embedded(
+        r#"
+struct Inner { var n: Int8 }
+struct Outer { var inner: Inner }
+func main() {
+    var o = Outer(inner: Inner(n: 1))
+    let a: Int = 130
+    o.inner.n = a
+    print(o.inner.n)
+}
+"#,
+        &opts(),
+    )
+    .expect_err("nested field narrow OOR");
+    assert_eq!(err.code.as_deref(), Some("R003"));
+}
+
+#[test]
+fn integer_narrow_static_store_oor_is_r003() {
+    syx_host_plugin::register_echo_plugin_in_process();
+    let err = compile_and_run_embedded(
+        r#"
+struct C { static var n: Int8 = 1 }
+func main() {
+    let a: Int = 130
+    C.n = a
+    print(C.n)
+}
+"#,
+        &opts(),
+    )
+    .expect_err("static narrow OOR");
+    assert_eq!(err.code.as_deref(), Some("R003"));
+}
+
+#[test]
+fn integer_narrow_field_compound_oor_is_r003() {
+    syx_host_plugin::register_echo_plugin_in_process();
+    let err = compile_and_run_embedded(
+        r#"
+struct S { var n: Int8 }
+func main() {
+    var s = S(n: 120)
+    s.n += 10
+    print(s.n)
+}
+"#,
+        &opts(),
+    )
+    .expect_err("field compound narrow OOR");
+    assert_eq!(err.code.as_deref(), Some("R003"));
+}
+
+#[test]
+fn integer_narrow_return_oor_is_r003() {
+    syx_host_plugin::register_echo_plugin_in_process();
+    let err = compile_and_run_embedded(
+        r#"
+func f() -> Int8 {
+    let a: Int = 128
+    return a
+}
+func main() {
+    print(f())
+}
+"#,
+        &opts(),
+    )
+    .expect_err("return narrow OOR");
+    assert_eq!(err.code.as_deref(), Some("R003"));
+}
+
+#[test]
+fn integer_narrow_arg_oor_is_r003() {
+    syx_host_plugin::register_echo_plugin_in_process();
+    let err = compile_and_run_embedded(
+        r#"
+func f(x: Int8) {
+    print(x)
+}
+func main() {
+    let a: Int = 128
+    f(x: a)
+}
+"#,
+        &opts(),
+    )
+    .expect_err("arg narrow OOR");
+    assert_eq!(err.code.as_deref(), Some("R003"));
+}
+
+#[test]
+fn integer_narrow_in_range_still_prints() {
+    syx_host_plugin::register_echo_plugin_in_process();
+    let result = compile_and_run_embedded(
+        r#"
+func main() {
+    let a: Int = 8
+    let b: Int8 = a
+    print(b)
+}
+"#,
+        &opts(),
+    )
+    .expect("run");
+    assert!(
+        result.printed.iter().any(|l| l.trim() == "8"),
+        "printed={:?}",
+        result.printed
+    );
+}
+
+#[test]
+fn local_int8_compound_add_still_wraps() {
+    syx_host_plugin::register_echo_plugin_in_process();
+    let result = compile_and_run_embedded(
+        r#"
+func main() {
+    var x: Int8 = 120
+    x += 10
+    print(x)
+}
+"#,
+        &opts(),
+    )
+    .expect("run");
+    assert!(
+        result.printed.iter().any(|l| l.trim() == "-126"),
+        "printed={:?}",
+        result.printed
+    );
+}
+
+#[test]
 fn compound_assign_int8_shr_wraps() {
     syx_host_plugin::register_echo_plugin_in_process();
     let result = compile_and_run_embedded(

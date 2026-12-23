@@ -1135,12 +1135,16 @@ fn enclosing_field_type(name: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
         .cloned()
 }
 
-fn member_field_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
+pub(crate) fn member_field_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
     let class_name = match object {
         Expr::Ident { name, .. } if name == "self" => {
             class_name_from_mangled(ctx.func_name.as_str())?
         }
-        Expr::Ident { name, .. } => ctx.local_types.get(name).cloned()?,
+        Expr::Ident { name, .. } => ctx
+            .local_types
+            .get(name)
+            .cloned()
+            .or_else(|| ctx.module.global_types.get(name).cloned())?,
         _ => infer_object_type_name(object, ctx)?,
     };
     ctx.module

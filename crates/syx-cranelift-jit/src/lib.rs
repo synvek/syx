@@ -62,6 +62,7 @@ struct JitState {
     to_str_id: Option<FuncId>,
     concat_str_id: Option<FuncId>,
     rel_cmp_id: Option<FuncId>,
+    narrow_check_id: Option<FuncId>,
 }
 
 static JIT_STATE: OnceLock<Mutex<Option<JitState>>> = OnceLock::new();
@@ -220,6 +221,19 @@ static HEAP_BRIDGE: Mutex<Option<HeapBridge>> = Mutex::new(None);
 
 /// Set when a JIT host call is denied so later Print / CallHost cannot continue.
 static JIT_HOST_ABORT: AtomicI32 = AtomicI32::new(0);
+/// Same-sign narrowing NumericCast OOR from the native trampoline.
+static JIT_NARROW_ERR: Mutex<Option<syx_diagnostics::SyxDiagnostic>> = Mutex::new(None);
+
+pub fn take_jit_narrow_err() -> Option<syx_diagnostics::SyxDiagnostic> {
+    JIT_NARROW_ERR.lock().ok().and_then(|mut g| g.take())
+}
+
+pub fn set_jit_narrow_err(err: syx_diagnostics::SyxDiagnostic) {
+    if let Ok(mut g) = JIT_NARROW_ERR.lock() {
+        *g = Some(err);
+    }
+    set_jit_host_abort(true);
+}
 
 pub fn set_jit_host_abort(aborted: bool) {
     JIT_HOST_ABORT.store(i32::from(aborted), Ordering::SeqCst);
@@ -647,6 +661,31 @@ fn emit_numeric_cast_i32(
             ));
         }
     })
+}
+
+/// Same-sign narrowing NumericCast must raise R003 on OOR, matching the interpreter.
+fn emit_numeric_cast_range_check(
+    builder: &mut FunctionBuilder<'_>,
+    state: &mut JitState,
+    from_kind: u8,
+    to_kind: u8,
+    a: ClifValue,
+) -> SyxResult<()> {
+    use syx_stdlib::{is_integer_narrowing, NumericKind};
+    let Some(from) = NumericKind::from_byte(from_kind) else {
+        return Ok(());
+    };
+    let Some(to) = NumericKind::from_byte(to_kind) else {
+        return Ok(());
+    };
+    if !is_integer_narrowing(from, to) {
+        return Ok(());
+    }
+    let check = declare_runtime(state, "syx_jit_narrow_check", 2, |s| &mut s.narrow_check_id)?;
+    let fref = state.module.declare_func_in_func(check, &mut builder.func);
+    let kind_v = builder.ins().iconst(types::I32, i64::from(to_kind));
+    builder.ins().call(fref, &[a, kind_v]);
+    Ok(())
 }
 
 /// J37: thin CallHost Value returns allowed for collections/strings whitelist.
@@ -1080,6 +1119,7 @@ fn new_jit_state() -> SyxResult<JitState> {
     jit_builder.symbol("syx_jit_to_str", syx_jit_to_str as *const u8);
     jit_builder.symbol("syx_jit_concat_str", syx_jit_concat_str as *const u8);
     jit_builder.symbol("syx_jit_rel_cmp", syx_jit_rel_cmp as *const u8);
+    jit_builder.symbol("syx_jit_narrow_check", syx_jit_narrow_check as *const u8);
     Ok(JitState {
         module: JITModule::new(jit_builder),
         func_ids: HashMap::new(),
@@ -1108,6 +1148,7 @@ fn new_jit_state() -> SyxResult<JitState> {
         to_str_id: None,
         concat_str_id: None,
         rel_cmp_id: None,
+        narrow_check_id: None,
     })
 }
 
@@ -1995,8 +2036,9 @@ fn emit_insn(
             let a = pop(builder, stack);
             stack.push(builder.ins().bnot(a));
         }
-        MirOp::NumericCast { to, .. } => {
+        MirOp::NumericCast { from, to } => {
             let a = pop(builder, stack);
+            emit_numeric_cast_range_check(builder, state, *from, *to, a)?;
             let casted = emit_numeric_cast_i32(builder, *to, a)?;
             stack.push(casted);
         }
@@ -3155,6 +3197,28 @@ fn format_jit_print(v: i32) -> String {
         }
     }
     format!("{v}")
+}
+
+extern "C" fn syx_jit_narrow_check(v: i32, to_kind: i32) -> i32 {
+    if jit_host_aborted() {
+        return v;
+    }
+    use syx_stdlib::{int_range, resolve_alias, type_name, NumericKind};
+    let Some(kind) = NumericKind::from_byte(to_kind as u8).map(resolve_alias) else {
+        return v;
+    };
+    if let Some((lo, hi)) = int_range(kind) {
+        let n = i128::from(v);
+        if n < lo || n > hi {
+            set_jit_narrow_err(jit_error_at(
+                format!("numeric value {n} out of range for {}", type_name(kind)),
+                None,
+                Span::DUMMY,
+                "R003",
+            ));
+        }
+    }
+    v
 }
 
 extern "C" fn syx_jit_print_i32(v: i32) -> i32 {

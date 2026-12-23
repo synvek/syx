@@ -354,7 +354,14 @@ pub(crate) fn lower_type_members(
                     .map(|f| syx_ast::Param {
                         name: f.clone(),
                         external_label: syx_ast::ParamLabel::Same,
-                        ty: None,
+                        ty: module_idx
+                            .class_field_types
+                            .get(type_name)
+                            .and_then(|fields| fields.get(f))
+                            .map(|ty_name| TypeExpr::Named {
+                                name: ty_name.clone(),
+                                generics: vec![],
+                            }),
                         default: None,
                         isolated: false,
                         sending: false,

@@ -248,6 +248,13 @@ pub(crate) fn lower_expr_call(
                 lower_expr(arg_value, r, ctx, block);
                 ctx.prefer_set_build = prev_set;
                 block = ctx.active_block;
+                if let Some(to_ty) = param_types
+                    .get(i)
+                    .and_then(|t| t.as_ref())
+                    .and_then(mir_type_expr_name)
+                {
+                    crate::emit_store_integer_narrow(arg_value, to_ty.as_str(), r, ctx, block);
+                }
                 let enum_case_ctor = matches!(
                     callee.as_ref(),
                     Expr::Member { object, name, .. }

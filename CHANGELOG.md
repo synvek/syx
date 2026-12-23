@@ -2,6 +2,9 @@
 
 #### Highlights (0.6.2 · M22 partial)
 
+- test(P1-2): driver nails now cover same-sign integer narrowing OOR on wrapped-`main` init / `as`, omitted-`main` init, field / nested field / `static var` stores, field `+=`, returns, and arguments
+- fix(JIT/P1-2): default JIT `NumericCast` raises `R003` on same-sign narrowing OOR, matching the interpreter, WASM, and chapter 20. Left-shift wrap still truncates. MIR emits that narrowing cast on omitted-`main` global init, field / static stores, returns, arguments, and memberwise init
+- docs(P1-2): the independent holdout was remeasured after the same-sign narrowing OOR fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - test(P1-2): public probes now cover function-local `Int8` / `Int16` mixed-width arithmetic and omitted-`main` `Int8` / `UInt8` / `Int16` compound assignment, including WASM `<<=` and suffixed `Int8` `+=`
 - fix(P1-2): interpreter and WASM honor the MIR `widen_for_binary` kind, so function-local `Int8 + Int` prints the platform `Int`. WASM AOT stack ops carry that kind. Omitted-`main` fixed-width compound assignment looks up the binding type from locals, then globals, and wraps like the same program wrapped in `func main()`
 - docs(P1-2): the independent holdout was remeasured after the mixed-width widen and omitted-`main` compound wrap fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result

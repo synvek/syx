@@ -7,6 +7,7 @@ use crate::mir_local_names_for_slots;
 use crate::mir_local_types_for_slots;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_module_index::{mir_type_expr_name, ModuleIndex};
+use crate::emit_store_integer_narrow;
 use crate::mir_type_infer_helpers::type_name_is_set;
 use crate::mir_types::{MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 use indexmap::IndexSet;
@@ -351,6 +352,13 @@ pub fn lower_varglobal_inits(module: &Module) -> SyxResult<Vec<MirFunction>> {
                     ctx.emit_optional_wrap_copy_if_needed(&dest_ty, expr, cur);
                 }
             }
+            if let Some(dest_ty) = ty
+                .as_ref()
+                .and_then(mir_type_expr_name)
+                .or_else(|| ctx.module.global_types.get(name).cloned())
+            {
+                emit_store_integer_narrow(expr, dest_ty.as_str(), dest, &mut ctx, cur);
+            }
             ctx.emit(
                 cur,
                 MirInstr {
@@ -661,6 +669,23 @@ fn enum_raw_value_instrs(value: Option<&Expr>, tag_val: i64) -> Vec<MirInstr> {
     }
 }
 
+fn integer_narrow_cast_op_for_type(ty: &syx_ast::TypeExpr) -> Option<MirOp> {
+    let to_name = mir_type_expr_name(ty)?;
+    let to_k = syx_stdlib::from_type_name(to_name.as_str())?;
+    let from_k = if syx_stdlib::is_unsigned(to_k) {
+        syx_stdlib::NumericKind::UInt
+    } else {
+        syx_stdlib::NumericKind::Int
+    };
+    if !syx_stdlib::is_integer_narrowing(from_k, to_k) {
+        return None;
+    }
+    Some(MirOp::NumericCast {
+        from: syx_stdlib::resolve_alias(from_k).to_byte(),
+        to: syx_stdlib::resolve_alias(to_k).to_byte(),
+    })
+}
+
 pub(crate) fn lower_dataclass_init_shell(
     name: &SmolStr,
     fields: &[(SmolStr, syx_ast::TypeExpr)],
@@ -668,8 +693,11 @@ pub(crate) fn lower_dataclass_init_shell(
     protocol_methods: &indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
 ) -> MirFunction {
     let mut ins = Vec::new();
-    for (slot, (field, _)) in fields.iter().enumerate() {
+    for (slot, (field, ty)) in fields.iter().enumerate() {
         ins.push(mir_op(MirOp::LoadLocal(slot as u32)));
+        if let Some(cast) = integer_narrow_cast_op_for_type(ty) {
+            ins.push(mir_op(cast));
+        }
         ins.push(mir_op(MirOp::ConstStr(field.to_string())));
     }
     ins.push(mir_op(MirOp::ConstStr(name.to_string())));

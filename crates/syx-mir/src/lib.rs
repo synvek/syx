@@ -197,6 +197,7 @@ mod mir_type_infer_helpers;
 pub(crate) use mir_host_cast_helpers::{
     binary_numeric_kind, collection_method_mir_op, emit_float_to_int_numeric_cast_if_needed,
     emit_hosted_collection_call, emit_integer_narrow_cast_if_needed,
+    emit_integer_narrow_to_type_if_needed, emit_param_integer_narrows, emit_store_integer_narrow,
     emit_integer_numeric_cast_if_needed, extension_call_op, is_hosted_collection_method,
     resolve_host_call, unary_numeric_kind,
 };
@@ -204,7 +205,7 @@ pub(crate) use mir_type_infer_helpers::{
     binop_operator_symbol, bound_method_recv, class_name_from_mangled,
     container_indexed_value_type, expr_is_array_like, expr_is_dict_like, expr_is_float32_like,
     expr_is_float64_like, expr_is_set_like, expr_is_string_like, extension_or_hosted_return_type,
-    infer_expr_init_type, infer_for_in_elem_type, infer_object_type_name,
+    infer_expr_init_type, infer_for_in_elem_type, infer_object_type_name, member_field_type,
     instance_self_mut_ref_method, is_platform_value_type, is_static_type_member_call,
     literal_expr_type_name, nested_index_elem_is_dict, service_resolve_type_name, span_type_key,
     static_method_type_args, syx_host_method_return_type, tuple_labels_for_expr,

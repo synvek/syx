@@ -229,6 +229,7 @@ pub(crate) fn lower_class_init(
     let self_slot = ctx.alloc_local(&SmolStr::new("self"));
     let entry = ctx.fresh_block();
     ctx.active_block = entry;
+    crate::emit_param_integer_narrows(params, &mut ctx, entry);
     for field in fields {
         let param_slot = params
             .iter()
@@ -252,6 +253,24 @@ pub(crate) fn lower_class_init(
             lower_expr(&expr, r, &mut ctx, entry);
         } else {
             crate::mir_nil::emit_nil(&mut ctx, entry, None);
+        }
+        if let Some(field_ty) = module_idx
+            .class_field_types
+            .get(type_name)
+            .and_then(|fields| fields.get(field))
+        {
+            let from_ty = params
+                .iter()
+                .find(|p| p.name == *field)
+                .and_then(|p| p.ty.as_ref())
+                .and_then(crate::mir_module_index::mir_type_expr_name);
+            crate::emit_integer_narrow_to_type_if_needed(
+                from_ty.as_deref(),
+                field_ty.as_str(),
+                ctx.fresh_reg(),
+                &mut ctx,
+                entry,
+            );
         }
         ctx.emit(
             entry,

@@ -5,8 +5,10 @@ use crate::collection_method_mir_op;
 use crate::expr_is_array_like;
 use crate::expr_is_dict_like;
 use crate::expr_is_set_like;
+use crate::emit_store_integer_narrow;
 use crate::infer_object_type_name;
 use crate::is_static_type_member_call;
+use crate::member_field_type;
 use crate::lower_expr;
 use crate::lower_stmt;
 use crate::mir_lower_ctx::LowerCtx;
@@ -106,6 +108,7 @@ pub(crate) fn lower_expr_member_assign(
                         }
                         if let Some(stmts) = will_set {
                             ctx.lower_rhs_for_field_store(value, block);
+                            emit_member_store_narrow(object, name, value, dest, ctx, block);
                             ctx.emit(
                                 block,
                                 MirInstr {
@@ -119,6 +122,7 @@ pub(crate) fn lower_expr_member_assign(
                             }
                         }
                         lower_expr(value, dest, ctx, block);
+                        emit_member_store_narrow(object, name, value, dest, ctx, block);
                         ctx.emit(
                             block,
                             MirInstr {
@@ -169,6 +173,7 @@ pub(crate) fn lower_expr_member_assign(
                         return;
                     }
                     lower_expr(value, dest, ctx, block);
+                    emit_member_store_narrow(object, name, value, dest, ctx, block);
                     ctx.emit(
                         block,
                         MirInstr {
@@ -263,6 +268,7 @@ pub(crate) fn lower_expr_member_assign(
         }
         if let Some(stmts) = will_set {
             ctx.lower_rhs_for_field_store(value, block);
+            emit_member_store_narrow(object, name, value, dest, ctx, block);
             ctx.emit(
                 block,
                 MirInstr {
@@ -290,6 +296,7 @@ pub(crate) fn lower_expr_member_assign(
             ctx.emit_unwrap_syx_ref(block);
         }
         ctx.lower_rhs_for_field_store(value, block);
+        emit_member_store_narrow(object, name, value, dest, ctx, block);
         ctx.emit(
             block,
             MirInstr {
@@ -386,6 +393,7 @@ pub(crate) fn lower_expr_member_assign(
             ctx.emit_unwrap_syx_ref(block);
         }
         ctx.lower_rhs_for_field_store(value, block);
+        emit_member_store_narrow(object, name, value, dest, ctx, block);
         ctx.emit(
             block,
             MirInstr {
@@ -826,6 +834,38 @@ fn emit_step_set(
     }
 }
 
+fn field_store_dest_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
+    if is_static_type_member_call(object, ctx) {
+        if let Expr::Ident { name: type_name, .. } = object {
+            if let Some((global_name, _)) = ctx.module.static_var_global(type_name, field) {
+                if let Some(ty) = ctx.module.global_types.get(&global_name) {
+                    return Some(ty.clone());
+                }
+            }
+            return ctx
+                .module
+                .class_field_types
+                .get(type_name)
+                .and_then(|fields| fields.get(field))
+                .cloned();
+        }
+    }
+    member_field_type(object, field, ctx)
+}
+
+fn emit_member_store_narrow(
+    object: &Expr,
+    field: &SmolStr,
+    value: &Expr,
+    dest: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+) {
+    if let Some(to_ty) = field_store_dest_type(object, field, ctx) {
+        emit_store_integer_narrow(value, to_ty.as_str(), dest, ctx, block);
+    }
+}
+
 fn emit_store_root(root: &Expr, ctx: &mut LowerCtx, block: u32) {
     let Expr::Ident { name, .. } = root else {
         return;
@@ -898,6 +938,7 @@ fn try_lower_nested_value_member_assign(
         ctx.emit_unwrap_syx_ref(block);
     }
     ctx.lower_rhs_for_field_store(value, block);
+    emit_member_store_narrow(object, name, value, ctx.fresh_reg(), ctx, block);
     ctx.emit(
         block,
         MirInstr {

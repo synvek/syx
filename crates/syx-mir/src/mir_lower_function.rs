@@ -65,6 +65,7 @@ pub(crate) fn lower_function_with_params(
     }
     let entry = ctx.fresh_block();
     ctx.active_block = entry;
+    crate::emit_param_integer_narrows(params, &mut ctx, entry);
     for stmt in body {
         if ctx.block_hard_terminated(ctx.active_block) {
             break;

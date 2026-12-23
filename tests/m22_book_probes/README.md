@@ -996,3 +996,25 @@ Public gates stayed green before this fix: corpus default and interpreter `passe
 ## After the mixed-width integer widen and omitted-`main` fixed-width compound assignment fix (release, three configs)
 
 All 237 probes matched their `.expected` files on default, interpreter, and WASM. Function-local `Int8` plus unsuffixed `Int` prints `130` / `240` / `-140`. Function-local `Int16` `32760 + 10` prints `32770`. An ordinary function local and a closure capture of the same local print the widened values. Omitted-`main` `Int8` `+=` / `-=` / `*=` / `/=` print `-126` / `116` / `-56` / `-128`. Omitted-`main` `UInt8` `250 += 10` prints `4`. Omitted-`main` `Int16` `32760 += 10` prints `-32766`. Omitted-`main` `Int8` `<<=` prints `-128`, and omitted-`main` `+= 10i8` prints `-126`. Same-width `Int8` wrap, `10 + 120i8`, omitted-`main` mixed add, wrapped-`main` compound assignment, `ch03_int8_shl`, the 229 prior probes, G9 `S024`, and omitted-`main` observer / S060 probes stay green. Field `Int8` `+=` inside `main` now prints `130` on all three configs. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 same-sign integer narrowing OOR (release, three configs)
+
+Public gates stayed green before this fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 237 probes still matched on all three configs. In-range narrowing `Int` `8` → `Int8` printed `8` both wrapped in `main` and with `main` omitted. `n as? Int8` with `n = 128` printed `nil`. Function-local `var x: Int8 = 120; x += 10` printed `-126`. Function-local `Int8 + Int` printed `130`. Field `Int8` `<<=` printed `-128`. G9 class-method `FileHandle.open` stayed `S024`. Honest leftovers stayed: `case let` `P001`, named function as a value `S024`, inherited `static` `MIR016`, non-tail default omission `S042`, `Array.insert` `S002`, optional-chain subscript `P001`. Omitted-`main` class overwrite still skips the old instance `deinit`. Block-scope `deinit` in `if true { let c = C() }` still omitted `d`.
+
+Same-sign narrowing OOR is a diagnostic, so those programs stay in the driver R003 nails rather than these stdout probes.
+
+| Form | Prior result |
+|------|--------------|
+| wrapped-`main` `let a: Int = 128; let b: Int8 = a` | default printed `-128`; interpreter / WASM `R003` |
+| wrapped-`main` `n as Int8` / `n as Int16` / `UInt` `300` → `UInt8` | default printed `-128` / `-25536` / `44`; interpreter / WASM `R003` |
+| wrapped-`main` `x = a` and `x = x + 10` with `Int8` | default printed `-126`; interpreter / WASM `R003` |
+| omitted-`main` `let b: Int8 = a` with `a = 128`, and `Int16` `40000` | all three configs printed `128` / `40000` |
+| field / nested field / `static var` store of `Int` `130` into `Int8` | all three configs printed `130` |
+| `UInt8` field store of `UInt` `300` | all three configs printed `300` |
+| field `s.n = s.n + 10`, `s.n += 10`, mutating `self.n += 10`, class method `self.n += 10` | all three configs printed `130` |
+| `func f() -> Int8 { return a }` with `a = 128` | all three configs printed `128` |
+| `func f(x: Int8)` called as `f(x: a)` with `a = 128` | all three configs printed `128` |
+
+## After the same-sign integer narrowing OOR fix (release, three configs)
+
+The public narrowing programs above now raise `R003` on default, interpreter, and WASM, and they stop before later `print`. In-range `Int` `8` → `Int8` still prints `8` wrapped in `main`, with `main` omitted, and on a field store. `n as? Int8` with `n = 128` still prints `nil`. Function-local `var x: Int8 = 120; x += 10` still prints `-126`. Function-local `Int8 + Int` still prints `130`. Field `Int8` `<<=` still prints `-128`. The 237 prior probes, G9 `S024`, and omitted-`main` observer / S060 probes stay green. Field `Int8` `+=` of a widened `130` is now `R003`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

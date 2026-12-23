@@ -29,8 +29,18 @@ fn jit_bridge_surface_err(err: SyxDiagnostic) -> i32 {
     if err.code.as_deref() == Some("S024") {
         set_jit_host_perm_err(err);
         syx_cranelift_jit::set_jit_host_abort(true);
+    } else if err.code.as_deref() == Some("R003") {
+        syx_cranelift_jit::set_jit_narrow_err(err);
     }
     syx_cranelift_jit::NIL_TAG
+}
+
+#[cfg(feature = "jit-tier2")]
+fn take_native_runtime_err() -> Option<SyxDiagnostic> {
+    if let Some(err) = take_jit_host_perm_err() {
+        return Some(err);
+    }
+    syx_cranelift_jit::take_jit_narrow_err()
 }
 
 #[cfg(feature = "jit-tier2")]
@@ -39,6 +49,7 @@ fn jit_try_native(vm: &mut crate::WasmVM, name: &str, args: &[Value]) -> Option<
         Ok(Some(val)) => Some(value_to_jit_i32(&val)),
         Ok(None) => None,
         Err(err) if err.code.as_deref() == Some("S024") => Some(jit_bridge_surface_err(err)),
+        Err(err) if err.code.as_deref() == Some("R003") => Some(jit_bridge_surface_err(err)),
         Err(_) => None,
     }
 }
@@ -752,11 +763,14 @@ impl JitCompiler {
             param_count: meta.param_count,
         };
         let _ = take_jit_host_perm_err();
+        let _ = syx_cranelift_jit::take_jit_narrow_err();
         syx_cranelift_jit::set_jit_host_abort(false);
         match syx_cranelift_jit::invoke_native(&entry, &iargs) {
             Ok(n) => {
-                if let Some(err) = take_jit_host_perm_err() {
-                    self.deopt_with_reason(func, "S024:CallHost_denied");
+                if let Some(err) = take_native_runtime_err() {
+                    if err.code.as_deref() == Some("S024") {
+                        self.deopt_with_reason(func, "S024:CallHost_denied");
+                    }
                     return Err(err);
                 }
                 self.native_call_count += 1;
@@ -766,9 +780,14 @@ impl JitCompiler {
                 Ok(Some(jit_i32_to_value(n)))
             }
             Err(e) => {
-                if let Some(err) = take_jit_host_perm_err() {
-                    self.deopt_with_reason(func, "S024:CallHost_denied");
+                if let Some(err) = take_native_runtime_err() {
+                    if err.code.as_deref() == Some("S024") {
+                        self.deopt_with_reason(func, "S024:CallHost_denied");
+                    }
                     return Err(err);
+                }
+                if e.code.as_deref() == Some("R003") {
+                    return Err(e);
                 }
                 let reason = e.to_string();
                 self.deopt_with_reason(func, &reason);

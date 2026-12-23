@@ -10,7 +10,7 @@ use smol_str::SmolStr;
 use syx_ast::{CallArg, Expr};
 use syx_stdlib::{
     from_type_name, host_fn_index, host_fn_index_by_name, is_float, is_implicit_convertible,
-    is_integer, is_integer_narrowing, lookup_array_method, lookup_dict_method,
+    is_integer, is_integer_narrowing, is_unsigned, lookup_array_method, lookup_dict_method,
     lookup_float32_math_host, lookup_float64_math_host, lookup_set_method, lookup_type_method,
     manifest_host_name, resolve_alias, widen_for_binary, HostFnId, PLATFORM_INT,
 };
@@ -455,6 +455,84 @@ pub(crate) fn emit_integer_narrow_cast_if_needed(
             span: None,
         },
     );
+}
+
+/// Narrow a stack value to `to_ty`. Uses `from_ty` when known; otherwise the
+/// platform `Int` / `UInt` that matches the destination signedness.
+pub(crate) fn emit_integer_narrow_to_type_if_needed(
+    from_ty: Option<&str>,
+    to_ty: &str,
+    dest: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+) {
+    if let Some(from_ty) = from_ty {
+        emit_integer_narrow_cast_if_needed(from_ty, to_ty, dest, ctx, block);
+        return;
+    }
+    let Some(to_k) = from_type_name(to_ty) else {
+        return;
+    };
+    let fallback = if is_unsigned(to_k) { "UInt" } else { "Int" };
+    emit_integer_narrow_cast_if_needed(fallback, to_ty, dest, ctx, block);
+}
+
+pub(crate) fn emit_store_integer_narrow(
+    value: &Expr,
+    to_ty: &str,
+    dest: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+) {
+    let from = infer_expr_init_type(value, ctx);
+    emit_integer_narrow_to_type_if_needed(from.as_deref(), to_ty, dest, ctx, block);
+}
+
+pub(crate) fn emit_param_integer_narrows(
+    params: &[syx_ast::Param],
+    ctx: &mut LowerCtx,
+    block: u32,
+) {
+    for param in params {
+        let Some(to_ty) = param
+            .ty
+            .as_ref()
+            .and_then(crate::mir_module_index::mir_type_expr_name)
+        else {
+            continue;
+        };
+        let Some(to_k) = from_type_name(to_ty.as_str()) else {
+            continue;
+        };
+        let fallback = if is_unsigned(to_k) {
+            syx_stdlib::NumericKind::UInt
+        } else {
+            syx_stdlib::NumericKind::Int
+        };
+        if !is_integer_narrowing(fallback, to_k) {
+            continue;
+        }
+        let Some(&slot) = ctx.locals.get(&param.name) else {
+            continue;
+        };
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::LoadLocal(slot),
+                span: None,
+            },
+        );
+        emit_integer_narrow_to_type_if_needed(None, to_ty.as_str(), slot, ctx, block);
+        ctx.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::StoreLocal(slot),
+                span: None,
+            },
+        );
+    }
 }
 
 pub(crate) fn emit_integer_numeric_cast_if_needed(

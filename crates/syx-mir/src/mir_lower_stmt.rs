@@ -295,6 +295,9 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.skip_deinit_on_return = None;
             // After exprs that split blocks (e.g. `??`), continue from active_block.
             let cur = ctx.active_block;
+            if let Some(ret_ty) = ctx.module.function_returns.get(&ctx.func_name).cloned() {
+                crate::emit_store_integer_narrow(v, ret_ty.as_str(), dest, ctx, cur);
+            }
             ctx.emit(
                 cur,
                 MirInstr {
