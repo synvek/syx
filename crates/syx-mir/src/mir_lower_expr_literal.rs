@@ -192,8 +192,22 @@ pub(crate) fn lower_expr_literal(expr: &Expr, dest: u32, ctx: &mut LowerCtx, blo
             }
         }
         Literal::Dict(entries) => {
+            let value_ty = ctx
+                .expected_collection_ty
+                .as_ref()
+                .and_then(crate::container_indexed_value_type);
             for (key, val) in entries {
-                lower_expr(val, ctx.fresh_reg(), ctx, block);
+                let r = ctx.fresh_reg();
+                lower_expr(val, r, ctx, block);
+                if let Some(value_ty) = value_ty.as_ref() {
+                    crate::emit_store_integer_narrow(
+                        val,
+                        value_ty.as_str(),
+                        r,
+                        ctx,
+                        ctx.active_block,
+                    );
+                }
                 if matches!(val, Expr::Ident { .. }) {
                     ctx.emit_value_struct_copy_for_expr(val, ctx.active_block);
                 }

@@ -22,6 +22,25 @@ use syx_ast::{CallArg, Expr, TypeExpr};
 use syx_diagnostics::Span;
 use syx_stdlib::{host_fn_index, HostFnId};
 
+fn enum_case_ctor_names(callee: &Expr, ctx: &LowerCtx) -> Option<(SmolStr, SmolStr)> {
+    let Expr::Member { object, name, .. } = callee else {
+        return None;
+    };
+    let Expr::Ident { name: ty, .. } = object.as_ref() else {
+        return None;
+    };
+    if (ctx.module.enum_classes.contains(ty) || ctx.module.final_classes.contains(ty))
+        && ctx
+            .module
+            .enum_case_tags
+            .contains_key(&(ty.clone(), name.clone()))
+    {
+        Some((ty.clone(), name.clone()))
+    } else {
+        None
+    }
+}
+
 /// Match labeled / positional call args onto declared params; fill omitted defaults.
 fn pad_call_args_with_defaults(
     args: &[CallArg],
@@ -245,15 +264,44 @@ pub(crate) fn lower_expr_call(
                 if param_is_set {
                     ctx.prefer_set_build = true;
                 }
+                let param_ty_expr = param_types.get(i).and_then(|t| t.as_ref());
+                let closure_param_ty = callee_ident.as_ref().and_then(|n| {
+                    ctx.local_fn_param_types
+                        .get(n)
+                        .and_then(|tys| tys.get(i))
+                        .filter(|ty| !ty.is_empty())
+                        .cloned()
+                });
+                let expected = if param_ty_expr.is_some() {
+                    crate::begin_expected_store_from_type(ctx, param_ty_expr)
+                } else {
+                    crate::begin_expected_store_from_name(
+                        ctx,
+                        closure_param_ty.as_ref().map(|s| s.as_str()),
+                        None,
+                    )
+                };
                 lower_expr(arg_value, r, ctx, block);
+                crate::end_expected_store(ctx, expected);
                 ctx.prefer_set_build = prev_set;
                 block = ctx.active_block;
-                if let Some(to_ty) = param_types
-                    .get(i)
-                    .and_then(|t| t.as_ref())
-                    .and_then(mir_type_expr_name)
-                {
+                if let Some(to_ty) = param_ty_expr.and_then(mir_type_expr_name) {
                     crate::emit_store_integer_narrow(arg_value, to_ty.as_str(), r, ctx, block);
+                } else if let Some(to_ty) = closure_param_ty.as_ref() {
+                    crate::emit_store_integer_narrow(arg_value, to_ty.as_str(), r, ctx, block);
+                } else if let Some((enum_name, case_name)) =
+                    enum_case_ctor_names(callee.as_ref(), ctx)
+                {
+                    let to_ty = ctx
+                        .module
+                        .enum_associated_field_types
+                        .get(&(enum_name, case_name))
+                        .and_then(|tys| tys.get(i))
+                        .filter(|ty| !ty.is_empty())
+                        .cloned();
+                    if let Some(to_ty) = to_ty {
+                        crate::emit_store_integer_narrow(arg_value, to_ty.as_str(), r, ctx, block);
+                    }
                 }
                 let enum_case_ctor = matches!(
                     callee.as_ref(),

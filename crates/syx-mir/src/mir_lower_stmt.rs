@@ -3,7 +3,7 @@
 
 use crate::binop_operator_symbol;
 use crate::bound_method_recv;
-use crate::emit_integer_narrow_cast_if_needed;
+use crate::emit_store_integer_narrow;
 use crate::extension_or_hosted_return_type;
 use crate::infer_expr_init_type;
 use crate::infer_for_in_elem_type;
@@ -288,7 +288,14 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             if let Expr::Ident { name, .. } = v {
                 ctx.skip_deinit_on_return = Some(name.clone());
             }
+            let ret_ty = ctx.module.function_returns.get(&ctx.func_name).cloned();
+            let expected = crate::begin_expected_store_from_name(
+                ctx,
+                ret_ty.as_ref().map(|s| s.as_str()),
+                None,
+            );
             lower_expr(v, dest, ctx, block);
+            crate::end_expected_store(ctx, expected);
             // W1058: do not emit scope-exit deinits on `return expr` — Call+Pop
             // would drop the result and leave ctor leftovers (rows/cols Int).
             // Params stay caller-owned; returned Ident is not dropped here.
@@ -376,6 +383,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     );
                 }
             }
+            crate::record_local_store_types(ctx, name, ty.as_ref());
             if let Some(expr) = init {
                 if let Expr::Borrow {
                     expr: inner,
@@ -389,7 +397,9 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     }
                 }
                 let dest = ctx.fresh_reg();
+                let expected = crate::begin_expected_store_from_type(ctx, ty.as_ref());
                 lower_expr(expr, dest, ctx, block);
+                crate::end_expected_store(ctx, expected);
                 if let Expr::Literal {
                     value: Literal::String(_),
                     ..
@@ -519,16 +529,8 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                     ctx.local_tuple_labels.insert(name.clone(), labels);
                 }
                 if let Some(to_name) = ty.as_ref().and_then(|t| mir_type_expr_name(t)) {
-                    if let Some(from_name) = infer_expr_init_type(expr, ctx) {
-                        let cur = ctx.active_block;
-                        emit_integer_narrow_cast_if_needed(
-                            from_name.as_str(),
-                            to_name.as_str(),
-                            dest,
-                            ctx,
-                            cur,
-                        );
-                    }
+                    let cur = ctx.active_block;
+                    emit_store_integer_narrow(expr, to_name.as_str(), dest, ctx, cur);
                 }
             } else {
                 let nil_reg = ctx.fresh_reg();

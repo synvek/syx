@@ -254,23 +254,30 @@ pub(crate) fn lower_class_init(
         } else {
             crate::mir_nil::emit_nil(&mut ctx, entry, None);
         }
-        if let Some(field_ty) = module_idx
-            .class_field_types
-            .get(type_name)
-            .and_then(|fields| fields.get(field))
-        {
-            let from_ty = params
-                .iter()
-                .find(|p| p.name == *field)
-                .and_then(|p| p.ty.as_ref())
-                .and_then(crate::mir_module_index::mir_type_expr_name);
-            crate::emit_integer_narrow_to_type_if_needed(
-                from_ty.as_deref(),
-                field_ty.as_str(),
-                ctx.fresh_reg(),
-                &mut ctx,
-                entry,
-            );
+        let padded_nil = param_slot.is_none()
+            && module_idx.lookup_field_default(type_name, field).is_none()
+            && module_idx
+                .lookup_field_default_expr(type_name, field)
+                .is_none();
+        if !padded_nil {
+            if let Some(field_ty) = module_idx
+                .class_field_types
+                .get(type_name)
+                .and_then(|fields| fields.get(field))
+            {
+                let from_ty = params
+                    .iter()
+                    .find(|p| p.name == *field)
+                    .and_then(|p| p.ty.as_ref())
+                    .and_then(crate::mir_module_index::mir_type_expr_name);
+                crate::emit_integer_narrow_to_type_if_needed(
+                    from_ty.as_deref(),
+                    field_ty.as_str(),
+                    ctx.fresh_reg(),
+                    &mut ctx,
+                    entry,
+                );
+            }
         }
         ctx.emit(
             entry,

@@ -21,9 +21,23 @@ fn type_is_dict(ty: &SmolStr) -> bool {
 }
 
 fn emit_dict_index_set(index: &Expr, value: &Expr, ctx: &mut LowerCtx, block: u32) -> u32 {
+    emit_dict_index_set_for(None, index, value, ctx, block)
+}
+
+fn emit_dict_index_set_for(
+    object: Option<&Expr>,
+    index: &Expr,
+    value: &Expr,
+    ctx: &mut LowerCtx,
+    block: u32,
+) -> u32 {
     // ObjectSet stack: obj, val, key.
-    lower_expr(value, ctx.fresh_reg(), ctx, block);
+    let r = ctx.fresh_reg();
+    lower_expr(value, r, ctx, block);
     let block = ctx.continuation_block(block);
+    if let Some(object) = object {
+        crate::emit_container_indexed_integer_narrow(object, value, r, ctx, block);
+    }
     ctx.emit_value_struct_copy_for_expr(value, block);
     lower_expr(index, ctx.fresh_reg(), ctx, block);
     let block = ctx.continuation_block(block);
@@ -39,11 +53,25 @@ fn emit_dict_index_set(index: &Expr, value: &Expr, ctx: &mut LowerCtx, block: u3
 }
 
 fn emit_array_index_set(index: &Expr, value: &Expr, ctx: &mut LowerCtx, block: u32) -> u32 {
+    emit_array_index_set_for(None, index, value, ctx, block)
+}
+
+fn emit_array_index_set_for(
+    object: Option<&Expr>,
+    index: &Expr,
+    value: &Expr,
+    ctx: &mut LowerCtx,
+    block: u32,
+) -> u32 {
     // ArraySet stack: arr, idx, val.
     lower_expr(index, ctx.fresh_reg(), ctx, block);
     let block = ctx.continuation_block(block);
-    lower_expr(value, ctx.fresh_reg(), ctx, block);
+    let r = ctx.fresh_reg();
+    lower_expr(value, r, ctx, block);
     let block = ctx.continuation_block(block);
+    if let Some(object) = object {
+        crate::emit_container_indexed_integer_narrow(object, value, r, ctx, block);
+    }
     ctx.emit_value_struct_copy_for_expr(value, block);
     ctx.emit(
         block,
@@ -396,8 +424,25 @@ pub(crate) fn lower_expr_index_assign(
     if let Some(kp) = crate::mir_lower_expr_keypath::keypath_subscript_expr(index) {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
         let block = ctx.continuation_block(block);
-        lower_expr(value, ctx.fresh_reg(), ctx, block);
+        let value_reg = ctx.fresh_reg();
+        lower_expr(value, value_reg, ctx, block);
         let block = ctx.continuation_block(block);
+        if let Expr::KeyPath {
+            root_type,
+            property,
+            ..
+        } = kp
+        {
+            if let Some(to_ty) = ctx
+                .module
+                .class_field_types
+                .get(root_type)
+                .and_then(|fields| fields.get(property))
+                .cloned()
+            {
+                crate::emit_store_integer_narrow(value, to_ty.as_str(), value_reg, ctx, block);
+            }
+        }
         if let Expr::KeyPath {
             root_type,
             property,
@@ -478,12 +523,14 @@ pub(crate) fn lower_expr_index_assign(
                     },
                 );
                 let block = if field_is_dict {
-                    emit_dict_index_set(index, value, ctx, block)
+                    emit_dict_index_set_for(Some(object), index, value, ctx, block)
                 } else {
                     lower_expr(index, ctx.fresh_reg(), ctx, block);
                     let block = ctx.continuation_block(block);
-                    lower_expr(value, ctx.fresh_reg(), ctx, block);
+                    let r = ctx.fresh_reg();
+                    lower_expr(value, r, ctx, block);
                     let block = ctx.continuation_block(block);
+                    crate::emit_container_indexed_integer_narrow(object, value, r, ctx, block);
                     ctx.emit_value_struct_copy_for_expr(value, block);
                     ctx.emit(
                         block,
@@ -600,14 +647,16 @@ pub(crate) fn lower_expr_index_assign(
     let use_object_set = expr_is_dict_like(object, ctx);
     let block = if use_object_set {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
-        emit_dict_index_set(index, value, ctx, block)
+        emit_dict_index_set_for(Some(object), index, value, ctx, block)
     } else {
         lower_expr(object, ctx.fresh_reg(), ctx, block);
         let block = ctx.continuation_block(block);
         lower_expr(index, ctx.fresh_reg(), ctx, block);
         let block = ctx.continuation_block(block);
-        lower_expr(value, ctx.fresh_reg(), ctx, block);
+        let r = ctx.fresh_reg();
+        lower_expr(value, r, ctx, block);
         let block = ctx.continuation_block(block);
+        crate::emit_container_indexed_integer_narrow(object, value, r, ctx, block);
         ctx.emit_value_struct_copy_for_expr(value, block);
         ctx.emit(
             block,

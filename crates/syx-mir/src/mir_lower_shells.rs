@@ -1,13 +1,13 @@
 //! SYX MIR type/dataclass/enum/varglobal shell lowering + merge helpers.
 //! Extracted in S2-I204 (zero semantics; crate-private + public shell APIs).
 
+use crate::emit_store_integer_narrow;
 use crate::flatten_blocks;
 use crate::lower_expr;
 use crate::mir_local_names_for_slots;
 use crate::mir_local_types_for_slots;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_module_index::{mir_type_expr_name, ModuleIndex};
-use crate::emit_store_integer_narrow;
 use crate::mir_type_infer_helpers::type_name_is_set;
 use crate::mir_types::{MirBlock, MirFunction, MirInstr, MirModule, MirOp};
 use indexmap::IndexSet;
@@ -309,7 +309,9 @@ pub fn lower_varglobal_inits(module: &Module) -> SyxResult<Vec<MirFunction>> {
                 .is_some_and(|n| type_name_is_set(n.as_str()));
             // `?.` / `!` / `??` split blocks; continue from active_block (≠ entry).
             let block = ctx.active_block;
+            let expected = crate::begin_expected_store_from_type(&mut ctx, ty.as_ref());
             lower_expr(expr, dest, &mut ctx, block);
+            crate::end_expected_store(&mut ctx, expected);
             ctx.prefer_set_build = prev_set;
             let cur = ctx.active_block;
             let dest_ty = ty

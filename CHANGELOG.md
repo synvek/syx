@@ -2,6 +2,9 @@
 
 #### Highlights (0.6.2 · M22 partial)
 
+- test(P1-2): driver nails now cover remaining same-sign integer narrowing OOR on array / dictionary / set writes, Optional wrap and return, enum payload, tuple element store, typed closure argument, and KeyPath `Int8` store, plus in-range array and KeyPath stores
+- fix(JIT/MIR/P1-2): remaining collection, Optional, enum-payload, tuple, typed-closure, and KeyPath stores emit the same same-sign `NumericCast` range check. Out-of-range writes raise `R003` and stop before later `print` on the default JIT, interpreter, and WASM. Default JIT KeyPath `Int8` in-range stores print the stored value again
+- docs(P1-2): the independent holdout was remeasured after the remaining same-sign narrowing OOR fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - test(P1-2): driver nails now cover `try!` failure as R007 on wrapped-`main`, omitted-`main`, `let` binding, and `do`/`catch`, plus `try!` success and `try?` / postfix `?` nil-on-failure
 - fix(P1-2): `try!` is parsed and formatted separately from `try?` and postfix `?`. Failure throws an uncatchable payload that the default JIT, interpreter, and WASM surface as R007 and stop before later `print`. `try?` and postfix `?` still become `nil`. Appendix C `try!` success still prints `3`
 - docs(P1-2): the independent holdout was remeasured after the `try!` R007 fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result

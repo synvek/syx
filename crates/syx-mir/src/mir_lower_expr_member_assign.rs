@@ -2,15 +2,15 @@
 //! Extracted in S2-I176 (zero semantics; crate-private).
 
 use crate::collection_method_mir_op;
+use crate::emit_store_integer_narrow;
 use crate::expr_is_array_like;
 use crate::expr_is_dict_like;
 use crate::expr_is_set_like;
-use crate::emit_store_integer_narrow;
 use crate::infer_object_type_name;
 use crate::is_static_type_member_call;
-use crate::member_field_type;
 use crate::lower_expr;
 use crate::lower_stmt;
+use crate::member_field_type;
 use crate::mir_lower_ctx::LowerCtx;
 use crate::mir_types::{MirInstr, MirOp};
 use crate::type_name_dispatch_base;
@@ -834,9 +834,31 @@ fn emit_step_set(
     }
 }
 
+fn tuple_elem_store_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
+    let Expr::Ident { name, .. } = object else {
+        return None;
+    };
+    let resolved = ctx.resolve_binding_name(name);
+    let elems = ctx.local_tuple_elem_types.get(resolved)?;
+    if let Ok(idx) = field.as_str().parse::<usize>() {
+        return elems.get(idx).filter(|ty| !ty.is_empty()).cloned();
+    }
+    let labels = ctx.local_tuple_labels.get(resolved)?;
+    let idx = labels
+        .iter()
+        .position(|label| label.as_ref() == Some(field))?;
+    elems.get(idx).filter(|ty| !ty.is_empty()).cloned()
+}
+
 fn field_store_dest_type(object: &Expr, field: &SmolStr, ctx: &LowerCtx) -> Option<SmolStr> {
+    if let Some(ty) = tuple_elem_store_type(object, field, ctx) {
+        return Some(ty);
+    }
     if is_static_type_member_call(object, ctx) {
-        if let Expr::Ident { name: type_name, .. } = object {
+        if let Expr::Ident {
+            name: type_name, ..
+        } = object
+        {
             if let Some((global_name, _)) = ctx.module.static_var_global(type_name, field) {
                 if let Some(ty) = ctx.module.global_types.get(&global_name) {
                     return Some(ty.clone());
@@ -1152,8 +1174,10 @@ pub(crate) fn try_lower_nested_place_index_assign(
     emit_load_local(recv_slot, ctx, block);
     let field_is_dict = parent_is_dict(object, ctx) || expr_is_dict_like(object, ctx);
     if field_is_dict {
-        lower_expr(value, ctx.fresh_reg(), ctx, block);
+        let r = ctx.fresh_reg();
+        lower_expr(value, r, ctx, block);
         block = ctx.continuation_block(block);
+        crate::emit_container_indexed_integer_narrow(object, value, r, ctx, block);
         ctx.emit_value_struct_copy_for_expr(value, block);
         lower_expr(index, ctx.fresh_reg(), ctx, block);
         block = ctx.continuation_block(block);
@@ -1168,8 +1192,10 @@ pub(crate) fn try_lower_nested_place_index_assign(
     } else {
         lower_expr(index, ctx.fresh_reg(), ctx, block);
         block = ctx.continuation_block(block);
-        lower_expr(value, ctx.fresh_reg(), ctx, block);
+        let r = ctx.fresh_reg();
+        lower_expr(value, r, ctx, block);
         block = ctx.continuation_block(block);
+        crate::emit_container_indexed_integer_narrow(object, value, r, ctx, block);
         ctx.emit_value_struct_copy_for_expr(value, block);
         ctx.emit(
             block,
@@ -1282,9 +1308,11 @@ pub(crate) fn try_lower_nested_place_collection_mutate(
         emit_load_local(recv_slot, ctx, block);
     }
     for arg in args {
-        lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+        let r = ctx.fresh_reg();
+        lower_expr(&arg.value, r, ctx, block);
         block = ctx.continuation_block(block);
         if matches!(method.as_str(), "append" | "insert") {
+            crate::emit_container_indexed_integer_narrow(object, &arg.value, r, ctx, block);
             ctx.emit_value_struct_copy_for_expr(&arg.value, block);
         }
     }

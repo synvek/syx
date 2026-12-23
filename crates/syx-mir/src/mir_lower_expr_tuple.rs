@@ -15,7 +15,17 @@ pub(crate) fn lower_expr_tuple(
 ) {
     let arity = elements.len();
     for (i, (label, el)) in elements.iter().enumerate() {
-        lower_expr(el, ctx.fresh_reg(), ctx, block);
+        let r = ctx.fresh_reg();
+        lower_expr(el, r, ctx, block);
+        let to_ty = ctx
+            .expected_tuple_elem_tys
+            .as_ref()
+            .and_then(|tys| tys.get(i))
+            .filter(|ty| !ty.is_empty())
+            .cloned();
+        if let Some(to_ty) = to_ty {
+            crate::emit_store_integer_narrow(el, to_ty.as_str(), r, ctx, ctx.active_block);
+        }
         if matches!(el, Expr::Ident { .. }) {
             ctx.emit_value_struct_copy_for_expr(el, ctx.active_block);
         }

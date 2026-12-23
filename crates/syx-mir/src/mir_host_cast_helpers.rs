@@ -302,8 +302,15 @@ pub(crate) fn emit_hosted_collection_call(
         block = ctx.active_block;
     }
     for arg in args {
-        lower_expr(&arg.value, ctx.fresh_reg(), ctx, block);
+        let r = ctx.fresh_reg();
+        lower_expr(&arg.value, r, ctx, block);
         block = ctx.active_block;
+        if matches!(
+            (type_base, method.as_str()),
+            ("Array", "append") | ("Set", "insert")
+        ) {
+            emit_container_indexed_integer_narrow(object, &arg.value, r, ctx, block);
+        }
         if type_base == "Array"
             && method.as_str() == "append"
             && matches!(&arg.value, Expr::Ident { .. })
@@ -429,6 +436,12 @@ pub(crate) fn emit_dict_index_set_slot(
     block
 }
 
+/// Peel `T?` so wrapping / returning / assigning into `Int8?` still range-checks `Int8`.
+/// Collection dest types are left intact: the whole `Array<Int8>` value is not an `Int8`.
+fn integer_narrow_dest_type(to_ty: &str) -> &str {
+    crate::peel_optional_type_name(to_ty)
+}
+
 pub(crate) fn emit_integer_narrow_cast_if_needed(
     from_ty: &str,
     to_ty: &str,
@@ -436,6 +449,7 @@ pub(crate) fn emit_integer_narrow_cast_if_needed(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
+    let to_ty = integer_narrow_dest_type(to_ty);
     let Some(from_k) = from_type_name(from_ty) else {
         return;
     };
@@ -466,6 +480,7 @@ pub(crate) fn emit_integer_narrow_to_type_if_needed(
     ctx: &mut LowerCtx,
     block: u32,
 ) {
+    let to_ty = integer_narrow_dest_type(to_ty);
     if let Some(from_ty) = from_ty {
         emit_integer_narrow_cast_if_needed(from_ty, to_ty, dest, ctx, block);
         return;
@@ -486,6 +501,90 @@ pub(crate) fn emit_store_integer_narrow(
 ) {
     let from = infer_expr_init_type(value, ctx);
     emit_integer_narrow_to_type_if_needed(from.as_deref(), to_ty, dest, ctx, block);
+}
+
+/// Range-check a collection write against the receiver's element / value type.
+pub(crate) fn emit_container_indexed_integer_narrow(
+    object: &Expr,
+    value: &Expr,
+    dest: u32,
+    ctx: &mut LowerCtx,
+    block: u32,
+) {
+    let Some(recv_ty) = crate::infer_object_type_name(object, ctx) else {
+        return;
+    };
+    let Some(elem_ty) = crate::container_indexed_value_type(&recv_ty) else {
+        return;
+    };
+    emit_store_integer_narrow(value, elem_ty.as_str(), dest, ctx, block);
+}
+
+pub(crate) struct ExpectedStoreSave {
+    collection: Option<SmolStr>,
+    tuple: Option<Vec<SmolStr>>,
+}
+
+pub(crate) fn begin_expected_store_from_type(
+    ctx: &mut LowerCtx,
+    ty: Option<&syx_ast::TypeExpr>,
+) -> ExpectedStoreSave {
+    let save = ExpectedStoreSave {
+        collection: ctx.expected_collection_ty.clone(),
+        tuple: ctx.expected_tuple_elem_tys.clone(),
+    };
+    if let Some(ty) = ty {
+        if let Some(name) = crate::mir_module_index::mir_type_expr_name(ty) {
+            if crate::mir_module_index::type_name_is_collection(name.as_str()) {
+                ctx.expected_collection_ty = Some(name);
+            }
+        }
+        if let Some(elems) = crate::mir_module_index::tuple_elem_type_names(ty) {
+            ctx.expected_tuple_elem_tys = Some(elems);
+        }
+    }
+    save
+}
+
+pub(crate) fn begin_expected_store_from_name(
+    ctx: &mut LowerCtx,
+    name: Option<&str>,
+    tuple_elems: Option<Vec<SmolStr>>,
+) -> ExpectedStoreSave {
+    let save = ExpectedStoreSave {
+        collection: ctx.expected_collection_ty.clone(),
+        tuple: ctx.expected_tuple_elem_tys.clone(),
+    };
+    if let Some(name) = name {
+        if crate::mir_module_index::type_name_is_collection(name) {
+            ctx.expected_collection_ty = Some(SmolStr::new(name));
+        }
+    }
+    if tuple_elems.is_some() {
+        ctx.expected_tuple_elem_tys = tuple_elems;
+    }
+    save
+}
+
+pub(crate) fn end_expected_store(ctx: &mut LowerCtx, save: ExpectedStoreSave) {
+    ctx.expected_collection_ty = save.collection;
+    ctx.expected_tuple_elem_tys = save.tuple;
+}
+
+pub(crate) fn record_local_store_types(
+    ctx: &mut LowerCtx,
+    name: &SmolStr,
+    ty: Option<&syx_ast::TypeExpr>,
+) {
+    let Some(ty) = ty else {
+        return;
+    };
+    if let Some(elems) = crate::mir_module_index::tuple_elem_type_names(ty) {
+        ctx.local_tuple_elem_types.insert(name.clone(), elems);
+    }
+    if let Some(params) = crate::mir_module_index::function_param_type_names(ty) {
+        ctx.local_fn_param_types.insert(name.clone(), params);
+    }
 }
 
 pub(crate) fn emit_param_integer_narrows(

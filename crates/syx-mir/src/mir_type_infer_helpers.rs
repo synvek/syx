@@ -72,7 +72,7 @@ fn array_element_named_type(ty: &SmolStr) -> Option<SmolStr> {
     None
 }
 
-fn peel_optional_type_name(ty: &str) -> &str {
+pub(crate) fn peel_optional_type_name(ty: &str) -> &str {
     if let Some(inner) = ty
         .strip_prefix("Optional<")
         .and_then(|rest| rest.strip_suffix('>'))

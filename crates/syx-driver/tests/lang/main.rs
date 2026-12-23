@@ -109,6 +109,7 @@ mod r14_concurrency_debt_contract;
 mod r20_dataclass_ops_contract;
 mod r21_path_parity_contract;
 mod r22_copy_eq_symmetry_contract;
+mod remaining_narrow_r003;
 mod repeat_label_break;
 mod residual;
 mod s020_bag_honesty;

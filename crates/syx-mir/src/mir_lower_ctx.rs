@@ -43,6 +43,14 @@ pub(crate) struct LowerCtx {
     pub(crate) local_types: indexmap::IndexMap<SmolStr, SmolStr>,
     /// Named tuple labels for locals (`r.sum` → index `0`).
     pub(crate) local_tuple_labels: indexmap::IndexMap<SmolStr, Vec<Option<SmolStr>>>,
+    /// Tuple element type names for locals (`t.0` → `Int8`).
+    pub(crate) local_tuple_elem_types: indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
+    /// Typed closure parameter type names for locals (`f` → `[Int8]`).
+    pub(crate) local_fn_param_types: indexmap::IndexMap<SmolStr, Vec<SmolStr>>,
+    /// Destination collection type while lowering an array / set / dict literal.
+    pub(crate) expected_collection_ty: Option<SmolStr>,
+    /// Destination tuple element types while lowering a tuple literal.
+    pub(crate) expected_tuple_elem_tys: Option<Vec<SmolStr>>,
     pub(crate) prefer_set_build: bool,
     /// Lowering soft-fail: `(optional diagnostic code, message, optional span)`.
     pub(crate) error: Option<(Option<&'static str>, String, Option<Span>)>,
@@ -85,6 +93,10 @@ impl LowerCtx {
             active_block: 0,
             local_types: indexmap::IndexMap::new(),
             local_tuple_labels: indexmap::IndexMap::new(),
+            local_tuple_elem_types: indexmap::IndexMap::new(),
+            local_fn_param_types: indexmap::IndexMap::new(),
+            expected_collection_ty: None,
+            expected_tuple_elem_tys: None,
             prefer_set_build: false,
             error: None,
             mut_ref_aliases: IndexMap::new(),

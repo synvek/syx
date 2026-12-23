@@ -3216,6 +3216,8 @@ extern "C" fn syx_jit_narrow_check(v: i32, to_kind: i32) -> i32 {
                 Span::DUMMY,
                 "R003",
             ));
+            // Stop later Print / CallClosure the same way S024 stops host work.
+            set_jit_host_abort(true);
         }
     }
     v
@@ -3486,6 +3488,9 @@ extern "C" fn syx_jit_call_closure(
     let flat = [a0, a1, a2, a3, a4, a5, a6, a7];
     let take = argc.clamp(0, 8) as usize;
     let slice = &flat[..take];
+    if jit_host_aborted() {
+        return NIL_TAG;
+    }
     let f = CALL_CLOSURE_BRIDGE
         .lock()
         .ok()

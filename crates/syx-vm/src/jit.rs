@@ -762,9 +762,12 @@ impl JitCompiler {
             code_ptr: meta.code_ptr,
             param_count: meta.param_count,
         };
-        let _ = take_jit_host_perm_err();
-        let _ = syx_cranelift_jit::take_jit_narrow_err();
-        syx_cranelift_jit::set_jit_host_abort(false);
+        // Nested CallClosure must not wipe a pending R003 from the caller.
+        if !syx_cranelift_jit::jit_host_aborted() {
+            let _ = take_jit_host_perm_err();
+            let _ = syx_cranelift_jit::take_jit_narrow_err();
+            syx_cranelift_jit::set_jit_host_abort(false);
+        }
         match syx_cranelift_jit::invoke_native(&entry, &iargs) {
             Ok(n) => {
                 if let Some(err) = take_native_runtime_err() {

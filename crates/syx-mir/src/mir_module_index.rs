@@ -239,6 +239,8 @@ pub(crate) struct ModuleIndex {
     pub(crate) final_classes: IndexSet<SmolStr>,
     pub(crate) enum_case_tags: IndexMap<(SmolStr, SmolStr), i64>,
     pub(crate) enum_associated_fields: IndexMap<(SmolStr, SmolStr), Vec<SmolStr>>,
+    /// `(type, case)` → associated payload type names for narrowing.
+    pub(crate) enum_associated_field_types: IndexMap<(SmolStr, SmolStr), Vec<SmolStr>>,
     pub(crate) function_params: IndexMap<SmolStr, Vec<Option<TypeExpr>>>,
     /// Free-function call-site labels + default exprs (pad omitted args before Call).
     pub(crate) function_param_defaults: IndexMap<SmolStr, Vec<(Option<SmolStr>, Option<Expr>)>>,
@@ -818,6 +820,10 @@ impl ModuleIndex {
                             (qualified.clone(), case.clone()),
                             fields.iter().map(|(f, _)| f.clone()).collect(),
                         );
+                        self.enum_associated_field_types.insert(
+                            (qualified.clone(), case.clone()),
+                            payload_type_names(fields),
+                        );
                     }
                 }
             }
@@ -835,6 +841,10 @@ impl ModuleIndex {
                         self.enum_associated_fields.insert(
                             (qualified.clone(), variant.clone()),
                             fields.iter().map(|(f, _)| f.clone()).collect(),
+                        );
+                        self.enum_associated_field_types.insert(
+                            (qualified.clone(), variant.clone()),
+                            payload_type_names(fields),
                         );
                     }
                 }
@@ -1274,6 +1284,8 @@ impl ModuleIndex {
                                 (name.clone(), case.clone()),
                                 fields.iter().map(|(f, _)| f.clone()).collect(),
                             );
+                            idx.enum_associated_field_types
+                                .insert((name.clone(), case.clone()), payload_type_names(fields));
                         }
                     }
                 }
@@ -1284,6 +1296,10 @@ impl ModuleIndex {
                             idx.enum_associated_fields.insert(
                                 (name.clone(), variant.clone()),
                                 fields.iter().map(|(f, _)| f.clone()).collect(),
+                            );
+                            idx.enum_associated_field_types.insert(
+                                (name.clone(), variant.clone()),
+                                payload_type_names(fields),
                             );
                         }
                     }
@@ -1839,4 +1855,45 @@ pub(crate) fn tuple_labels_from_type(ty: &TypeExpr) -> Option<Vec<Option<SmolStr
         }
         _ => None,
     }
+}
+
+pub(crate) fn tuple_elem_type_names(ty: &TypeExpr) -> Option<Vec<SmolStr>> {
+    match ty {
+        TypeExpr::Tuple { elements } => Some(
+            elements
+                .iter()
+                .map(|(_, elem)| mir_type_expr_name(elem).unwrap_or_else(|| SmolStr::new("")))
+                .collect(),
+        ),
+        _ => None,
+    }
+}
+
+pub(crate) fn function_param_type_names(ty: &TypeExpr) -> Option<Vec<SmolStr>> {
+    match ty {
+        TypeExpr::Function { params, .. } => Some(
+            params
+                .iter()
+                .map(|param| mir_type_expr_name(param).unwrap_or_else(|| SmolStr::new("")))
+                .collect(),
+        ),
+        _ => None,
+    }
+}
+
+fn payload_type_names(fields: &[(SmolStr, TypeExpr)]) -> Vec<SmolStr> {
+    fields
+        .iter()
+        .map(|(_, ty)| mir_type_expr_name(ty).unwrap_or_else(|| SmolStr::new("")))
+        .collect()
+}
+
+pub(crate) fn type_name_is_dictionary(name: &str) -> bool {
+    name == "Dictionary" || name.starts_with("Dictionary<")
+}
+
+pub(crate) fn type_name_is_collection(name: &str) -> bool {
+    crate::type_name_is_array(name)
+        || crate::type_name_is_set(name)
+        || type_name_is_dictionary(name)
 }

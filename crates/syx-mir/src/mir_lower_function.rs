@@ -174,5 +174,6 @@ pub(crate) fn register_param_local_type(ctx: &mut LowerCtx, param: &syx_ast::Par
         if let Some(type_name) = mir_type_expr_name(type_expr) {
             ctx.local_types.insert(param.name.clone(), type_name);
         }
+        crate::record_local_store_types(ctx, &param.name, Some(type_expr));
     }
 }
