@@ -34,7 +34,7 @@ pub(crate) fn lower_expr_compound_assign(
     // do not default missing local_types to Int (field/other types
     // fall through to Assign desugar + enclosing-field load/store).
     if matches!(op, CompoundAssignOp::Add | CompoundAssignOp::Sub) {
-        let left_ty = ctx.local_types.get(name).cloned();
+        let left_ty = ctx.binding_type(name);
         if left_ty.as_deref() == Some("Int") {
             let host_name = match op {
                 CompoundAssignOp::Add => "__syx_int_add_assign",
@@ -63,7 +63,7 @@ pub(crate) fn lower_expr_compound_assign(
     // R-44: fixed-width integer compound ops stay at LHS width (wrap), so
     // `var x: Int8 = 120; x += 10` does not widen with unsuffixed Int then
     // store 130 without a wrapping narrow cast.
-    if let Some(lhs_ty) = ctx.local_types.get(name).cloned() {
+    if let Some(lhs_ty) = ctx.binding_type(name) {
         if let Some(k) = from_type_name(lhs_ty.as_str()) {
             if is_integer(k) && resolve_alias(k) != resolve_alias(PLATFORM_INT) {
                 let kind = resolve_alias(k).to_byte();

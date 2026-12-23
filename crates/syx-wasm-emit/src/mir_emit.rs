@@ -3454,6 +3454,37 @@ fn emit_simd_shuffle_i32x4_pilot(
     let _ = br_to_loop;
 }
 
+fn mir_stack_op_kind(op: &MirOp) -> Option<u8> {
+    match op {
+        MirOp::Add { kind }
+        | MirOp::Sub { kind }
+        | MirOp::Mul { kind }
+        | MirOp::Div { kind }
+        | MirOp::Mod { kind }
+        | MirOp::BitAnd { kind }
+        | MirOp::BitOr { kind }
+        | MirOp::BitXor { kind }
+        | MirOp::Shl { kind }
+        | MirOp::Shr { kind }
+        | MirOp::Lt { kind }
+        | MirOp::Le { kind }
+        | MirOp::Gt { kind }
+        | MirOp::Ge { kind }
+        | MirOp::Neg { kind }
+        | MirOp::BitNot { kind } => Some(*kind),
+        _ => None,
+    }
+}
+
+/// Pack a scalar stack opcode with an optional NumericKind.
+/// Low 8 bits are the opcode (`<= 172`); bits 8..15 are the kind; bit 16 marks kind valid.
+fn pack_stack_op(op_code: u32, kind: Option<u8>) -> i32 {
+    match kind {
+        Some(k) => (op_code as i32) | ((k as i32) << 8) | (1 << 16),
+        None => op_code as i32,
+    }
+}
+
 fn emit_mir_instr(
     body: &mut Function,
     instr: &syx_mir::MirInstr,
@@ -3549,7 +3580,10 @@ fn emit_mir_instr(
             _ => None,
         };
         if let Some(op_code) = stack_op {
-            emit_wasm_instr(body, &WasmInstr::I32Const(op_code as i32));
+            emit_wasm_instr(
+                body,
+                &WasmInstr::I32Const(pack_stack_op(op_code, mir_stack_op_kind(&instr.op))),
+            );
             emit_wasm_instr(
                 body,
                 &WasmInstr::Call(plan.aot_import(aot::Import::StackOp)),

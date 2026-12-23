@@ -2950,21 +2950,9 @@ impl VmInstance {
             ));
         }
         if let Some(k) = syx_stdlib::NumericKind::from_byte(kind) {
-            // `i8 += 10` lowers NumericAdd(I64) with lhs I8; honor storage width wrap
-            // (parity with mir-run refine + native syx_rt_add operand kind).
-            let k = {
-                let tagged = resolve_alias(k);
-                match value_kind(&a).or_else(|| value_kind(&b)).map(resolve_alias) {
-                    Some(vk)
-                        if is_integer(vk)
-                            && is_integer(tagged)
-                            && bit_width(vk) < bit_width(tagged) =>
-                    {
-                        vk
-                    }
-                    _ => tagged,
-                }
-            };
+            // Honor the tagged `widen_for_binary` kind. Mixed `Int8 + Int` stays
+            // platform Int; fixed-width compound assignment tags the lhs width.
+            let k = resolve_alias(k);
             if let Some(r) = f(k, &a, &b) {
                 self.stack.push(r);
             } else {

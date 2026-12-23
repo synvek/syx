@@ -1,0 +1,4 @@
+func main() {
+    let a: Int16 = 32760
+    print(a + 10)
+}

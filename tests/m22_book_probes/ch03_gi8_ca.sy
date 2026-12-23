@@ -1,0 +1,12 @@
+var x: Int8 = 120
+x += 10
+print(x)
+var y: Int8 = -120
+y -= 20
+print(y)
+var z: Int8 = 20
+z *= 10
+print(z)
+var n: Int8 = -128
+n /= -1
+print(n)

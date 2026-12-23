@@ -1,0 +1,13 @@
+func add10(a: Int8) -> Int {
+    return a + 10
+}
+func mul2(a: Int8) -> Int {
+    return a * 2
+}
+func main() {
+    print(add10(a: 120))
+    print(mul2(a: 120))
+    let a: Int8 = 120
+    let f = { print(a + 10) }
+    f()
+}

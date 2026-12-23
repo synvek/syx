@@ -15,7 +15,7 @@ use syx_semantic::{
 use syx_stdlib::{
     bit_width, default_float_kind, float_literal_bits, from_suffix, from_type_name,
     host_fn_id_by_name, host_fn_index, host_fn_index_by_name, is_equatable_type,
-    is_manifest_host_op, is_unsigned, lookup_array_method, lookup_dict_method,
+    is_integer, is_manifest_host_op, is_unsigned, lookup_array_method, lookup_dict_method,
     lookup_http_response_method, lookup_set_method, lookup_sql_row_method, lookup_string_method,
     lookup_type_method, manifest_host_name, method_return_type, resolve_alias, widen_for_binary,
     HostFnId, PLATFORM_INT,
@@ -3804,6 +3804,31 @@ impl CodeGenerator {
                 span,
             } => {
                 let bin_op = compound_to_bin(*op);
+                // R-44: fixed-width integer compound ops stay at LHS width (wrap).
+                if let Some(lhs_ty) = self.var_types.get(name).cloned() {
+                    if let Some(k) = from_type_name(lhs_ty.as_str()) {
+                        if is_integer(k) && resolve_alias(k) != resolve_alias(PLATFORM_INT) {
+                            let kind = resolve_alias(k).to_byte();
+                            self.compile_load_binding(name, out)?;
+                            self.compile_expr(value, out)?;
+                            out.push(match bin_op {
+                                BinOp::Add => Instruction::NumericAdd(kind),
+                                BinOp::Sub => Instruction::NumericSub(kind),
+                                BinOp::Mul => Instruction::NumericMul(kind),
+                                BinOp::Div => Instruction::NumericDiv(kind),
+                                BinOp::Mod => Instruction::NumericMod(kind),
+                                BinOp::BitAnd => Instruction::NumericBitAnd(kind),
+                                BinOp::BitOr => Instruction::NumericBitOr(kind),
+                                BinOp::BitXor => Instruction::NumericBitXor(kind),
+                                BinOp::Shl => Instruction::NumericShl(kind),
+                                BinOp::Shr => Instruction::NumericShr(kind),
+                                _ => unreachable!("compound assign maps only to numeric binops"),
+                            });
+                            self.compile_store_binding(name, out)?;
+                            return Ok(());
+                        }
+                    }
+                }
                 let desugared = Expr::Assign {
                     span: *span,
                     name: name.clone(),

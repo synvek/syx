@@ -1,0 +1,3 @@
+var s: Int16 = 32760
+s += 10
+print(s)

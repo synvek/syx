@@ -1152,7 +1152,15 @@ fn link_syx_aot_imports(linker: &mut Linker<WasmStore>, wasm_module: &Module) ->
                         } else {
                             &mut owned
                         };
-                        exec_aot(&mut caller, op_code as u32, 0, 0, memory)?;
+                        let packed = op_code as u32;
+                        let kind_valid = (packed >> 16) & 1 == 1;
+                        if kind_valid {
+                            let opcode = packed & 0xff;
+                            let kind = ((packed >> 8) & 0xff) as i32;
+                            exec_aot(&mut caller, opcode, kind, 1, memory)?;
+                        } else {
+                            exec_aot(&mut caller, packed, 0, 0, memory)?;
+                        }
                         Ok(())
                     },
                 )

@@ -17,7 +17,7 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-23. Binary: `syx 0.6.2` release, after the public omitted-`main` observer and top-level `let` S060 fix. Host: macOS. The previous published run was 2026-12-23, after the public G9 class-method stdlib-facade sandbox fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-23. Binary: `syx 0.6.2` release, after the public mixed-width integer widen and omitted-`main` fixed-width compound assignment fix. Host: macOS. The previous published run was 2026-12-23, after the public omitted-`main` observer and top-level `let` S060 fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
@@ -27,7 +27,7 @@ Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 | interpreter | 166/201 (82.6%) | 6 | 4 | 25 | 11/15 | 3 | 1 |
 | WASM | 166/201 (82.6%) | 6 | 4 | 25 | 11/15 | 3 | 1 |
 
-doc_gap: 0/4 in every config.
+doc_gap: 0/4 in every config. Default doc_gap silent wrong is 1; interpreter and WASM doc_gap silent wrong are 0.
 
 Per-chapter promised pass (interpreter): ch02=10/11 ch03=12/13 ch04=13/13 ch05=21/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=4/14 ch10=11/13 ch11=7/7 ch12=6/6 ch13=4/4 ch14=7/8 ch15=6/6 ch16=1/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=4/5 ch23=7/9 ch24=5/8
 
@@ -39,7 +39,7 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 142/177 (80.2%) | 6 | 4 | 25 |
 | WASM | 142/177 (80.2%) | 6 | 4 | 25 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 166/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public omitted-`main` instance observers, `@Published`, and top-level `let` S060 now match the same programs wrapped in `func main()` on the default, interpreter, and WASM paths; holdout pass counts and silent wrong stayed 166/201 and 6 (ch09 still 4/14, ch21 still 0/3, ch22 still 4/5).
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 166/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public function-local mixed-width `Int8` / `Int16` arithmetic now widens to platform `Int`, and omitted-`main` fixed-width compound assignment now wraps like the same program wrapped in `func main()`, on the default, interpreter, and WASM paths; holdout pass counts and silent wrong stayed 166/201 and 6 (ch09 still 4/14, ch21 still 0/3, ch22 still 4/5). The excluded-name appendix counts above are carried from the previous publication: promised totals and silent wrong stayed flat, and this remasure did not reopen case names.
 
 | Field | Published value |
 |-------|-----------------|
@@ -50,6 +50,8 @@ M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the omitted-`main` observer and top-level `let` S060 fix on 2026-12-23: default 165/201 (82.1%), interpreter 166/201 (82.6%), WASM 166/201 (82.6%). Silent wrong values were 6 / 6 / 6. Internal errors were 4 in every config. Excluded appendix counts were 141/177 (79.7%) / 142/177 (80.2%) / 142/177 (80.2%).
 
 After the G9 class-method stdlib-facade sandbox fix on 2026-12-23: default 165/201 (82.1%), interpreter 166/201 (82.6%), WASM 166/201 (82.6%). Silent wrong values were 6 / 6 / 6. Internal errors were 4 in every config. Excluded appendix counts were 141/177 (79.7%) / 142/177 (80.2%) / 142/177 (80.2%).
 

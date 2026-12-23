@@ -1,0 +1,3 @@
+var u: UInt8 = 250
+u += 10
+print(u)

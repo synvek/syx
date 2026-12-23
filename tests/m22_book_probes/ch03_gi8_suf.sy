@@ -1,0 +1,3 @@
+var t: Int8 = 120
+t += 10i8
+print(t)

@@ -57,6 +57,14 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch22_string_ext.sy` | 22 | `extension String` method `swaCount` |
 | `ch15_self_init.sy` | 15 | Designated `init` delegates with `self.init` |
 | `ch03_int8_shl.sy` | 03 | `Int8` left shift wraps to `-128` |
+| `ch03_i8_widen.sy` | 03 | Function-local `Int8` plus unsuffixed `Int` widens to platform `Int` |
+| `ch03_i16_widen.sy` | 03 | Function-local `Int16` plus unsuffixed `Int` widens to platform `Int` |
+| `ch03_fn_widen.sy` | 03 | Ordinary function local and closure capture widen `Int8` plus `Int` |
+| `ch03_gi8_ca.sy` | 03 | Omitted-`main` `Int8` compound assignment wraps |
+| `ch03_gu8_ca.sy` | 03 | Omitted-`main` `UInt8` compound assignment wraps |
+| `ch03_gi16_ca.sy` | 03 | Omitted-`main` `Int16` compound assignment wraps |
+| `ch03_gi8_shl.sy` | 03 | Omitted-`main` `Int8` `<<=` wraps to `-128` |
+| `ch03_gi8_suf.sy` | 03 | Omitted-`main` `Int8` `+=` suffixed `Int8` wraps |
 | `ch20_int_from_string.sy` | 20 | `Int.fromString("42")` parses to `Int?` |
 | `ch02_optional_member.sy` | 02 | `String?` `?.count` / `!.count` / `??` (language stdout; `"hi".count` is `2`) |
 | `ch03_optional_count.sy` | 03 | `s?.count` / `??` / `s!.count` on `"hello"` |
@@ -969,3 +977,22 @@ Omitted-`main` top-level `let` writes are diagnostics, so they stay in the seman
 ## After the omitted-`main` observer and top-level `let` S060 fix (release, three configs)
 
 All 229 probes matched their `.expected` files on default, interpreter, and WASM. Omitted-`main` instance `willSet` / `didSet` print `will` / `did` / `b`. `oldValue` / `newValue` print `b` / `a`, and `MIR011` is gone. A subclass instance writing an inherited field fires the superclass observer. `@Published` prints `published:value` before `3`. `init` assignment stays silent, and omitted-`main` `static var` observers still print `7` / `0`. Top-level `let` `append`, subscript write, and struct field write are `S060`. Top-level `var` writes still run, and a top-level `let` class field write still prints `2`. The 225 prior probes, wrapped-`main` observers, G9 `S024`, and omitted-`main` global KeyPath / copy / `deinit` probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 mixed-width integer widen and omitted-`main` fixed-width compound assignment (release, three configs)
+
+Public gates stayed green before this fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 229 probes still matched on all three configs. Same-width `100i8 + 100i8` printed `-56` and `120i8 + 10i8` printed `-126`. `10 + 120i8` printed `130`. Omitted-`main` `let a: Int8 = 120; print(a + 10)` printed `130`. Small `1i8 + 100` printed `101`. The same compound programs wrapped in `func main()` already printed the wrapping values. Platform `Int` `+=` stayed `3`. G9 class-method `FileHandle.open` stayed `S024`. Honest leftovers stayed: `case let` `P001`, named function as a value `S024`, inherited `static` `MIR016`, non-tail default omission `S042`, `Array.insert` `S002`, optional-chain subscript `P001`. Omitted-`main` class overwrite still skips the old instance `deinit`. Field `Int8` `+=` inside `main` printed `130` on default and `-126` on interpreter / WASM.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch03_i8_widen` | silent wrong: interpreter / WASM printed `-126` / `-16` / `116`, expected `130` / `240` / `-140` |
+| `ch03_i16_widen` | silent wrong: interpreter / WASM printed `-32766`, expected `32770` |
+| `ch03_fn_widen` | silent wrong: interpreter / WASM printed `-126` / `-16` / `-126`, expected `130` / `240` / `130` |
+| `ch03_gi8_ca` | silent wrong: printed `130` / `-140` / `200` / `128`, expected `-126` / `116` / `-56` / `-128` |
+| `ch03_gu8_ca` | silent wrong: printed `260`, expected `4` |
+| `ch03_gi16_ca` | silent wrong: printed `32770`, expected `-32766` |
+| `ch03_gi8_shl` | silent wrong: WASM printed `128`, expected `-128` |
+| `ch03_gi8_suf` | silent wrong: WASM printed `130`, expected `-126` |
+
+## After the mixed-width integer widen and omitted-`main` fixed-width compound assignment fix (release, three configs)
+
+All 237 probes matched their `.expected` files on default, interpreter, and WASM. Function-local `Int8` plus unsuffixed `Int` prints `130` / `240` / `-140`. Function-local `Int16` `32760 + 10` prints `32770`. An ordinary function local and a closure capture of the same local print the widened values. Omitted-`main` `Int8` `+=` / `-=` / `*=` / `/=` print `-126` / `116` / `-56` / `-128`. Omitted-`main` `UInt8` `250 += 10` prints `4`. Omitted-`main` `Int16` `32760 += 10` prints `-32766`. Omitted-`main` `Int8` `<<=` prints `-128`, and omitted-`main` `+= 10i8` prints `-126`. Same-width `Int8` wrap, `10 + 120i8`, omitted-`main` mixed add, wrapped-`main` compound assignment, `ch03_int8_shl`, the 229 prior probes, G9 `S024`, and omitted-`main` observer / S060 probes stay green. Field `Int8` `+=` inside `main` now prints `130` on all three configs. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
