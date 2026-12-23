@@ -2,6 +2,9 @@
 
 #### Highlights (0.6.2 · M22 partial)
 
+- test(P1-2): public probes now cover omitted-`main` instance `willSet` / `didSet`, `oldValue` / `newValue`, inherited observers, and `@Published`. Semantic nails cover omitted-`main` top-level `let` `append`, subscript write, and struct field write as S060
+- fix(P1-2): omitted-`main` instance field assignment looks up the receiver type from top-level bindings, so observers and `@Published` match the same program wrapped in `func main()`. Top-level `let` writes emit S060. Global stores keep `StoreGlobal` when the binding type is a prelude class such as `Int`, and struct static writes stay legal
+- docs(P1-2): the independent holdout was remeasured after the omitted-`main` observer and S060 fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - test(P0-6): public security nails now cover class-method `FileHandle.open` / `File.write` / `Env.get` and the chapter 16 `class File` sample under the default permission sandbox
 - fix(JIT/WASM/P0-6): a class-method stdlib facade Host deny surfaces `S024` and stops before later prints on the product-default JIT and WASM paths. Unified MIR keeps a user designated `init` when `import System` also brings stdlib `File`
 - docs(P1-2): the independent holdout was remeasured after the G9 class-method facade fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result

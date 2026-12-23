@@ -1,0 +1,9 @@
+class Animal {
+    var name: String
+        willSet { print("will") }
+        didSet { print("did") }
+    init(name: String) { self.name = name }
+}
+var a = Animal(name: "a")
+a.name = "b"
+print(a.name)

@@ -21,6 +21,17 @@ fn has_error(src: &str, code: &str) -> bool {
     }
 }
 
+/// Omitted-`main` sources stay `TopLevelStmt` until the product check pipeline desugars them.
+fn has_error_checked(src: &str, code: &str) -> bool {
+    let path = write_temp(src);
+    let result = syx_driver::check_file_with_options(&path, &syx_driver::DriverOptions::default());
+    let _ = std::fs::remove_file(&path);
+    match result {
+        Err(errs) => errs.iter().any(|e| e.code.as_deref() == Some(code)),
+        Ok(_) => false,
+    }
+}
+
 #[test]
 fn u23_let_struct_member_is_s060() {
     assert!(
@@ -58,6 +69,61 @@ public func main() {
             "S060"
         ),
         "let class member assign must not be S060"
+    );
+}
+
+#[test]
+fn u23_omitted_main_let_struct_member_is_s060() {
+    assert!(
+        has_error_checked(
+            r#"
+struct Point {
+    var x: Int
+}
+let p = Point(x: 1)
+p.x = 2
+"#,
+            "S060"
+        ),
+        "omitted-main let struct member assign must be S060"
+    );
+}
+
+#[test]
+fn u23_omitted_main_let_class_member_ok() {
+    assert!(
+        !has_error_checked(
+            r#"
+class Box {
+    var n: Int
+    init(n: Int) { self.n = n }
+}
+let b = Box(n: 1)
+b.n = 9
+"#,
+            "S060"
+        ),
+        "omitted-main let class member assign must not be S060"
+    );
+}
+
+#[test]
+fn u23_struct_static_var_assign_ok() {
+    assert!(
+        !has_error(
+            r#"
+struct Id {
+    static var next = 0
+}
+func bump() -> Int {
+    Id.next += 1
+    return Id.next
+}
+func main() { print(bump()) }
+"#,
+            "S060"
+        ),
+        "struct static var write must not be S060"
     );
 }
 

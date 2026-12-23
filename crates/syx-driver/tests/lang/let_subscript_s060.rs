@@ -21,6 +21,17 @@ fn has_error(src: &str, code: &str) -> bool {
     }
 }
 
+/// Omitted-`main` sources stay `TopLevelStmt` until the product check pipeline desugars them.
+fn has_error_checked(src: &str, code: &str) -> bool {
+    let path = write_temp(src);
+    let result = syx_driver::check_file_with_options(&path, &syx_driver::DriverOptions::default());
+    let _ = std::fs::remove_file(&path);
+    match result {
+        Err(errs) => errs.iter().any(|e| e.code.as_deref() == Some(code)),
+        Ok(_) => false,
+    }
+}
+
 #[test]
 fn u22_let_array_subscript_is_s060() {
     assert!(
@@ -82,6 +93,48 @@ public func main() {
             "S060"
         ),
         "let append must still be S060"
+    );
+}
+
+#[test]
+fn u22_omitted_main_let_subscript_is_s060() {
+    assert!(
+        has_error_checked(
+            r#"
+let a: Array<Int> = [1]
+a[0] = 2
+"#,
+            "S060"
+        ),
+        "omitted-main let Array subscript assign must be S060"
+    );
+}
+
+#[test]
+fn u22_omitted_main_let_append_is_s060() {
+    assert!(
+        has_error_checked(
+            r#"
+let a: Array<Int> = [1]
+a.append(2)
+"#,
+            "S060"
+        ),
+        "omitted-main let append must be S060"
+    );
+}
+
+#[test]
+fn u22_omitted_main_var_append_ok() {
+    assert!(
+        !has_error_checked(
+            r#"
+var a: Array<Int> = [1]
+a.append(2)
+"#,
+            "S060"
+        ),
+        "omitted-main var append must not be S060"
     );
 }
 

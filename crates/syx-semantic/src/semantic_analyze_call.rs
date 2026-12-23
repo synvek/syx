@@ -249,6 +249,24 @@ impl SemanticAnalyzer {
             .unwrap_or(TypeId::Unknown)
     }
 
+    /// Locals first, then a top-level value binding. Type names stay in `globals`
+    /// (`struct Id`, `class Counter`) and must not be treated as immutable instances:
+    /// `Id.next += 1` is a static write, not S060.
+    fn s060_binding(&self, name: &SmolStr) -> Option<&Symbol> {
+        if let Some(sym) = self.scope.lookup(name) {
+            return Some(sym);
+        }
+        if self.class_names.contains(name)
+            || self.dataclass_names.contains(name)
+            || self.actor_types.contains(name)
+            || self.enum_cases.contains_key(name)
+            || self.protocol_names.contains(name)
+        {
+            return None;
+        }
+        self.globals.get(name)
+    }
+
     fn param_consumes_value(&self, ty: &TypeId) -> bool {
         !matches!(ty, TypeId::Reference(_) | TypeId::MutReference(_))
     }
@@ -605,7 +623,9 @@ impl SemanticAnalyzer {
                 _ => return None,
             }
         };
-        let sym = self.scope.lookup(&root_name)?;
+        let Some(sym) = self.s060_binding(&root_name) else {
+            return None;
+        };
         if sym.mutable {
             return None;
         }
@@ -689,7 +709,9 @@ impl SemanticAnalyzer {
                 _ => return None,
             }
         };
-        let sym = self.scope.lookup(&root_name)?;
+        let Some(sym) = self.s060_binding(&root_name) else {
+            return None;
+        };
         if sym.mutable {
             return None;
         }

@@ -223,6 +223,10 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch05_garr_append.sy` | 05 | Top-level Array `append` writeback, omitted `main` |
 | `ch13_gsub.sy` | 13 | Top-level custom subscript get/set, omitted `main` |
 | `ch16_gdeinit.sy` | 16 | Top-level class `deinit` at script end |
+| `ch11_gobs.sy` | 11 | Instance `willSet` / `didSet`, omitted `main` |
+| `ch11_gobs_old.sy` | 11 | Instance observer `oldValue` / `newValue`, omitted `main` |
+| `ch11_gobs_inherit.sy` | 11 | Inherited instance observer, omitted `main` |
+| `ch11_gpublished.sy` | 11 | Class `@Published` notify, omitted `main` |
 
 ## Wave 0 baseline (release, before the public fixes)
 
@@ -948,3 +952,20 @@ Public gates stayed green before the omitted-`main` global-binding fix: corpus d
 ## After the omitted-`main` global-binding fix (release, three configs)
 
 All 225 probes matched their `.expected` files on default, interpreter, and WASM. Bound KeyPath apply on a top-level `let` prints the element or property. Top-level struct assignment and `any P` boxing copy first, so a later write leaves the other side at the old value. Struct and enum mutating `self =`, Array `append`, and custom subscript set write back to the global. A top-level class `deinit` prints at script end. The 215 prior probes, `main`-local KeyPath / SEM-STRUCT / existential copy / mutating / `append` / subscript / `deinit`, ident index, nested Dictionary write, class sharing, SEM-ARRAY, and `S060` stay green. Top-level `o![0] = 9` now prints `9`. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 omitted-`main` observers and top-level `let` S060 (release, three configs)
+
+Public gates stayed green before this fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 225 probes still matched on all three configs. The same observer and `@Published` programs wrapped in `func main()` already printed the language values. `init` assignment stayed silent. `static var` observers already printed `7` / `0` with `main` omitted. Top-level `var xs = [1]; xs.append(2)` printed `[1, 2]`. A top-level `let` class field write printed `2`. G9 class-method `FileHandle.open` stayed `S024`. Honest leftovers stayed: `case let` `P001`, named function as a value `S004`, inherited `static` `MIR016`, non-tail default omission `S042`, `Array.insert` `S002`, optional-chain subscript `P001`.
+
+| Probe | Prior result |
+|-------|--------------|
+| `ch11_gobs` | silent wrong: printed `b` and omitted `will` / `did` |
+| `ch11_gobs_old` | internal error `MIR011` `StoreLocal(0)` in `main` |
+| `ch11_gobs_inherit` | silent wrong: printed `b` and omitted `will` / `did` |
+| `ch11_gpublished` | silent wrong: printed `3` and omitted `published:value` |
+
+Omitted-`main` top-level `let` writes are diagnostics, so they stay in the semantic S060 nails rather than these stdout probes. Before the fix, omitted-`main` `let xs = [1]; xs.append(2)` printed `[1, 2]`, `xs[0] = 9` printed `[9]`, and `let p = P(x: 1); p.x = 2` printed `2`. The same programs wrapped in `func main()` were already `S060`.
+
+## After the omitted-`main` observer and top-level `let` S060 fix (release, three configs)
+
+All 229 probes matched their `.expected` files on default, interpreter, and WASM. Omitted-`main` instance `willSet` / `didSet` print `will` / `did` / `b`. `oldValue` / `newValue` print `b` / `a`, and `MIR011` is gone. A subclass instance writing an inherited field fires the superclass observer. `@Published` prints `published:value` before `3`. `init` assignment stays silent, and omitted-`main` `static var` observers still print `7` / `0`. Top-level `let` `append`, subscript write, and struct field write are `S060`. Top-level `var` writes still run, and a top-level `let` class field write still prints `2`. The 225 prior probes, wrapped-`main` observers, G9 `S024`, and omitted-`main` global KeyPath / copy / `deinit` probes stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.

@@ -130,7 +130,7 @@ impl LowerCtx {
         if name == "self" {
             return true;
         }
-        self.local_types.get(name).is_some_and(|t| {
+        self.binding_type(name).is_some_and(|t| {
             let t = crate::mir_module_index::canonical_nominal_type(t.as_str(), &self.module);
             // Nested structs are registered in `class_types` for field lookup, but
             // they stay value types. Treating them as class instances skipped
@@ -156,7 +156,9 @@ impl LowerCtx {
         if obj_name.as_str() == "self" {
             class_name_from_mangled(self.func_name.as_str())
         } else {
-            self.local_types.get(obj_name).cloned()
+            // Locals first, then a top-level class / actor binding in `global_types`.
+            // Omitted-`main` instance observers look up the receiver through this path.
+            self.binding_type(obj_name)
         }
     }
 
@@ -713,6 +715,20 @@ impl LowerCtx {
                     MirInstr {
                         dest: None,
                         op: MirOp::StoreLocal(slot),
+                        span: None,
+                    },
+                );
+                return;
+            }
+            // Top-level `var` / `let` live in global slots. Prelude value types such as
+            // `Int` are registered in `class_types`, so a global fallback must still
+            // `StoreGlobal` instead of dropping the write.
+            if let Some(slot) = self.global_slot(&resolved) {
+                self.emit(
+                    block,
+                    MirInstr {
+                        dest: None,
+                        op: MirOp::StoreGlobal(slot),
                         span: None,
                     },
                 );
