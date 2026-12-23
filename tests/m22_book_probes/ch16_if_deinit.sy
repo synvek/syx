@@ -1,0 +1,5 @@
+class C { deinit { print("d") } }
+func main() {
+    if true { let c = C() }
+    print("after")
+}

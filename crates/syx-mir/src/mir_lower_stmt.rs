@@ -947,15 +947,14 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             // Otherwise VarDecl/Print (which store via active_block after ?? fix)
             // emit into the pre-loop block after Jump — dead code, loop locals stay nil.
             // U-7: continue → header, break → exit.
-            ctx.loop_stack
-                .push((loop_header, exit_block, label.clone()));
+            ctx.enter_loop_body(loop_header, exit_block, label.clone());
             ctx.active_block = body_block;
             for s in body {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
             }
+            ctx.leave_loop_body();
             let body_end = ctx.active_block;
-            ctx.loop_stack.pop();
             ctx.emit(
                 body_end,
                 MirInstr {
@@ -1078,15 +1077,14 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.link(loop_header, body_block);
             ctx.link(loop_header, exit_block);
             // U-7: continue → header (next), break → exit.
-            ctx.loop_stack
-                .push((loop_header, exit_block, label.clone()));
+            ctx.enter_loop_body(loop_header, exit_block, label.clone());
             ctx.active_block = body_block;
             for s in body {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
             }
+            ctx.leave_loop_body();
             let body_end = ctx.active_block;
-            ctx.loop_stack.pop();
             ctx.emit(
                 body_end,
                 MirInstr {
@@ -1297,9 +1295,11 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 // stack (JIT prints 0) while the VM shared stack leaks the previous
                 // payload. Follow `active_block`, same as try/while bodies.
                 ctx.active_block = current_block;
+                ctx.push_scope();
                 for s in &case.body {
                     lower_stmt(s, ctx, ctx.active_block);
                 }
+                ctx.pop_scope();
                 let body_end = ctx.active_block;
                 ctx.emit(
                     body_end,
@@ -1315,9 +1315,11 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             }
             if let Some(body) = default {
                 ctx.active_block = current_block;
+                ctx.push_scope();
                 for s in body {
                     lower_stmt(s, ctx, ctx.active_block);
                 }
+                ctx.pop_scope();
                 let body_end = ctx.active_block;
                 ctx.emit(
                     body_end,
@@ -1391,10 +1393,12 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.link(match_block, then_block);
             ctx.active_block = then_block;
             bind_pattern(pattern, case_slot, ctx, then_block);
+            ctx.push_scope();
             for s in body {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
             }
+            ctx.pop_scope();
             let end_block = ctx.fresh_block();
             let then_end = ctx.active_block;
             ctx.emit(
@@ -1408,10 +1412,12 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.link(then_end, end_block);
             if let Some(else_b) = else_branch {
                 ctx.active_block = fail_block;
+                ctx.push_scope();
                 for s in else_b {
                     let b = ctx.active_block;
                     lower_stmt(s, ctx, b);
                 }
+                ctx.pop_scope();
                 let else_end = ctx.active_block;
                 ctx.emit(
                     else_end,
@@ -1456,14 +1462,14 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             );
             ctx.link(block, body_block);
             // continue re-checks condition; break exits.
-            ctx.loop_stack.push((cond_block, exit_block, label.clone()));
+            ctx.enter_loop_body(cond_block, exit_block, label.clone());
             ctx.active_block = body_block;
             for s in body {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
             }
+            ctx.leave_loop_body();
             let body_end = ctx.active_block;
-            ctx.loop_stack.pop();
             ctx.emit(
                 body_end,
                 MirInstr {
@@ -1496,9 +1502,10 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.active_block = exit_block;
         }
         Stmt::Break { label, .. } => {
-            match ctx.resolve_loop_target(label.as_ref()) {
-                Some((_, break_block)) => {
+            match ctx.resolve_loop_exit(label.as_ref()) {
+                Some((_, break_block, keep)) => {
                     let cur = ctx.active_block;
+                    ctx.emit_loop_exit_deinits(&keep, cur);
                     ctx.emit(
                         cur,
                         MirInstr {
@@ -1523,9 +1530,10 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 }
             }
         }
-        Stmt::Continue { label, .. } => match ctx.resolve_loop_target(label.as_ref()) {
-            Some((continue_block, _)) => {
+        Stmt::Continue { label, .. } => match ctx.resolve_loop_exit(label.as_ref()) {
+            Some((continue_block, _, keep)) => {
                 let cur = ctx.active_block;
+                ctx.emit_loop_exit_deinits(&keep, cur);
                 ctx.emit(
                     cur,
                     MirInstr {

@@ -1,0 +1,11 @@
+class C { deinit { print("d") } }
+func main() {
+    switch 1 {
+    case 1:
+        let c = C()
+        print("case")
+    default:
+        print("def")
+    }
+    print("after")
+}

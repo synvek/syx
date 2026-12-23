@@ -62,8 +62,9 @@ pub(crate) struct LowerCtx {
     pub(crate) skip_deinit_on_return: Option<SmolStr>,
     /// Active source span stamped onto emitted instructions (DAP breakpoints).
     pub(crate) current_span: Option<(u32, u32)>,
-    /// U-7: nested loop targets for `break` / `continue` (continue_block, break_block, label).
-    pub(crate) loop_stack: Vec<(u32, u32, Option<SmolStr>)>,
+    /// U-7: nested loop targets for `break` / `continue`
+    /// (continue_block, break_block, label, slots live before the loop body scope).
+    pub(crate) loop_stack: Vec<(u32, u32, Option<SmolStr>, HashSet<u32>)>,
 }
 
 impl LowerCtx {
@@ -108,20 +109,41 @@ impl LowerCtx {
         }
     }
 
-    /// U-7: resolve unlabeled (innermost) or labeled loop targets.
-    pub(crate) fn resolve_loop_target(
+    /// Loop jump targets plus the slot set that must stay live after `break` / `continue`.
+    pub(crate) fn resolve_loop_exit(
         &self,
         label: Option<&SmolStr>,
-    ) -> Option<(u32 /*continue*/, u32 /*break*/)> {
+    ) -> Option<(u32, u32, HashSet<u32>)> {
         match label {
-            None => self.loop_stack.last().map(|&(c, b, _)| (c, b)),
+            None => self
+                .loop_stack
+                .last()
+                .map(|(c, b, _, keep)| (*c, *b, keep.clone())),
             Some(want) => self
                 .loop_stack
                 .iter()
                 .rev()
-                .find(|(_, _, lab)| lab.as_ref() == Some(want))
-                .map(|&(c, b, _)| (c, b)),
+                .find(|(_, _, lab, _)| lab.as_ref() == Some(want))
+                .map(|(c, b, _, keep)| (*c, *b, keep.clone())),
         }
+    }
+
+    /// Enter a loop body scope so each iteration deinits its own class / actor locals.
+    pub(crate) fn enter_loop_body(
+        &mut self,
+        continue_block: u32,
+        break_block: u32,
+        label: Option<SmolStr>,
+    ) {
+        self.push_scope();
+        let keep: HashSet<u32> = self.locals.values().copied().collect();
+        self.loop_stack
+            .push((continue_block, break_block, label, keep));
+    }
+
+    pub(crate) fn leave_loop_body(&mut self) {
+        self.pop_scope();
+        self.loop_stack.pop();
     }
 
     fn error_span(&self) -> Option<Span> {
@@ -736,6 +758,7 @@ impl LowerCtx {
             // `Int` are registered in `class_types`, so a global fallback must still
             // `StoreGlobal` instead of dropping the write.
             if let Some(slot) = self.global_slot(&resolved) {
+                self.emit_global_override_deinit(&resolved, slot, block);
                 self.emit(
                     block,
                     MirInstr {
@@ -822,6 +845,130 @@ impl LowerCtx {
                 span: None,
             },
         );
+    }
+
+    /// Omitted-`main` `var` overwrite: drop the old global class / actor before `StoreGlobal`.
+    pub(crate) fn emit_global_override_deinit(&mut self, name: &SmolStr, slot: u32, block: u32) {
+        let Some(type_name) = self.module.global_types.get(name).cloned() else {
+            return;
+        };
+        let type_name =
+            crate::mir_module_index::canonical_nominal_type(type_name.as_str(), &self.module);
+        if self.module.dataclass_names.contains(&type_name) {
+            return;
+        }
+        if !self.module.class_types.contains_key(&type_name)
+            && !self.module.actor_types.contains(&type_name)
+        {
+            return;
+        }
+        if !self.module.has_deinit(&type_name) {
+            return;
+        }
+        let deinit_name = SmolStr::new(format!("{type_name}_deinit"));
+        let temp = self.alloc_local(&SmolStr::new(format!("__p101_store_new_{name}")));
+        self.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::StoreLocal(temp),
+                span: None,
+            },
+        );
+        self.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::LoadGlobal(slot),
+                span: None,
+            },
+        );
+        self.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::Call(deinit_name),
+                span: None,
+            },
+        );
+        self.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::LoadLocal(temp),
+                span: None,
+            },
+        );
+    }
+
+    fn local_needs_deinit(&self, name: &SmolStr) -> Option<(SmolStr, u32)> {
+        if self.param_names.contains(name) {
+            return None;
+        }
+        if self.skip_deinit_on_return.as_ref() == Some(name) {
+            return None;
+        }
+        let ty = self.local_types.get(name)?.clone();
+        let ty = crate::mir_module_index::canonical_nominal_type(ty.as_str(), &self.module);
+        if self.module.dataclass_names.contains(&ty) {
+            return None;
+        }
+        if (self.module.class_types.contains_key(&ty) || self.module.actor_types.contains(&ty))
+            && self.module.has_deinit(&ty)
+        {
+            let slot = *self.locals.get(name)?;
+            return Some((ty, slot));
+        }
+        None
+    }
+
+    fn emit_deinits_excluding_slots(&mut self, keep: &HashSet<u32>, block: u32) {
+        let locals: Vec<(SmolStr, u32)> = self
+            .locals
+            .iter()
+            .rev()
+            .filter_map(|(name, &slot)| {
+                if keep.contains(&slot) {
+                    return None;
+                }
+                self.local_needs_deinit(name).map(|(ty, slot)| (ty, slot))
+            })
+            .collect();
+        for (type_name, slot) in locals {
+            let deinit_name = SmolStr::new(format!("{type_name}_deinit"));
+            self.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(slot),
+                    span: None,
+                },
+            );
+            self.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Call(deinit_name),
+                    span: None,
+                },
+            );
+            self.emit(
+                block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::Pop,
+                    span: None,
+                },
+            );
+        }
+    }
+
+    /// `break` / `continue` leave every scope inside the target loop.
+    pub(crate) fn emit_loop_exit_deinits(&mut self, keep: &HashSet<u32>, block: u32) {
+        if self.block_hard_terminated(block) {
+            return;
+        }
+        self.emit_deinits_excluding_slots(keep, block);
     }
 
     pub(crate) fn emit_scope_exit_deinits(&mut self, block: u32) {
@@ -1034,6 +1181,11 @@ impl LowerCtx {
 
     pub(crate) fn pop_scope(&mut self) {
         if let Some((locals, local_mutable, local_types)) = self.scope_stack.pop() {
+            let block = self.active_block;
+            if !self.block_hard_terminated(block) {
+                let keep: HashSet<u32> = locals.values().copied().collect();
+                self.emit_deinits_excluding_slots(&keep, block);
+            }
             self.locals = locals;
             self.local_mutable = local_mutable;
             self.local_types = local_types;

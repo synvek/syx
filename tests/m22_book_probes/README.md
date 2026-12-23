@@ -231,6 +231,18 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch05_garr_append.sy` | 05 | Top-level Array `append` writeback, omitted `main` |
 | `ch13_gsub.sy` | 13 | Top-level custom subscript get/set, omitted `main` |
 | `ch16_gdeinit.sy` | 16 | Top-level class `deinit` at script end |
+| `ch16_omit_ow.sy` | 16 | Omitted-`main` class overwrite runs the old instance `deinit` |
+| `ch16_if_deinit.sy` | 16 | `if` block local `deinit` before the following statement |
+| `ch16_if_omit.sy` | 16 | Omitted-`main` `if` block local `deinit` |
+| `ch16_else_deinit.sy` | 16 | `else` block local `deinit` |
+| `ch16_nest_if.sy` | 16 | Nested `if` local `deinit` before the outer continuation |
+| `ch16_while_deinit.sy` | 16 | `while` body local `deinit` once per iteration |
+| `ch16_for_deinit.sy` | 16 | `for` body local `deinit` once per iteration |
+| `ch16_repeat_deinit.sy` | 16 | `repeat` body local `deinit` once per iteration |
+| `ch16_switch_deinit.sy` | 16 | `switch` case local `deinit` before the following statement |
+| `ch16_block_deinit.sy` | 16 | Bare `{ }` block local `deinit` |
+| `ch16_actor_ow.sy` | 16 | Omitted-`main` actor overwrite runs the old instance `deinit` |
+| `ch16_break_deinit.sy` | 16 | `break` runs the loop-body local `deinit` before leaving |
 | `ch11_gobs.sy` | 11 | Instance `willSet` / `didSet`, omitted `main` |
 | `ch11_gobs_old.sy` | 11 | Instance observer `oldValue` / `newValue`, omitted `main` |
 | `ch11_gobs_inherit.sy` | 11 | Inherited instance observer, omitted `main` |
@@ -1057,3 +1069,26 @@ Remaining collection / Optional / enum-payload / tuple / closure / KeyPath narro
 ## After the remaining same-sign narrowing OOR fix (release, three configs)
 
 The public remaining narrowing programs above now raise `R003` on default, interpreter, and WASM, and they stop before later `print`. In-range `Array<Int8> = [8]` still prints `[8]`. In-range KeyPath `Int8` store still prints `8` on all three configs. Direct `let b: Int8 = a` with `a = 128` stays `R003`. Named function and method `Int8` arguments stay `R003`. `a as Int8` then `Int8?` stays `R003`. `n as? Int8` with `n = 128` still prints `nil`. Local `Int8 += 10` still prints `-126`. Local `Int8 + Int` still prints `130`. `try! boom()` stays `R007`. `try? boom()` and `boom()?` still print `nil` and `after`. The 237 prior probes and G9 `S024` stay green. That does not close holdout generalization. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 block-scope and omitted-`main` overwrite `deinit` (release, three configs)
+
+Public gates stayed green before this fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 237 probes still matched on all three configs. Function-return `demo()` still printed `in` / `d` / `after`. A block that `return c` still printed `1` / `after` / `d`. `ch16_deinit_override` still printed `use d` / `derived` / `base`. `ch16_gdeinit` still printed `in` / `d`. Wrapped-`main` `var c = C("a"); c = C("b"); print("in")` already printed `d:a` / `in` / `d:b`. In-range `Array<Int8> = [8]` printed `[8]`. Remaining collection narrowing OOR stayed `R003`. `try! boom()` stayed `R007`. `try? boom()` printed `nil` and `after`. G9 class-method `FileHandle.open` stayed `S024`. Chapter 7 `apply` printed `8`. Associated-value `@Equatable` printed `true` / `false` / `false`. One-level recursive `Tree` printed `3`. `switch` `where` printed `3`. Qualified `Outer.Inner` return then `.value()` printed `7`. Honest leftovers: `if case ... where` `P001`, named function as a value `S024`, inherited `static` `MIR016`, non-tail default omission `S042`, nested function capture `S002`, `Array.insert` `S002`, unqualified `Inner` return then `.value()` `MIR090`. The book `case let` fence printed `even: 4`. An outer method that returns unqualified `Inner` stayed `MIR090`.
+
+Stdout-observable `deinit` programs still disagreed with chapter 16. Those programs are now public probes. Expected files follow the language: `d` runs when the local leaves the block or when the omitted-`main` binding is overwritten.
+
+| Form | Prior result |
+|------|--------------|
+| omitted-`main` `var c = C("a"); c = C("b"); print("in")` | all three configs printed `in` / `d:b` |
+| omitted-`main` actor overwrite | all three configs printed `in` / `d:b` |
+| `if true { let c = C() }; print("after")` wrapped and omitted | all three configs printed `after` |
+| `else` block local class | all three configs printed `after` |
+| nested `if` local class | all three configs printed `mid` / `after` |
+| bare `{ let c = C() }; print("after")` | all three configs printed `after` |
+| `while i < 2 { let c = C() }; print("after")` | all three configs printed `after` / `d` |
+| `for` / `repeat` two iterations with a body local class | all three configs printed `after` / `d` |
+| `switch` case local class | all three configs printed `case` / `after` / `d` |
+| `while` body `let c = C(); break` | all three configs printed `after` / `d` |
+
+## After the block-scope and omitted-`main` overwrite `deinit` fix (release, three configs)
+
+The public `deinit` programs above now match chapter 16 on default, interpreter, and WASM. Leaving `if` / `else` / nested `if` / `{ }` / `while` / `for` / `repeat` / `switch` runs `d` at the scope exit, and a two-iteration loop prints `d` twice before `after`. `break` prints `d` before `after`. Omitted-`main` class and actor overwrite print `d:a` / `in` / `d:b`, matching the same program wrapped in `func main()`. Function-return `demo()` still prints `in` / `d` / `after`. A block that `return c` still prints `1` / `after` / `d`. `ch16_deinit_override` still prints `use d` / `derived` / `base`. `ch16_gdeinit` still prints `in` / `d`. Remaining collection narrowing OOR stays `R003`. In-range `Array<Int8> = [8]` still prints `[8]`. `try! boom()` stays `R007`. `try? boom()` still prints `nil` and `after`. G9 `S024` stays. The 237 prior probes plus the 12 new chapter 16 probes match on all three configs. Holdout pass counts and silent wrong stayed flat. That does not close M22. These probes are public book forms. They are not the independent holdout.

@@ -1,0 +1,8 @@
+class C {
+    let tag: String
+    init(tag: String) { self.tag = tag }
+    deinit { print("d:" + tag) }
+}
+var c = C(tag: "a")
+c = C(tag: "b")
+print("in")

@@ -1,0 +1,7 @@
+class C { deinit { print("d") } }
+func main() {
+    for i in 0..<2 {
+        let c = C()
+    }
+    print("after")
+}
