@@ -1,0 +1,12 @@
+class C { deinit { print("d") } }
+class Box {
+    func demo() -> Int {
+        let c = C()
+        print("in")
+        return 1
+    }
+}
+func main() {
+    print(Box().demo())
+    print("after")
+}

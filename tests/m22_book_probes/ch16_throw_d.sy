@@ -1,0 +1,10 @@
+class C { deinit { print("d") } }
+func boom() throws {
+    let c = C()
+    print("in")
+    throw "x"
+}
+func main() {
+    do { try boom() } catch { print("caught") }
+    print("after")
+}

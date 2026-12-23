@@ -1,0 +1,15 @@
+class C {
+    let tag: String
+    init(tag: String) { self.tag = tag }
+    deinit { print("d:"+tag) }
+}
+func demo() -> Int {
+    let a = C(tag: "a")
+    let b = C(tag: "b")
+    print("in")
+    return 1
+}
+func main() {
+    print(demo())
+    print("after")
+}

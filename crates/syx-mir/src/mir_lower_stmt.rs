@@ -296,15 +296,15 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             );
             lower_expr(v, dest, ctx, block);
             crate::end_expected_store(ctx, expected);
-            // W1058: do not emit scope-exit deinits on `return expr` — Call+Pop
-            // would drop the result and leave ctor leftovers (rows/cols Int).
-            // Params stay caller-owned; returned Ident is not dropped here.
-            ctx.skip_deinit_on_return = None;
             // After exprs that split blocks (e.g. `??`), continue from active_block.
             let cur = ctx.active_block;
             if let Some(ret_ty) = ctx.module.function_returns.get(&ctx.func_name).cloned() {
                 crate::emit_store_integer_narrow(v, ret_ty.as_str(), dest, ctx, cur);
             }
+            // Stash the return value, deinit unreturned class / actor locals, then
+            // restore. Params stay caller-owned; a returned Ident is skipped.
+            ctx.emit_leave_function_deinits(cur);
+            ctx.skip_deinit_on_return = None;
             ctx.emit(
                 cur,
                 MirInstr {
@@ -1224,8 +1224,11 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
         Stmt::Throw { expr, .. } => {
             let dest = ctx.fresh_reg();
             lower_expr(expr, dest, ctx, block);
+            let cur = ctx.active_block;
+            // Stash the thrown payload, deinit current class / actor locals, then restore.
+            ctx.emit_leave_function_deinits(cur);
             ctx.emit(
-                block,
+                cur,
                 MirInstr {
                     dest: None,
                     op: MirOp::Throw,

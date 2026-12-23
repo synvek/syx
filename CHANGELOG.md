@@ -2,6 +2,9 @@
 
 #### Highlights (0.6.2 · M22 partial)
 
+- test(P1-2): public probes now cover class and actor `deinit` on `return expr` and on `throw` before the caller `catch`
+- fix(P1-2): `return expr` stashes the return value, runs class / actor `deinit` for unreturned locals, then returns. A returned Ident stays live. `throw` stashes the payload, runs the same local `deinit`, then throws. A void `return expr` with no such local keeps an empty stack
+- docs(P1-2): the independent holdout was remeasured after the `return expr` and `throw` `deinit` fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - test(P1-2): public probes now cover block-scope class `deinit` on `if` / `else` / nested `if` / `{ }` / `while` / `for` / `repeat` / `switch` / `break`, plus omitted-`main` class and actor overwrite
 - fix(P1-2): leaving a block, loop iteration, or `switch` case runs class / actor `deinit` for locals introduced in that scope. `break` and `continue` run the same cleanup before the jump. Omitted-`main` global overwrite deinits the old instance before `StoreGlobal`, matching the same program wrapped in `func main()`. A value returned out of a block stays live until the outer owner ends
 - docs(P1-2): the independent holdout was remeasured after the block-scope and omitted-`main` overwrite `deinit` fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result

@@ -1,0 +1,10 @@
+actor A { deinit { print("d") } }
+func demo() -> Int {
+    let a = A()
+    print("in")
+    return 1
+}
+func main() {
+    print(demo())
+    print("after")
+}

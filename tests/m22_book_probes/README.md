@@ -243,6 +243,12 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch16_block_deinit.sy` | 16 | Bare `{ }` block local `deinit` |
 | `ch16_actor_ow.sy` | 16 | Omitted-`main` actor overwrite runs the old instance `deinit` |
 | `ch16_break_deinit.sy` | 16 | `break` runs the loop-body local `deinit` before leaving |
+| `ch16_ret_int.sy` | 16 | `return expr` runs the function-local class `deinit` |
+| `ch16_ret_two.sy` | 16 | `return expr` deinits two function locals |
+| `ch16_ret_drop.sy` | 16 | `return keep` deinits the unreturned local and keeps the returned instance |
+| `ch16_meth_ret.sy` | 16 | method `return expr` runs the method-local class `deinit` |
+| `ch16_throw_d.sy` | 16 | `throw` runs the function-local class `deinit` before `catch` |
+| `ch16_actor_ret.sy` | 16 | `return expr` runs the function-local actor `deinit` |
 | `ch11_gobs.sy` | 11 | Instance `willSet` / `didSet`, omitted `main` |
 | `ch11_gobs_old.sy` | 11 | Instance observer `oldValue` / `newValue`, omitted `main` |
 | `ch11_gobs_inherit.sy` | 11 | Inherited instance observer, omitted `main` |
@@ -1092,3 +1098,22 @@ Stdout-observable `deinit` programs still disagreed with chapter 16. Those progr
 ## After the block-scope and omitted-`main` overwrite `deinit` fix (release, three configs)
 
 The public `deinit` programs above now match chapter 16 on default, interpreter, and WASM. Leaving `if` / `else` / nested `if` / `{ }` / `while` / `for` / `repeat` / `switch` runs `d` at the scope exit, and a two-iteration loop prints `d` twice before `after`. `break` prints `d` before `after`. Omitted-`main` class and actor overwrite print `d:a` / `in` / `d:b`, matching the same program wrapped in `func main()`. Function-return `demo()` still prints `in` / `d` / `after`. A block that `return c` still prints `1` / `after` / `d`. `ch16_deinit_override` still prints `use d` / `derived` / `base`. `ch16_gdeinit` still prints `in` / `d`. Remaining collection narrowing OOR stays `R003`. In-range `Array<Int8> = [8]` still prints `[8]`. `try! boom()` stays `R007`. `try? boom()` still prints `nil` and `after`. G9 `S024` stays. The 237 prior probes plus the 12 new chapter 16 probes match on all three configs. Holdout pass counts and silent wrong stayed flat. That does not close M22. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 `return expr` and `throw` `deinit` (release, three configs)
+
+Public gates stayed green before this fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 249 probes still matched on all three configs. Bare `return` still printed `in` / `d` / `after`. Two locals then bare `return` printed `in` / `d:a` / `d:b` / `after`. Function-end `demo()` still printed `in` / `d` / `after`. A block that `return c` still printed `1` / `after` / `d`. `ch16_if_deinit` still printed `d` / `after`. `ch16_omit_ow` still printed `d:a` / `in` / `d:b`. `ch16_while_deinit` still printed `d` / `d` / `after`. Remaining collection narrowing OOR stayed `R003`. `try! boom()` stayed `R007`. `try? boom()` printed `nil` and `after`. G9 class-method `FileHandle.open` stayed `S024`. Honest leftovers: `if case ... where` `P001`, named function as a value `S024`, inherited `static` `MIR016`, non-tail default omission `S042`, nested function capture `S002`, `Array.insert` `S002`. An outer method that returns unqualified `Inner` and then calls `.value()` stayed `MIR090`. `if let c = x` still printed `got` / `after` / `d` / `d`. A `-> Int` function with an unreachable `return` and a fallthrough end printed `in` / `mid` / `d` / `0` / `after` on the default JIT and `in` / `mid` / `d` / `nil` / `after` on the interpreter and WASM.
+
+Stdout-observable `deinit` programs still disagreed with chapter 16. Those programs are now public probes. Expected files follow the language: `d` runs when `return expr` or `throw` leaves the function, and a returned instance stays live.
+
+| Form | Prior result |
+|------|--------------|
+| `func demo() -> Int { let c = C(); print("in"); return 1 }` | all three configs printed `in` / `1` / `after` |
+| two locals then `return 1` | all three configs printed `in` / `1` / `after` |
+| `return keep` with another local `drop` | all three configs printed `in` / `after` / `d:keep` |
+| class method `demo() -> Int` then `return 1` | all three configs printed `in` / `1` / `after` |
+| `throws` function `let c = C(); print("in"); throw "x"` caught by the caller | all three configs printed `in` / `caught` / `after` |
+| actor local then `return 1` | all three configs printed `in` / `1` / `after` |
+
+## After the `return expr` and `throw` `deinit` fix (release, three configs)
+
+The public `deinit` programs above now match chapter 16 on default, interpreter, and WASM. `return 1` prints `in` / `d` / `1` / `after`. Two locals then `return 1` print `in` / `d:a` / `d:b` / `1` / `after`, matching bare `return` order. `return keep` prints `in` / `d:drop` / `after` / `d:keep`. A class method `return 1` and an actor local `return 1` both print `d` before the returned integer. A caught `throw` prints `in` / `d` / `caught` / `after`. Bare `return` still prints `in` / `d` / `after`. A block that `return c` still prints `1` / `after` / `d`. `ch16_deinit_override` still prints `use d` / `derived` / `base`. `ch16_gdeinit` still prints `in` / `d`. Remaining collection narrowing OOR stays `R003`. In-range `Array<Int8> = [8]` still prints `[8]`. `try! boom()` stays `R007`. `try? boom()` still prints `nil` and `after`. G9 `S024` stays. The 249 prior probes plus the 6 new chapter 16 probes match on all three configs. Holdout pass counts and silent wrong stayed flat. That does not close M22. These probes are public book forms. They are not the independent holdout.

@@ -971,9 +971,8 @@ impl LowerCtx {
         self.emit_deinits_excluding_slots(keep, block);
     }
 
-    pub(crate) fn emit_scope_exit_deinits(&mut self, block: u32) {
-        let locals: Vec<(SmolStr, SmolStr, u32)> = self
-            .locals
+    fn scope_exit_deinit_locals(&self) -> Vec<(SmolStr, SmolStr, u32)> {
+        self.locals
             .iter()
             .filter_map(|(name, &slot)| {
                 if self.param_names.contains(name) {
@@ -992,7 +991,11 @@ impl LowerCtx {
                 }
                 None
             })
-            .collect();
+            .collect()
+    }
+
+    pub(crate) fn emit_scope_exit_deinits(&mut self, block: u32) {
+        let locals = self.scope_exit_deinit_locals();
         for (_name, type_name, slot) in locals {
             let deinit_name = SmolStr::new(format!("{type_name}_deinit"));
             self.emit(
@@ -1020,6 +1023,37 @@ impl LowerCtx {
                 },
             );
         }
+    }
+
+    /// Keep TOS (return value or throw payload) while function-local class / actor
+    /// `deinit` runs. `Call` + `Pop` on that path must not consume the live value.
+    /// Skip the stash when no local needs `deinit`, so a void `return expr`
+    /// (for example a closure whose body is `total += x`) keeps an empty stack.
+    pub(crate) fn emit_leave_function_deinits(&mut self, block: u32) {
+        if self.block_hard_terminated(block) {
+            return;
+        }
+        if self.scope_exit_deinit_locals().is_empty() {
+            return;
+        }
+        let temp = self.alloc_local(&SmolStr::new("__syx_leave_keep"));
+        self.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::StoreLocal(temp),
+                span: None,
+            },
+        );
+        self.emit_scope_exit_deinits(block);
+        self.emit(
+            block,
+            MirInstr {
+                dest: None,
+                op: MirOp::LoadLocal(temp),
+                span: None,
+            },
+        );
     }
 
     /// Script-end `deinit` for top-level class / actor bindings that declare one.

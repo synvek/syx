@@ -1,0 +1,10 @@
+class C { deinit { print("d") } }
+func demo() -> Int {
+    let c = C()
+    print("in")
+    return 1
+}
+func main() {
+    print(demo())
+    print("after")
+}
