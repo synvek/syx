@@ -1,0 +1,10 @@
+class C { deinit { print("d") } }
+func take() {
+    let x: C? = nil
+    guard let c = x else { print("nil"); return }
+    print("got")
+}
+func main() {
+    take()
+    print("after")
+}

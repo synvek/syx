@@ -334,6 +334,7 @@ pub fn lower_module_with_call_bindings(
         )?;
     }
     crate::mir_lower_type_members::chain_class_deinits(&mut mir, &module_idx, &declared_deinits);
+    crate::mir_lower_type_members::guard_nil_class_deinits(&mut mir);
     // declare global slot bound from VarGlobal name table length.
     mir.global_count = globals.len() as u32;
     // optional missing Equatable/Comparable shells → ConstI32(-1) before MIR080.

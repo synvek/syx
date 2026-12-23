@@ -1,0 +1,6 @@
+class C { deinit { print("d") } }
+func main() {
+    let x: C? = nil
+    if let c = x { print("got") } else { print("nil") }
+    print("after")
+}

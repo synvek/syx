@@ -2,6 +2,9 @@
 
 #### Highlights (0.6.2 · M22 partial)
 
+- test(P1-2): public probes now cover class `deinit` on live / temporary / `nil` `if let`, live / `nil` `guard let`, and `if let` `return c`
+- fix(P1-2): `if let` binds the unwrap in its own scope. A live Optional unwrap is an alias and does not run a second `deinit`. A temporary Optional is the unique owner and deinits when leaving `if let`. `guard let` uses the same owner / alias rule. A `nil` path does not run `deinit`. `return c` keeps the returned instance live. Optional class owners deinit when the last Optional leaves, and `Type_deinit` on `nil` is a no-op
+- docs(P1-2): the independent holdout was remeasured after the `if let` and `guard let` `deinit` fix. Interpreter is 167/201. WASM is 167/201. Silent wrong values are 5 and 5. Public probes passed; holdout pass counts rose and silent wrong fell from 6. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result
 - test(P1-2): public probes now cover class and actor `deinit` on `return expr` and on `throw` before the caller `catch`
 - fix(P1-2): `return expr` stashes the return value, runs class / actor `deinit` for unreturned locals, then returns. A returned Ident stays live. `throw` stashes the payload, runs the same local `deinit`, then throws. A void `return expr` with no such local keeps an empty stack
 - docs(P1-2): the independent holdout was remeasured after the `return expr` and `throw` `deinit` fix. Interpreter is 166/201. WASM is 166/201. Silent wrong values remain 6 and 6. Public probes passed; holdout pass counts and silent wrong stayed flat. Pass rate met 80%, but silent wrong is not 0, so the M22 bar is still unmet. Maintainer held-out scores are not an independent holdout result

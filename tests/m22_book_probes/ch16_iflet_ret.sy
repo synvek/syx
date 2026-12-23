@@ -1,0 +1,14 @@
+class C {
+    deinit { print("d") }
+    func n() -> Int { return 4 }
+}
+func take() -> C {
+    let x: C? = C()
+    if let c = x { return c }
+    return C()
+}
+func main() {
+    let y = take()
+    print(y.n())
+    print("after")
+}

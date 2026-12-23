@@ -2,8 +2,8 @@
 //! Extracted in S2-I205 (zero semantics; crate-private).
 
 use crate::extension_init_literal_fields;
-use crate::lower_function_with_params;
 use crate::flatten_blocks;
+use crate::lower_function_with_params;
 use crate::mir_lower_class_init::lower_class_init;
 use crate::mir_lower_shells::{mir_op, mir_shell_fn};
 use crate::mir_module_index::{FieldDefaultLit, ModuleIndex};
@@ -64,6 +64,45 @@ fn insert_parent_deinit_call(func: &mut MirFunction, parent_deinit: &SmolStr) {
             block.instructions.insert(insert_at + offset, ins.clone());
         }
     }
+    func.instructions = flatten_blocks(&func.blocks);
+}
+
+/// `Type_deinit` on a nil Optional / failed unwrap must not run the user body.
+pub(crate) fn guard_nil_class_deinits(mir: &mut MirModule) {
+    for func in &mut mir.functions {
+        if !func.name.as_str().ends_with("_deinit") {
+            continue;
+        }
+        prepend_nil_deinit_return(func);
+    }
+}
+
+fn prepend_nil_deinit_return(func: &mut MirFunction) {
+    // Keep the original entry first in `blocks`. Interpreter / JIT execute the
+    // flattened instruction stream from the front, so a new entry appended at
+    // the end would still run the user `deinit` body on nil.
+    let entry_id = func.entry;
+    let max_id = func.blocks.iter().map(|b| b.id).max().unwrap_or(0);
+    let nil_ret = max_id + 1;
+    let Some(entry) = func.blocks.iter_mut().find(|b| b.id == entry_id) else {
+        return;
+    };
+    let mut prefix = vec![
+        mir_op(MirOp::LoadLocal(0)),
+        crate::mir_nil::nil_instr(None),
+        mir_op(MirOp::ValueNe),
+        mir_op(MirOp::JumpIfFalse(nil_ret)),
+    ];
+    prefix.append(&mut entry.instructions);
+    entry.instructions = prefix;
+    if !entry.successors.contains(&nil_ret) {
+        entry.successors.push(nil_ret);
+    }
+    func.blocks.push(MirBlock {
+        id: nil_ret,
+        instructions: vec![mir_op(MirOp::Return)],
+        successors: Vec::new(),
+    });
     func.instructions = flatten_blocks(&func.blocks);
 }
 

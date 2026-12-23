@@ -17,19 +17,19 @@ Do not publish probe sources, expected outputs, case names, or per-case results.
 
 ## Current delivery
 
-The externally custodied set has been delivered. Measurement date: 2026-12-23. Binary: `syx 0.6.2` release, after the public `return expr` and `throw` `deinit` fix. Host: macOS. The previous published run was 2026-12-23, after the public block-scope and omitted-`main` overwrite `deinit` fix.
+The externally custodied set has been delivered. Measurement date: 2026-12-23. Binary: `syx 0.6.2` release, after the public `if let` and `guard let` class `deinit` fix. Host: macOS. The previous published run was 2026-12-23, after the public `return expr` and `throw` `deinit` fix.
 
 Set: 220 cases (201 promised, 15 diag, 4 doc_gap).
 
 | Config | Promised pass | Silent wrong | Internal error | Rejected | Diag clean | Diag accepted | Diag internal error |
 |--------|---------------|--------------|----------------|----------|------------|---------------|---------------------|
-| default (JIT on) | 165/201 (82.1%) | 6 | 4 | 26 | 11/15 | 3 | 1 |
-| interpreter | 166/201 (82.6%) | 6 | 4 | 25 | 11/15 | 3 | 1 |
-| WASM | 166/201 (82.6%) | 6 | 4 | 25 | 11/15 | 3 | 1 |
+| default (JIT on) | 166/201 (82.6%) | 5 | 4 | 26 | 11/15 | 3 | 1 |
+| interpreter | 167/201 (83.1%) | 5 | 4 | 25 | 11/15 | 3 | 1 |
+| WASM | 167/201 (83.1%) | 5 | 4 | 25 | 11/15 | 3 | 1 |
 
 doc_gap: 0/4 in every config. Default doc_gap silent wrong is 1; interpreter and WASM doc_gap silent wrong are 0.
 
-Per-chapter promised pass (interpreter): ch02=10/11 ch03=12/13 ch04=13/13 ch05=21/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=4/14 ch10=11/13 ch11=7/7 ch12=6/6 ch13=4/4 ch14=7/8 ch15=6/6 ch16=1/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=4/5 ch23=7/9 ch24=5/8
+Per-chapter promised pass (interpreter): ch02=10/11 ch03=12/13 ch04=13/13 ch05=21/21 ch06=20/20 ch07=6/12 ch08=10/14 ch09=4/14 ch10=11/13 ch11=7/7 ch12=6/6 ch13=4/4 ch14=7/8 ch15=6/6 ch16=2/2 ch17=9/9 ch20=3/3 ch21=0/3 ch22=4/5 ch23=7/9 ch24=5/8
 
 A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names excluded, still without publishing the names:
 
@@ -39,17 +39,19 @@ A 2026-12-19 analysis appendix listed 24 holdout names. Counts with those names 
 | interpreter | 142/177 (80.2%) | 6 | 4 | 25 |
 | WASM | 142/177 (80.2%) | 6 | 4 | 25 |
 
-M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 166/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public `return expr` and `throw` `deinit` now match chapter 16 on the default, interpreter, and WASM paths; holdout pass counts and silent wrong stayed 166/201 and 6 (ch09 still 4/14, ch16 still 1/2, ch21 still 0/3, ch22 still 4/5). The excluded-name appendix counts above are carried from the previous publication: promised totals and silent wrong stayed flat, and this remasure did not reopen case names.
+M22 bar: interpreter ≥80%, WASM ≥75%, silent wrong values 0. Interpreter and WASM promised pass are 167/201 (80% met). Silent wrong values are still not 0. This measurement does not meet the M22 bar. P1-2 stays open. M22 stays open. Public `if let` and `guard let` class `deinit` now match chapter 16 on the default, interpreter, and WASM paths; holdout interpreter / WASM pass counts rose to 167/201 and silent wrong fell to 5 (ch09 still 4/14, ch16 now 2/2, ch21 still 0/3, ch22 still 4/5). Default JIT ch07 is 5/12. The excluded-name appendix counts above are carried from the previous publication: this remasure did not reopen case names.
 
 | Field | Published value |
 |-------|-----------------|
 | Independent set delivered | yes |
-| Interpreter promised pass | 166/201 (82.6%) |
-| WASM promised pass | 166/201 (82.6%) |
+| Interpreter promised pass | 167/201 (83.1%) |
+| WASM promised pass | 167/201 (83.1%) |
 | Silent wrong values | not 0 |
 | M22 holdout bar | not met |
 
 ## Previous measurements
+
+After the `return expr` and `throw` `deinit` fix on 2026-12-23: default 165/201 (82.1%), interpreter 166/201 (82.6%), WASM 166/201 (82.6%). Silent wrong values were 6 / 6 / 6. Internal errors were 4 in every config. The previous current table also recorded `165/201 (82.1%) | 6 | 4 | 26` and `166/201 (82.6%) | 6 | 4 | 25`. Excluded appendix counts were 141/177 (79.7%) / 142/177 (80.2%) / 142/177 (80.2%).
 
 After the block-scope and omitted-`main` overwrite `deinit` fix on 2026-12-23: default 165/201 (82.1%), interpreter 166/201 (82.6%), WASM 166/201 (82.6%). Silent wrong values were 6 / 6 / 6. Internal errors were 4 in every config. Excluded appendix counts were 141/177 (79.7%) / 142/177 (80.2%) / 142/177 (80.2%).
 

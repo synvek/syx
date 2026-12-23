@@ -1,0 +1,6 @@
+class C { deinit { print("d") } }
+func make() -> C? { return C() }
+func main() {
+    if let c = make() { print("got") }
+    print("after")
+}

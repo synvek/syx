@@ -60,6 +60,10 @@ pub(crate) struct LowerCtx {
     pub(crate) param_names: HashSet<SmolStr>,
     /// Local skipped on this return (Ident return of a newly built object).
     pub(crate) skip_deinit_on_return: Option<SmolStr>,
+    /// `if let` / `guard let` bindings that alias a still-live Optional / class owner.
+    pub(crate) skip_deinit_alias: HashSet<SmolStr>,
+    /// Unwrap binding → live source ident that still owns the instance.
+    pub(crate) unwrap_alias_src: IndexMap<SmolStr, SmolStr>,
     /// Active source span stamped onto emitted instructions (DAP breakpoints).
     pub(crate) current_span: Option<(u32, u32)>,
     /// U-7: nested loop targets for `break` / `continue`
@@ -104,6 +108,8 @@ impl LowerCtx {
             mut_ref_params: HashSet::new(),
             param_names: HashSet::new(),
             skip_deinit_on_return: None,
+            skip_deinit_alias: HashSet::new(),
+            unwrap_alias_src: IndexMap::new(),
             current_span: None,
             loop_stack: Vec::new(),
         }
@@ -902,24 +908,13 @@ impl LowerCtx {
     }
 
     fn local_needs_deinit(&self, name: &SmolStr) -> Option<(SmolStr, u32)> {
-        if self.param_names.contains(name) {
-            return None;
-        }
-        if self.skip_deinit_on_return.as_ref() == Some(name) {
+        if self.skip_local_deinit(name) {
             return None;
         }
         let ty = self.local_types.get(name)?.clone();
-        let ty = crate::mir_module_index::canonical_nominal_type(ty.as_str(), &self.module);
-        if self.module.dataclass_names.contains(&ty) {
-            return None;
-        }
-        if (self.module.class_types.contains_key(&ty) || self.module.actor_types.contains(&ty))
-            && self.module.has_deinit(&ty)
-        {
-            let slot = *self.locals.get(name)?;
-            return Some((ty, slot));
-        }
-        None
+        let ty = self.deinit_nominal_type(&ty)?;
+        let slot = *self.locals.get(name)?;
+        Some((ty, slot))
     }
 
     fn emit_deinits_excluding_slots(&mut self, keep: &HashSet<u32>, block: u32) {
@@ -975,21 +970,12 @@ impl LowerCtx {
         self.locals
             .iter()
             .filter_map(|(name, &slot)| {
-                if self.param_names.contains(name) {
-                    return None;
-                }
-                if self.skip_deinit_on_return.as_ref() == Some(name) {
+                if self.skip_local_deinit(name) {
                     return None;
                 }
                 let ty = self.local_types.get(name)?.clone();
-                if self.module.class_types.contains_key(&ty)
-                    || self.module.actor_types.contains(&ty)
-                {
-                    if self.module.has_deinit(&ty) {
-                        return Some((name.clone(), ty, slot));
-                    }
-                }
-                None
+                let ty = self.deinit_nominal_type(&ty)?;
+                Some((name.clone(), ty, slot))
             })
             .collect()
     }
@@ -1066,16 +1052,8 @@ impl LowerCtx {
             .rev()
             .filter_map(|(slot, name)| {
                 let ty = self.module.global_types.get(name)?.clone();
-                let ty = crate::mir_module_index::canonical_nominal_type(ty.as_str(), &self.module);
-                if (self.module.class_types.contains_key(&ty)
-                    || self.module.actor_types.contains(&ty))
-                    && self.module.has_deinit(&ty)
-                    && !self.module.dataclass_names.contains(&ty)
-                {
-                    Some((slot as u32, ty))
-                } else {
-                    None
-                }
+                let ty = self.deinit_nominal_type(&ty)?;
+                Some((slot as u32, ty))
             })
             .collect();
         for (slot, type_name) in globals {
@@ -1223,7 +1201,74 @@ impl LowerCtx {
             self.locals = locals;
             self.local_mutable = local_mutable;
             self.local_types = local_types;
+            self.skip_deinit_alias
+                .retain(|name| self.locals.contains_key(name));
+            self.unwrap_alias_src
+                .retain(|name, _| self.locals.contains_key(name));
         }
+    }
+
+    fn peel_optional_type(ty: &str) -> &str {
+        if let Some(inner) = ty
+            .strip_prefix("Optional<")
+            .and_then(|rest| rest.strip_suffix('>'))
+        {
+            inner
+        } else {
+            ty.strip_suffix('?').unwrap_or(ty)
+        }
+    }
+
+    fn deinit_nominal_type(&self, ty: &SmolStr) -> Option<SmolStr> {
+        let peeled = Self::peel_optional_type(ty.as_str());
+        let ty = crate::mir_module_index::canonical_nominal_type(peeled, &self.module);
+        if self.module.dataclass_names.contains(&ty) {
+            return None;
+        }
+        if (self.module.class_types.contains_key(&ty) || self.module.actor_types.contains(&ty))
+            && self.module.has_deinit(&ty)
+        {
+            Some(ty)
+        } else {
+            None
+        }
+    }
+
+    fn skip_local_deinit(&self, name: &SmolStr) -> bool {
+        if self.param_names.contains(name) {
+            return true;
+        }
+        if self.skip_deinit_alias.contains(name) {
+            return true;
+        }
+        if self.skip_deinit_on_return.as_ref() == Some(name) {
+            return true;
+        }
+        if let Some(ret) = &self.skip_deinit_on_return {
+            if self.unwrap_alias_src.get(ret) == Some(name) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Live ident source for `if let` / `guard let`: the Optional / class binding
+    /// still owns the instance after unwrap.
+    pub(crate) fn live_unwrap_source(&self, pattern: &Expr) -> Option<SmolStr> {
+        let Expr::Ident { name, .. } = pattern else {
+            return None;
+        };
+        if self.locals.contains_key(name) || self.module.global_types.contains_key(name) {
+            Some(name.clone())
+        } else {
+            None
+        }
+    }
+
+    pub(crate) fn mark_unwrap_alias(&mut self, binding: &SmolStr, source: &SmolStr) {
+        self.skip_deinit_alias.insert(binding.clone());
+        self.unwrap_alias_src
+            .insert(binding.clone(), source.clone());
     }
 
     pub(crate) fn alloc_local(&mut self, name: &SmolStr) -> u32 {

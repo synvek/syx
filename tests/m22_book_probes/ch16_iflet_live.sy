@@ -1,0 +1,6 @@
+class C { deinit { print("d") } }
+func main() {
+    let x: C? = C()
+    if let c = x { print("got") }
+    print("after")
+}

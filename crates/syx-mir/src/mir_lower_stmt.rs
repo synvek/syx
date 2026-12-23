@@ -610,6 +610,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             pattern,
             body,
             else_branch,
+            span,
             ..
         } => {
             // P0d: JumpIfNil floor Δ=(1,0) disagrees with VM non-nil preserve, so
@@ -625,15 +626,17 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             } else {
                 end_block
             };
-            let slot = ctx.alloc_local(name);
-            if let Some(ty) = if_let_binding_type(pattern, ctx) {
-                ctx.local_types.insert(name.clone(), ty);
-            }
+            // Untyped temp holds the Optional. It is not a second class owner.
+            let temp = ctx.alloc_local(&SmolStr::new(format!(
+                "__syx_iflet_{}_{}",
+                span.start, ctx.next_local_slot
+            )));
+            let alias_src = ctx.live_unwrap_source(pattern);
             ctx.emit(
                 cur,
                 MirInstr {
                     dest: None,
-                    op: MirOp::StoreLocal(slot),
+                    op: MirOp::StoreLocal(temp),
                     span: None,
                 },
             );
@@ -641,7 +644,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
                 cur,
                 MirInstr {
                     dest: None,
-                    op: MirOp::LoadLocal(slot),
+                    op: MirOp::LoadLocal(temp),
                     span: None,
                 },
             );
@@ -674,10 +677,35 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.link(cur, then_block);
             ctx.link(cur, else_block);
             ctx.active_block = then_block;
+            ctx.push_scope();
+            ctx.emit(
+                then_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::LoadLocal(temp),
+                    span: None,
+                },
+            );
+            let slot = ctx.alloc_local(name);
+            if let Some(ty) = if_let_binding_type(pattern, ctx) {
+                ctx.local_types.insert(name.clone(), ty);
+            }
+            ctx.emit(
+                then_block,
+                MirInstr {
+                    dest: None,
+                    op: MirOp::StoreLocal(slot),
+                    span: None,
+                },
+            );
+            if let Some(src) = alias_src.as_ref() {
+                ctx.mark_unwrap_alias(name, src);
+            }
             for s in body {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
             }
+            ctx.pop_scope();
             let then_end = ctx.active_block;
             ctx.emit(
                 then_end,
@@ -690,10 +718,12 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.link(then_end, end_block);
             if let Some(else_b) = else_branch {
                 ctx.active_block = else_block;
+                ctx.push_scope();
                 for s in else_b {
                     let b = ctx.active_block;
                     lower_stmt(s, ctx, b);
                 }
+                ctx.pop_scope();
                 let else_end = ctx.active_block;
                 ctx.emit(
                     else_end,
@@ -725,6 +755,7 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             if let Some(ty) = if_let_binding_type(pattern, ctx) {
                 ctx.local_types.insert(name.clone(), ty);
             }
+            let alias_src = ctx.live_unwrap_source(pattern);
             ctx.emit(
                 cur,
                 MirInstr {
@@ -770,6 +801,9 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             ctx.link(cur, then_block);
             ctx.link(cur, else_block);
             ctx.active_block = then_block;
+            if let Some(src) = alias_src.as_ref() {
+                ctx.mark_unwrap_alias(name, src);
+            }
             for s in body {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
@@ -785,9 +819,15 @@ pub(crate) fn lower_stmt_inner(stmt: &Stmt, ctx: &mut LowerCtx, block: u32) {
             );
             ctx.link(then_end, end_block);
             ctx.active_block = else_block;
+            // Failure binds nil; the else path must not deinit an unowned slot.
+            let already_alias = ctx.skip_deinit_alias.contains(name);
+            ctx.skip_deinit_alias.insert(name.clone());
             for s in else_branch {
                 let b = ctx.active_block;
                 lower_stmt(s, ctx, b);
+            }
+            if !already_alias {
+                ctx.skip_deinit_alias.remove(name);
             }
             let else_end = ctx.active_block;
             ctx.emit(

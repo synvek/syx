@@ -1,0 +1,10 @@
+class C {
+    deinit { print("d") }
+    func n() -> Int { return 7 }
+}
+func main() {
+    let x: C? = C()
+    if let c = x { print(c.n()) }
+    if let c = x { print(c.n()) }
+    print("after")
+}

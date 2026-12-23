@@ -249,6 +249,14 @@ Each `*.sy` has a sibling `*.expected` with the stdout the language produces for
 | `ch16_meth_ret.sy` | 16 | method `return expr` runs the method-local class `deinit` |
 | `ch16_throw_d.sy` | 16 | `throw` runs the function-local class `deinit` before `catch` |
 | `ch16_actor_ret.sy` | 16 | `return expr` runs the function-local actor `deinit` |
+| `ch16_iflet_live.sy` | 16 | live Optional `if let` unwrap deinits once when the last owner leaves |
+| `ch16_iflet_twice.sy` | 16 | two live `if let` unwraps of the same Optional still deinit once |
+| `ch16_iflet_block.sy` | 16 | live `if let` inside a block deinits when the Optional owner leaves the block |
+| `ch16_iflet_temp.sy` | 16 | temporary Optional `if let` deinits when leaving the `if let` |
+| `ch16_iflet_nil.sy` | 16 | failed `if let` of `nil` does not run `deinit` |
+| `ch16_guard_ok.sy` | 16 | live Optional `guard let` deinits once when the last owner leaves |
+| `ch16_guard_nil.sy` | 16 | failed `guard let` of `nil` does not run `deinit` |
+| `ch16_iflet_ret.sy` | 16 | `if let` `return c` keeps the returned instance live |
 | `ch11_gobs.sy` | 11 | Instance `willSet` / `didSet`, omitted `main` |
 | `ch11_gobs_old.sy` | 11 | Instance observer `oldValue` / `newValue`, omitted `main` |
 | `ch11_gobs_inherit.sy` | 11 | Inherited instance observer, omitted `main` |
@@ -1117,3 +1125,24 @@ Stdout-observable `deinit` programs still disagreed with chapter 16. Those progr
 ## After the `return expr` and `throw` `deinit` fix (release, three configs)
 
 The public `deinit` programs above now match chapter 16 on default, interpreter, and WASM. `return 1` prints `in` / `d` / `1` / `after`. Two locals then `return 1` print `in` / `d:a` / `d:b` / `1` / `after`, matching bare `return` order. `return keep` prints `in` / `d:drop` / `after` / `d:keep`. A class method `return 1` and an actor local `return 1` both print `d` before the returned integer. A caught `throw` prints `in` / `d` / `caught` / `after`. Bare `return` still prints `in` / `d` / `after`. A block that `return c` still prints `1` / `after` / `d`. `ch16_deinit_override` still prints `use d` / `derived` / `base`. `ch16_gdeinit` still prints `in` / `d`. Remaining collection narrowing OOR stays `R003`. In-range `Array<Int8> = [8]` still prints `[8]`. `try! boom()` stays `R007`. `try? boom()` still prints `nil` and `after`. G9 `S024` stays. The 249 prior probes plus the 6 new chapter 16 probes match on all three configs. Holdout pass counts and silent wrong stayed flat. That does not close M22. These probes are public book forms. They are not the independent holdout.
+
+## Wave 0 `if let` and `guard let` class `deinit` (release, three configs)
+
+Public gates stayed green before this fix: corpus default and interpreter `passed=84 failed=0` with `backend_diverge=0`; conformance 79/79 and appendix C 105/105 on default, interpreter, and WASM, all with `wrong_value=0`. The existing 255 probes still matched on all three configs. `return 1` still printed `in` / `d` / `1` / `after`. `return keep` still printed `in` / `d:drop` / `after` / `d:keep`. A caught `throw` still printed `in` / `d` / `caught` / `after`. `ch16_if_deinit` still printed `d` / `after`. `ch16_gdeinit` still printed `in` / `d`. `ch16_deinit_override` still printed `use d` / `derived` / `base`. Remaining collection narrowing OOR stayed `R003`. `try! boom()` stayed `R007`. `try? boom()` printed `nil` and `after`. G9 class-method `FileHandle.open` stayed `S024`. Chapter 7 `apply` printed `8`. One-level recursive `Tree` printed `3`. Qualified `Outer.Inner` return then `.value()` printed `7`. Honest leftovers: `if case ... where` `P001`, named function as a value `S024`, inherited `static` `MIR016`, non-tail default omission `S042`, nested function capture `S002`, `Array.insert` `S002`. An outer method that returns unqualified `Inner` and then calls `.value()` stayed `MIR090`. Same-function `do { throw "x" } catch` still did not print `caught`. A `-> Int` function with an unreachable `return` and a fallthrough end printed `in` / `mid` / `d` / `0` / `after` on the default JIT and `in` / `mid` / `d` / `nil` / `after` on the interpreter and WASM. Omitted-`main` `let x: C? = C(); if let c = x` already printed `got` / `after` / `d`. `guard let c = make()` already printed `got` / `d` / `after`. `let x: C? = nil` alone already printed `after`.
+
+Stdout-observable `if let` / `guard let` `deinit` programs still disagreed with chapter 16. Those programs are now public probes. Expected files follow the language: a live Optional unwrap is an alias and deinits once when the last owner leaves; a temporary Optional is the unique owner and deinits when leaving `if let`; a `nil` path does not run `deinit`; `return c` keeps the returned instance live.
+
+| Form | Prior result |
+|------|--------------|
+| `let x: C? = C(); if let c = x { print("got") }; print("after")` | all three configs printed `got` / `after` / `d` / `d` |
+| unwrap the same live Optional twice, then `after` | all three configs printed `7` / `7` / `after` / `d` / `d` |
+| `if true { let x: C? = C(); if let c = x { print("got") }; print("inner") }; print("after")` | all three configs printed `got` / `inner` / `d` / `d` / `after` |
+| `if let c = make()` with `make() -> C?` | all three configs printed `got` / `after` / `d` |
+| `let x: C? = nil; if let c = x { ... } else { print("nil") }; print("after")` | all three configs printed `nil` / `after` / `d` |
+| `guard let c = x` with live `x`, then `print("got")` | all three configs printed `got` / `d` / `d` / `after` |
+| `guard let c = x` with `x` `nil` and `else { print("nil"); return }` | all three configs printed `nil` / `d` / `after` |
+| `if let c = x { return c }` then caller `print(y.n())` | all three configs printed `d` / `4` / `after` / `d` |
+
+## After the `if let` and `guard let` class `deinit` fix (release, three configs)
+
+The public `if let` / `guard let` `deinit` programs above now match chapter 16 on default, interpreter, and WASM. A live Optional unwrap prints one `d` when the last owner leaves. Two unwraps of the same Optional still print one `d`. A live unwrap inside a block prints `d` when the Optional leaves that block. A temporary Optional prints `d` when leaving `if let`, before `after`. A `nil` `if let` or `guard let` prints no `d`. `if let c = x { return c }` prints `4` / `after` / `d`. `return 1` still prints `in` / `d` / `1` / `after`. `return keep` still prints `in` / `d:drop` / `after` / `d:keep`. A caught `throw` still prints `in` / `d` / `caught` / `after`. `ch16_if_deinit` still prints `d` / `after`. `ch16_gdeinit` still prints `in` / `d`. `ch16_deinit_override` still prints `use d` / `derived` / `base`. Remaining collection narrowing OOR stays `R003`. `try! boom()` stays `R007`. `try? boom()` still prints `nil` and `after`. G9 `S024` stays. The 255 prior probes plus the 8 new chapter 16 probes match on all three configs. Holdout interpreter and WASM pass counts rose to 167/201 and silent wrong fell to 5. That does not close M22. These probes are public book forms. They are not the independent holdout.
